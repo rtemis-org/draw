@@ -1,4 +1,6 @@
-# rtemis.draw 0.5.5
+# rtemis.draw 0.6.0
+
+* Charts and A3 diagrams are built by the TypeScript package `@rtemis/draw`, which rtemislive also uses. `compile()` on every chart config other than `NetworkConfig`, `ChoroplethConfig`, and `MermaidConfig` returns a `BuildRequest`, which holds the chart type, the data as JSON, the config, and the appearance. The widget builds the option in the browser, and `save_drawing()` builds it in Node.js. `echarts_option()` returns the ECharts option a drawing renders. The network and choropleth widgets and their SVG export lay out, classify, and style the data with `@rtemis/draw` functions.
 
 * A legend placed by `legend_position` aligns with the plot area as drawn, after the value axes' end labels are set, and a legend in a narrow panel keeps each name on one line.
 
@@ -14,13 +16,13 @@
 
 * `draw_treemap()`, `draw_sunburst()`, `draw_radar()`, and `draw_funnel()` draw treemaps, sunburst charts, radar charts, and funnel charts, with the configurations `TreemapConfig`, `SunburstConfig`, `RadarConfig`, and `FunnelConfig`.
 
-* `draw_scatter()`, `draw_fit()`, and `draw()` on a `ScatterConfig` build the chart with the `@rtemis/draw` scatter builder, the one rtemislive uses; `compile()` on a `ScatterConfig` returns a `BuildRequest`. `ScatterConfig` `y` takes several columns.
-
 * `fit` takes `"polynomial"` (`fit_params` `degree`) and `"loess"` (`span`) besides `"glm"`, `"gam"`, and rtemis learners; `fit_per_group = FALSE` fits one curve over every group.
+
+* `draw_line()` and `LineConfig` gain `aggregate` (`"none"`, `"sum"`, `"mean"`, `"median"`), which combines the rows that share an x and group, `stack`, which stacks filled areas and requires `area = TRUE`, and `line_style`, the dash pattern of each line; with `"none"`, two such rows stop the chart with an error. `group` combines with several `y` columns. `points` defaults to `FALSE`, and a value with no neighbor to join keeps its marker. `draw_line()` takes `zoom` as `TRUE` or `FALSE` and `margins` in pixels.
 
 * `draw_line()` and `LineConfig` take the fit arguments of `draw_scatter()` and draw each fit dashed in its line's color, with `aggregate = "none"` and `area = FALSE`.
 
-* `draw_scatter()` gains `color`, `color_scale`, `colormap`, and `color_title`, a continuous color scale for one `y` column, and `point_size`; `size` sets each symbol's area in proportion to its value, the largest at five times `point_size` across, and adds a size key titled by `size_title`. The color scale and the size key sit beside the plot on the side `legend_position` names, or opposite a categorical legend; with a color scale, fits are gray.
+* `draw_scatter()` gains `color`, `color_scale`, `colormap`, and `color_title`, a continuous color scale for one `y` column, and `point_size`; `size` sets each symbol's area in proportion to its value, the largest at five times `point_size` across, and adds a size key titled by `size_title`. The color scale and the size key sit beside the plot on the side `legend_position` names, or opposite a categorical legend; with a color scale, fits are gray. `ScatterConfig` `y` takes several columns.
 
 * Fit legend entries write R-squared as `R²`.
 
@@ -28,45 +30,43 @@
 
 * `draw_add_fit()` accepts named coordinate and bound vectors, such as the columns of a `predict(..., interval = "confidence")` matrix, and drops their names.
 
-* `draw_bar()` and `draw()` on a `BarConfig` build the chart with the `@rtemis/draw` bar builder, the one rtemislive uses; `compile()` on a `BarConfig` returns a `BuildRequest`. `BarConfig` gains `group`, which splits each value column into one series per group, `aggregate` (`"none"`, `"sum"`, `"mean"`, `"median"`, `"count"`), which combines rows that share a category and group, and `ylim`, the value axis limits. A factor group or category keeps its level order. `draw_bar()` takes `zoom` as `TRUE` or `FALSE` and `margins` in pixels.
+* `BarConfig` gains `group`, which splits each value column into one series per group, `aggregate` (`"none"`, `"sum"`, `"mean"`, `"median"`), which combines the rows that share a category and group, and `ylim`, the value axis limits; with `"none"`, two such rows stop the chart with an error. A `BarConfig` with `y` unset counts the rows of each category and group. A factor group or category keeps its level order, and a horizontal bar chart lists its categories top to bottom. `draw_bar()` takes `zoom` as `TRUE` or `FALSE` and `margins` in pixels.
 
-* `draw_histogram()` and `draw()` on a `HistogramConfig` build the chart with the `@rtemis/draw` histogram builder, the one rtemislive uses; `compile()` on a `HistogramConfig` returns a `BuildRequest`. `draw_histogram()` takes `zoom` as `TRUE` or `FALSE` and `margins` in pixels. The y axis is named after a bar's height unless `ylab` is given: the normalization ("Count", "Percent", ...) or the bin statistic of the column ("Mean X").
+* `draw_histogram()` takes `zoom` as `TRUE` or `FALSE` and `margins` in pixels. The y axis is named after a bar's height unless `ylab` is given: the normalization ("Count", "Percent", ...) or the bin statistic of the column ("Mean X").
 
-* `draw_survival()`, `draw_survfit()`, and `draw()` on a `SurvivalConfig` build the chart with the `@rtemis/draw` survival builder, the one rtemislive uses; `compile()` on a `SurvivalConfig` returns a `BuildRequest`. `show_median` defaults to `TRUE` and labels the median; landmarks read as percents; the risk table draws one row per group in its color under a time axis that labels the risk times; one ungrouped curve draws no legend.
+* In `draw_survival()`, `draw_survfit()`, and `SurvivalConfig`, `show_median` defaults to `TRUE` and labels the median; landmarks read as percents; the risk table draws one row per group in its color under a time axis that labels the risk times; one ungrouped curve draws no legend.
 
-* `draw_gantt()` and `draw()` on a `GanttConfig` build the chart with the `@rtemis/draw` Gantt builder, the one rtemislive's execution timeline uses; `compile()` on a `GanttConfig` returns a `BuildRequest`. With `height` unset, the chart takes 20 pixels per task row plus 96, at least 220, and every row is labeled.
+* With `height` unset, a Gantt chart takes 20 pixels per task row plus 96, at least 220, and every row is labeled.
 
-* `draw_sankey()` and `draw()` on a `SankeyConfig` build the chart with the `@rtemis/draw` Sankey builder, the one rtemislive uses; `compile()` on a `SankeyConfig` returns a `BuildRequest`. Links default to a source-to-target gradient (`link_color = "gradient"`, `link_opacity = 0.2`) and highlight a node's links on hover; rows with the same source and target are summed; a missing, infinite, or negative value, or a cycle, stops with an error. `SankeyConfig` gains `link_color`, `link_opacity`, `label_font_size`, and the four `margin_*` members.
+* Sankey links default to a source-to-target gradient (`link_color = "gradient"`, `link_opacity = 0.2`) and highlight a node's links on hover; rows with the same source and target are summed; a missing, infinite, or negative value, or a cycle, stops with an error. `SankeyConfig` gains `link_color`, `link_opacity`, `label_font_size`, and the four `margin_*` members.
 
-* `draw_ts()`, `draw_xt()`, and `draw()` on a `TimeSeriesConfig` build the chart with the `@rtemis/draw` time series builder, the one rtemislive's Time series chart uses; `compile()` on a `TimeSeriesConfig` returns a `BuildRequest`. Shading from `shade_bin` spans each run's first and last observation.
+* In `draw_ts()` and `draw_xt()`, shading from `shade_bin` spans each run's first and last observation. `TimeSeriesConfig` gains `min_obs`, the fewest values present a rolling window needs for a summary: by default a majority of the window, and the complete window for `"sum"`.
 
-* `draw_heatmap()` and `draw()` on a `HeatmapConfig` build the chart with the `@rtemis/draw` heatmap builder; `compile()` on a `HeatmapConfig` returns a `BuildRequest`. R validates the matrix, masks the triangle, and clusters; the color scale derived from the theme follows the light or dark scheme the widget draws in.
+* `compile()` on a `HeatmapConfig` validates the matrix, masks the triangle, and clusters in R; the color scale derived from the theme follows the light or dark scheme the widget draws in.
 
-* The choropleth widget and its SVG export join, classify, and color the map with the `@rtemis/draw` choropleth functions, the ones rtemislive uses. `draw_choropleth()`, `draw_map()`, `MapLibreOption`, and `ChoroplethConfig` gain `aggregate` (`"none"`, `"sum"`, `"mean"`, `"median"`), which combines the rows naming one region; with `"none"`, two such rows stop the map with an error. The classes cover the values of the regions the rows name; legend bounds take three significant digits.
+* `draw_choropleth()`, `draw_map()`, `MapLibreOption`, and `ChoroplethConfig` gain `aggregate` (`"none"`, `"sum"`, `"mean"`, `"median"`), which combines the rows naming one region; with `"none"`, two such rows stop the map with an error. The classes cover the values of the regions the rows name; legend bounds take three significant digits.
 
 * A network node outside the hovered node's neighborhood keeps its own color at 30% opacity.
 
-* The network widget and its SVG export lay out and style the graph with the `@rtemis/draw` network functions, the ones rtemislive uses. `draw_network()`, `draw_graph()`, `SigmaOption`, and `NetworkConfig` gain `seed`, which sets community detection, the force layout's random starting positions, and the random layout.
+* `draw_network()`, `draw_graph()`, `SigmaOption`, and `NetworkConfig` gain `seed`, which sets community detection, the force layout's random starting positions, and the random layout.
 
-* `draw_pie()` and `draw()` on a `PieConfig` build the chart with the `@rtemis/draw` pie builder, the one rtemislive uses; `compile()` on a `PieConfig` returns a `BuildRequest`. Values that share a label sum into one slice. `PieConfig` gains `inner_radius` and `show_labels`; `draw_pie()` gains `show_labels`, and its two-element `radius` sets the inner and outer radius.
+* Pie values that share a label sum into one slice. `PieConfig` gains `inner_radius` and `show_labels`; `draw_pie()` gains `show_labels`, and its two-element `radius` sets the inner and outer radius.
 
-* `draw_scatter3d()`, `draw_spectrogram()`, `draw_calibration()`, and `draw()` on their configs build the chart with the `@rtemis/draw` builders; `compile()` returns a `BuildRequest`. `draw_add_surface(expand = FALSE)` on a 3D scatter stops when the chart is built if the surface lies outside the axes. The spectrogram's `margins` take pixels, `SpectrogramConfig`'s `overlap` is a fraction of `n_fft`, and its tooltip names each value after its axis. The calibration chart's title is centered. viridisLite is no longer a dependency. The 3D scatter's axes take nice limits and ticks labeled at the interval's decimals.
+* `draw_add_surface(expand = FALSE)` on a 3D scatter stops when the chart is built if the surface lies outside the axes. The spectrogram's `margins` take pixels, `SpectrogramConfig`'s `overlap` is a fraction of `n_fft`, and its tooltip names each value after its axis. The calibration chart's title is centered. viridisLite is removed from Imports. The 3D scatter's axes take nice limits and ticks labeled at the interval's decimals.
 
 * `draw_fit()` names the x axis "Observed" by default.
 
-* `draw_boxplot()` and `BoxplotConfig` gain `mean_marker`, a diamond at each box's mean; `draw_varimp(type = "boxplot")` sets it.
+* `draw_boxplot()`, `draw_violin()`, and `BoxplotConfig` gain `group_layout`, which places the group levels on the category axis or in the legend, `color_by_group`, `ylim`, and `mean_marker`, a diamond at each box's mean, which `draw_varimp(type = "boxplot")` sets. A one-series boxplot draws its boxes in one color unless `color_by_group = TRUE`, and a horizontal boxplot lists its categories top to bottom. `draw_boxplot()` takes `zoom` as `TRUE` or `FALSE`.
 
-* `draw_volcano()`, `draw_manhattan()`, `draw_pvals()`, and `draw()` on a `SignificanceConfig` build the chart with the `@rtemis/draw` significance builder, the one rtemislive uses; `compile()` on a `SignificanceConfig` returns a `BuildRequest`. The middle group reads "Not significant", a significant estimate equal to `x_thresh` is positive, the y axis reads "-log10(Holm-adjusted p)", hover shows the estimate and p-values to three significant digits, and a Manhattan plot of more than 40 outcomes leaves the outcome axis unlabeled.
+* In `draw_volcano()`, `draw_manhattan()`, and `draw_pvals()`, the middle group reads "Not significant", a significant estimate equal to `x_thresh` is positive, the y axis reads "-log10(Holm-adjusted p)", hover shows the estimate and p-values to three significant digits, and a Manhattan plot of more than 40 outcomes leaves the outcome axis unlabeled.
 
-* `draw_roc()`, `draw_pr()`, and `draw()` on a `ROCConfig` or `PRConfig` build the chart with the `@rtemis/draw` curve builders, the ones rtemislive uses; `compile()` on either returns a `BuildRequest`. A legend title, on its own row above the entries, names the measure ("AUC", or per resample "AUC: mean (SD)"), and each entry names the split, or the class for a multiclass chart, and its value: "Test 0.85", or "Test 0.77 (0.07)" per resample. `digits` defaults to 2, and values are written as `rtemis.core::ddSci()` writes them, so a nonzero SD below 0.005 reads "4e-04".
+* In `draw_roc()` and `draw_pr()`, a legend title, on its own row above the entries, names the measure ("AUC", or per resample "AUC: mean (SD)"), and each entry names the split, or the class for a multiclass chart, and its value: "Test 0.85", or "Test 0.77 (0.07)" per resample. `digits` defaults to 2, and values are written as `rtemis.core::ddSci()` writes them, so a nonzero SD below 0.005 reads "4e-04".
 
-* `draw_confusion()` and `draw()` on a `ConfusionConfig` build the chart with the `@rtemis/draw` confusion builder, the one rtemislive uses; `compile()` on a `ConfusionConfig` returns a `BuildRequest`. `correct_color` and `incorrect_color` default to the theme's negative (blue) and positive (orange) sign colors.
+* The confusion matrix's `correct_color` and `incorrect_color` default to the theme's negative (blue) and positive (orange) sign colors.
 
-* `draw_density()` and `draw()` on a `DensityConfig` build the chart with the `@rtemis/draw` density builder, the one rtemislive uses; `compile()` on a `DensityConfig` returns a `BuildRequest`. The y axis is named "Density" unless `ylab` is given. `draw_density()` takes `zoom` as `TRUE` or `FALSE` and `margins` in pixels.
+* The density chart's y axis is named "Density" unless `ylab` is given. `draw_density()` takes `zoom` as `TRUE` or `FALSE` and `margins` in pixels.
 
-* `draw_a3()` and `draw()` on an `A3Config` build the diagram with the `@rtemis/draw` A3 builder, the one rtemislive uses, in the widget and in `save_drawing()`; the widget rebuilds it when the viewer switches between light and dark. Its tooltip groups annotations under family headings, as in rtemislive.
-
-* `compile()` on an `A3Config` returns a `BuildRequest` (chart type, the A3 document as JSON, the config, and the appearance) in place of an `EChartsOption`.
+* The A3 widget rebuilds the diagram when the viewer switches between light and dark. Its tooltip groups annotations under family headings, as in rtemislive.
 
 * `A3Config` requires `n_per_row` of at least 2 and a positive `residue_spacing`, the values the layout accepts.
 
@@ -75,6 +75,8 @@
 * `A3Config` and `draw_a3()` take `annotation_gap` and `position_label_gap`, the pixel gaps to processing overlays and position labels; `A3Config` accepts `position_every = NULL` for no position labels, and the `chart/a3/v1` schema lists the three `ptm_placement` values.
 
 * `draw_a3()` labels each variant in the residue tooltip as `<from><position><to>`, or `<from><position>del` for a deletion, once per distinct change, with the sources of every record that carries it (`P301L (ClinVar, UniProtKB)`).
+
+* The package ships `power_generation`, `satisfaction_survey`, and `symptom_scores`, synthetic datasets used by the examples.
 
 * `draw_a3()` and `draw_protein()` require rtemis.a3 0.7.0, whose position and range indices are integer vectors and matrices and whose variants are named lists.
 

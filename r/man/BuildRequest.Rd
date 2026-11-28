@@ -12,9 +12,11 @@ BuildRequest(
 )
 }
 \arguments{
-\item{type}{Character \{"a3", "bar", "boxplot", "confusion", "density",
-"histogram", "line", "pr", "roc", "scatter",
-"significance", "survival"\}: Chart type.}
+\item{type}{Character \{"a3", "bar", "boxplot", "calibration", "confusion",
+"density", "funnel", "gantt", "heatmap", "histogram", "line", "pie", "pr",
+"radar", "roc", "sankey", "scatter", "scatter3d", "significance",
+"spectrogram", "sunburst", "survival", "timeseries", "treemap"\}: Chart
+type.}
 
 \item{data}{Character: The chart data as JSON text.}
 

@@ -606,5 +606,37 @@
     "md5": [
       "1e908614a32212893e867295119b62fb"
     ]
+  },
+  "rtemis-draw-binding-0.6.0": {
+    "scripts": [
+      "rtemis-draw.js"
+    ],
+    "md5": [
+      "7cd46634145a8d8bba172c73609ec03f"
+    ]
+  },
+  "rtemis-graph-binding-0.6.0": {
+    "scripts": [
+      "rtemis-graph.js"
+    ],
+    "md5": [
+      "6786aa434d18e1549e0f4ee23c141c98"
+    ]
+  },
+  "rtemis-map-binding-0.6.0": {
+    "scripts": [
+      "rtemis-map.js"
+    ],
+    "md5": [
+      "7e5c2102046eb25b8fe87a6311a8e00a"
+    ]
+  },
+  "rtemis-diagram-binding-0.6.0": {
+    "scripts": [
+      "rtemis-diagram.js"
+    ],
+    "md5": [
+      "85009109cd16fea3ec1a071a8918d053"
+    ]
   }
 }
