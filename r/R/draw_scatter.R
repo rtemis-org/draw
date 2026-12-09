@@ -47,8 +47,10 @@
 #' The widget solves the box from the width of its container, and again on
 #' every resize.
 #'
-#' @param x Numeric: X values.
-#' @param y Numeric: Y values.
+#' @param x Numeric vector or one-column data frame: X values. A data frame's
+#'   column name is the default `xlab`.
+#' @param y Numeric vector or one-column data frame: Y values. A data frame's
+#'   column name is the default `ylab`.
 #' @param size Optional Numeric: Nonnegative values, one per point, that set
 #'   each symbol's area in proportion to the value, the largest value at five
 #'   times `point_size` across (30 pixels at the default). A point with a
@@ -115,8 +117,10 @@
 #'   and width in pixels, excluding axis labels and margins.
 #' @param equal_axes Logical: If TRUE, give one data unit the same size in
 #'   pixels on both axes. See Details.
-#' @param xlab Optional Character: X-axis title. `""` draws no title.
-#' @param ylab Optional Character: Y-axis title. `""` draws no title.
+#' @param xlab Optional Character: X-axis title. `""` draws no title. NULL uses
+#'   the column name of a one-column data frame `x`.
+#' @param ylab Optional Character: Y-axis title. `""` draws no title. NULL uses
+#'   the column name of a one-column data frame `y`.
 #' @param title Optional Character: Chart title.
 #' @param theme Optional [Theme]: Theme override.
 #' @param margins Optional Named numeric vector or named list: Plot margins in
@@ -307,7 +311,18 @@ scatter_request <- function(
 ) {
   check_zoom_flag(zoom)
   margin <- pixel_margins(margins)
-  input <- scatter_input(x, y, group, size, hover, color)
+  x_column <- column_input(x)
+  y_column <- column_input(y)
+  xlab <- xlab %||% x_column[["name"]]
+  ylab <- ylab %||% y_column[["name"]]
+  input <- scatter_input(
+    x_column[["value"]],
+    y_column[["value"]],
+    group,
+    size,
+    hover,
+    color
+  )
   validate_axis_lim(xlim, "xlim")
   validate_axis_lim(ylim, "ylim")
   # The fixed-aspect box is solved in the browser from the four margins, and

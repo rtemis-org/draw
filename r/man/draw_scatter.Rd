@@ -51,9 +51,11 @@ draw_scatter(
 )
 }
 \arguments{
-\item{x}{Numeric: X values.}
+\item{x}{Numeric vector or one-column data frame: X values. A data frame's
+column name is the default \code{xlab}.}
 
-\item{y}{Numeric: Y values.}
+\item{y}{Numeric vector or one-column data frame: Y values. A data frame's
+column name is the default \code{ylab}.}
 
 \item{size}{Optional Numeric: Nonnegative values, one per point, that set
 each symbol's area in proportion to the value, the largest value at five
@@ -101,9 +103,11 @@ and width in pixels, excluding axis labels and margins.}
 \item{equal_axes}{Logical: If TRUE, give one data unit the same size in
 pixels on both axes. See Details.}
 
-\item{xlab}{Optional Character: X-axis title. \code{""} draws no title.}
+\item{xlab}{Optional Character: X-axis title. \code{""} draws no title. NULL uses
+the column name of a one-column data frame \code{x}.}
 
-\item{ylab}{Optional Character: Y-axis title. \code{""} draws no title.}
+\item{ylab}{Optional Character: Y-axis title. \code{""} draws no title. NULL uses
+the column name of a one-column data frame \code{y}.}
 
 \item{title}{Optional Character: Chart title.}
 

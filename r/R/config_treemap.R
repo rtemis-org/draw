@@ -111,6 +111,7 @@ setup_TreemapConfig <- function(
   origin = NULL,
   writer = NULL
 ) {
+  clean_integer_args(TreemapConfig)
   origin <- origin %||% chart_origin(match.call(), TREEMAP_ORIGIN_NAMES)
   TreemapConfig(
     levels = levels,
@@ -314,11 +315,12 @@ setup_SunburstConfig <- function(
   origin = NULL,
   writer = NULL
 ) {
+  clean_integer_args(SunburstConfig)
   origin <- origin %||% chart_origin(match.call(), SUNBURST_ORIGIN_NAMES)
   SunburstConfig(
     levels = levels,
     value = value,
-    label_depth = clean_int(label_depth),
+    label_depth = label_depth,
     min_angle = min_angle,
     label_rotate = label_rotate,
     radius = radius,

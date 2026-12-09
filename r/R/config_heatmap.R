@@ -290,6 +290,7 @@ setup_HeatmapConfig <- function(
   legend_placement = "outside",
   legend_title = NULL
 ) {
+  clean_integer_args(HeatmapConfig)
   origin <- origin %||% chart_origin(match.call(), HEATMAP_ORIGIN_NAMES)
   HeatmapConfig(
     row_names = row_names,
@@ -314,7 +315,7 @@ setup_HeatmapConfig <- function(
     row_cut = row_cut,
     col_cut = col_cut,
     show_values = show_values,
-    value_digits = as.integer(value_digits),
+    value_digits = value_digits,
     show_colorbar = show_colorbar,
     colorbar_orient = colorbar_orient,
     title = title,

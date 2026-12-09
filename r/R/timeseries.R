@@ -113,6 +113,7 @@ setup_TimeSeriesConfig <- function(
   shade_bin = NULL,
   show_zt_every = 1L
 ) {
+  clean_integer_args(TimeSeriesConfig)
   check_integer_scalar(window)
   check_integer_scalar(show_zt_every)
   if (!is.null(min_obs)) {

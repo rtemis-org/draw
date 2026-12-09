@@ -128,6 +128,7 @@ setup_RadarConfig <- function(
   legend_placement = "outside",
   legend_title = NULL
 ) {
+  clean_integer_args(RadarConfig)
   origin <- origin %||% chart_origin(match.call(), RADAR_ORIGIN_NAMES)
   RadarConfig(
     indicators = indicators,
@@ -292,6 +293,7 @@ setup_FunnelConfig <- function(
   legend_placement = "outside",
   legend_title = NULL
 ) {
+  clean_integer_args(FunnelConfig)
   origin <- origin %||% chart_origin(match.call(), FUNNEL_ORIGIN_NAMES)
   FunnelConfig(
     values = values,

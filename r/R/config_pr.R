@@ -220,6 +220,7 @@ setup_PRConfig <- function(
   origin = NULL,
   writer = NULL
 ) {
+  clean_integer_args(PRConfig)
   origin <- origin %||% chart_origin(match.call(), PR_ORIGIN_NAMES)
   PRConfig(
     recall = recall,
@@ -231,7 +232,7 @@ setup_PRConfig <- function(
     fold = fold,
     omitted = omitted,
     variant = variant,
-    digits = clean_int(digits),
+    digits = digits,
     baseline = baseline,
     palette = palette,
     legend = legend,

@@ -219,12 +219,13 @@ setup_CalibrationConfig <- function(
   origin = NULL,
   writer = NULL
 ) {
+  clean_integer_args(CalibrationConfig)
   origin <- origin %||% chart_origin(match.call(), CALIBRATION_ORIGIN_NAMES)
   CalibrationConfig(
     observed = observed,
     probability = probability,
     group = group,
-    n_bins = clean_int(n_bins),
+    n_bins = n_bins,
     bin_method = bin_method,
     na_rm = na_rm,
     mode = mode,
@@ -234,7 +235,7 @@ setup_CalibrationConfig <- function(
     rug_opacity = rug_opacity,
     point_size = point_size,
     line_width = line_width,
-    digits = clean_int(digits),
+    digits = digits,
     diagonal = diagonal,
     diagonal_color = diagonal_color,
     palette = palette,

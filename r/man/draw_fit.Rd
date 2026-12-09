@@ -25,9 +25,11 @@ draw_fit(
 )
 }
 \arguments{
-\item{x}{Numeric vector, single-column matrix, or list: Observed values.}
+\item{x}{Numeric vector, single-column matrix, one-column data frame, or
+list: Observed values.}
 
-\item{y}{Numeric vector, single-column matrix, or list: Predicted values.}
+\item{y}{Numeric vector, single-column matrix, one-column data frame, or
+list: Predicted values.}
 
 \item{group}{Optional Atomic vector or single-column data frame: Grouping
 variable for multiple series. Series, colors, and legend entries follow
@@ -57,9 +59,11 @@ and width in pixels, excluding axis labels and margins.}
 \item{equal_axes}{Logical: If TRUE, give one data unit the same size in
 pixels on both axes. See Details.}
 
-\item{xlab}{Optional Character: X-axis title. \code{""} draws no title.}
+\item{xlab}{Optional Character: X-axis title. \code{""} draws no title. NULL uses
+the column name of a one-column data frame \code{x}.}
 
-\item{ylab}{Optional Character: Y-axis title. \code{""} draws no title.}
+\item{ylab}{Optional Character: Y-axis title. \code{""} draws no title. NULL uses
+the column name of a one-column data frame \code{y}.}
 
 \item{...}{Additional arguments to \code{\link[=draw_scatter]{draw_scatter()}}, including \code{theme},
 \code{palette}, limits, margins, dimensions, and \code{filename}.}

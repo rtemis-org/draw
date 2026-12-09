@@ -223,6 +223,7 @@ setup_DensityConfig <- function(
   order = "input",
   zoom = FALSE
 ) {
+  clean_integer_args(DensityConfig)
   origin <- origin %||% chart_origin(match.call(), DENSITY_ORIGIN_NAMES)
   check_integer_scalar(n)
   # Normalize the R convenience form to separate portable selector/value fields.
@@ -244,7 +245,7 @@ setup_DensityConfig <- function(
     zoom = zoom,
     x = x,
     group = group,
-    n = as.integer(n),
+    n = n,
     bw = bw,
     bandwidth = bandwidth,
     kernel = kernel,

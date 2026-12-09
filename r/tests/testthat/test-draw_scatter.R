@@ -178,3 +178,31 @@ test_that("a missing size drops its row, as a missing color does", {
   expect_length(points, 3L)
   expect_error(draw_scatter(1:2, 1:2, size = c(1, Inf)), "infinity")
 })
+
+test_that("a one-column data frame reads as its column, named on the axis", {
+  data <- data.frame(PC1 = c(1, 2, 3, 4), PC2 = c(2, 1, 4, 3))
+  build <- draw_scatter(data["PC1"], data["PC2"])[["x"]][["build"]]
+  columns <- jsonlite::fromJSON(build[["data"]])[["columns"]]
+  expect_equal(columns[["x"]], data[["PC1"]])
+  expect_equal(columns[["y"]], data[["PC2"]])
+  expect_null(columns[["group"]])
+  expect_identical(build[["config"]][["xlab"]], "PC1")
+  expect_identical(build[["config"]][["ylab"]], "PC2")
+  build <- draw_scatter(data["PC1"], data["PC2"], xlab = "First", ylab = "")[[
+    "x"
+  ]][["build"]]
+  expect_identical(build[["config"]][["xlab"]], "First")
+  expect_identical(build[["config"]][["ylab"]], "")
+  skip_if_not_installed("data.table")
+  # `dt[, "PC1"]` in a data.table-aware caller; built directly, because this
+  # test's namespace does not import data.table, and `[` there drops to a
+  # vector.
+  pc1 <- data.table::as.data.table(data["PC1"])
+  pc2 <- data.table::as.data.table(data["PC2"])
+  build <- draw_scatter(pc1, pc2)[["x"]][["build"]]
+  expect_equal(
+    jsonlite::fromJSON(build[["data"]])[["columns"]][["x"]],
+    pc1[["PC1"]]
+  )
+  expect_identical(build[["config"]][["xlab"]], "PC1")
+})

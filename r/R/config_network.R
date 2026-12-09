@@ -207,6 +207,7 @@ setup_NetworkConfig <- function(
   origin = NULL,
   writer = NULL
 ) {
+  clean_integer_args(NetworkConfig)
   origin <- origin %||% chart_origin(match.call(), NETWORK_ORIGIN_NAMES)
   NetworkConfig(
     directed = directed,

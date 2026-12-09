@@ -7,9 +7,11 @@
 true_pred_data(x, y, group = NULL)
 }
 \arguments{
-\item{x}{Numeric vector, single-column matrix, or list: Observed values.}
+\item{x}{Numeric vector, single-column matrix, one-column data frame, or
+list: Observed values.}
 
-\item{y}{Numeric vector, single-column matrix, or list: Predicted values.}
+\item{y}{Numeric vector, single-column matrix, one-column data frame, or
+list: Predicted values.}
 
 \item{group}{Optional Atomic vector or single-column data frame: Groups for
 vector inputs.}
@@ -20,9 +22,11 @@ A factor \code{group} remains a factor in \code{sample}, so its levels set the g
 order.
 }
 \description{
-Named lists are matched by name; unnamed lists are matched by position.
-Each pair is checked before concatenation, so unequal split or fold lengths
-cannot silently shift observations. Missing pairs are removed together.
+A single-column matrix or a one-column data frame is one variable. Lists,
+including data frames of several columns, are sets: named lists are matched
+by name and unnamed lists by position. Each pair is checked before
+concatenation, so unequal split or fold lengths cannot silently shift
+observations. Missing pairs are removed together.
 }
 \examples{
 true_pred_data(1:3, c(1.1, 1.9, 3.2))

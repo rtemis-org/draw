@@ -185,6 +185,7 @@ setup_ChoroplethConfig <- function(
   origin = NULL,
   writer = NULL
 ) {
+  clean_integer_args(ChoroplethConfig)
   origin <- origin %||% chart_origin(match.call(), CHOROPLETH_ORIGIN_NAMES)
   ChoroplethConfig(
     location = location,

@@ -192,6 +192,7 @@ setup_SankeyConfig <- function(
   origin = NULL,
   writer = NULL
 ) {
+  clean_integer_args(SankeyConfig)
   origin <- origin %||% chart_origin(match.call(), SANKEY_ORIGIN_NAMES)
   SankeyConfig(
     source = source,

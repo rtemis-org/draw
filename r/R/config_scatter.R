@@ -383,6 +383,7 @@ setup_ScatterConfig <- function(
   point_alpha = NULL,
   zoom = FALSE
 ) {
+  clean_integer_args(ScatterConfig)
   # An explicit `origin` (from read_chart_config()) is carried through a round
   # trip as given, so a defaulted value keeps its provenance.
   origin <- origin %||% chart_origin(match.call(), SCATTER_ORIGIN_NAMES)
@@ -407,7 +408,7 @@ setup_ScatterConfig <- function(
     rsq = rsq,
     diagonal = diagonal,
     diagonal_color = diagonal_color,
-    n_fit = clean_int(n_fit),
+    n_fit = n_fit,
     fit_alpha = fit_alpha,
     point_size = point_size,
     point_alpha = point_alpha,

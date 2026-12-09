@@ -418,6 +418,7 @@ setup_LineConfig <- function(
   fit_alpha = 0.25,
   fit_name = NULL
 ) {
+  clean_integer_args(LineConfig)
   origin <- origin %||% chart_origin(match.call(), LINE_ORIGIN_NAMES)
   LineConfig(
     fit = fit,
@@ -426,7 +427,7 @@ setup_LineConfig <- function(
     se = se,
     se_times = se_times,
     rsq = rsq,
-    n_fit = clean_int(n_fit),
+    n_fit = n_fit,
     fit_alpha = fit_alpha,
     fit_name = fit_name,
     x = x,

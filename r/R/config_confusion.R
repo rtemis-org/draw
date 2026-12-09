@@ -178,6 +178,7 @@ setup_ConfusionConfig <- function(
   origin = NULL,
   writer = NULL
 ) {
+  clean_integer_args(ConfusionConfig)
   origin <- origin %||% chart_origin(match.call(), CONFUSION_ORIGIN_NAMES)
   ConfusionConfig(
     reference = reference,
@@ -186,8 +187,8 @@ setup_ConfusionConfig <- function(
     panel = panel,
     classes = classes,
     show_metrics = show_metrics,
-    digits = clean_int(digits),
-    ncol = clean_int(ncol),
+    digits = digits,
+    ncol = ncol,
     correct_color = correct_color,
     incorrect_color = incorrect_color,
     low_color = low_color,

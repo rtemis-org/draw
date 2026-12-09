@@ -232,10 +232,11 @@ setup_SpectrogramConfig <- function(
   legend_placement = "outside",
   legend_title = NULL
 ) {
+  clean_integer_args(SpectrogramConfig)
   origin <- origin %||% chart_origin(match.call(), SPECTROGRAM_ORIGIN_NAMES)
   SpectrogramConfig(
     sample_rate = sample_rate,
-    n_fft = as.integer(n_fft),
+    n_fft = n_fft,
     window = window,
     overlap = overlap,
     power = power,
@@ -248,7 +249,7 @@ setup_SpectrogramConfig <- function(
     time_unit = time_unit,
     colormap = colormap,
     colormap_reverse = colormap_reverse,
-    n_colors = as.integer(n_colors),
+    n_colors = n_colors,
     zlim = zlim,
     show_colorbar = show_colorbar,
     colorbar_title = colorbar_title,

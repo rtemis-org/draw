@@ -302,6 +302,7 @@ setup_HistogramConfig <- function(
   bar_mode = "overlay",
   zoom = FALSE
 ) {
+  clean_integer_args(HistogramConfig)
   origin <- origin %||% chart_origin(match.call(), HISTOGRAM_ORIGIN_NAMES)
   if (is.numeric(breaks)) {
     if (!is.null(bins) || !is.null(bin_edges)) {

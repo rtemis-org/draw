@@ -162,6 +162,7 @@ setup_Scatter3DConfig <- function(
   projection = "perspective",
   distance = 250
 ) {
+  clean_integer_args(Scatter3DConfig)
   origin <- origin %||%
     chart_origin(
       match.call(),

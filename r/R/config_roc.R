@@ -196,6 +196,7 @@ setup_ROCConfig <- function(
   origin = NULL,
   writer = NULL
 ) {
+  clean_integer_args(ROCConfig)
   origin <- origin %||% chart_origin(match.call(), ROC_ORIGIN_NAMES)
   ROCConfig(
     fpr = fpr,
@@ -206,7 +207,7 @@ setup_ROCConfig <- function(
     fold = fold,
     omitted = omitted,
     variant = variant,
-    digits = clean_int(digits),
+    digits = digits,
     diagonal = diagonal,
     diagonal_color = diagonal_color,
     palette = palette,

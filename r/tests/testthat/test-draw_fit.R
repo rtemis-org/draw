@@ -200,3 +200,16 @@ test_that("fit options validate and survive portable config round trips", {
   expect_false("default" %in% names(props[["se_times"]]))
   expect_true(all(cfg@origin[c("se_times", "rsq", "diagonal")] == "user"))
 })
+
+test_that("true_pred_data() reads a one-column data frame as one variable", {
+  observed <- data.frame(y = c(1, 2, 3))
+  predicted <- data.frame(y_hat = c(1.1, 1.9, 3.2))
+  data <- true_pred_data(observed, predicted)
+  expect_identical(names(data), c("true", "predicted"))
+  expect_equal(data[["predicted"]], predicted[["y_hat"]])
+  expect_error(
+    true_pred_data(list(A = 1:3, B = 1:3), list(C = 1:3, D = 1:3)),
+    "`x` holds {A, B} and `y` holds {C, D}",
+    fixed = TRUE
+  )
+})

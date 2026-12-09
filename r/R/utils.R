@@ -38,6 +38,24 @@ snake_to_camel <- function(x) {
 
 # -- Grouping inputs -------------------------------------------------------------
 
+#' Read a one-column data frame as its column
+#'
+#' A one-column data frame, including a data.table or a tibble, holds one
+#' variable: its column is the value, and its name is the default axis title.
+#' Any other value is returned unchanged, without a name.
+#'
+#' @param value Any: Input to read.
+#' @return List: `value`, and `name`, the column name or NULL.
+#' @keywords internal
+#' @noRd
+column_input <- function(value) {
+  if (is.data.frame(value) && ncol(value) == 1L) {
+    return(list(value = value[[1L]], name = names(value)))
+  }
+  list(value = value, name = NULL)
+}
+
+
 #' Read grouping values from a vector or one-column data frame
 #'
 #' A one-column data frame is an unambiguous vector input. Extract its column
@@ -750,3 +768,38 @@ axis_title <- function(x) {
 # Named here, collated before both, so the S7 validators, the emitted schemas'
 # `enum`, and `config_derive()` cannot drift apart.
 ORIGIN_VALUES <- c("user", "default", "derived")
+
+
+# %% clean_integer_args ----
+#' Convert whole-number doubles to integer for integer-typed setup arguments
+#'
+#' Called first in each `setup_*Config()` function, with the class it returns.
+#' R reads `5` as a double, and an integer-typed property admits only integers:
+#' each supplied argument whose declaration has type "integer", scalar or
+#' array, is converted by `clean_int()`, which aborts on a value that is not a
+#' whole number. Every other argument is left unchanged.
+#'
+#' @param cls S7 class: Class the setup function returns.
+#' @param envir Environment: The setup function's frame.
+#'
+#' @return NULL, invisibly. Converted arguments are assigned in `envir`.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+clean_integer_args <- function(cls, envir = parent.frame()) {
+  fn <- sys.function(sys.parent())
+  for (nm in intersect(names(formals(fn)), names(cls@properties))) {
+    if (
+      !identical(prop_spec(cls@properties[[nm]])[["type"]], "integer") ||
+        eval(call("missing", as.name(nm)), envir)
+    ) {
+      next
+    }
+    value <- get(nm, envir = envir, inherits = FALSE)
+    if (is.double(value)) {
+      assign(nm, clean_int(value, arg_name = nm), envir = envir)
+    }
+  }
+  invisible(NULL)
+} # /rtemis.draw::clean_integer_args

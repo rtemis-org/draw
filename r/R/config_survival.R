@@ -227,6 +227,7 @@ setup_SurvivalConfig <- function(
   origin = NULL,
   writer = NULL
 ) {
+  clean_integer_args(SurvivalConfig)
   origin <- origin %||% chart_origin(match.call(), SURVIVAL_ORIGIN_NAMES)
   SurvivalConfig(
     time = time,
@@ -244,7 +245,7 @@ setup_SurvivalConfig <- function(
     ci_opacity = ci_opacity,
     line_width = line_width,
     censor_size = censor_size,
-    digits = clean_int(digits),
+    digits = digits,
     palette = palette,
     legend = legend,
     xlab = xlab,

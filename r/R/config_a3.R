@@ -193,14 +193,11 @@ setup_A3Config <- function(
   origin = NULL,
   writer = NULL
 ) {
+  clean_integer_args(A3Config)
   origin <- origin %||% chart_origin(match.call(), A3_ORIGIN_NAMES)
   A3Config(
-    n_per_row = as.integer(n_per_row),
-    position_every = if (is.null(position_every)) {
-      NULL
-    } else {
-      as.integer(position_every)
-    },
+    n_per_row = n_per_row,
+    position_every = position_every,
     ptm_placement = ptm_placement,
     zoom = zoom,
     residue_spacing = residue_spacing,

@@ -258,6 +258,7 @@ setup_BarConfig <- function(
   legend_title = NULL,
   zoom = FALSE
 ) {
+  clean_integer_args(BarConfig)
   origin <- origin %||% chart_origin(match.call(), BAR_ORIGIN_NAMES)
   BarConfig(
     x = x,

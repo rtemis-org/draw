@@ -135,6 +135,7 @@ setup_PieConfig <- function(
   legend_placement = "outside",
   legend_title = NULL
 ) {
+  clean_integer_args(PieConfig)
   origin <- origin %||% chart_origin(match.call(), PIE_ORIGIN_NAMES)
   PieConfig(
     values = values,
@@ -143,7 +144,7 @@ setup_PieConfig <- function(
     inner_radius = inner_radius,
     rose_type = rose_type,
     label_format = label_format,
-    percent_digits = clean_int(percent_digits),
+    percent_digits = percent_digits,
     show_labels = show_labels,
     palette = palette,
     title = title,

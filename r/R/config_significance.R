@@ -331,6 +331,7 @@ setup_SignificanceConfig <- function(
   palette = NULL,
   zoom = FALSE
 ) {
+  clean_integer_args(SignificanceConfig)
   origin <- origin %||% chart_origin(match.call(), SIGNIFICANCE_ORIGIN_NAMES)
   SignificanceConfig(
     view = view,
@@ -340,12 +341,12 @@ setup_SignificanceConfig <- function(
     group = group,
     palette = palette,
     p_adjust_method = p_adjust_method,
-    n_tests = if (is.null(n_tests)) NULL else clean_int(n_tests),
+    n_tests = n_tests,
     p_transform = p_transform,
     p_thresh = p_thresh,
     x_thresh = x_thresh,
     zero_cap = zero_cap,
-    annotate_n = clean_int(annotate_n),
+    annotate_n = annotate_n,
     reference = reference,
     legend = legend,
     zoom = zoom,
@@ -358,14 +359,10 @@ setup_SignificanceConfig <- function(
     ylab = ylab,
     xlim = xlim,
     ylim = ylim,
-    margin_top = if (is.null(margin_top)) NULL else clean_int(margin_top),
-    margin_right = if (is.null(margin_right)) NULL else clean_int(margin_right),
-    margin_bottom = if (is.null(margin_bottom)) {
-      NULL
-    } else {
-      clean_int(margin_bottom)
-    },
-    margin_left = if (is.null(margin_left)) NULL else clean_int(margin_left),
+    margin_top = margin_top,
+    margin_right = margin_right,
+    margin_bottom = margin_bottom,
+    margin_left = margin_left,
     title = title,
     dat_path = dat_path,
     legend_position = legend_position,

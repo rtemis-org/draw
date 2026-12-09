@@ -5,12 +5,16 @@
 # %% true_pred_data ----
 #' Normalize paired regression observations
 #'
-#' Named lists are matched by name; unnamed lists are matched by position.
-#' Each pair is checked before concatenation, so unequal split or fold lengths
-#' cannot silently shift observations. Missing pairs are removed together.
+#' A single-column matrix or a one-column data frame is one variable. Lists,
+#' including data frames of several columns, are sets: named lists are matched
+#' by name and unnamed lists by position. Each pair is checked before
+#' concatenation, so unequal split or fold lengths cannot silently shift
+#' observations. Missing pairs are removed together.
 #'
-#' @param x Numeric vector, single-column matrix, or list: Observed values.
-#' @param y Numeric vector, single-column matrix, or list: Predicted values.
+#' @param x Numeric vector, single-column matrix, one-column data frame, or
+#'   list: Observed values.
+#' @param y Numeric vector, single-column matrix, one-column data frame, or
+#'   list: Predicted values.
 #' @param group Optional Atomic vector or single-column data frame: Groups for
 #'   vector inputs.
 #'
@@ -32,7 +36,8 @@ method(true_pred_data, list(class_any, class_any)) <- function(
   y,
   group = NULL
 ) {
-  # Matrices represent one outcome, while lists/data frames represent sets.
+  x <- column_input(x)[["value"]]
+  y <- column_input(y)[["value"]]
   vector_value <- function(value) {
     is.numeric(value) &&
       (is.null(dim(value)) ||
@@ -67,7 +72,11 @@ method(true_pred_data, list(class_any, class_any)) <- function(
     if (!is.null(names(x)) && !is.null(names(y))) {
       if (!setequal(names(x), names(y))) {
         abort(
-          "Use the same set names in `x` and `y`.",
+          "Use the same set names in `x` and `y`: `x` holds {",
+          paste(names(x), collapse = ", "),
+          "} and `y` holds {",
+          paste(names(y), collapse = ", "),
+          "}.",
           class = c("rtemis_value_error", "rtemis_input_error")
         )
       }
@@ -167,8 +176,10 @@ method(true_pred_data, list(class_any, class_any)) <- function(
 #' predicted, and sample columns, with `fit`, `se`, `rsq`, `diagonal`, `square`,
 #' and `equal_axes` set explicitly. Model objects are not needed to render it.
 #'
-#' @param x Numeric vector, single-column matrix, or list: Observed values.
-#' @param y Numeric vector, single-column matrix, or list: Predicted values.
+#' @param x Numeric vector, single-column matrix, one-column data frame, or
+#'   list: Observed values.
+#' @param y Numeric vector, single-column matrix, one-column data frame, or
+#'   list: Predicted values.
 #' @inheritParams draw_scatter
 #' @param ... Additional arguments to [draw_scatter()], including `theme`,
 #'   `palette`, limits, margins, dimensions, and `filename`.

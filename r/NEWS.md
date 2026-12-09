@@ -1,5 +1,9 @@
 # rtemis.draw 0.6.0
 
+* `draw_scatter()` reads a one-column data frame `x` or `y`, including a data.table or a tibble, as its column, and takes the column name as the default axis title; `true_pred_data()` and `draw_fit()` read a one-column data frame as one variable.
+
+* The `setup_*Config()` functions, and the `draw_*()` functions that call them, accept a whole-number double, such as `5`, for an integer argument.
+
 * Charts and A3 diagrams are built by the TypeScript package `@rtemis/draw`, which rtemislive also uses. `compile()` on every chart config other than `NetworkConfig`, `ChoroplethConfig`, and `MermaidConfig` returns a `BuildRequest`, which holds the chart type, the data as JSON, the config, and the appearance. The widget builds the option in the browser, and `save_drawing()` builds it in Node.js. `echarts_option()` returns the ECharts option a drawing renders. The network and choropleth widgets and their SVG export lay out, classify, and style the data with `@rtemis/draw` functions.
 
 * A legend placed by `legend_position` aligns with the plot area as drawn, after the value axes' end labels are set, and a legend in a narrow panel keeps each name on one line.

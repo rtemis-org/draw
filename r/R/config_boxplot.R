@@ -337,6 +337,7 @@ setup_BoxplotConfig <- function(
   color_by_group = FALSE,
   ylim = NULL
 ) {
+  clean_integer_args(BoxplotConfig)
   origin <- origin %||% chart_origin(match.call(), BOXPLOT_ORIGIN_NAMES)
   BoxplotConfig(
     x = x,

@@ -156,6 +156,7 @@ setup_MermaidConfig <- function(
   origin = NULL,
   writer = NULL
 ) {
+  clean_integer_args(MermaidConfig)
   origin <- origin %||% chart_origin(match.call(), MERMAID_ORIGIN_NAMES)
   MermaidConfig(
     palette = palette,

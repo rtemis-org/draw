@@ -181,6 +181,7 @@ setup_GanttConfig <- function(
   legend_placement = "outside",
   legend_title = NULL
 ) {
+  clean_integer_args(GanttConfig)
   origin <- origin %||% chart_origin(match.call(), GANTT_ORIGIN_NAMES)
   GanttConfig(
     label = label,
