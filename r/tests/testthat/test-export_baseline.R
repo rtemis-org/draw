@@ -158,9 +158,19 @@ baseline_cases <- function() {
   cases
 }
 
+# A test skipped before `expect_snapshot_file()` announces its files, so that
+# testthat keeps them; without Node.js, testthat deletes the unannounced
+# snapshots of a skipped test from `_snaps`.
+announce_snapshots <- function(names) {
+  for (name in names) {
+    announce_snapshot_file(name = paste0(name, ".svg"))
+  }
+}
+
 test_that("SVG exports keep their layout", {
-  skip_if_no_node()
   cases <- baseline_cases()
+  announce_snapshots(c(names(cases), "narrow-legend", "panels-wide"))
+  skip_if_no_node()
   for (name in names(cases)) {
     expect_snapshot_file(
       baseline_svg(cases[[name]](), name),
@@ -185,6 +195,7 @@ test_that("SVG exports keep their layout", {
 })
 
 test_that("A3 SVG exports keep their layout, bounded and unbounded", {
+  announce_snapshots(c("a3-unbounded", "a3-bounded"))
   skip_if_not_installed("rtemis.a3")
   skip_if_no_node()
   a3 <- rtemis.a3::create_A3(
@@ -215,6 +226,7 @@ test_that("A3 SVG exports keep their layout, bounded and unbounded", {
 })
 
 test_that("3D scatter SVG exports keep their layout, wide and narrow", {
+  announce_snapshots(c("scatter3d", "scatter3d-narrow"))
   skip_if_no_node()
   set.seed(7)
   widget <- draw_scatter3d(

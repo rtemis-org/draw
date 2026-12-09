@@ -1,6 +1,7 @@
 # Build the ECharts option of a drawing or BuildRequest whose option
 # @rtemis/draw builds, in Node with the bundled builders, as the widget does.
-# Requires Node.js; callers skip with skip_if_no_node().
+# Skips the calling test where Node.js is unavailable, as on CRAN and on
+# r-universe's macOS builders; the expectations before the call still run.
 # `what = "aspect"` returns the fixed-aspect box hint the widget derives from
 # the built option instead, and `what = "hints"` a heatmap's cell layout.
 # `simplify = FALSE` keeps every JSON array a list, as R option lists are,
@@ -12,6 +13,7 @@ built_option <- function(
   simplify = TRUE
 ) {
   what <- match.arg(what)
+  skip_if_no_node()
   build <- if (S7::S7_inherits(widget, BuildRequest)) {
     build_payload(widget)
   } else if (inherits(widget, "htmlwidget")) {
