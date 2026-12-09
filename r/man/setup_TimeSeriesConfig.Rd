@@ -13,6 +13,7 @@ setup_TimeSeriesConfig(
   window = 7L,
   roll_fn = "none",
   align = "center",
+  min_obs = NULL,
   roll_width = 2,
   roll_color = NULL,
   raw_opacity = 0.5,
@@ -38,7 +39,9 @@ setup_TimeSeriesConfig(
 \item{x, y}{Optional Character: Time and value column bindings. Multiple y
 columns share x; group splits a single y column.}
 
-\item{group}{Optional Character: Group column binding.}
+\item{group}{Optional Character: Group column binding. It splits every \code{y}
+and \code{y2} column; with several columns bound, a series is named
+"column / level".}
 
 \item{x2, y2}{Optional Character: Secondary time/value bindings. Unset x2 uses x.}
 
@@ -47,6 +50,11 @@ columns share x; group splits a single y column.}
 \item{roll_fn}{Character \verb{\{"none", "mean", "median", "min", "max", "sum"\}}: Summary.}
 
 \item{align}{Character \verb{\{"center", "left", "right"\}}: Window alignment.}
+
+\item{min_obs}{Optional Integer \verb{[1, window]}: Fewest values present a window
+needs for a summary; with fewer it is missing. \code{NULL} requires a majority
+of the window (\code{window \%/\% 2 + 1}), and the complete window for \code{"sum"},
+since a sum over fewer values is smaller by construction.}
 
 \item{roll_width}{Numeric \verb{(0, Inf)}: Rolling line width in pixels.}
 
@@ -57,7 +65,7 @@ columns share x; group splits a single y column.}
 \item{points}{Logical: Show raw points; FALSE draws raw lines.}
 
 \item{xlab, ylab}{Optional Character: Axis labels. \code{NULL} derives them from
-the data.}
+the data, and \code{""} draws no label.}
 
 \item{y2lab}{Optional Character: Secondary axis name.}
 

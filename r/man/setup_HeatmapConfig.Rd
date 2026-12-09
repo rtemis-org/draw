@@ -85,7 +85,8 @@ requiring a computed or supplied tree.}
 
 \item{show_values}{Logical: Print each cell's value.}
 
-\item{value_digits}{Integer \verb{[0, Inf)}: Digits for printed values.}
+\item{value_digits}{Integer \verb{[0, Inf)}: Decimal places for printed values,
+written as \code{\link[rtemis.core:ddSci]{rtemis.core::ddSci()}} writes them.}
 
 \item{show_colorbar}{Logical: Draw the color bar.}
 
@@ -131,7 +132,7 @@ argument is optional}, which is what lets the published schema require
 nothing.
 }
 \examples{
-draw(setup_HeatmapConfig(), data = matrix(1:20, nrow = 4))
+draw(setup_HeatmapConfig(), data = cor(mtcars[, c("mpg", "wt", "hp", "qsec")]))
 }
 \author{
 EDG

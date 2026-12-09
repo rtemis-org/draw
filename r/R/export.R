@@ -61,6 +61,7 @@ NODE_MIN_VERSION <- "18"
 #' )
 #' unlink(path)
 save_drawing <- function(widget, filename, width = NULL, height = NULL) {
+  height_given <- !is.null(height)
   if (!inherits(widget, "htmlwidget")) {
     abort(
       "`widget` must be an htmlwidget returned by draw().",
@@ -160,7 +161,7 @@ save_drawing <- function(widget, filename, width = NULL, height = NULL) {
     scene <- strip_js(payload, path = "scene")
     if (backend == "diagram") {
       scene[["fontMetrics"]] <- font_metrics(
-        theme[["textStyle"]][["fontFamily"]],
+        font_stack(theme[["font_family"]]),
         scene[["source"]]
       )
     }
@@ -195,8 +196,18 @@ save_drawing <- function(widget, filename, width = NULL, height = NULL) {
     )
     return(invisible(filename))
   }
-  option <- static_controls(strip_js(payload[["option"]], path = "option"))
-  option <- static_aspect(option, payload[["aspect"]], width, height)
+  # A build request reaches Node unbuilt; render_svg.js builds it with the
+  # bundled @rtemis/draw. An A3 height the caller left unset is the builder's.
+  if (!is.null(payload[["build"]])) {
+    option <- NULL
+    if (!is.null(payload[["a3"]])) {
+      payload[["a3"]][["exportAutoHeight"]] <- !height_given &&
+        isTRUE(payload[["a3"]][["autoHeight"]])
+    }
+  } else {
+    option <- static_controls(strip_js(payload[["option"]], path = "option"))
+    option <- static_aspect(option, payload[["aspect"]], width, height)
+  }
   # Automatic themes resolve to light for offline export. An explicit theme
   # remains the export theme; static output does not query OS preferences.
   theme <- strip_js(payload[["theme"]], path = "theme")
@@ -214,6 +225,7 @@ save_drawing <- function(widget, filename, width = NULL, height = NULL) {
       names(payload),
       c(
         "a3",
+        "build",
         "squareCells",
         "nRows",
         "nCols",
@@ -223,9 +235,8 @@ save_drawing <- function(widget, filename, width = NULL, height = NULL) {
         "botPx",
         "legendTarget",
         "legendTitle",
-        "legendReserveRight",
-        "colorLight",
-        "colorDark"
+        "legendTitleAbove",
+        "legendReserveRight"
       )
     )]
   )
@@ -396,7 +407,7 @@ method(static_aspect, class_list) <- function(x, aspect, width, height) {
     (width - aspect[["leftPx"]] - aspect[["rightPx"]] - grid[["width"]]) / 2
   grid[["top"]] <- aspect[["topPx"]] +
     (height - aspect[["topPx"]] - aspect[["botPx"]] - grid[["height"]]) / 2
-  # Preserve native label containment until it has actually been measured.
+  # Preserve native label containment until it has been measured.
   # Disabling it here clips axis names and lets tick labels overlap the legend.
   x[["grid"]] <- grid
   x
@@ -587,6 +598,7 @@ save_svg_ssr <- function(
 #'   was found.
 #' @param version Optional `numeric_version`: Version of `node`; `NA` when it
 #'   could not be read.
+#' @param purpose Character: What needs Node.js, for the error message.
 #' @return Character scalar: Path to a `node` binary of at least
 #'   `NODE_MIN_VERSION`.
 #'
@@ -595,11 +607,13 @@ save_svg_ssr <- function(
 #' @noRd
 find_node <- function(
   node = Sys.which("node"),
-  version = node_version(node)
+  version = node_version(node),
+  purpose = "SVG export"
 ) {
   if (!nzchar(node)) {
     abort(
-      "SVG export requires Node.js (>= ",
+      purpose,
+      " requires Node.js (>= ",
       NODE_MIN_VERSION,
       "). Install it from https://nodejs.org ",
       "or via your package manager (e.g. `brew install node`).",
@@ -608,7 +622,8 @@ find_node <- function(
   }
   if (is.na(version) || version < NODE_MIN_VERSION) {
     abort(
-      "SVG export requires Node.js (>= ",
+      purpose,
+      " requires Node.js (>= ",
       NODE_MIN_VERSION,
       "), but '",
       node,
@@ -644,3 +659,101 @@ node_version <- function(node) {
   # `node --version` prints e.g. "v24.1.0".
   numeric_version(sub("^v", "", trimws(out[1L])), strict = FALSE)
 } # /rtemis.draw::node_version
+
+
+# %% echarts_option ----
+#' ECharts Option of a Drawing
+#'
+#' The option a drawing renders. A chart whose option `@rtemis/draw` builds
+#' carries a build request, which this builds in Node.js with the bundled
+#' builders, as the widget does; any other drawing carries its option, which
+#' is returned as it is. Use it to inspect or test what a drawing draws.
+#'
+#' @param x htmlwidget, [BuildRequest], or list: A drawing, a build request,
+#'   or a widget payload (one entry of a panel drawing's `panels`).
+#' @param dark Logical: Build in the dark color scheme.
+#' @param simplify Logical: Read JSON arrays as vectors where their elements
+#'   share a type; `FALSE` keeps every array a list, as an option built in R
+#'   holds it.
+#'
+#' @return Named list: The ECharts option. Formatter functions, which JSON
+#'   cannot hold, are absent.
+#'
+#' @author EDG
+#' @export
+#'
+#' @examples
+#' \dontrun{
+#' option <- echarts_option(draw_bar(c("A", "B"), c(3, 7)))
+#' option$xAxis$data
+#' }
+echarts_option <- function(x, dark = FALSE, simplify = TRUE) {
+  check_logical_scalar(dark)
+  check_logical_scalar(simplify)
+  payload <- if (S7::S7_inherits(x, BuildRequest)) {
+    list(build = build_payload(x))
+  } else if (inherits(x, "htmlwidget")) {
+    x[["x"]]
+  } else if (is.list(x)) {
+    x
+  } else {
+    abort(
+      "Supply a drawing, a BuildRequest, or a widget payload.",
+      class = c("rtemis_type_error", "rtemis_input_error")
+    )
+  }
+  if (is.null(payload[["build"]])) {
+    return(payload[["option"]])
+  }
+  node_build(payload[["build"]], dark = dark, simplify = simplify)
+} # /rtemis.draw::echarts_option
+
+
+# %% node_build ----
+#' Build a request in Node.js
+#'
+#' @param build Named list: A build request payload (`build_payload()`).
+#' @param dark Logical: Build in the dark color scheme.
+#' @param simplify Logical: As in [echarts_option()].
+#' @param what Character \{"option", "aspect", "hints"\}: The option, the
+#'   fixed-aspect box hint the widget derives from it.
+#'
+#' @return Named list, or `NULL` for an absent aspect hint.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+node_build <- function(build, dark = FALSE, simplify = TRUE, what = "option") {
+  node <- find_node(purpose = "Building an ECharts option")
+  input <- tempfile(fileext = ".json")
+  on.exit(unlink(input), add = TRUE)
+  jsonlite::write_json(
+    list(build = build, dark = dark, what = what),
+    input,
+    auto_unbox = TRUE,
+    null = "null",
+    na = "null",
+    digits = NA
+  )
+  out <- suppressWarnings(system2(
+    node,
+    c(
+      shQuote(system.file("node", "build_option.js", package = "rtemis.draw")),
+      shQuote(input)
+    ),
+    stdout = TRUE,
+    stderr = TRUE
+  ))
+  if (!is.null(attr(out, "status"))) {
+    abort(
+      paste(out, collapse = "\n"),
+      class = c("rtemis_build_error", "rtemis_error")
+    )
+  }
+  jsonlite::fromJSON(
+    paste(out, collapse = ""),
+    simplifyVector = simplify,
+    simplifyDataFrame = FALSE,
+    simplifyMatrix = FALSE
+  )
+} # /rtemis.draw::node_build

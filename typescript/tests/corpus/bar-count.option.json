@@ -1,0 +1,37 @@
+{
+  "tooltip": {
+    "trigger": "axis"
+  },
+  "xAxis": {
+    "type": "category",
+    "data": [
+      "Low",
+      "Medium",
+      "High"
+    ],
+    "axisPointer": {
+      "type": "none"
+    }
+  },
+  "yAxis": {
+    "type": "value"
+  },
+  "grid": {
+    "top": 36,
+    "right": 36,
+    "bottom": 36,
+    "left": 36,
+    "outerBoundsMode": "same",
+    "outerBoundsContain": "axisLabel"
+  },
+  "series": [
+    {
+      "type": "bar",
+      "data": [
+        14,
+        24,
+        22
+      ]
+    }
+  ]
+}

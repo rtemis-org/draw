@@ -9,6 +9,7 @@ SurvivalConfig(
   title = NULL,
   origin = NULL,
   writer = NULL,
+  theme = NULL,
   legend_position = "top",
   legend_placement = "outside",
   legend_title = NULL,
@@ -21,7 +22,7 @@ SurvivalConfig(
   n_risk = NULL,
   show_ci = TRUE,
   show_censors = TRUE,
-  show_median = FALSE,
+  show_median = TRUE,
   landmarks = NULL,
   risk_table = FALSE,
   ci_opacity = 0.15,
@@ -46,6 +47,9 @@ authored config; written by the interface that resolved it.}
 
 \item{writer}{Optional Named character: Which interface wrote the config, as
 \code{name} and \code{version}. Absent on an authored config.}
+
+\item{theme}{Optional \link{Theme}: Theme override. The palette inside the theme can be
+overridden per-chart with the \code{color} argument.}
 
 \item{legend_position}{Character \{"top", "bottom", "left", "right",
 "top-left", "top-right", "bottom-left", "bottom-right"\}: Legend anchor.
@@ -77,11 +81,15 @@ title. A title does not add a missing legend.}
 
 \item{show_censors}{Logical: Draw censor ticks.}
 
-\item{show_median}{Logical: Draw median survival droplines when estimable.}
+\item{show_median}{Logical: Draw each curve's median survival dropline, from
+S = 0.5 to the median and down to the time axis, labeled with the median,
+when estimable.}
 
-\item{landmarks}{Optional Numeric vector: Finite times for survival labels.}
+\item{landmarks}{Optional Numeric vector: Finite times at which each curve's
+survival is marked and labeled as a percent, with a dashed line at each time.}
 
-\item{risk_table}{Logical: Draw supplied risk records beneath the curves.}
+\item{risk_table}{Logical: Draw supplied risk records beneath the curves, one
+row per group in its color; the time axis then labels the risk times.}
 
 \item{ci_opacity}{Numeric \verb{[0, 1]}: Confidence band opacity.}
 
@@ -89,7 +97,8 @@ title. A title does not add a missing legend.}
 
 \item{censor_size}{Numeric \verb{(0, Inf)}: Censor tick height in pixels.}
 
-\item{digits}{Integer: Decimal places for AUC labels and tooltip values.}
+\item{digits}{Integer: Decimal places for displayed probabilities, written
+as \code{\link[rtemis.core:ddSci]{rtemis.core::ddSci()}} writes them.}
 
 \item{palette}{Optional Character: Group colors; unset uses the chart theme.}
 
@@ -104,8 +113,10 @@ A \code{SurvivalConfig} object.
 }
 \description{
 Draw precomputed survival estimates, without fitting a model in the renderer.
-Corresponds to \code{LineSeriesOption} in \code{src/chart/line/LineSeries.ts} and
-\code{ScatterSeriesOption} in \code{src/chart/scatter/ScatterSeries.ts}.
+The bundled \verb{@rtemis/draw} builds the chart; \code{\link[=compile]{compile()}} returns a
+\link{BuildRequest}. It draws \code{LineSeriesOption} in \code{src/chart/line/LineSeries.ts},
+\code{ScatterSeriesOption} in \code{src/chart/scatter/ScatterSeries.ts}, and a custom
+series for the number-at-risk strip.
 ECharts docs: \url{https://echarts.apache.org/en/option.html#series-line.step}
 }
 \section{Records and statistical semantics}{

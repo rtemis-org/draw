@@ -1,0 +1,275 @@
+{
+  "color": [
+    "#6CA3A0",
+    "#F08904",
+    "#BE2E5F",
+    "#B3CFE8",
+    "#0F6A66",
+    "#FDB808",
+    "#EA384A",
+    "#466D96",
+    "#526551",
+    "#F384FF",
+    "#7D0830",
+    "#375D86",
+    "#B1A7B3",
+    "#7364F2",
+    "#895140",
+    "#C5A267"
+  ],
+  "backgroundColor": "#181818",
+  "textStyle": {
+    "color": "rgba(255, 255, 255, 0.7)",
+    "fontFamily": "Geist, sans-serif",
+    "fontSize": 16
+  },
+  "title": {
+    "textStyle": {
+      "color": "rgba(255, 255, 255, 0.9)",
+      "fontFamily": "Geist, sans-serif",
+      "fontSize": 19
+    },
+    "subtextStyle": {
+      "color": "rgba(255, 255, 255, 0.5)",
+      "fontFamily": "Geist, sans-serif",
+      "fontSize": 16
+    }
+  },
+  "legend": {
+    "textStyle": {
+      "color": "#cccccc",
+      "fontFamily": "Geist, sans-serif",
+      "fontSize": 16
+    }
+  },
+  "axisPointer": {
+    "lineStyle": {
+      "color": "#808080"
+    },
+    "label": {
+      "backgroundColor": "#808080"
+    }
+  },
+  "tooltip": {
+    "backgroundColor": "rgba(20, 20, 20, 0.9)",
+    "borderColor": "rgba(255, 255, 255, 0.1)",
+    "textStyle": {
+      "color": "rgba(255, 255, 255, 0.7)",
+      "fontFamily": "Geist, sans-serif",
+      "fontSize": 16
+    }
+  },
+  "visualMap": {
+    "textStyle": {
+      "color": "rgba(255, 255, 255, 0.7)",
+      "fontFamily": "Geist, sans-serif",
+      "fontSize": 16
+    }
+  },
+  "dataZoom": {
+    "backgroundColor": "rgba(128,128,128,0.06)",
+    "borderColor": "#606060",
+    "fillerColor": "rgba(128,128,128,0.18)",
+    "dataBackground": {
+      "lineStyle": {
+        "color": "#808080"
+      },
+      "areaStyle": {
+        "color": "#808080",
+        "opacity": 0.12
+      }
+    },
+    "selectedDataBackground": {
+      "lineStyle": {
+        "color": "#b0b0b0"
+      },
+      "areaStyle": {
+        "color": "#808080",
+        "opacity": 0.25
+      }
+    },
+    "handleStyle": {
+      "color": "#303030",
+      "borderColor": "#909090"
+    },
+    "moveHandleStyle": {
+      "color": "#909090",
+      "opacity": 0.6
+    },
+    "brushStyle": {
+      "color": "#808080",
+      "opacity": 0.3
+    },
+    "emphasis": {
+      "handleStyle": {
+        "borderColor": "#cccccc"
+      },
+      "moveHandleStyle": {
+        "color": "#b0b0b0"
+      }
+    },
+    "textStyle": {
+      "fontSize": 16,
+      "color": "rgba(255, 255, 255, 0.7)"
+    }
+  },
+  "line": {
+    "symbol": "circle"
+  },
+  "radar": {
+    "symbol": "circle",
+    "axisName": {
+      "fontSize": 16,
+      "color": "rgba(255, 255, 255, 0.7)"
+    },
+    "axisLine": {
+      "lineStyle": {
+        "color": "rgba(255, 255, 255, 0.3)"
+      }
+    },
+    "splitLine": {
+      "lineStyle": {
+        "color": "rgba(255, 255, 255, 0.1)"
+      }
+    },
+    "splitArea": {
+      "areaStyle": {
+        "color": ["rgba(0, 0, 0, 0)", "rgba(255, 255, 255, 0.1)"]
+      }
+    }
+  },
+  "categoryAxis": {
+    "nameLocation": "middle",
+    "nameTextStyle": {
+      "textMargin": [10, 3, 10, 3]
+    },
+    "axisLabel": {
+      "fontSize": 16,
+      "color": "rgba(255, 255, 255, 0.7)",
+      "margin": 10.666666666666666
+    },
+    "axisLine": {
+      "lineStyle": {
+        "color": "rgba(255, 255, 255, 0.3)"
+      }
+    },
+    "axisTick": {
+      "show": false
+    },
+    "splitLine": {
+      "show": false
+    }
+  },
+  "valueAxis": {
+    "nameLocation": "middle",
+    "nameTextStyle": {
+      "textMargin": [10, 3, 10, 3]
+    },
+    "axisLabel": {
+      "fontSize": 16,
+      "color": "rgba(255, 255, 255, 0.7)",
+      "margin": 10.666666666666666
+    },
+    "axisLine": {
+      "lineStyle": {
+        "color": "rgba(255, 255, 255, 0.3)"
+      }
+    },
+    "axisTick": {
+      "show": false
+    },
+    "splitLine": {
+      "lineStyle": {
+        "color": "rgba(255, 255, 255, 0.1)"
+      }
+    }
+  },
+  "valueAxis3D": {
+    "axisLabel": {
+      "fontSize": 16,
+      "color": "rgba(255, 255, 255, 0.7)",
+      "fontFamily": "Geist, sans-serif"
+    },
+    "nameTextStyle": {
+      "color": "rgba(255, 255, 255, 0.7)",
+      "fontFamily": "Geist, sans-serif",
+      "fontSize": 16
+    },
+    "axisLine": {
+      "lineStyle": {
+        "color": "rgba(255, 255, 255, 0.3)"
+      }
+    },
+    "splitLine": {
+      "lineStyle": {
+        "color": "rgba(255, 255, 255, 0.1)"
+      }
+    }
+  },
+  "categoryAxis3D": {
+    "axisLabel": {
+      "fontSize": 16,
+      "color": "rgba(255, 255, 255, 0.7)",
+      "fontFamily": "Geist, sans-serif"
+    },
+    "nameTextStyle": {
+      "color": "rgba(255, 255, 255, 0.7)",
+      "fontFamily": "Geist, sans-serif",
+      "fontSize": 16
+    },
+    "axisLine": {
+      "lineStyle": {
+        "color": "rgba(255, 255, 255, 0.3)"
+      }
+    },
+    "splitLine": {
+      "lineStyle": {
+        "color": "rgba(255, 255, 255, 0.1)"
+      }
+    }
+  },
+  "logAxis3D": {
+    "axisLabel": {
+      "fontSize": 16,
+      "color": "rgba(255, 255, 255, 0.7)",
+      "fontFamily": "Geist, sans-serif"
+    },
+    "nameTextStyle": {
+      "color": "rgba(255, 255, 255, 0.7)",
+      "fontFamily": "Geist, sans-serif",
+      "fontSize": 16
+    },
+    "axisLine": {
+      "lineStyle": {
+        "color": "rgba(255, 255, 255, 0.3)"
+      }
+    },
+    "splitLine": {
+      "lineStyle": {
+        "color": "rgba(255, 255, 255, 0.1)"
+      }
+    }
+  },
+  "timeAxis3D": {
+    "axisLabel": {
+      "fontSize": 16,
+      "color": "rgba(255, 255, 255, 0.7)",
+      "fontFamily": "Geist, sans-serif"
+    },
+    "nameTextStyle": {
+      "color": "rgba(255, 255, 255, 0.7)",
+      "fontFamily": "Geist, sans-serif",
+      "fontSize": 16
+    },
+    "axisLine": {
+      "lineStyle": {
+        "color": "rgba(255, 255, 255, 0.3)"
+      }
+    },
+    "splitLine": {
+      "lineStyle": {
+        "color": "rgba(255, 255, 255, 0.1)"
+      }
+    }
+  }
+}

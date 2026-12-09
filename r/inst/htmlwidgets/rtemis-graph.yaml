@@ -4,13 +4,13 @@ dependencies:
     src: htmlwidgets/lib/sigma
     script: rtemis-graph-deps.js
   - name: rtemis-vector-theme
-    version: 1.0.0
+    version: 2.0.0
     src: htmlwidgets/lib/draw
     script: vector_theme.js
-  - name: rtemis-graph-scene
-    version: 1.0.0
+  - name: rtemis-draw-builders
+    version: 0.13.0
     src: htmlwidgets/lib/draw
-    script: graph_scene.js
+    script: rtemis-draw-builders.js
   - name: rtemis-theme-watch
     version: 1.0.0
     src: htmlwidgets/lib/draw

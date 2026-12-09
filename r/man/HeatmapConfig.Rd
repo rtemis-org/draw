@@ -9,6 +9,7 @@ HeatmapConfig(
   title = NULL,
   origin = NULL,
   writer = NULL,
+  theme = NULL,
   legend_position = "right",
   legend_placement = "outside",
   legend_title = NULL,
@@ -57,6 +58,10 @@ authored config; written by the interface that resolved it.}
 
 \item{writer}{Optional Named character: Which interface wrote the config, as
 \code{name} and \code{version}. Absent on an authored config.}
+
+\item{theme}{Optional \link{Theme}: The theme a chart record was drawn with, set
+by \code{\link[=read_chart_config]{read_chart_config()}}. \code{\link[=draw]{draw()}} uses it when the caller passes no
+theme. Absent on an authored config.}
 
 \item{legend_position}{Character \{"top", "bottom", "left", "right",
 "top-left", "top-right", "bottom-left", "bottom-right"\}: Legend anchor.
@@ -113,7 +118,8 @@ requiring a computed or supplied tree.}
 
 \item{show_values}{Logical: Print each cell's value.}
 
-\item{value_digits}{Integer \verb{[0, Inf)}: Digits for printed values.}
+\item{value_digits}{Integer \verb{[0, Inf)}: Decimal places for printed values,
+written as \code{\link[rtemis.core:ddSci]{rtemis.core::ddSci()}} writes them.}
 
 \item{show_colorbar}{Logical: Draw the color bar.}
 

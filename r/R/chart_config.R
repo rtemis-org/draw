@@ -19,22 +19,18 @@
 #    parallel "live" hierarchy.
 # 2. **A config carries only what the author supplies.** What the *interface*
 #    supplies -- `theme`, `width`, `height`, `element_id`, `filename` -- are
-#    arguments to `draw()` and are deliberately not properties. That is what
-#    lets one document render correctly in an IDE pane and a web app, adapting
-#    its presentation while keeping its meaning.
-
-# %% ORIGIN_VALUES ----
-# The three things a value's provenance can be. Named here so the S7 validator,
-# the emitted schema's `enum`, and `config_derive()` cannot drift apart.
-ORIGIN_VALUES <- c("user", "default", "derived")
-
+#    arguments to `draw()`. That is what lets one document render correctly in
+#    an IDE pane and a web app, adapting its presentation while keeping its
+#    meaning. A written record states the theme it was drawn with, as
+#    provenance: `theme` is a provenance property, never an authored one.
 
 # %% PROVENANCE_PROPS ----
 # The properties that describe the *document* rather than the chart. They are
-# not `setup_*()` values, they carry no origin of their own, and they are the
-# two a complete document must state -- so every place that has to treat them
-# apart from the chart's own properties reads them from here.
-PROVENANCE_PROPS <- c("origin", "writer")
+# not `setup_*()` values and carry no origin of their own: `origin` and
+# `writer`, which a complete document must state, and `theme`, the resolved
+# theme a record was drawn with -- so every place that has to treat them apart
+# from the chart's own properties reads them from here.
+PROVENANCE_PROPS <- c("origin", "writer", "theme")
 
 
 # %% ChartConfig ----
@@ -54,6 +50,9 @@ PROVENANCE_PROPS <- c("origin", "writer")
 #'   authored config; written by the interface that resolved it.
 #' @param writer Optional Named character: Which interface wrote the config, as
 #'   `name` and `version`. Absent on an authored config.
+#' @param theme Optional [Theme]: The theme a chart record was drawn with, set
+#'   by [read_chart_config()]. [draw()] uses it when the caller passes no
+#'   theme. Absent on an authored config.
 #'
 #' @return `ChartConfig` object.
 #'
@@ -112,7 +111,8 @@ ChartConfig <- new_class(
         "Which interface wrote this document, as `name` and `version`.",
         "Absent on an authored config."
       )
-    )
+    ),
+    theme = class_or_null_property(Theme)
   ),
   # The published schema states both maps as closed objects, so the class holds
   # to the same shape: an origin naming a property the chart does not have, or a
@@ -171,9 +171,11 @@ prop_chart_type <- function(type) {
 # %% compile ----
 #' Compile a chart config into a render option
 #'
-#' Turns a [ChartConfig] into the backend option object `draw()` renders --
-#' an [EChartsOption] for ECharts charts. This is where a config's column names
-#' are resolved against actual data.
+#' Turns a [ChartConfig] into the object [draw()] renders: a [BuildRequest]
+#' for a chart whose ECharts option the `@rtemis/draw` builders build, and a
+#' [SigmaOption], [MapLibreOption], or [PeleOption] for a network,
+#' choropleth, or Mermaid diagram. This is where a config's column names are
+#' resolved against actual data.
 #'
 #' @details
 #' The generic does the two steps every chart needs before its own translation
@@ -192,15 +194,16 @@ prop_chart_type <- function(type) {
 #'   themes.
 #' @param ... Passed to methods.
 #'
-#' @return Render option object, e.g. [EChartsOption].
+#' @return [BuildRequest], [SigmaOption], [MapLibreOption], or [PeleOption].
 #'
 #' @author EDG
 #' @export
 #'
 #' @examples
 #' config <- setup_ScatterConfig(x = "wt", y = "mpg")
-#' option <- compile(config, data = mtcars)
-#' option@x_axis@name
+#' request <- compile(config, data = mtcars)
+#' request@type
+#' request@config[["xlab"]]
 compile <- new_generic(
   "compile",
   "config",
@@ -388,10 +391,10 @@ config_margins <- function(config) {
 #' Resolution is its own step rather than a set of fallbacks inside the option
 #' builders, and that is what makes an output config honest. A value derived
 #' during rendering would have to be *reconstructed* to write it down; a value
-#' derived here is simply part of the document that then gets rendered. Reading
+#' derived here is part of the document that then gets rendered. Reading
 #' a complete config and rendering it become the same operation.
 #'
-#' Two things are deliberately **not** resolved:
+#' Two kinds of value stay unresolved:
 #'
 #' - **Anything describing the display surface** -- width, height, aspect ratio,
 #'   container geometry. Those belong to the interface, are recomputed by each
@@ -405,10 +408,10 @@ config_margins <- function(config) {
 #' that: it resolves up front, and a builder it shares with [draw()] may resolve
 #' again without changing the result.
 #'
-#' Data is optional. With none available, the values that need it are simply not
-#' derived; the ones that come from the column names still are. That makes
-#' `resolve()` total -- it has no failing input -- so a caller can always ask for
-#' the most complete config obtainable from what it has.
+#' Data is optional. With none available, the values that need it stay unset,
+#' and the ones that come from the column names are still derived. That makes
+#' `resolve()` total -- it has no failing input -- so a caller can always ask
+#' for the most complete config obtainable from what it has.
 #'
 #' @param config [ChartConfig]: The chart configuration.
 #' @param data Optional Data frame or named list: The data to plot. When `NULL`,
@@ -439,9 +442,9 @@ resolve <- new_generic(
 #' Fill in unset config properties and mark them derived
 #'
 #' Sets each named property only if it is currently unset, so an author's
-#' choice is never overwritten, and records `"derived"` for the ones actually
-#' filled. Values that resolve to NULL are left alone: there was nothing to
-#' derive from, which is not the same as having derived a null.
+#' choice is never overwritten, and records `"derived"` for the ones it fills.
+#' Values that resolve to NULL are left alone: there was nothing to derive
+#' from, which is not the same as having derived a null.
 #'
 #' @param config [ChartConfig]: The chart configuration.
 #' @param values Named list: Candidate values, one per property name.
@@ -515,6 +518,31 @@ method(render_meta, ChartConfig) <- function(config, option) {
 }
 
 
+# %% render_height ----
+#' The widget height a config's chart takes when the caller sets none
+#'
+#' @param config [ChartConfig]: The chart configuration.
+#' @param data Optional Data frame or named list: The resolved data.
+#'
+#' @return Numeric height in pixels, or `NULL` for the widget's default.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+render_height <- new_generic(
+  "render_height",
+  "config",
+  function(config, data = NULL) {
+    data <- config_data(config, data, required = FALSE)
+    S7_dispatch()
+  }
+)
+
+method(render_height, ChartConfig) <- function(config, data = NULL) {
+  NULL
+}
+
+
 # %% draw.ChartConfig ----
 # Every config renders the same way: compile to the backend option, then draw
 # it. The render targets are arguments here, never properties of the config.
@@ -529,12 +557,16 @@ method(draw, ChartConfig) <- function(
   ...,
   data = NULL
 ) {
+  # A config read from a chart record draws with the record's theme unless
+  # the caller passes one. spec: draw/chart-appearance#the-theme
+  theme <- theme %||% option@theme
   built <- compile(option, data = data, theme = theme)
   meta <- render_meta(option, built)
+  height <- height %||% render_height(option, data)
   # `meta` is the ECharts binding's channel; the Sigma and MapLibre methods have
   # no formal for it. Forwarding an empty one anyway would make draw() an error
   # on every config those backends serve -- while forwarding a *non-empty* one
-  # to a backend that cannot carry it should be exactly that, rather than hints
+  # to a backend that cannot carry it is exactly that error, rather than hints
   # silently going nowhere. So it travels only when there is something to send.
   if (length(meta) > 0L) {
     return(draw(

@@ -25,9 +25,87 @@ const echartsPath = path.resolve(
 const echarts = require(echartsPath);
 const registerRenderers = require("../htmlwidgets/lib/draw/renderers.js");
 const rendererNames = registerRenderers(echarts);
+const builders = require("../htmlwidgets/lib/draw/rtemis-draw-builders.js");
+// The shared layout (panels.js) reaches the package through the global the
+// browser bundle defines.
+globalThis.RtemisDraw = builders;
 const layout = require("../htmlwidgets/lib/draw/panels.js");
-const confusion = require("../htmlwidgets/lib/draw/confusion.js");
 const a3 = require("../htmlwidgets/lib/draw/a3.js");
+// The id and handle size of a zoom preset's slider (zoom.R, @rtemis/draw).
+const ZOOM_SLIDER_ID = builders.ZOOM_SLIDER_ID;
+const ZOOM_SLIDER_HANDLE = 7;
+
+// The ECharts theme object of a payload's theme document (R's `Theme`), or null.
+function themeObjectOf(panel) {
+  return panel.theme ? builders.themeObject(panel.theme) : null;
+}
+
+// Build the option of a payload that carries a build request with the bundled
+// @rtemis/draw, without interactive controls, in the scheme its theme document
+// states. spec: draw/shared-builders#r-widget
+function build(panel) {
+  const request = panel.build;
+  const builder = builders.builders[request.type];
+  if (!builder) throw new Error(`No @rtemis/draw builder for chart type '${request.type}'.`);
+  const data = typeof request.data === "string" ? JSON.parse(request.data) : request.data;
+  // The background of the export's theme, which a treemap's and a sunburst's
+  // borders take.
+  const background = typeof panel.theme?.bg_color === "string" ? panel.theme.bg_color : undefined;
+  const dark = panel.theme?.scheme === "dark";
+  // The theme tokens a builder reads at build time: the neutral color of
+  // reference lines and the A3 annotation colors.
+  const theme = panel.theme;
+  const appearance = {
+    ...request.appearance,
+    dark,
+    ...(background ? {background} : {}),
+    ...(typeof theme?.neutral_color === "string" ? {neutral: theme.neutral_color} : {}),
+    ...(theme?.a3 && typeof theme.a3 === "object" ? {a3: theme.a3} : {}),
+  };
+  const option = {...builder(data, request.config, appearance)};
+  // The builders leave the background to the host; export paints the theme's.
+  delete option.backgroundColor;
+  if (request.appearance?.grid) option.grid = {...option.grid, ...request.appearance.grid};
+  // A zoom preset's slider band returns to the plot, as static_controls()
+  // does in R for options built there.
+  for (const zoom of [].concat(option.dataZoom || [])) {
+    if (zoom.id !== ZOOM_SLIDER_ID) continue;
+    for (const side of ["bottom", "right"]) {
+      if (typeof zoom[side] === "number" && typeof option.grid?.[side] === "number") {
+        option.grid = {...option.grid, [side]: zoom[side] - ZOOM_SLIDER_HANDLE};
+      }
+    }
+  }
+  delete option.dataZoom;
+  delete option.toolbox;
+  panel.option = builders.appendLayers(option, request.layers);
+  if (request.type === "a3") {
+    panel.a3 = {...builders.a3SurfaceHints(data, request.config, appearance), ...panel.a3};
+  }
+  const aspect = builders.aspectHints[request.type]?.(option, request.config);
+  if (aspect) panel.aspect = aspect;
+  // The package places the scatter chart's color scale and size key.
+  if (request.type === "scatter") panel.fitKeys = true;
+  // The package lays out the heatmap's cells; export fits them square.
+  if (request.type === "heatmap") Object.assign(panel, builders.heatmapHints(data, request.config));
+  delete panel.build;
+}
+
+// The height an unset A3 export takes: the widget's unbounded fit, which holds
+// the plot body and the legend rail, measured at the export width. A body of
+// at least one pixel keeps the fit defined when glyph sizes are zero.
+function a3ExportHeight(panel, width) {
+  const hint = {...panel.a3, bodyHeight: Math.max(panel.a3.bodyHeight, 1)};
+  const chart = echarts.init(null, themeObjectOf(panel),
+    {renderer: "svg", ssr: true, width, height: Math.max(Math.ceil(panel.a3.height), 1)});
+  try {
+    chart.setOption(panel.option);
+    a3.fit(chart, {...panel, a3: hint}, false);
+    return Math.ceil(chart.getHeight());
+  } finally {
+    chart.dispose();
+  }
+}
 
 // Escape the CSS color as XML attribute text, including caller-supplied values.
 function backgroundRect(payload, width, height) {
@@ -54,13 +132,13 @@ process.stdin.on("end", () => {
 	}
 
 	const width = payload.width || 800;
-	const height = payload.height || 600;
+	let height = payload.height || 600;
 	const creator = payload.creator || "rtemis.draw";
 	function renderPanel(panel, w, h) {
-    if (panel.option?.grid3D) return require("../htmlwidgets/lib/draw/scatter3d.js").svg(panel,w,h);
-		confusion.prepare(echarts, panel, panel.theme, w, h);
+    const themeObj = themeObjectOf(panel);
+    if (panel.option?.grid3D) return require("../htmlwidgets/lib/draw/scatter3d.js").svg({...panel, theme: themeObj}, w, h);
+		if (panel.confusion) builders.fitConfusion(echarts, panel, themeObj, w, h);
 		layout.prepareLabels(panel);
-		layout.prepareColors(echarts, panel, panel.theme);
 		const option = panel.option;
 		if (!option) throw new Error("An ECharts option is required for each panel.");
 		const series = Array.isArray(option.series) ? option.series : [option.series];
@@ -80,16 +158,10 @@ process.stdin.on("end", () => {
 		option.animation = false;
 		let chart;
 		try {
-			chart = echarts.init(null, panel.theme || null,
+			chart = echarts.init(null, themeObj,
 				{renderer: "svg", ssr: true, width: w, height: h});
 			chart.setOption(option);
-			layout.fitGantt(echarts, chart, panel);
-			a3.fit(chart, panel, true);
-			layout.fitAxes(chart, panel);
-			layout.fitHeatmap(chart, panel);
-			layout.positionLegend(echarts, chart, panel);
-			layout.centerVisualMaps(chart, panel, echarts);
-			layout.fitEndpointLabels(chart, panel);
+			layout.fitChart(echarts, chart, panel, true);
 			return chart.renderToSVGString();
 		} finally {
 			if (chart) chart.dispose();
@@ -107,6 +179,7 @@ process.stdin.on("end", () => {
 			const cells = layout.cells(payload.panels.length, payload.layout, width, height);
 			const parts = payload.panels.map((panel, i) => {
 				const cell = cells[i];
+				if (panel.build) build(panel);
 				layout.fit(panel, cell.width, cell.height);
 				// Nested SVG viewports clip each independent scene to its cell.
 				// One ECharts module supplies unique clip/style IDs across panels.
@@ -115,6 +188,11 @@ process.stdin.on("end", () => {
 			});
 			svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${backgroundRect(payload, width, height)}${parts.join("")}</svg>`;
 		} else {
+			if (payload.build) {
+				build(payload);
+				if (payload.a3?.exportAutoHeight) height = a3ExportHeight(payload, width);
+				if (payload.aspect) layout.fit(payload, width, height);
+			}
 			svg = renderPanel(payload, width, height);
 		}
 		process.stdout.write(svg.replace(/(<svg[^>]*>)/, `$1<!-- Created by ${creator} -->`));

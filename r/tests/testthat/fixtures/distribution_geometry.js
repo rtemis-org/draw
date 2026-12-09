@@ -3,11 +3,13 @@ const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const input = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 const echarts = require(input.echarts);
+// The widget projects a theme document with the builders' `themeObject()`.
+const themeOf = (doc) => doc && typeof doc === 'object' ? require(require('node:path').join(require('node:path').dirname(input.echarts), '..', 'draw', 'rtemis-draw-builders.js')).themeObject(doc) : doc || null;
 require(input.renderers)(echarts);
 const near = (a, b, tolerance = 1e-7) => assert.ok(Math.abs(a - b) < tolerance, `${a} != ${b}`);
 let cases = 0;
 for (const item of input.charts) {
-  const chart = echarts.init(null, item.theme, { renderer: 'svg', ssr: true, width: 800, height: 600 });
+  const chart = echarts.init(null, themeOf(item.theme), { renderer: 'svg', ssr: true, width: 800, height: 600 });
   item.option.animation = false;
   chart.setOption(item.option);
   function check(hidden) {
@@ -25,6 +27,8 @@ for (const item of input.charts) {
         for (let i = 0; i < data.count(); i++) {
           const raw = data.getRawDataItem(i);
           const mark = data.getItemGraphicEl(i);
+          // An empty bin draws nothing.
+          if (raw[2] === 0) { assert.equal(mark, undefined); continue; }
           assert.equal(mark.type, 'rect');
           const settings=series.get('itemPayload');
           const active=model.getSeries().filter(s=>s.subType==='custom'&&!model.isSeriesFiltered(s));
@@ -51,7 +55,9 @@ for (const item of input.charts) {
       } else if (series.subType === 'line' && data.count()) {
         const line = chart.getViewOfSeriesModel(series)._polyline;
         const hist = model.getSeriesByName(series.name).find(s => s.subType === 'custom');
-        assert.equal(line.style.stroke, hist.getData().getItemGraphicEl(0).style.fill, 'Layer colors disagree');
+        const histData = hist.getData();
+        const bar = [...Array(histData.count()).keys()].map(j => histData.getItemGraphicEl(j)).find(Boolean);
+        if (bar) assert.equal(line.style.stroke, bar.style.fill, 'Layer colors disagree');
         const points = line.shape.points;
         for (let i = 0; i < data.count(); i++) {
           const raw = data.getRawDataItem(i);

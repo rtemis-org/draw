@@ -9,9 +9,11 @@ draw_line(
   y,
   names = NULL,
   group = NULL,
+  aggregate = "none",
   smooth = FALSE,
   area = FALSE,
-  points = TRUE,
+  points = FALSE,
+  stack = FALSE,
   blocks = NULL,
   block_color = NULL,
   block_opacity = 0.2,
@@ -34,7 +36,16 @@ draw_line(
   filename = NULL,
   legend_position = "top",
   legend_placement = "outside",
-  legend_title = NULL
+  legend_title = NULL,
+  fit = NULL,
+  fit_params = NULL,
+  fit_per_group = TRUE,
+  se = TRUE,
+  se_times = 1.96,
+  rsq = FALSE,
+  n_fit = 200L,
+  fit_alpha = 0.25,
+  fit_name = NULL
 )
 }
 \arguments{
@@ -43,28 +54,39 @@ and \code{POSIXct} values get a time axis: points are spaced by elapsed time
 and the labels are chosen adaptively for the span shown (years, then
 months, then days, down to seconds), and they read as the timestamps do
 in R whatever timezone the chart is viewed in. Anything else gets a
-category axis with one slot per distinct value, in order of appearance.}
+category axis with one slot per distinct value: a factor's levels that
+occur, in level order, or other values in order of appearance.}
 
 \item{y}{Numeric or named list: Y values.}
 
 \item{names}{Optional Character: Series names used when \code{y} is an unnamed list.}
 
 \item{group}{Optional Atomic vector or single-column data frame: Grouping
-variable, one value per point. Splits a single \code{y} vector into one line per level, named by the level, as
-\code{\link[=draw_scatter]{draw_scatter()}} does for points. Cannot be combined with a list \code{y} or
+variable, one value per point. Splits each \code{y} series into one line per
+level, as \code{\link[=draw_scatter]{draw_scatter()}} does for points: named by the level for a
+single \code{y}, and \code{"<series> / <level>"} for several. Cannot be combined
 with \code{blocks}. Points whose group is \code{NA} are dropped. Lines and legend
 entries follow factor level order, or first appearance for other vectors.}
 
+\item{aggregate}{Character \{"none", "sum", "mean", "median"\}: How the \code{y}
+values of rows sharing an x and group combine into one point. A line
+joins one value per x, so with \code{"none"} two such rows are an error.
+Missing values are left out of each summary.}
+
 \item{smooth}{Logical: Whether to smooth lines.}
 
-\item{area}{Logical: Whether to show area fill.}
+\item{area}{Logical: Fill the area under each line. The y limits, unless
+given, then hold zero, padded only away from it.}
 
-\item{points}{Logical: Whether to show point markers on each data value.
-Defaults to \code{TRUE}; set to \code{FALSE} on long time-series where the symbols
-add visual noise.}
+\item{points}{Logical: Show a marker at each data value. Without markers, a
+value with no neighbor to join keeps its marker.}
+
+\item{stack}{Logical: Stack the lines, each on the sum of those before it at
+the same x. Requires \code{area}. A line has no point where a line below it
+has no value, since the sum there is unknown.}
 
 \item{blocks}{Optional factor, integer, character, or logical of length
-\code{length(x)}: Per-x-value group label used to shade vertical background
+\code{length(x)}: Per-x-value group label for the shaded vertical background
 bands. Contiguous runs of the same level become one band. \code{NA} entries
 produce no band.}
 
@@ -104,27 +126,24 @@ pixels on both axes. Set both for a plot that is square \emph{and} to scale,
 such as an ROC curve; the two axes are then made to span the same
 interval. Requires a numeric \code{x}. See Details.}
 
-\item{xlab}{Optional Character: X-axis title.}
+\item{xlab}{Optional Character: X-axis title. \code{""} draws no title.}
 
-\item{ylab}{Optional Character: Y-axis title.}
+\item{ylab}{Optional Character: Y-axis title. \code{""} draws no title.}
 
 \item{title}{Optional Character: Chart title.}
 
 \item{theme}{Optional \link{Theme}: Theme override. The palette inside the theme can be
 overridden per-chart with the \code{color} argument.}
 
-\item{zoom}{Logical, \link{DataZoom}, or list of \link{DataZoom}: Enable x-axis zoom.
-\code{TRUE} adds a slider below the axis title, Shift+wheel zoom, and drag
-panning on the x-axis; double-click resets the view. \code{FALSE} disables
-zoom. Pass \link{DataZoom} objects (or a list of them) for full control over
-zoom behavior, styling, and placement.}
+\item{zoom}{Logical: Enable x-axis zoom. \code{TRUE} adds a slider below the
+axis title, Shift+wheel zoom, and drag panning on the x-axis;
+double-click resets the view.}
 
 \item{margins}{Optional Named numeric vector or named list: Plot margins in
-pixels (or percentage strings) for any of \code{"top"}, \code{"right"},
-\code{"bottom"}, \code{"left"} — e.g. \code{c(left = 80, right = 20)} or
-\code{list(left = 80, right = "10\%")}. Unspecified sides keep echarts' default
-auto-sizing (\code{outerBoundsMode = "same"}), which shrinks the grid to fit
-axis labels and names with no dead space.}
+pixels for any of \code{"top"}, \code{"right"}, \code{"bottom"}, \code{"left"}, e.g.
+\code{c(left = 80, right = 20)}. With none given, every side is 36 pixels;
+otherwise only the sides given are fixed. The grid's outer bounds hold the
+axis labels and names.}
 
 \item{width}{Optional Character or Numeric: Widget width.}
 
@@ -149,12 +168,44 @@ inside placement overlays the data. Neither setting adds a missing legend.}
 colorbar: above left/right legends and vertical colorbars, before the
 first row of top/bottom legends and horizontal colorbars. \code{NULL} draws no
 title. A title does not add a missing legend.}
+
+\item{fit}{Optional Character: Model fitted to each line and drawn as a
+dashed curve: \code{"glm"}, \code{"polynomial"}, \code{"loess"}, \code{"gam"}, or an rtemis
+learner name, as in \code{\link[=draw_scatter]{draw_scatter()}}. Requires a numeric \code{x}, \code{aggregate = "none"}, and \code{area = FALSE}. \code{NULL} draws no fit.}
+
+\item{fit_params}{Optional Named list: Arguments of the model:
+\code{list(degree = 2)} for \code{"polynomial"}, \code{list(span = 0.5)} for \code{"loess"},
+\code{list(k = 5)} for \code{"gam"}, arguments of \code{\link[stats:glm]{stats::glm()}} for \code{"glm"}, e.g.
+\code{list(family = "poisson")}, and arguments of the rtemis setup function
+otherwise, e.g. \code{list(max_leaves = 8)} for \code{"LINAD"} (see
+\code{?rtemis::setup_LINAD}). \code{NULL} uses the model's defaults.}
+
+\item{fit_per_group}{Logical: Fit each group. \code{FALSE} fits one curve over
+every group, drawn in gray under its own legend entry.}
+
+\item{se}{Logical: Shade the interval of \code{se_times} standard errors around
+each fit. Algorithms without standard errors (every rtemis algorithm
+except GLM, GAM, and a few others) draw the curve alone.}
+
+\item{se_times}{Numeric \verb{[0, Inf)}: Standard-error multiplier for the
+interval.}
+
+\item{rsq}{Logical: Add each fit's R-squared to its legend entry. This
+describes the fit, not predictive performance against the identity line.
+A constant response has undefined R-squared, labeled \code{NA}.}
+
+\item{n_fit}{Integer \verb{[2, Inf)}: Points each fitted curve is evaluated at.}
+
+\item{fit_alpha}{Numeric \verb{[0, 1]}: Opacity of the interval.}
+
+\item{fit_name}{Optional Character: Text added to the legend entry of each
+fitted series.}
 }
 \value{
 htmlwidget: Widget object.
 }
 \description{
-Quick line chart from x/y data.
+Line chart from x/y data.
 }
 \details{
 Axis baselines emphasize zero only when it is in the visible orthogonal
@@ -165,7 +216,7 @@ range. Categorical x axes follow the same rule as numeric and time axes.
 \emph{shape} of the plotting box: equal height and width in pixels, measured on
 the box itself, not including axis labels or margins. \code{equal_axes} is about
 \emph{scale}: one data unit occupies the same number of pixels on both axes, so a
-45-degree line really is a slope of 1.
+45-degree line is a slope of 1.
 
 Either works alone. \code{equal_axes} on a chart whose x spans ten units and whose
 y spans one gives a wide, short box, which is what equal scaling means there.
@@ -173,7 +224,7 @@ y spans one gives a wide, short box, which is what equal scaling means there.
 Asking for both is a statement about the limits, since the only square box in
 which both axes are equally scaled is one whose axes span the same interval.
 So both axes are made to span one interval: over all the values when neither
-limit was given, or the one you gave when you gave exactly one. Giving both
+limit was given, or the given one when exactly one was given. Giving both
 \code{xlim} and \code{ylim} as different intervals is an error rather than a silent
 override.
 
@@ -182,10 +233,19 @@ how wide the container is, and re-solved whenever it resizes.
 }
 
 \examples{
+# Monthly generation by source (synthetic; see ?power_generation).
+draw_line(
+  power_generation$month,
+  power_generation$gwh,
+  group = power_generation$source,
+  ylab = "Generation (GWh)"
+)
+
 # An ROC curve is square by nature, on axes that share their [0, 1] range.
 draw_line(
   x = c(0, 0.2, 0.6, 1),
   y = c(0, 0.55, 0.85, 1),
+  points = TRUE,
   square = TRUE,
   equal_axes = TRUE,
   xlab = "False positive rate",

@@ -21,7 +21,7 @@ custom_theme <- function(...) {
 }
 
 
-test_that("built-in themes carry the sign colors and keep them out of ECharts", {
+test_that("built-in themes carry the sign colors as tokens", {
   for (theme in list(theme_light(), theme_dark())) {
     expect_identical(
       c(
@@ -31,8 +31,8 @@ test_that("built-in themes carry the sign colors and keep them out of ECharts", 
       ),
       SIGN_COLORS
     )
-    expect_false(any(
-      c("negativeColor", "neutralColor", "positiveColor") %in%
+    expect_true(all(
+      c("negative_color", "neutral_color", "positive_color") %in%
         names(to_list(theme))
     ))
   }
@@ -87,7 +87,7 @@ test_that("significance marks take config, then theme, then SIGN_COLORS", {
     unlist(lapply(series, function(s) s[["itemStyle"]][["color"]]))
   }
   colors <- function(config, theme = NULL) {
-    option <- to_list(compile(config, data = data, theme = theme))
+    option <- raw_option(draw(config, data = data, theme = theme))
     mark_colors(option[["series"]])
   }
   config <- setup_SignificanceConfig(p_adjust_method = "none")
@@ -105,7 +105,7 @@ test_that("significance marks take config, then theme, then SIGN_COLORS", {
   # The theme reaches compile() through draw().
   widget <- draw(config, data = data, theme = custom_theme())
   expect_setequal(
-    mark_colors(widget[["x"]][["option"]][["series"]]),
+    mark_colors(raw_option(widget)[["series"]]),
     unname(custom_sign)
   )
 })
@@ -138,15 +138,20 @@ test_that("network edges take config, then theme, then SIGN_COLORS", {
 
   compiled <- compile(setup_NetworkConfig(), data = m, theme = custom_theme())
   expect_identical(compiled@negative_color, custom_sign[["negative"]])
-  style <- draw_network(m, theme = custom_theme())[["x"]][["style"]]
-  expect_identical(style[["negativeColor"]], custom_sign[["negative"]])
-  expect_identical(style[["positiveColor"]], custom_sign[["positive"]])
+  config <- draw_network(m, theme = custom_theme())[["x"]][["config"]]
+  expect_identical(config[["negative_color"]], custom_sign[["negative"]])
+  expect_identical(config[["positive_color"]], custom_sign[["positive"]])
 })
 
 
 test_that("heatmap scales put the theme's sign colors at the same ends", {
-  ends <- function(widget, which = "colorLight") {
-    colors <- toupper(unlist(widget[["x"]][[which]]))
+  skip_if_no_node()
+  ends <- function(widget, dark = FALSE) {
+    colors <- toupper(unlist(
+      built_option(widget, dark = dark, simplify = FALSE)[["visualMap"]][[
+        "inRange"
+      ]][["color"]]
+    ))
     c(colors[[1L]], colors[[length(colors)]])
   }
   m <- matrix(c(-2, -1, 1, 2), 2L)
@@ -181,43 +186,59 @@ test_that("heatmap scales put the theme's sign colors at the same ends", {
 test_that("heatmap and spectrogram scales fade to the theme's background", {
   midpoint <- function(colors) toupper(colors[[(length(colors) + 1L) / 2L]])
   m <- matrix(c(-1, -0.5, 0.5, 1), 2L)
-  meta <- draw_heatmap(
-    m,
-    cluster_rows = FALSE,
-    cluster_cols = FALSE,
-    zlim = c(-1, 1)
-  )[["x"]]
-  expect_identical(midpoint(unlist(meta[["colorLight"]])), "#FFFFFF")
-  expect_identical(midpoint(unlist(meta[["colorDark"]])), "#181818")
-  # A theme's own background is the midpoint in both variants, so the browser's
-  # light/dark choice cannot pick a ramp built for a different background.
-  meta <- draw_heatmap(
-    m,
-    cluster_rows = FALSE,
-    cluster_cols = FALSE,
-    zlim = c(-1, 1),
-    theme = Theme(background_color = "#202830")
-  )[["x"]]
-  expect_identical(midpoint(unlist(meta[["colorLight"]])), "#202830")
-  expect_identical(midpoint(unlist(meta[["colorDark"]])), "#202830")
+  if (node_tests_enabled()) {
+    scale <- function(widget, dark) {
+      unlist(built_option(widget, dark = dark, simplify = FALSE)[[
+        "visualMap"
+      ]][[
+        "inRange"
+      ]][["color"]])
+    }
+    w <- draw_heatmap(
+      m,
+      cluster_rows = FALSE,
+      cluster_cols = FALSE,
+      zlim = c(-1, 1)
+    )
+    expect_identical(midpoint(scale(w, FALSE)), "#FFFFFF")
+    expect_identical(midpoint(scale(w, TRUE)), "#181818")
+    # A theme's own background is the midpoint in both variants, so the
+    # browser's light/dark choice cannot pick a ramp built for a different
+    # background.
+    w <- draw_heatmap(
+      m,
+      cluster_rows = FALSE,
+      cluster_cols = FALSE,
+      zlim = c(-1, 1),
+      theme = Theme(bg_color = "#202830")
+    )
+    expect_identical(midpoint(scale(w, FALSE)), "#202830")
+    expect_identical(midpoint(scale(w, TRUE)), "#202830")
+  }
 
-  pal <- toupper(.spectrogram_palette("diverging", 11L, FALSE, c(-1, 1)))
-  expect_identical(pal[[1L]], SIGN_COLORS[["negative"]])
-  expect_identical(pal[[11L]], SIGN_COLORS[["positive"]])
-  pal <- .spectrogram_palette(
-    "diverging",
-    11L,
-    FALSE,
-    c(-1, 1),
-    theme = custom_theme(background_color = "#202830")
-  )
-  expect_identical(
-    toupper(c(pal[[1L]], pal[[6L]], pal[[11L]])),
-    toupper(unname(c(
-      custom_sign[["negative"]],
-      "#202830",
-      custom_sign[["positive"]]
-    )))
-  )
-  expect_identical(toupper(attr(pal, "dark_variant")[[6L]]), "#202830")
+  if (node_tests_enabled()) {
+    pal <- toupper(scale(
+      draw_spectrogram(m, db = FALSE, colormap = "diverging", n_colors = 11L),
+      FALSE
+    ))
+    expect_identical(pal[[1L]], SIGN_COLORS[["negative"]])
+    expect_identical(pal[[11L]], SIGN_COLORS[["positive"]])
+    w <- draw_spectrogram(
+      m,
+      db = FALSE,
+      colormap = "diverging",
+      n_colors = 11L,
+      theme = custom_theme(bg_color = "#202830")
+    )
+    pal <- scale(w, FALSE)
+    expect_identical(
+      toupper(c(pal[[1L]], pal[[6L]], pal[[11L]])),
+      toupper(unname(c(
+        custom_sign[["negative"]],
+        "#202830",
+        custom_sign[["positive"]]
+      )))
+    )
+    expect_identical(toupper(scale(w, TRUE)[[6L]]), "#202830")
+  }
 })

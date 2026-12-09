@@ -9,17 +9,21 @@ BarConfig(
   title = NULL,
   origin = NULL,
   writer = NULL,
+  theme = NULL,
   legend_position = "top",
   legend_placement = "outside",
   legend_title = NULL,
   x = NULL,
   y = NULL,
+  group = NULL,
+  aggregate = "none",
   order = "input",
   stack = FALSE,
   horizontal = FALSE,
   zoom = FALSE,
   bar_width = NULL,
   palette = NULL,
+  ylim = NULL,
   xlab = NULL,
   ylab = NULL,
   margin_top = NULL,
@@ -43,6 +47,10 @@ authored config; written by the interface that resolved it.}
 \item{writer}{Optional Named character: Which interface wrote the config, as
 \code{name} and \code{version}. Absent on an authored config.}
 
+\item{theme}{Optional \link{Theme}: The theme a chart record was drawn with, set
+by \code{\link[=read_chart_config]{read_chart_config()}}. \code{\link[=draw]{draw()}} uses it when the caller passes no
+theme. Absent on an authored config.}
+
 \item{legend_position}{Character \{"top", "bottom", "left", "right",
 "top-left", "top-right", "bottom-left", "bottom-right"\}: Legend anchor.
 Top/bottom anchors use horizontal rows; left/right anchors use a vertical
@@ -59,7 +67,15 @@ title. A title does not add a missing legend.}
 
 \item{x}{Optional Character: Column holding the categories.}
 
-\item{y}{Optional Character: Columns holding the values, one series each.}
+\item{y}{Optional Character: Columns holding the values, one series each.
+\code{NULL} draws the number of rows of each category and group.}
+
+\item{group}{Optional Character: Column whose values split each \code{y} column
+into one series per group, over the distinct categories.}
+
+\item{aggregate}{Character \{"none", "sum", "mean", "median"\}: How the \code{y}
+values of rows sharing a category and group combine into one bar.
+\code{"none"} draws one bar per row; the other values require \code{y}.}
 
 \item{order}{Character \verb{\{"input", "increasing", "decreasing"\}}: Order categories
 by their total across series, retaining ties and placing missing totals last.}
@@ -77,8 +93,11 @@ NULL lets ECharts size bars from the category spacing.}
 \item{palette}{Optional Character: Series colors, overriding the theme
 palette for this chart. \code{NULL} uses the theme's.}
 
-\item{xlab, ylab}{Optional Character: Axis labels. \code{NULL} derives them from
+\item{ylim}{Optional Numeric: Value axis minimum and maximum. \code{NULL} fits
 the data.}
+
+\item{xlab, ylab}{Optional Character: Axis labels. \code{NULL} derives them from
+the data, and \code{""} draws no label.}
 
 \item{margin_top, margin_right, margin_bottom, margin_left}{Optional Integer
 \verb{[0, Inf)}: Plot margins in pixels.}
@@ -101,7 +120,7 @@ Fixed thickness maps to \code{barWidth} in ECharts' \code{BaseBarSeriesOption}
 (\code{src/chart/bar/BaseBarSeries.ts}). It applies to either orientation.
 }
 \examples{
-setup_BarConfig(x = "cyl", y = "mpg")@type
+setup_BarConfig(x = "quarter", y = "gwh", aggregate = "sum")@type
 }
 \author{
 EDG

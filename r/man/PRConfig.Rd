@@ -9,6 +9,7 @@ PRConfig(
   title = NULL,
   origin = NULL,
   writer = NULL,
+  theme = NULL,
   legend_position = "top",
   legend_placement = "outside",
   legend_title = NULL,
@@ -21,7 +22,7 @@ PRConfig(
   fold = NULL,
   omitted = NULL,
   variant = "aggregate",
-  digits = 3L,
+  digits = 2L,
   baseline = TRUE,
   palette = NULL,
   legend = TRUE,
@@ -44,6 +45,9 @@ authored config; written by the interface that resolved it.}
 
 \item{writer}{Optional Named character: Which interface wrote the config, as
 \code{name} and \code{version}. Absent on an authored config.}
+
+\item{theme}{Optional \link{Theme}: Theme override. The palette inside the theme can be
+overridden per-chart with the \code{color} argument.}
 
 \item{legend_position}{Character \{"top", "bottom", "left", "right",
 "top-left", "top-right", "bottom-left", "bottom-right"\}: Legend anchor.
@@ -77,7 +81,8 @@ title. A title does not add a missing legend.}
 
 \item{variant}{Character: Draw pooled curves or separate resample curves.}
 
-\item{digits}{Integer: Decimal places for average precision labels and tooltip values.}
+\item{digits}{Integer: Decimal places for average precision labels and
+tooltip values, written as \code{\link[rtemis.core:ddSci]{rtemis.core::ddSci()}} writes them.}
 
 \item{baseline}{Logical: Show the prevalence baseline of each curve group.}
 
@@ -131,10 +136,12 @@ curve group draws its own dotted baseline, in the group color, at the mean
 prevalence of its defined folds. The baseline toggles with its curves in the
 legend.
 
-The legend uses the shared position and placement controls. Hover describes
-the selected curve, including its resample identifier. Numeric tooltip labels
-use \code{digits}; coordinates and summaries retain their full precision in the
-compiled data.
+The legend title names the values, "AP" or, per resample, "AP: mean (SD)",
+on its own row above the entries. Each entry is the curve identity and its
+value. The legend uses the shared position and placement controls. Hover
+describes the selected curve, including its resample identifier. Numeric
+tooltip labels use \code{digits}; coordinates and summaries retain their full
+precision in the compiled data.
 }
 
 \examples{

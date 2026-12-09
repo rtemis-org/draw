@@ -2,7 +2,7 @@
 # ::rtemis.draw::
 # 2026- EDG rtemis.org
 
-# line, pie, boxplot, sankey and gantt. Between them they cover the two binding
+# line, pie, boxplot, sankey, and gantt. Between them they cover the two binding
 # shapes the first four charts did not: a chart with no axes at all (pie,
 # sankey), and a **table-bound** chart, where the properties name columns within
 # one bound table rather than one column per role (sankey, gantt).
@@ -65,41 +65,56 @@ test_that("every registered type resolves to a class that agrees with it", {
 # %% compile matches the vector path ----
 
 test_that("line compiles to the same option as the vector path", {
-  d <- mtcars[order(mtcars[["wt"]]), ]
+  skip_if_no_node()
+  wide <- reshape(
+    power_generation[c("month", "source", "gwh")],
+    idvar = "month",
+    timevar = "source",
+    direction = "wide"
+  )
+  names(wide) <- sub("^gwh[.]", "", names(wide))
   expect_identical(
-    compile(setup_LineConfig(x = "wt", y = "mpg"), data = d),
-    line_option(x = d[["wt"]], y = d[["mpg"]], xlab = "wt", ylab = "mpg")
+    built_option(compile(
+      setup_LineConfig(x = "month", y = "Solar"),
+      data = wide
+    )),
+    built_option(draw_line(
+      x = wide[["month"]],
+      y = wide[["Solar"]],
+      xlab = "month",
+      ylab = "Solar"
+    ))
   )
   expect_identical(
-    compile(setup_LineConfig(x = "wt", y = c("mpg", "hp")), data = d),
-    line_option(
-      x = d[["wt"]],
-      y = list(mpg = d[["mpg"]], hp = d[["hp"]]),
-      xlab = "wt"
-    )
-  )
-  dd <- data.frame(day = as.Date("2025-09-07") + 0:4, v = 1:5)
-  expect_identical(
-    compile(setup_LineConfig(x = "day", y = "v"), data = dd),
-    line_option(x = dd[["day"]], y = dd[["v"]], xlab = "day", ylab = "v")
-  )
-  expect_identical(
-    compile(setup_LineConfig(x = "wt", y = "mpg", group = "cyl"), data = d),
-    line_option(
-      x = d[["wt"]],
-      y = d[["mpg"]],
-      group = d[["cyl"]],
-      xlab = "wt",
-      ylab = "mpg"
-    )
+    built_option(compile(
+      setup_LineConfig(x = "month", y = c("Solar", "Wind")),
+      data = wide
+    )),
+    built_option(draw_line(
+      x = wide[["month"]],
+      y = list(Solar = wide[["Solar"]], Wind = wide[["Wind"]]),
+      xlab = "month"
+    ))
   )
 })
 
-test_that("pie compiles to the same option as the vector path", {
+test_that("pie compiles to a request the vector path draws alike", {
   counts <- data.frame(kind = c("a", "b", "c"), n = c(3, 5, 2))
-  expect_identical(
-    compile(setup_PieConfig(values = "n", labels = "kind"), data = counts),
-    pie_option(values = counts[["n"]], labels = counts[["kind"]])
+  request <- compile(
+    setup_PieConfig(values = "n", labels = "kind"),
+    data = counts
+  )
+  expect_true(S7::S7_inherits(request, BuildRequest))
+  expect_identical(request@type, "pie")
+  expect_identical(request@config[["show_labels"]], TRUE)
+  expect_identical(request@config[["inner_radius"]], NA)
+  expect_equal(
+    built_option(request)[["series"]],
+    built_option(draw_pie(counts[["n"]], counts[["kind"]]))[["series"]]
+  )
+  expect_error(
+    compile(setup_PieConfig(values = "n"), data = counts),
+    "both `values` and `labels`"
   )
 })
 
@@ -111,13 +126,17 @@ test_that("boxplot compiles to the same option as the vector path", {
 })
 
 test_that("sankey and gantt compile to the same options as the vector path", {
+  skip_if_no_node()
   expect_identical(
-    compile(setup_SankeyConfig(), data = links_df()),
-    sankey_option(links = links_df())
+    built_option(compile(setup_SankeyConfig(), data = links_df())),
+    node_option(draw_sankey(links_df()))
   )
   expect_identical(
-    compile(setup_GanttConfig(group = "kind"), data = tasks_df2()),
-    gantt_option(tasks = tasks_df2(), group = "kind")
+    built_option(compile(
+      setup_GanttConfig(group = "kind"),
+      data = tasks_df2()
+    )),
+    node_option(draw_gantt(tasks_df2(), group = "kind"))
   )
 })
 
@@ -133,20 +152,22 @@ test_that("a table-bound config binds columns that are not conventionally named"
     n = c(1, 2),
     stringsAsFactors = FALSE
   )
+  skip_if_no_node()
   expect_identical(
-    compile(
+    built_option(compile(
       setup_SankeyConfig(source = "from", target = "to", value = "n"),
       data = renamed
-    ),
-    sankey_option(links = links_df())
+    )),
+    built_option(compile(setup_SankeyConfig(), data = links_df()))
   )
 })
 
 test_that("gantt binds renamed task columns", {
   renamed <- tasks_df2()
   names(renamed)[1:3] <- c("name", "t0", "t1")
+  skip_if_no_node()
   expect_identical(
-    compile(
+    built_option(compile(
       setup_GanttConfig(
         label = "name",
         start = "t0",
@@ -154,8 +175,8 @@ test_that("gantt binds renamed task columns", {
         group = "kind"
       ),
       data = renamed
-    ),
-    gantt_option(tasks = tasks_df2(), group = "kind")
+    )),
+    built_option(compile(setup_GanttConfig(group = "kind"), data = tasks_df2()))
   )
 })
 
@@ -184,8 +205,9 @@ test_that("line derives time-axis limits in epoch milliseconds", {
   expect_identical(r@xlim, calc_limits(as.numeric(dd[["day"]]) * 86400000))
   expect_identical(r@origin[["xlim"]], "derived")
   # The recorded limits feed the builder unchanged.
+  skip_if_no_node()
   expect_identical(
-    compile(r, data = dd)@x_axis@min,
+    built_option(compile(r, data = dd))[["xAxis"]][["min"]],
     r@xlim[[1L]]
   )
 })

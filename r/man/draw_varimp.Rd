@@ -75,7 +75,8 @@ FALSE selects and displays the smallest ranks first.}
 
 \item{...}{Additional settings for \code{\link[=setup_BarConfig]{setup_BarConfig()}} or
 \code{\link[=setup_BoxplotConfig]{setup_BoxplotConfig()}}, according to \code{type}. Boxplots accept \code{boxpoints},
-\code{quartiles}, \code{whisker}, and point styling; unset \code{boxpoints} shows all scores.
+\code{quartiles}, \code{whisker}, \code{mean_marker}, and point styling; unset
+\code{boxpoints} shows all scores, and unset \code{mean_marker} marks the means.
 Data bindings, labels, and orientation are set here.}
 
 \item{legend_position}{Character \{"top", "bottom", "left", "right",
@@ -114,9 +115,8 @@ scores, use \verb{rank_by = "signed", decreasing = FALSE}. Averaging fold p-valu
 does not produce a combined p-value; choose a suitable summary outside this
 function when the score's interpretation requires it.
 
-Set \code{bar_width} to a pixel thickness for separate zero-to-score segments.
-This uses native bars and covers the legacy importance \code{type = "line"}
-geometry without connecting different variables or adding a new chart type.
+Set \code{bar_width} to a pixel thickness for separate zero-to-score segments,
+drawn as native bars, so no line connects different variables.
 
 Explicit NA scores, omitted rows, and wholly unavailable folds are excluded
 from each variable's summary. Variables with no available score are omitted.
@@ -131,11 +131,12 @@ chart labels retain only the variable and measure names. The input is never
 modified.
 
 Boxplots require fold-level records. Every available score is overlaid by
-default, with its fold ID in the tooltip.
+default, with its fold ID in the tooltip, and a diamond marks each
+variable's mean.
 Missing values remain missing in the materialized table and are reported in
 the console. Boxes describe resample variability, not a confidence interval.
 See \code{\link[=draw_boxplot]{draw_boxplot()}} for quartiles, whiskers, and point placement. Use
-\code{whisker = 0} for full-range whiskers, as in the current live importance view.
+\code{whisker = 0} for full-range whiskers.
 
 For portable rendering, materialize the selected, summarized \code{label}
 and \code{importance} columns in display order and bind them using

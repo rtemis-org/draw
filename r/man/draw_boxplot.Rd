@@ -29,6 +29,7 @@ draw_boxplot(
   point_size = 5,
   point_alpha = 0.6,
   point_spread = 0.5,
+  mean_marker = FALSE,
   legend_position = "top",
   legend_placement = "outside",
   legend_title = NULL,
@@ -42,7 +43,10 @@ draw_boxplot(
   comparisons = NULL,
   order = "input",
   transform = "none",
-  zoom = FALSE
+  zoom = FALSE,
+  group_layout = "auto",
+  color_by_group = FALSE,
+  ylim = NULL
 )
 }
 \arguments{
@@ -65,7 +69,7 @@ produce the same plot.}
 
 \item{na_rm}{Logical: Remove missing values. FALSE rejects missing input.}
 
-\item{xlab, ylab}{Optional Character: Axis labels.}
+\item{xlab, ylab}{Optional Character: Axis labels. \code{""} draws no label.}
 
 \item{title}{Optional Character: Chart title.}
 
@@ -73,11 +77,10 @@ produce the same plot.}
 overridden per-chart with the \code{color} argument.}
 
 \item{margins}{Optional Named numeric vector or named list: Plot margins in
-pixels (or percentage strings) for any of \code{"top"}, \code{"right"},
-\code{"bottom"}, \code{"left"} — e.g. \code{c(left = 80, right = 20)} or
-\code{list(left = 80, right = "10\%")}. Unspecified sides keep echarts' default
-auto-sizing (\code{outerBoundsMode = "same"}), which shrinks the grid to fit
-axis labels and names with no dead space.}
+pixels for any of \code{"top"}, \code{"right"}, \code{"bottom"}, \code{"left"}, e.g.
+\code{c(left = 80, right = 20)}. With none given, every side is 36 pixels;
+otherwise only the sides given are fixed. The grid's outer bounds hold the
+axis labels and names.}
 
 \item{width}{Optional Character or Numeric: Widget width.}
 
@@ -107,6 +110,8 @@ zero uses full-range whiskers.}
 \item{point_alpha}{Numeric \verb{[0, 1]}: Point opacity.}
 
 \item{point_spread}{Numeric \verb{[0, 1]}: Fraction of box width occupied by offsets.}
+
+\item{mean_marker}{Logical: Mark each box's mean with a diamond.}
 
 \item{legend_position}{Character \{"top", "bottom", "left", "right",
 "top-left", "top-right", "bottom-left", "bottom-right"\}: Legend anchor.
@@ -146,11 +151,21 @@ column before grouping. Scale subtracts the mean and divides by the sample
 standard deviation; minmax maps the available range to zero through one.
 Constant columns become zero and missing values remain missing.}
 
-\item{zoom}{Logical, \link{DataZoom}, or list of \link{DataZoom}: Enable zoom on the
-category axis (the y-axis when \code{horizontal = TRUE}). \code{TRUE} adds a slider,
-Shift+wheel zoom, and drag panning; double-click resets the view. \code{FALSE}
-disables zoom. Pass \link{DataZoom} objects (or a list of them) for full
-control.}
+\item{zoom}{Logical: Enable zoom on the category axis (the y-axis when
+\code{horizontal = TRUE}). \code{TRUE} adds a slider, Shift+wheel zoom, and drag
+panning; double-click resets the view.}
+
+\item{group_layout}{Character \{"auto", "x-axis", "legend"\}: Where group
+levels go. \code{"x-axis"} makes them the categories, with one series per
+column; \code{"legend"} makes the columns the categories, with one series per
+level. \code{"auto"} uses \code{"x-axis"} for one column and \code{"legend"} for several.}
+
+\item{color_by_group}{Logical: Color each box of a one-series chart by its
+category. A one-series chart otherwise takes one color, since the axis
+already names each box.}
+
+\item{ylim}{Optional Numeric [length 2]: Value axis limits. \code{NULL} fits
+the drawn marks.}
 }
 \value{
 htmlwidget: ECharts boxes with optional vector point overlays.

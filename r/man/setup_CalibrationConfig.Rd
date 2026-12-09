@@ -20,7 +20,7 @@ setup_CalibrationConfig(
   line_width = 2,
   digits = 3L,
   diagonal = TRUE,
-  diagonal_color = "#888888",
+  diagonal_color = NULL,
   palette = NULL,
   legend = TRUE,
   legend_position = "top",
@@ -36,7 +36,7 @@ setup_CalibrationConfig(
 )
 }
 \arguments{
-\item{observed}{Character: Column containing binary outcomes, zero or one.}
+\item{observed}{Character: Column containing binary outcomes, each 0 or 1.}
 
 \item{probability}{Character: Column containing predicted probabilities.}
 
@@ -62,11 +62,13 @@ setup_CalibrationConfig(
 
 \item{line_width}{Numeric: Curve stroke width in pixels.}
 
-\item{digits}{Integer: Decimal places for AUC labels and tooltip values.}
+\item{digits}{Integer: Decimal places for displayed probabilities and Brier
+scores, written as \code{\link[rtemis.core:ddSci]{rtemis.core::ddSci()}} writes them.}
 
 \item{diagonal}{Logical: Show an independent chance diagonal.}
 
-\item{diagonal_color}{Character: Chance-line color.}
+\item{diagonal_color}{Optional Character: Chance-line color. \code{NULL} uses the
+theme's neutral color.}
 
 \item{palette}{Optional Character: Group colors; unset uses the chart theme.}
 

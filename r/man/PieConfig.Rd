@@ -9,6 +9,7 @@ PieConfig(
   title = NULL,
   origin = NULL,
   writer = NULL,
+  theme = NULL,
   legend_position = "top",
   legend_placement = "outside",
   legend_title = NULL,
@@ -16,8 +17,10 @@ PieConfig(
   labels = NULL,
   label_format = "name",
   percent_digits = 1L,
+  show_labels = TRUE,
   rose_type = NULL,
   radius = "75\%",
+  inner_radius = NULL,
   palette = NULL
 )
 }
@@ -35,6 +38,10 @@ authored config; written by the interface that resolved it.}
 
 \item{writer}{Optional Named character: Which interface wrote the config, as
 \code{name} and \code{version}. Absent on an authored config.}
+
+\item{theme}{Optional \link{Theme}: The theme a chart record was drawn with, set
+by \code{\link[=read_chart_config]{read_chart_config()}}. \code{\link[=draw]{draw()}} uses it when the caller passes no
+theme. Absent on an authored config.}
 
 \item{legend_position}{Character \{"top", "bottom", "left", "right",
 "top-left", "top-right", "bottom-left", "bottom-right"\}: Legend anchor.
@@ -58,11 +65,16 @@ title. A title does not add a missing legend.}
 
 \item{percent_digits}{Integer \verb{[0, 6]}: Percentage precision.}
 
+\item{show_labels}{Logical: Whether each slice carries its label.}
+
 \item{rose_type}{Optional Character \{"radius", "area"\}: Draw as a
 Nightingale rose chart, sizing slices by radius or by area. \code{NULL} draws a
 plain pie.}
 
 \item{radius}{Character: Outer radius, as a CSS length or percentage.}
+
+\item{inner_radius}{Optional Character: Inner radius of a donut, as a CSS
+length or percentage. \code{NULL} draws a full pie.}
 
 \item{palette}{Optional Character: Slice colors, overriding the theme
 palette for this chart. \code{NULL} uses the theme's.}

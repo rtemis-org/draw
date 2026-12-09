@@ -1,11 +1,11 @@
 # map.R
 # Choropleth maps rendered with MapLibre GL (not ECharts).
 #
-# This is the third rendering backend in rtemis.draw, after ECharts and
-# Sigma.js. It mirrors rtemislive's MapCanvas (~/Code/live/src/components/chart/
-# MapCanvas.tsx) together with its scale (choroplethScale.ts) and location
-# resolver (locationResolver.ts). The S7 classes below are the R analog of the
-# TypeScript interfaces MapRow / MapModel in ~/Code/live/src/lib/types.ts.
+# The third rendering backend in rtemis.draw, after ECharts and Sigma.js. The
+# widget and the SVG export join, classify, and color the map with
+# @rtemis/draw's choropleth functions, which rtemislive's MapCanvas also uses
+# (spec: draw/shared-builders#choropleth). The S7 classes below are the R
+# analog of the package's MapRow and MapModel interfaces.
 #
 # Pipeline:
 #   draw_choropleth(x, location, value)      # data frame -> MapModel (S7)
@@ -17,8 +17,8 @@
 # Geometry: admin boundaries are vendored as TopoJSON in
 # inst/htmlwidgets/lib/geo/ and embedded into the widget payload at render time
 # (htmlwidgets has no runtime fetch endpoint). The location -> geometry join,
-# classification scale, and FIPS/ISO key normalization all live in the JS
-# binding, where the geometry's id set is available.
+# classification scale, and FIPS/ISO key normalization run in JavaScript,
+# where the geometry's id set is available.
 
 # Enumerations shared by the constructors and the Tier 1 builder.
 map_classifications <- c("quantile", "equal", "jenks")
@@ -34,6 +34,7 @@ map_color_schemes <- c(
   "brbg"
 )
 map_resolutions <- c("country", "state", "county")
+map_aggregates <- c("none", "sum", "mean", "median")
 map_corners <- c("top-left", "top-right", "bottom-left", "bottom-right")
 
 # -- MapRow ---------------------------------------------------------------------
@@ -192,12 +193,17 @@ S7::method(to_list, MapModel) <- function(x, ...) {
 #' build it -- but power users can construct it for full control:
 #' `draw(MapLibreOption(model = MapModel(...), colormap = "viridis"))`.
 #'
-#' Its [to_list()] produces the `{ model, style, title }` payload consumed by
-#' the `rtemis-map` htmlwidget binding (the geometry is added by the [draw()]
-#' method, since it depends only on the model's resolution).
+#' Its [to_list()] produces the `{ model, config, title }` payload consumed by
+#' the `rtemis-map` htmlwidget binding, `config` holding the
+#' `chart/choropleth/v1` members that `@rtemis/draw`'s choropleth functions
+#' read. The [draw()] method adds the geometry of the model's resolution.
 #'
 #' @param model [MapModel] or named list: The choropleth data (a list must
 #'   contain a `rows` element).
+#' @param aggregate Character \{"none", "sum", "mean", "median"\}: How the
+#'   values of rows naming one region combine into the region's value. A region
+#'   takes one value, so with `"none"` two such rows are an error. Missing values
+#'   are left out of each summary.
 #' @param classification Character \{"quantile", "equal", "jenks"\}: Class-break
 #'   method. `"quantile"` (equal counts), `"equal"` (equal intervals), or
 #'   `"jenks"` (natural breaks).
@@ -213,8 +219,7 @@ S7::method(to_list, MapModel) <- function(x, ...) {
 #'   "bottom-right"\}: Legend corner.
 #' @param tooltip_position Character \{"top-left", "top-right", "bottom-left",
 #'   "bottom-right"\}: Hover tooltip corner.
-#' @param title Optional Character: Title (currently surfaced via the value
-#'   label; reserved for future use).
+#' @param title Optional Character: Title drawn at the map's top left.
 #'
 #' @return `MapLibreOption` object.
 #'
@@ -243,6 +248,7 @@ MapLibreOption <- S7::new_class(
         "must be a MapModel or a list with a `rows` element"
       }
     ),
+    aggregate = map_enum_default(map_aggregates, "none"),
     classification = map_enum_default(map_classifications, "quantile"),
     colormap = map_enum_default(map_color_schemes, "blues"),
     num_classes = S7::new_property(
@@ -270,16 +276,20 @@ S7::method(to_list, MapLibreOption) <- function(x, ...) {
   model_list <- if (S7::S7_inherits(model)) to_list(model) else model
   out <- list(
     model = model_list,
-    style = list(
+    # The chart/choropleth/v1 members @rtemis/draw's choropleth functions read.
+    # spec: draw/shared-builders#choropleth
+    config = list(
+      resolution = model_list[["resolution"]] %||% "country",
+      aggregate = x@aggregate,
       classification = x@classification,
-      colorScheme = x@colormap,
-      numClasses = x@num_classes,
+      colormap = x@colormap,
+      num_classes = x@num_classes,
       opacity = x@opacity,
-      showBoundaries = x@show_boundaries,
-      outlineWidth = x@outline_width,
-      showLegend = x@show_legend,
-      legendPosition = x@legend_position,
-      tooltipPosition = x@tooltip_position
+      show_boundaries = x@show_boundaries,
+      outline_width = x@outline_width,
+      show_legend = x@show_legend,
+      legend_position = x@legend_position,
+      tooltip_position = x@tooltip_position
     )
   )
   if (!is.null(x@title)) {
@@ -493,6 +503,7 @@ map_from_data_frame <- function(
 #' @noRd
 map_option <- function(
   model,
+  aggregate = "none",
   classification = "quantile",
   colormap = "blues",
   num_classes = 5,
@@ -504,6 +515,7 @@ map_option <- function(
   tooltip_position = "top-right",
   title = NULL
 ) {
+  aggregate <- match.arg(aggregate, map_aggregates)
   classification <- match.arg(classification, map_classifications)
   colormap <- match.arg(colormap, map_color_schemes)
   legend_position <- match.arg(legend_position, map_corners)
@@ -511,6 +523,7 @@ map_option <- function(
 
   option <- MapLibreOption(
     model = model,
+    aggregate = aggregate,
     classification = classification,
     colormap = colormap,
     num_classes = num_classes,
@@ -540,8 +553,8 @@ map_option <- function(
 #' @param width Optional Character or Numeric: Widget width.
 #' @param height Optional Character or Numeric: Widget height.
 #' @param element_id Optional Character: Explicit element ID.
-#' @param filename Optional Character: Static export of map widgets is not yet
-#'   supported. Supplying a path raises an error.
+#' @param filename Optional Character: If provided, save the widget to this file
+#'   via [save_drawing()].
 #' @return htmlwidget.
 #' @export
 #'
@@ -555,6 +568,7 @@ map_option <- function(
 #' draw_map(model)
 draw_map <- function(
   model,
+  aggregate = "none",
   classification = "quantile",
   colormap = "blues",
   num_classes = 5,
@@ -573,6 +587,7 @@ draw_map <- function(
 ) {
   option <- map_option(
     model = model,
+    aggregate = aggregate,
     classification = classification,
     colormap = colormap,
     num_classes = num_classes,
@@ -650,6 +665,7 @@ draw_choropleth <- function(
   resolution = c("country", "state", "county"),
   tooltip = NULL,
   value_label = NULL,
+  aggregate = "none",
   classification = "quantile",
   colormap = "blues",
   num_classes = 5,
@@ -679,6 +695,7 @@ draw_choropleth <- function(
 
   draw_map(
     model,
+    aggregate = aggregate,
     classification = classification,
     colormap = colormap,
     num_classes = num_classes,

@@ -1,7 +1,7 @@
 Package: rtemis.draw
 Title: Schema-Driven Interactive Charts, Networks, Maps, and Diagrams
-Version: 0.5.5
-Date: 2026-11-03
+Version: 0.6.0
+Date: 2026-12-09
 Authors@R:
     person(given = "E.D.", family = "Gennatas", role = c("aut", "cre", "cph"),
            email = "gennatas@gmail.com",
@@ -24,6 +24,7 @@ URL: https://www.rtemis.org, https://docs.rtemis.org/r/draw, https://docs.rtemis
 BugReports: https://github.com/rtemis-org/draw/issues
 License: BSD_3_clause + file LICENSE
 Encoding: UTF-8
+LazyData: true
 Language: en-US
 SystemRequirements: Node.js (>= 18) for optional SVG export
 Roxygen: list(markdown = TRUE)
@@ -38,8 +39,7 @@ Imports:
     signal,
     stats,
     tools,
-    utils,
-    viridisLite
+    utils
 Suggests:
     data.table,
     jsonvalidate (>= 1.5.0),
@@ -70,6 +70,8 @@ Collate:
     'zoom.R'
     'draw.R'
     'chart_config.R'
+    'build_request.R'
+    'measure.R'
     'config_constraints.R'
     'config_scatter.R'
     'config_bar.R'
@@ -80,11 +82,15 @@ Collate:
     'fit_layer.R'
     'fit_model.R'
     'scatter_input.R'
+    'draw_scatter.R'
     'config_line.R'
     'timeseries.R'
     'scatter3d.R'
     'surface_layer.R'
     'config_pie.R'
+    'config_radar.R'
+    'config_treemap.R'
+    'draw_hierarchy.R'
     'config_boxplot.R'
     'config_sankey.R'
     'config_gantt.R'
@@ -128,4 +134,5 @@ Collate:
     'draw_harmonograph.R'
     'export.R'
     'zzz.R'
-Config/roxygen2/version: 8.1.1
+    'data.R'
+Config/roxygen2/version: 8.1.2

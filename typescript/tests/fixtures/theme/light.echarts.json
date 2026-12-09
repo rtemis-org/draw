@@ -1,0 +1,223 @@
+{
+  "color": [
+    "#6CA3A0",
+    "#F08904",
+    "#BE2E5F",
+    "#B3CFE8",
+    "#0F6A66",
+    "#FDB808",
+    "#EA384A",
+    "#466D96",
+    "#526551",
+    "#F384FF",
+    "#7D0830",
+    "#375D86",
+    "#B1A7B3",
+    "#7364F2",
+    "#895140",
+    "#C5A267"
+  ],
+  "backgroundColor": "#ffffff",
+  "textStyle": {
+    "color": "rgba(0, 0, 0, 0.7)",
+    "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+    "fontSize": 12
+  },
+  "title": {
+    "textStyle": {
+      "color": "rgba(0, 0, 0, 0.7)",
+      "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      "fontSize": 14
+    },
+    "subtextStyle": {
+      "color": "rgba(0, 0, 0, 0.7)",
+      "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      "fontSize": 12
+    }
+  },
+  "legend": {
+    "textStyle": {
+      "color": "rgba(0, 0, 0, 0.7)",
+      "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      "fontSize": 12
+    }
+  },
+  "axisPointer": {
+    "lineStyle": {
+      "color": "#808080"
+    },
+    "label": {
+      "backgroundColor": "#808080"
+    }
+  },
+  "tooltip": {
+    "textStyle": {
+      "color": "rgba(0, 0, 0, 0.7)",
+      "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      "fontSize": 12
+    }
+  },
+  "visualMap": {
+    "textStyle": {
+      "color": "rgba(0, 0, 0, 0.7)",
+      "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      "fontSize": 12
+    }
+  },
+  "dataZoom": {
+    "backgroundColor": "rgba(128,128,128,0.06)",
+    "borderColor": "#b0b0b0",
+    "fillerColor": "rgba(128,128,128,0.18)",
+    "dataBackground": {
+      "lineStyle": {
+        "color": "#808080"
+      },
+      "areaStyle": {
+        "color": "#808080",
+        "opacity": 0.12
+      }
+    },
+    "selectedDataBackground": {
+      "lineStyle": {
+        "color": "#707070"
+      },
+      "areaStyle": {
+        "color": "#808080",
+        "opacity": 0.25
+      }
+    },
+    "handleStyle": {
+      "color": "#ffffff",
+      "borderColor": "#808080"
+    },
+    "moveHandleStyle": {
+      "color": "#909090",
+      "opacity": 0.6
+    },
+    "brushStyle": {
+      "color": "#808080",
+      "opacity": 0.3
+    },
+    "emphasis": {
+      "handleStyle": {
+        "borderColor": "#505050"
+      },
+      "moveHandleStyle": {
+        "color": "#707070"
+      }
+    },
+    "textStyle": {
+      "fontSize": 12,
+      "color": "rgba(0, 0, 0, 0.7)"
+    }
+  },
+  "line": {
+    "symbol": "circle"
+  },
+  "radar": {
+    "symbol": "circle",
+    "axisName": {
+      "fontSize": 12,
+      "color": "rgba(0, 0, 0, 0.7)"
+    }
+  },
+  "categoryAxis": {
+    "nameLocation": "middle",
+    "nameTextStyle": {
+      "textMargin": [7.5, 3, 7.5, 3]
+    },
+    "axisLabel": {
+      "fontSize": 12,
+      "color": "rgba(0, 0, 0, 0.7)",
+      "margin": 8
+    },
+    "axisTick": {
+      "show": false
+    },
+    "splitLine": {
+      "show": false
+    }
+  },
+  "valueAxis": {
+    "nameLocation": "middle",
+    "nameTextStyle": {
+      "textMargin": [7.5, 3, 7.5, 3]
+    },
+    "axisLabel": {
+      "fontSize": 12,
+      "color": "rgba(0, 0, 0, 0.7)",
+      "margin": 8
+    },
+    "axisTick": {
+      "show": false
+    }
+  },
+  "valueAxis3D": {
+    "axisLabel": {
+      "fontSize": 12,
+      "color": "rgba(0, 0, 0, 0.7)",
+      "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    },
+    "nameTextStyle": {
+      "color": "rgba(0, 0, 0, 0.7)",
+      "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      "fontSize": 12
+    },
+    "axisLine": {
+      "lineStyle": {
+        "color": "#808080"
+      }
+    }
+  },
+  "categoryAxis3D": {
+    "axisLabel": {
+      "fontSize": 12,
+      "color": "rgba(0, 0, 0, 0.7)",
+      "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    },
+    "nameTextStyle": {
+      "color": "rgba(0, 0, 0, 0.7)",
+      "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      "fontSize": 12
+    },
+    "axisLine": {
+      "lineStyle": {
+        "color": "#808080"
+      }
+    }
+  },
+  "logAxis3D": {
+    "axisLabel": {
+      "fontSize": 12,
+      "color": "rgba(0, 0, 0, 0.7)",
+      "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    },
+    "nameTextStyle": {
+      "color": "rgba(0, 0, 0, 0.7)",
+      "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      "fontSize": 12
+    },
+    "axisLine": {
+      "lineStyle": {
+        "color": "#808080"
+      }
+    }
+  },
+  "timeAxis3D": {
+    "axisLabel": {
+      "fontSize": 12,
+      "color": "rgba(0, 0, 0, 0.7)",
+      "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    },
+    "nameTextStyle": {
+      "color": "rgba(0, 0, 0, 0.7)",
+      "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      "fontSize": 12
+    },
+    "axisLine": {
+      "lineStyle": {
+        "color": "#808080"
+      }
+    }
+  }
+}

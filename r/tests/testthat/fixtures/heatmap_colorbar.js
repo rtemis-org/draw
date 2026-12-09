@@ -1,18 +1,21 @@
-// Inspect rendered colorbar and grid geometry, rather than just the option's
+// Inspect rendered colorbar and grid geometry beside the option's
 // top value. Check real labels and preserve drag selection across resizing.
 const assert = require('node:assert/strict');
 const input = JSON.parse(require('node:fs').readFileSync(process.argv[2], 'utf8'));
 const echarts = require(input.echarts), layout = require(input.layout);
 const register = require(require('node:path').join(require('node:path').dirname(input.layout), 'renderers.js'));
 register(echarts);
+const path = require('node:path');
+const builders = require(path.join(path.dirname(input.layout), 'rtemis-draw-builders.js'));
 for (const payload of input.charts) {
-  const chart = echarts.init(null, payload.theme, {renderer: 'svg', ssr: true, width: 800, height: 600});
+  const theme = payload.theme ? builders.themeObject(payload.theme) : null;
+  const chart = echarts.init(null, theme, {renderer: 'svg', ssr: true, width: 800, height: 600});
   try {
     payload.option.animation = false;
     chart.setOption(payload.option);
     for (const [width, height] of [[800, 600], [390, 500], [950, 700]]) {
       chart.resize({width, height});
-      layout.centerVisualMaps(chart, payload);
+      layout.fitChart(echarts, chart, payload);
       const model = chart.getModel().getComponent('visualMap');
       const series = chart.getModel().getSeries().find(s => s.subType === 'heatmap');
       if (model.get('show') && model.get('orient') === 'vertical') {
@@ -35,7 +38,7 @@ for (const payload of input.charts) {
       const [min, max] = model.getExtent();
       const range = [min + (max - min) / 4, max - (max - min) / 4];
       chart.dispatchAction({type: 'selectDataRange', visualMapIndex: 0, selected: range});
-      layout.centerVisualMaps(chart, payload);
+      layout.fitChart(echarts, chart, payload);
       assert.deepEqual(model.getSelected(), range, 'Layout reset the selected color range');
     }
   } finally {chart.dispose();}

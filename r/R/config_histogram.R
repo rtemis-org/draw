@@ -25,7 +25,7 @@
 #' @param palette Optional Character: Series colors, overriding the theme
 #'   palette for this chart. `NULL` uses the theme's.
 #' @param xlab,ylab Optional Character: Axis labels. `NULL` derives them from
-#'   the data.
+#'   the data, and `""` draws no label.
 #' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer
 #'   `[0, Inf)`: Plot margins in pixels.
 #' @inheritParams draw_line legend_position legend_placement legend_title
@@ -140,13 +140,15 @@ HistogramConfig <- new_class(
       ),
       xlab = prop_string(
         NULL,
+        min_length = 0L,
         nullable = TRUE,
-        description = "X axis label. Unset derives it from the data."
+        description = "X axis label. Unset derives it from the data, and an empty string draws no label."
       ),
       ylab = prop_string(
         NULL,
+        min_length = 0L,
         nullable = TRUE,
-        description = "Y axis label. Unset derives it from the data."
+        description = "Y axis label. Unset derives it from the data, and an empty string draws no label."
       ),
       margin_top = prop_integer(
         NULL,
@@ -300,6 +302,7 @@ setup_HistogramConfig <- function(
   bar_mode = "overlay",
   zoom = FALSE
 ) {
+  clean_integer_args(HistogramConfig)
   origin <- origin %||% chart_origin(match.call(), HISTOGRAM_ORIGIN_NAMES)
   if (is.numeric(breaks)) {
     if (!is.null(bins) || !is.null(bin_edges)) {
@@ -387,6 +390,7 @@ method(resolve, HistogramConfig) <- function(config, data = NULL, ...) {
     config,
     list(
       xlab = if (length(config@x) == 1L) config@x else NULL,
+      ylab = histogram_value_label(config),
       fill_alpha = if (!is.null(x)) {
         histogram_fill_alpha(
           distribution_samples(
@@ -463,9 +467,12 @@ method(compile, HistogramConfig) <- function(
     na_rm = config@na_rm,
     palette = config@palette,
     xlab = config@xlab,
-    ylab = config@ylab,
+    ylab = config@ylab %||% histogram_value_label(config),
     title = config@title,
     margins = config_margins(config) %||% DEFAULT_MARGINS,
-    zoom = config@zoom
+    zoom = config@zoom,
+    legend_position = config@legend_position,
+    legend_placement = config@legend_placement,
+    legend_title = config@legend_title
   )
 }

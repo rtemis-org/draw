@@ -2,7 +2,7 @@
 % Please edit documentation in R/draw_fit.R
 \name{draw_fit}
 \alias{draw_fit}
-\title{Draw True Versus Predicted Values}
+\title{Draw Observed Versus Predicted Values}
 \usage{
 draw_fit(
   x,
@@ -16,7 +16,7 @@ draw_fit(
   diagonal_color = NULL,
   square = TRUE,
   equal_axes = TRUE,
-  xlab = "True",
+  xlab = "Observed",
   ylab = "Predicted",
   ...,
   legend_position = "top",
@@ -25,31 +25,29 @@ draw_fit(
 )
 }
 \arguments{
-\item{x}{Numeric vector, single-column matrix, or list: True values.}
+\item{x}{Numeric vector, single-column matrix, one-column data frame, or
+list: Observed values.}
 
-\item{y}{Numeric vector, single-column matrix, or list: Predicted values.}
+\item{y}{Numeric vector, single-column matrix, one-column data frame, or
+list: Predicted values.}
 
 \item{group}{Optional Atomic vector or single-column data frame: Grouping
 variable for multiple series. Series, colors, and legend entries follow
 factor level order, or first appearance for other vectors.}
 
-\item{fit}{Optional Character: Model fitted to \code{y} on \code{x} and drawn as a line.
-\code{"glm"} uses \code{\link[stats:glm]{stats::glm()}} and \code{"gam"} uses \code{\link[mgcv:gam]{mgcv::gam()}}. Any other name,
-matched case-insensitively, is an rtemis supervised learning algorithm,
-such as \code{"LINAD"}, \code{"CART"} or \code{"LightGBM"}, trained with its default
-hyperparameters; this requires the rtemis package (>= 1.4.1). \code{NULL}
-disables fitting. The fitted line and standard-error band are computed per
-group when \code{group} is provided.}
+\item{fit}{Optional Character: Model fitted to \code{y} on \code{x} and drawn as a
+curve. See Details. \code{NULL} draws no fit.}
 
-\item{se}{Logical: Whether to show the standard-error band. Algorithms
-without standard errors (every rtemis algorithm except GLM, GAM and a few
-others) draw the line alone.}
+\item{se}{Logical: Shade the interval of \code{se_times} standard errors around
+each fit. Algorithms without standard errors (every rtemis algorithm
+except GLM, GAM, and a few others) draw the curve alone.}
 
-\item{se_times}{Numeric \verb{[0, Inf)}: Standard-error multiplier for the band.}
+\item{se_times}{Numeric \verb{[0, Inf)}: Standard-error multiplier for the
+interval.}
 
-\item{rsq}{Logical: Include the fitted model's R-squared in series labels.
-This describes the overlay fit, not predictive performance against the
-identity line. Constant responses have undefined R-squared, labeled \code{NA}.}
+\item{rsq}{Logical: Add each fit's R-squared to its legend entry. This
+describes the fit, not predictive performance against the identity line.
+A constant response has undefined R-squared, labeled \code{NA}.}
 
 \item{diagonal}{Logical: Draw a dashed identity line within the axis limits.}
 
@@ -59,14 +57,13 @@ identity line. Constant responses have undefined R-squared, labeled \code{NA}.}
 and width in pixels, excluding axis labels and margins.}
 
 \item{equal_axes}{Logical: If TRUE, give one data unit the same size in
-pixels on both axes. Set both for a plot that is square \emph{and} to scale,
-such as a true-versus-predicted plot whose identity line should run at 45
-degrees; the two axes are then made to span the same interval. See
-Details.}
+pixels on both axes. See Details.}
 
-\item{xlab}{Optional Character: X-axis title.}
+\item{xlab}{Optional Character: X-axis title. \code{""} draws no title. NULL uses
+the column name of a one-column data frame \code{x}.}
 
-\item{ylab}{Optional Character: Y-axis title.}
+\item{ylab}{Optional Character: Y-axis title. \code{""} draws no title. NULL uses
+the column name of a one-column data frame \code{y}.}
 
 \item{...}{Additional arguments to \code{\link[=draw_scatter]{draw_scatter()}}, including \code{theme},
 \code{palette}, limits, margins, dimensions, and \code{filename}.}
@@ -102,7 +99,7 @@ response columns are rejected. List names are matched before drawing;
 unnamed lists are paired by position.
 Paired \code{NULL} entries in lists represent unavailable sets and are omitted.
 
-The equivalent portable configuration is a \link{ScatterConfig} binding true,
+The equivalent portable configuration is a \link{ScatterConfig} binding observed,
 predicted, and sample columns, with \code{fit}, \code{se}, \code{rsq}, \code{diagonal}, \code{square},
 and \code{equal_axes} set explicitly. Model objects are not needed to render it.
 }

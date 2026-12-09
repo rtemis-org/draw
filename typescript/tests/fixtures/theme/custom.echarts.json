@@ -1,0 +1,257 @@
+{
+  "color": ["#111111", "#222222"],
+  "backgroundColor": "#ffffff",
+  "textStyle": {
+    "color": "rgba(0, 0, 0, 0.7)",
+    "fontFamily": "'Source Sans 3', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+    "fontSize": 14
+  },
+  "title": {
+    "textStyle": {
+      "color": "rgba(0, 0, 0, 0.7)",
+      "fontFamily": "'Source Sans 3', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      "fontSize": 20
+    },
+    "subtextStyle": {
+      "color": "rgba(0, 0, 0, 0.7)",
+      "fontFamily": "'Source Sans 3', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      "fontSize": 14
+    }
+  },
+  "legend": {
+    "textStyle": {
+      "color": "rgba(0, 0, 0, 0.7)",
+      "fontFamily": "'Source Sans 3', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      "fontSize": 14
+    }
+  },
+  "axisPointer": {
+    "lineStyle": {
+      "color": "#808080"
+    },
+    "label": {
+      "backgroundColor": "#808080"
+    }
+  },
+  "tooltip": {
+    "backgroundColor": "#fafafa",
+    "textStyle": {
+      "color": "rgba(0, 0, 0, 0.7)",
+      "fontFamily": "'Source Sans 3', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      "fontSize": 14
+    }
+  },
+  "visualMap": {
+    "textStyle": {
+      "color": "rgba(0, 0, 0, 0.7)",
+      "fontFamily": "'Source Sans 3', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      "fontSize": 14
+    }
+  },
+  "dataZoom": {
+    "backgroundColor": "rgba(128,128,128,0.06)",
+    "borderColor": "#b0b0b0",
+    "fillerColor": "rgba(128,128,128,0.18)",
+    "dataBackground": {
+      "lineStyle": {
+        "color": "#808080"
+      },
+      "areaStyle": {
+        "color": "#808080",
+        "opacity": 0.12
+      }
+    },
+    "selectedDataBackground": {
+      "lineStyle": {
+        "color": "#707070"
+      },
+      "areaStyle": {
+        "color": "#808080",
+        "opacity": 0.25
+      }
+    },
+    "handleStyle": {
+      "color": "#ffffff",
+      "borderColor": "#808080"
+    },
+    "moveHandleStyle": {
+      "color": "#909090",
+      "opacity": 0.6
+    },
+    "brushStyle": {
+      "color": "#808080",
+      "opacity": 0.3
+    },
+    "emphasis": {
+      "handleStyle": {
+        "borderColor": "#505050"
+      },
+      "moveHandleStyle": {
+        "color": "#707070"
+      }
+    },
+    "textStyle": {
+      "fontSize": 14,
+      "color": "rgba(0, 0, 0, 0.7)"
+    }
+  },
+  "line": {
+    "symbol": "circle"
+  },
+  "radar": {
+    "symbol": "circle",
+    "axisName": {
+      "fontSize": 14,
+      "color": "rgba(0, 0, 0, 0.7)"
+    },
+    "axisLine": {
+      "lineStyle": {
+        "color": "#999999"
+      }
+    },
+    "splitLine": {
+      "lineStyle": {
+        "color": "#eeeeee"
+      }
+    },
+    "splitArea": {
+      "areaStyle": {
+        "color": ["rgba(0, 0, 0, 0)", "#eeeeee"]
+      }
+    }
+  },
+  "categoryAxis": {
+    "nameLocation": "middle",
+    "nameTextStyle": {
+      "textMargin": [8.75, 3, 8.75, 3]
+    },
+    "axisLabel": {
+      "fontSize": 14,
+      "color": "rgba(0, 0, 0, 0.7)",
+      "margin": 9.333333333333332
+    },
+    "axisLine": {
+      "lineStyle": {
+        "color": "#999999"
+      }
+    },
+    "axisTick": {
+      "show": false
+    },
+    "splitLine": {
+      "show": false
+    }
+  },
+  "valueAxis": {
+    "nameLocation": "middle",
+    "nameTextStyle": {
+      "textMargin": [8.75, 3, 8.75, 3]
+    },
+    "axisLabel": {
+      "fontSize": 14,
+      "color": "rgba(0, 0, 0, 0.7)",
+      "margin": 9.333333333333332
+    },
+    "axisLine": {
+      "lineStyle": {
+        "color": "#999999"
+      }
+    },
+    "axisTick": {
+      "show": false
+    },
+    "splitLine": {
+      "lineStyle": {
+        "color": "#eeeeee"
+      }
+    }
+  },
+  "valueAxis3D": {
+    "axisLabel": {
+      "fontSize": 14,
+      "color": "rgba(0, 0, 0, 0.7)",
+      "fontFamily": "'Source Sans 3', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    },
+    "nameTextStyle": {
+      "color": "rgba(0, 0, 0, 0.7)",
+      "fontFamily": "'Source Sans 3', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      "fontSize": 14
+    },
+    "axisLine": {
+      "lineStyle": {
+        "color": "#999999"
+      }
+    },
+    "splitLine": {
+      "lineStyle": {
+        "color": "#eeeeee"
+      }
+    }
+  },
+  "categoryAxis3D": {
+    "axisLabel": {
+      "fontSize": 14,
+      "color": "rgba(0, 0, 0, 0.7)",
+      "fontFamily": "'Source Sans 3', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    },
+    "nameTextStyle": {
+      "color": "rgba(0, 0, 0, 0.7)",
+      "fontFamily": "'Source Sans 3', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      "fontSize": 14
+    },
+    "axisLine": {
+      "lineStyle": {
+        "color": "#999999"
+      }
+    },
+    "splitLine": {
+      "lineStyle": {
+        "color": "#eeeeee"
+      }
+    }
+  },
+  "logAxis3D": {
+    "axisLabel": {
+      "fontSize": 14,
+      "color": "rgba(0, 0, 0, 0.7)",
+      "fontFamily": "'Source Sans 3', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    },
+    "nameTextStyle": {
+      "color": "rgba(0, 0, 0, 0.7)",
+      "fontFamily": "'Source Sans 3', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      "fontSize": 14
+    },
+    "axisLine": {
+      "lineStyle": {
+        "color": "#999999"
+      }
+    },
+    "splitLine": {
+      "lineStyle": {
+        "color": "#eeeeee"
+      }
+    }
+  },
+  "timeAxis3D": {
+    "axisLabel": {
+      "fontSize": 14,
+      "color": "rgba(0, 0, 0, 0.7)",
+      "fontFamily": "'Source Sans 3', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    },
+    "nameTextStyle": {
+      "color": "rgba(0, 0, 0, 0.7)",
+      "fontFamily": "'Source Sans 3', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      "fontSize": 14
+    },
+    "axisLine": {
+      "lineStyle": {
+        "color": "#999999"
+      }
+    },
+    "splitLine": {
+      "lineStyle": {
+        "color": "#eeeeee"
+      }
+    }
+  }
+}

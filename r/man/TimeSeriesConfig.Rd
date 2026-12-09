@@ -9,6 +9,7 @@ TimeSeriesConfig(
   title = NULL,
   origin = NULL,
   writer = NULL,
+  theme = NULL,
   legend_position = "top",
   legend_placement = "outside",
   legend_title = NULL,
@@ -28,6 +29,7 @@ TimeSeriesConfig(
   window = 7L,
   roll_fn = "none",
   align = "center",
+  min_obs = NULL,
   roll_width = 2,
   roll_color = NULL,
   raw_opacity = 0.5,
@@ -49,6 +51,10 @@ authored config; written by the interface that resolved it.}
 \item{writer}{Optional Named character: Which interface wrote the config, as
 \code{name} and \code{version}. Absent on an authored config.}
 
+\item{theme}{Optional \link{Theme}: The theme a chart record was drawn with, set
+by \code{\link[=read_chart_config]{read_chart_config()}}. \code{\link[=draw]{draw()}} uses it when the caller passes no
+theme. Absent on an authored config.}
+
 \item{legend_position}{Character \{"top", "bottom", "left", "right",
 "top-left", "top-right", "bottom-left", "bottom-right"\}: Legend anchor.
 Top/bottom anchors use horizontal rows; left/right anchors use a vertical
@@ -66,10 +72,12 @@ title. A title does not add a missing legend.}
 \item{x, y}{Optional Character: Time and value column bindings. Multiple y
 columns share x; group splits a single y column.}
 
-\item{group}{Optional Character: Group column binding.}
+\item{group}{Optional Character: Group column binding. It splits every \code{y}
+and \code{y2} column; with several columns bound, a series is named
+"column / level".}
 
 \item{xlab, ylab}{Optional Character: Axis labels. \code{NULL} derives them from
-the data.}
+the data, and \code{""} draws no label.}
 
 \item{palette}{Optional Character: Series colors, overriding the theme
 palette for this chart. \code{NULL} uses the theme's.}
@@ -91,6 +99,11 @@ panning.}
 
 \item{align}{Character \verb{\{"center", "left", "right"\}}: Window alignment.}
 
+\item{min_obs}{Optional Integer \verb{[1, window]}: Fewest values present a window
+needs for a summary; with fewer it is missing. \code{NULL} requires a majority
+of the window (\code{window \%/\% 2 + 1}), and the complete window for \code{"sum"},
+since a sum over fewer values is smaller by construction.}
+
 \item{roll_width}{Numeric \verb{(0, Inf)}: Rolling line width in pixels.}
 
 \item{roll_color}{Optional Character: Rolling line color; unset uses the group color.}
@@ -104,10 +117,13 @@ TimeSeriesConfig: Validated portable settings.
 }
 \description{
 Numeric or date-time observations with optional rolling summaries and a
-secondary value axis. Uses LineSeriesOption and CartesianAxisOption from
-ECharts src/chart/line and src/coord/cartesian. Rolling windows count sorted
-observations, not elapsed time; incomplete windows and windows containing
-missing values remain missing. Even centered windows favor following values,
+secondary value axis. The option is built by @rtemis/draw's time series
+builder, which rtemislive's Time series chart also uses, from
+LineSeriesOption and CartesianAxisOption in ECharts src/chart/line and
+src/coord/cartesian. Rolling windows count sorted
+observations, not elapsed time. A window summarizes the values present in
+it when they number at least \code{min_obs}; a position beyond either end of the
+series counts as missing. Even centered windows favor following values,
 matching data.table's centered alignment used by rtemis.
 }
 \examples{

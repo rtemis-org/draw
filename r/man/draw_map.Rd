@@ -6,6 +6,7 @@
 \usage{
 draw_map(
   model,
+  aggregate = "none",
   classification = "quantile",
   colormap = "blues",
   num_classes = 5,
@@ -25,6 +26,11 @@ draw_map(
 }
 \arguments{
 \item{model}{\link{MapModel} or named list: The choropleth data to render.}
+
+\item{aggregate}{Character \{"none", "sum", "mean", "median"\}: How the
+values of rows naming one region combine into the region's value. A region
+takes one value, so with \code{"none"} two such rows are an error. Missing values
+are left out of each summary.}
 
 \item{classification}{Character \{"quantile", "equal", "jenks"\}: Class-break
 method. \code{"quantile"} (equal counts), \code{"equal"} (equal intervals), or
@@ -50,8 +56,7 @@ schemes \code{"rdbu"}, \code{"rdylgn"}, \code{"spectral"}, \code{"brbg"}.}
 \item{tooltip_position}{Character \{"top-left", "top-right", "bottom-left",
 "bottom-right"\}: Hover tooltip corner.}
 
-\item{title}{Optional Character: Title (currently surfaced via the value
-label; reserved for future use).}
+\item{title}{Optional Character: Title drawn at the map's top left.}
 
 \item{theme}{Optional \link{Theme}, list, or \code{NA}: Theme override. \code{NULL} enables
 light/dark auto-detection (matching \code{\link[=draw]{draw()}}).}
@@ -62,8 +67,8 @@ light/dark auto-detection (matching \code{\link[=draw]{draw()}}).}
 
 \item{element_id}{Optional Character: Explicit element ID.}
 
-\item{filename}{Optional Character: Static export of map widgets is not yet
-supported. Supplying a path raises an error.}
+\item{filename}{Optional Character: If provided, save the widget to this file
+via \code{\link[=save_drawing]{save_drawing()}}.}
 }
 \value{
 htmlwidget.

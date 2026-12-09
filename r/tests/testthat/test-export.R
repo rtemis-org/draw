@@ -1,6 +1,6 @@
 # test-export.R
 # Tests for save_drawing(). The SVG path itself needs a `node` binary, so the
-# node-free tests here cover the guards and, importantly, that a rejected
+# node-free tests here cover the guards and that a rejected
 # export leaves nothing behind at the caller's path.
 
 test_that("save_drawing rejects a non-widget", {
@@ -131,7 +131,10 @@ test_that("static preparation preserves missing data dimensions and positions", 
 
 
 test_that("unsupported callbacks and backends leave existing output untouched", {
-  w <- draw_bar(x = c("A", "B"), y = c(1, 2))
+  # An option built in R, where a caller can attach a JavaScript callback.
+  w <- draw(list(
+    series = list(list(type = "pie", data = list(list(name = "A", value = 1))))
+  ))
   path <- tempfile(fileext = ".svg")
   on.exit(unlink(path), add = TRUE)
   writeLines("existing output", path)
@@ -211,18 +214,18 @@ test_that("Gantt SVG contains proportional bars, failure outlines, and labels", 
   }
   expect_false(any(grepl("<image|@keyframes|<animate", svg)))
 
-  # The renderer identity and its parameters survive a plain JSON round trip.
-  # No executable JavaScript is needed to reconstruct the static scene.
-  w[["x"]][["option"]] <- jsonlite::fromJSON(
+  # The build request survives a plain JSON round trip. No executable
+  # JavaScript is needed to reconstruct the static scene.
+  w[["x"]][["build"]] <- jsonlite::fromJSON(
     jsonlite::toJSON(
-      strip_js(w[["x"]][["option"]]),
+      w[["x"]][["build"]],
       auto_unbox = TRUE,
       null = "null",
       digits = NA
     ),
     simplifyVector = FALSE
   )
-  save_drawing(w, path)
+  save_drawing(w, path, width = 800, height = 600)
   expect_identical(readLines(path, warn = FALSE), svg)
 })
 
@@ -309,7 +312,7 @@ test_that("missing heatmap cells remain missing with materialized value labels",
     value_digits = 3L,
     show_colorbar = FALSE
   )
-  data <- w[["x"]][["option"]][["series"]][[1L]][["data"]]
+  data <- raw_option(w)[["series"]][[1L]][["data"]]
   expect_identical(data[[1L]][["label"]][["formatter"]], "1.235")
   expect_length(data[[3L]][["value"]], 3L)
   expect_null(data[[3L]][["value"]][[3L]])
@@ -325,7 +328,10 @@ test_that("missing heatmap cells remain missing with materialized value labels",
 
 test_that("unknown custom renderers fail without replacing an existing file", {
   skip_if_no_node()
-  w <- draw_gantt(data.frame(label = "Task", start = 0, end = 1))
+  w <- draw(built_option(
+    draw_gantt(data.frame(label = "Task", start = 0, end = 1)),
+    simplify = FALSE
+  ))
   w[["x"]][["option"]][["series"]][[1L]][["renderItem"]] <- "unregistered"
   # An empty series must still be rejected, rather than silently skipped.
   w[["x"]][["option"]][["series"]][[1L]][["data"]] <- list()
@@ -466,7 +472,7 @@ test_that("native aspect layout reserves labels before fixing the data-area rati
         "htmlwidgets/lib/draw/panels.js",
         package = "rtemis.draw"
       ),
-      charts = lapply(charts, function(w) strip_js(w[["x"]]))
+      charts = lapply(charts, function(w) strip_js(built_payload(w)))
     ),
     path,
     auto_unbox = TRUE,
@@ -598,4 +604,24 @@ test_that("scene and panel exports pass portable payloads to the SVG renderer", 
   expect_length(calls[[3L]][["panels"]], 2L)
   expect_identical(calls[[3L]][["layout"]], panels[["x"]][["layout"]])
   expect_false(file.exists(path))
+})
+
+test_that("an SVG export builds in the scheme of its theme's background", {
+  skip_if_not_installed("survival")
+  skip_if_no_node()
+  fit <- survival::survfit(
+    survival::Surv(time, status) ~ sex,
+    data = survival::lung
+  )
+  caption <- function(theme) {
+    path <- tempfile(fileext = ".svg")
+    on.exit(unlink(path))
+    w <- draw_survfit(fit, risk_times = c(0, 250, 500, 750), theme = theme)
+    save_drawing(w, path, width = 600, height = 450)
+    svg <- paste(readLines(path, warn = FALSE), collapse = "")
+    regmatches(svg, regexpr("<text[^>]*>At risk</text>", svg))
+  }
+  # The risk table's caption takes the scheme's text color.
+  expect_match(caption(NULL), 'fill="rgb(0,0,0)"', fixed = TRUE)
+  expect_match(caption(theme_dark()), 'fill="rgb(255,255,255)"', fixed = TRUE)
 })

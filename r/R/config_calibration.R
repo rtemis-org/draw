@@ -26,15 +26,17 @@
 #' Missing pairs are removed together when `na_rm` is true; invalid finite
 #' ranges and infinite values are always rejected. A group with no complete
 #' observations is rejected. The probability rug uses those same complete
-#' observations and sits just inside the lower plotting edge.
+#' observations and sits inside the lower plotting edge.
 #' Both axes span zero to one. Display precision does not round plotted values.
 #' A one-bin curve remains visible as a point even in lines-only mode.
 #'
-#' @param observed Character: Column containing binary outcomes, zero or one.
+#' @param observed Character: Column containing binary outcomes, each 0 or 1.
 #' @param probability Character: Column containing predicted probabilities.
 #' @param group Optional Character: Column identifying samples or models.
 #' @param n_bins Integer `[1, Inf)`: Requested number of bins per group.
 #' @param bin_method Character \{"quantile", "equidistant"\}: Binning rule.
+#' @param digits Integer: Decimal places for displayed probabilities and Brier
+#'   scores, written as [rtemis.core::ddSci()] writes them.
 #' @param na_rm Logical: Remove incomplete observation/probability pairs.
 #' @param mode Character \{"lines", "markers", "lines+markers"\}: Curve display.
 #' @param show_brier Logical: Include each sample's Brier score in its legend label.
@@ -47,8 +49,16 @@
 #' @return A `CalibrationConfig` object.
 #' @export
 #' @examples
-#' config <- setup_CalibrationConfig(n_bins = 2L, bin_method = "equidistant")
-#' draw(config, data = data.frame(observed = c(0, 1), probability = c(.2, .8)))
+#' # Synthetic predictions from a model that is overconfident at the extremes:
+#' # 20 cases at each of ten predicted probabilities, with observed rates pulled
+#' # toward one half.
+#' probability <- rep(seq(0.05, 0.95, by = 0.1), each = 20)
+#' rate <- 0.2 + 0.6 * probability
+#' observed <- as.integer(rep(seq_len(20), 10) <= round(20 * rate))
+#' draw(
+#'   setup_CalibrationConfig(n_bins = 10L),
+#'   data = data.frame(observed = observed, probability = probability)
+#' )
 CalibrationConfig <- new_class(
   name = "CalibrationConfig",
   parent = ChartConfig,
@@ -129,8 +139,9 @@ CalibrationConfig <- new_class(
         description = "Show the perfect-calibration diagonal."
       ),
       diagonal_color = prop_string(
-        "#888888",
-        description = "Perfect-calibration line color."
+        NULL,
+        nullable = TRUE,
+        description = "Perfect-calibration line color. Unset uses the theme's neutral color."
       ),
       palette = prop_string(
         NULL,
@@ -194,7 +205,7 @@ setup_CalibrationConfig <- function(
   line_width = 2,
   digits = 3L,
   diagonal = TRUE,
-  diagonal_color = "#888888",
+  diagonal_color = NULL,
   palette = NULL,
   legend = TRUE,
   legend_position = "top",
@@ -208,12 +219,13 @@ setup_CalibrationConfig <- function(
   origin = NULL,
   writer = NULL
 ) {
+  clean_integer_args(CalibrationConfig)
   origin <- origin %||% chart_origin(match.call(), CALIBRATION_ORIGIN_NAMES)
   CalibrationConfig(
     observed = observed,
     probability = probability,
     group = group,
-    n_bins = clean_int(n_bins),
+    n_bins = n_bins,
     bin_method = bin_method,
     na_rm = na_rm,
     mode = mode,
@@ -223,7 +235,7 @@ setup_CalibrationConfig <- function(
     rug_opacity = rug_opacity,
     point_size = point_size,
     line_width = line_width,
-    digits = clean_int(digits),
+    digits = digits,
     diagonal = diagonal,
     diagonal_color = diagonal_color,
     palette = palette,
@@ -243,6 +255,9 @@ setup_CalibrationConfig <- function(
 
 method(resolve, CalibrationConfig) <- function(config, data = NULL, ...) config
 method(to_list, CalibrationConfig) <- function(x) chart_config_to_list(x)
+# The request for the calibration builder (spec: draw/shared-builders#calibration):
+# R bins the probabilities, and the builder draws the bins. The builder's
+# aspect hint keeps the plotting area square.
 method(compile, CalibrationConfig) <- function(
   config,
   data = NULL,
@@ -250,6 +265,10 @@ method(compile, CalibrationConfig) <- function(
   ...
 ) {
   check_dots_empty(...)
-  calibration_option(config, data)
+  BuildRequest(
+    type = "calibration",
+    data = calibration_json(calibration_data(config, data)),
+    config = config_members(config),
+    appearance = list()
+  )
 }
-method(render_meta, CalibrationConfig) <- square_render_meta

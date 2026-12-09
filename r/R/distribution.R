@@ -152,9 +152,14 @@ method(distribution_density, class_numeric) <- function(x, config) {
   estimate[c("x", "y")]
 }
 
-#' Build density curves from the shared statistical configuration
+#' Estimate density curves and build their request
+#'
+#' Estimates each sample's density with `stats::density()`
+#' (`distribution_density()`); `@rtemis/draw`'s density builder draws the
+#' curves and lays out `mode`.
+#' spec: draw/shared-builders#density
 #' @inheritParams draw_density
-#' @return EChartsOption: Native density lines and fills.
+#' @return [BuildRequest] of type `"density"`.
 #' @keywords internal
 #' @noRd
 density_option <- new_generic("density_option", "x")
@@ -176,8 +181,13 @@ method(density_option, class_any) <- function(
   fill_alpha = .25,
   mode = "overlap",
   order = "input",
-  zoom = FALSE
+  zoom = FALSE,
+  legend_position = "top",
+  legend_placement = "outside",
+  legend_title = NULL
 ) {
+  check_zoom_flag(zoom)
+  margin <- pixel_margins(margins)
   config <- setup_DensityConfig(
     mode = mode,
     order = order,
@@ -187,83 +197,55 @@ method(density_option, class_any) <- function(
     kernel = kernel,
     adjust = adjust,
     fill_alpha = fill_alpha,
-    na_rm = na_rm
+    na_rm = na_rm,
+    palette = palette,
+    xlab = xlab,
+    ylab = ylab,
+    title = title,
+    zoom = zoom,
+    margin_top = margin[["top"]],
+    margin_right = margin[["right"]],
+    margin_bottom = margin[["bottom"]],
+    margin_left = margin[["left"]],
+    legend_position = legend_position,
+    legend_placement = legend_placement,
+    legend_title = legend_title
   )
+  # The value axis says what the curve's height is, unless the author names it.
+  config <- config_derive(config, list(ylab = "Density"))
   samples <- distribution_order(
     distribution_samples(x, group, na_rm, verbosity),
     order
   )
-  series <- lapply(seq_along(samples), function(i) {
-    estimate <- distribution_density(samples[[i]], config)
-    LineSeries(
-      name = names(samples)[[i]],
-      data = Map(c, estimate[["x"]], estimate[["y"]]),
-      show_symbol = FALSE,
-      area_style = AreaStyle(opacity = fill_alpha)
-    )
-  })
-  option <- EChartsOption(
-    title = if (!is.null(title)) Title(text = title) else NULL,
-    tooltip = Tooltip(
-      trigger = "axis",
-      value_formatter = number_value_formatter()
-    ),
-    legend = if (length(samples) > 1L) {
-      Legend(data = as.list(names(samples)))
-    } else {
-      NULL
-    },
-    x_axis = Axis(
-      type = "value",
-      name = xlab,
-      scale = TRUE,
-      name_location = if (!is.null(xlab)) "middle" else NULL
-    ),
-    y_axis = Axis(
-      type = "value",
-      min = 0,
-      name = ylab,
-      name_location = if (!is.null(ylab)) "middle" else NULL
-    ),
-    grid = resolve_margins(margins),
-    series = series,
-    color = palette
+  data <- list(
+    samples = lapply(names(samples), function(name) {
+      estimate <- distribution_density(samples[[name]], config)
+      list(
+        name = jsonlite::unbox(name),
+        n = jsonlite::unbox(length(samples[[name]])),
+        x = I(estimate[["x"]]),
+        y = I(estimate[["y"]])
+      )
+    })
   )
-  distribution_zoom(distribution_layout(option, names(samples), mode), zoom)
-}
-
-#' Compute histogram heights on an explicit normalization scale
-#' @param x Numeric: Nonnegative bin counts.
-#' @param widths Numeric: Positive bin widths.
-#' @param size Integer: Available observations in this sample.
-#' @inheritParams draw_histogram
-#' @return Numeric: Heights; empty samples have zero heights on every scale.
-#' @keywords internal
-#' @noRd
-histogram_heights <- new_generic("histogram_heights", "x")
-method(histogram_heights, class_numeric) <- function(
-  x,
-  widths,
-  size,
-  normalization
-) {
-  if (!size) {
-    return(rep(0, length(x)))
-  }
-  switch(
-    normalization,
-    count = x,
-    probability = x / size,
-    percent = 100 * x / size,
-    density = x / (size * widths),
-    count_density = x / widths
+  BuildRequest(
+    type = "density",
+    data = as.character(jsonlite::toJSON(
+      data,
+      auto_unbox = FALSE,
+      na = "null",
+      null = "null",
+      digits = NA
+    )),
+    config = config_members(config),
+    appearance = list()
   )
 }
 
 #' Default histogram bar opacity
 #'
 #' Bars are more translucent where they can overlap: overlaid bars of more
-#' than one nonempty sample. Dodged, stacked, ridge and single-sample bars
+#' than one nonempty sample. Dodged, stacked, ridge, and single-sample bars
 #' never cover one another and are drawn more solidly.
 #'
 #' @param samples List: Samples as returned by `distribution_samples()`.
@@ -283,9 +265,15 @@ histogram_fill_alpha <- function(samples, bar_mode, mode) {
 } # /rtemis.draw::histogram_fill_alpha
 
 
-#' Build numeric-axis histogram bins and optional density curves
+#' Bin histogram samples and build their request
+#'
+#' Bins every sample on one set of edges with `graphics::hist()` (intervals
+#' `(left, right]`, the lowest edge included), and computes each sample's bin
+#' statistic and density curve; `@rtemis/draw`'s histogram builder applies
+#' the normalization and lays out the bars.
+#' spec: draw/shared-builders#histogram
 #' @inheritParams draw_histogram
-#' @return EChartsOption: Native rectangles and optional density lines.
+#' @return [BuildRequest] of type `"histogram"`.
 #' @keywords internal
 #' @noRd
 histogram_option <- new_generic("histogram_option", "x")
@@ -315,8 +303,13 @@ method(histogram_option, class_any) <- function(
   order = "input",
   bin_stat = "count",
   bar_mode = "overlay",
-  zoom = FALSE
+  zoom = FALSE,
+  legend_position = "top",
+  legend_placement = "outside",
+  legend_title = NULL
 ) {
+  check_zoom_flag(zoom)
+  margin <- pixel_margins(margins)
   config <- setup_HistogramConfig(
     bin_stat = bin_stat,
     bar_mode = bar_mode,
@@ -334,14 +327,26 @@ method(histogram_option, class_any) <- function(
     adjust = adjust,
     fill_alpha = fill_alpha,
     border_alpha = border_alpha,
-    na_rm = na_rm
+    na_rm = na_rm,
+    palette = palette,
+    xlab = xlab,
+    ylab = ylab,
+    title = title,
+    zoom = zoom,
+    margin_top = margin[["top"]],
+    margin_right = margin[["right"]],
+    margin_bottom = margin[["bottom"]],
+    margin_left = margin[["left"]],
+    legend_position = legend_position,
+    legend_placement = legend_placement,
+    legend_title = legend_title
   )
+  # The value axis says what a bar's height is, unless the author names it.
+  config <- config_derive(config, list(ylab = histogram_value_label(config)))
   samples <- distribution_order(
     distribution_samples(x, group, na_rm, verbosity),
     order
   )
-  fill_alpha <- config@fill_alpha %||%
-    histogram_fill_alpha(samples, bar_mode, mode)
   values <- unlist(samples, use.names = FALSE)
   edges <- config@bin_edges
   if (
@@ -362,173 +367,58 @@ method(histogram_option, class_any) <- function(
   widths <- diff(edges)
   equal_width <- max(abs(widths / widths[[1L]] - 1)) < 1e-7
   if (
-    bin_stat == "count" &&
+    config@bin_stat == "count" &&
       !equal_width &&
-      !normalization %in% c("density", "count_density")
+      !config@normalization %in% c("density", "count_density")
   ) {
     abort(
       "Use `normalization = \"density\"` or `\"count_density\"` for unequal-width bins.",
       class = c("rtemis_value_error", "rtemis_input_error")
     )
   }
-  series <- list()
-  for (i in seq_along(samples)) {
-    sample <- samples[[i]]
-    size <- length(sample)
-    # Fix interval semantics for every path: (left, right], including the
-    # lowest edge, with graphics::hist's documented boundary tolerance.
-    counts <- if (size) {
-      graphics::hist(
-        sample,
-        breaks = edges,
-        plot = FALSE,
-        right = TRUE,
-        include.lowest = TRUE
-      )[["counts"]]
-    } else {
-      integer(length(widths))
-    }
-    heights <- if (bin_stat == "count") {
-      histogram_heights(counts, widths, size, normalization)
-    } else {
-      histogram_stat(sample, edges, bin_stat)
-    }
-    series[[length(series) + 1L]] <- list(
-      type = "custom",
-      name = names(samples)[[i]],
-      renderItem = "rtemis.histogram.v1",
-      clip = TRUE,
-      z = 2,
-      dimensions = list(
-        "Lower",
-        "Upper",
-        switch(
-          normalization,
-          count = if (bin_stat == "count") "Height" else bin_stat,
-          probability = "Probability",
-          percent = "Percent",
-          density = "Density",
-          count_density = "Count density"
-        ),
-        "Count"
-      ),
-      encode = list(
-        x = list(0L, 1L),
-        y = 2L,
-        tooltip = if (normalization == "count" && bin_stat == "count") {
-          list(0L, 1L, 3L)
-        } else {
-          list(0L, 1L, 2L, 3L)
-        }
-      ),
-      itemPayload = list(
-        fillAlpha = fill_alpha,
-        borderAlpha = config@border_alpha
-      ),
-      data = Map(
-        function(lo, hi, height, count) list(lo, hi, height, count),
-        head(edges, -1L),
-        tail(edges, -1L),
-        heights,
-        counts
-      )
-    )
-    if (density) {
-      estimate <- distribution_density(sample, config)
-      # Counts/probabilities per bin need a width factor; density scales do not.
-      multiplier <- switch(
-        normalization,
-        count = size * widths[[1L]],
-        probability = widths[[1L]],
-        percent = 100 * widths[[1L]],
-        density = 1,
-        count_density = size
-      )
-      # Match ROC's native item-tooltip pattern: an unmarked line alone can
-      # intercept a bin hover without identifying a data item. Transparent
-      # point targets expose evaluated density values; SVG omits the targets.
-      curve <- to_list(LineSeries(
-        name = names(samples)[[i]],
-        data = Map(c, estimate[["x"]], estimate[["y"]] * multiplier),
-        show_symbol = TRUE,
-        symbol = "circle",
-        symbol_size = 8,
-        item_style = ItemStyle(opacity = 0),
-        line_style = LineStyle(opacity = 1),
-        z = 3
-      ))
-      curve[["emphasis"]] <- list(itemStyle = list(opacity = 1))
-      series[[length(series) + 1L]] <- curve
-    }
-  }
-  # Keep the whole height matrix in the renderer payload so legend filtering
-  # can recompute dodging/stacking without mutating statistical values.
-  bar_indices <- which(vapply(
-    series,
-    function(s) s[["type"]] == "custom",
-    logical(1)
-  ))
-  height_rows <- lapply(series[bar_indices], function(s) {
-    vapply(s[["data"]], `[[`, numeric(1), 3L)
-  })
-  for (i in bar_indices) {
-    series[[i]][["itemPayload"]] <- list(
-      fillAlpha = fill_alpha,
-      borderAlpha = config@border_alpha,
-      mode = bar_mode,
-      seriesIndices = as.list(bar_indices - 1L),
-      heights = lapply(height_rows, as.list)
-    )
-  }
-  totals <- if (bar_mode == "stack") {
-    c(
-      Reduce(`+`, lapply(height_rows, pmax, 0)),
-      Reduce(`+`, lapply(height_rows, pmin, 0))
-    )
-  } else {
-    unlist(height_rows, use.names = FALSE)
-  }
-  limits <- range(c(0, totals))
-  option <- EChartsOption(
-    title = if (!is.null(title)) Title(text = title) else NULL,
-    tooltip = Tooltip(
-      trigger = "item",
-      value_formatter = number_value_formatter()
-    ),
-    legend = if (length(samples) > 1L) {
-      Legend(
-        data = as.list(names(samples)),
-        item_style = ItemStyle(opacity = 1)
-      )
-    } else {
-      NULL
-    },
-    x_axis = Axis(
-      type = "value",
-      scale = TRUE,
-      name = xlab,
-      name_location = if (!is.null(xlab)) "middle" else NULL
-    ),
-    # Updates apply without transition. In ECharts 6.1.0, hovering a bar of
-    # this custom series during an update transition (legend toggle or zoom)
-    # leaves the y-axis drawn at an intermediate scale.
-    animation_duration_update = 0,
-    y_axis = Axis(
-      type = "value",
-      min = if (limits[[1]] < 0) limits[[1]] * 1.05 else 0,
-      max = if (bar_mode == "stack" && limits[[2]] > 0) {
-        limits[[2]] * 1.05
+  data <- list(
+    edges = I(edges),
+    samples = lapply(names(samples), function(name) {
+      sample <- samples[[name]]
+      size <- length(sample)
+      counts <- if (size) {
+        graphics::hist(
+          sample,
+          breaks = edges,
+          plot = FALSE,
+          right = TRUE,
+          include.lowest = TRUE
+        )[["counts"]]
       } else {
-        NULL
-      },
-      name = ylab,
-      name_location = if (!is.null(ylab)) "middle" else NULL
-    ),
-    grid = resolve_margins(margins),
-    series = series,
-    color = palette
+        integer(length(widths))
+      }
+      out <- list(
+        name = jsonlite::unbox(name),
+        n = jsonlite::unbox(size),
+        counts = I(counts)
+      )
+      if (config@bin_stat != "count") {
+        out[["values"]] <- I(histogram_stat(sample, edges, config@bin_stat))
+      }
+      if (config@density && size) {
+        estimate <- distribution_density(sample, config)
+        out[["density"]] <- list(x = I(estimate[["x"]]), y = I(estimate[["y"]]))
+      }
+      out
+    })
   )
-  distribution_zoom(distribution_layout(option, names(samples), mode), zoom)
+  BuildRequest(
+    type = "histogram",
+    data = as.character(jsonlite::toJSON(
+      data,
+      auto_unbox = FALSE,
+      na = "null",
+      null = "null",
+      digits = NA
+    )),
+    config = config_members(config),
+    appearance = list()
+  )
 }
 
 
@@ -552,117 +442,6 @@ method(distribution_order, class_list) <- function(x, order) {
     numeric(1)
   )
   x[base::order(scores, decreasing = TRUE, na.last = TRUE)]
-}
-
-#' Align distribution layers on common axes in independent rows
-#'
-#' Uses GridOption and CartesianAxisOption from ECharts coord/cartesian.
-#' Every row retains density/count units; no peak normalization is applied.
-#' @param x EChartsOption: Complete distribution layers.
-#' @param labels Character: Ordered sample names.
-#' @param mode Character: Overlap or ridge layout.
-#' @return EChartsOption: Native multi-grid option for ridge mode.
-#' @keywords internal
-#' @noRd
-distribution_layout <- new_generic("distribution_layout", "x")
-method(distribution_layout, EChartsOption) <- function(x, labels, mode) {
-  if (mode == "overlap") {
-    return(x)
-  }
-  series <- to_list(x)[["series"]]
-  limits <- range(unlist(lapply(series, function(s) {
-    lapply(s[["data"]], function(d) {
-      if (s[["type"]] == "custom") d[1:2] else d[1]
-    })
-  })))
-  heights <- c(
-    0,
-    unlist(lapply(series, function(s) {
-      lapply(s[["data"]], function(d) {
-        d[[if (s[["type"]] == "custom") 3L else 2L]]
-      })
-    }))
-  )
-  minimum <- min(heights)
-  maximum <- max(heights)
-  nrow <- length(labels)
-  x@series <- lapply(series, function(s) {
-    index <- match(s[["name"]], labels) - 1L
-    s[["xAxisIndex"]] <- index
-    s[["yAxisIndex"]] <- index
-    s
-  })
-  x@legend <- Legend(show = FALSE)
-  x@grid <- lapply(seq_along(labels), function(i) {
-    list(
-      left = 100,
-      right = 30,
-      top = paste0(8 + (i - 1) * 80 / nrow, "%"),
-      height = paste0(64 / nrow, "%"),
-      containLabel = FALSE
-    )
-  })
-  x_name <- x@x_axis@name
-  x@x_axis <- lapply(seq_along(labels), function(i) {
-    Axis(
-      type = "value",
-      min = limits[[1]],
-      max = limits[[2]],
-      grid_index = i - 1,
-      name = if (i == nrow) x_name else NULL,
-      name_location = "middle",
-      show = i == nrow
-    )
-  })
-  x@y_axis <- lapply(seq_along(labels), function(i) {
-    Axis(
-      type = "value",
-      min = if (minimum < 0) minimum * 1.05 else 0,
-      max = if (maximum > 0) maximum * 1.05 else 1,
-      grid_index = i - 1,
-      name = labels[[i]],
-      name_location = "middle",
-      name_gap = 55,
-      split_number = 2,
-      axis_label = AxisLabel(show_max_label = FALSE, show_min_label = FALSE)
-    )
-  })
-  x
-}
-
-#' Add zoom to a distribution option
-#'
-#' A single grid takes the `"x"` preset of `zoom_layout()`: a slider below the
-#' axis title, Shift+wheel zoom, and drag panning. Ridge rows, which share
-#' one x range, take inside zooms on every x-axis and no slider. Both use
-#' `filterMode = "none"`, so bins and curves crossing the window edge are
-#' clipped by the grid and stay whole inside it.
-#'
-#' @param x EChartsOption: Distribution option after `distribution_layout()`.
-#' @param zoom Logical, [DataZoom], or list: User-facing `zoom` argument.
-#' @return EChartsOption: The option with `dataZoom` and margins set.
-#' @keywords internal
-#' @noRd
-distribution_zoom <- new_generic("distribution_zoom", "x")
-method(distribution_zoom, EChartsOption) <- function(x, zoom) {
-  if (is.list(x@x_axis) && !S7::S7_inherits(x@x_axis)) {
-    x@data_zoom <- if (isTRUE(zoom)) {
-      list(DataZoom(
-        type = "inside",
-        x_axis_index = "all",
-        filter_mode = "none",
-        zoom_on_mouse_wheel = "shift",
-        move_on_mouse_move = TRUE
-      ))
-    } else {
-      resolve_zoom(zoom)
-    }
-    return(x)
-  }
-  zoomed <- zoom_layout(zoom, axis = "x", grid = x@grid, filter_mode = "none")
-  x@grid <- zoomed[["grid"]]
-  x@data_zoom <- zoomed[["data_zoom"]]
-  x
 }
 
 #' Aggregate observations inside the histogram boundary convention

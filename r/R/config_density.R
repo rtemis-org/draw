@@ -25,7 +25,7 @@
 #' @param palette Optional Character: Series colors, overriding the theme
 #'   palette for this chart. `NULL` uses the theme's.
 #' @param xlab,ylab Optional Character: Axis labels. `NULL` derives them from
-#'   the data.
+#'   the data, and `""` draws no label.
 #' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer
 #'   `[0, Inf)`: Plot margins in pixels.
 #' @inheritParams draw_line legend_position legend_placement legend_title
@@ -129,13 +129,15 @@ DensityConfig <- new_class(
       ),
       xlab = prop_string(
         NULL,
+        min_length = 0L,
         nullable = TRUE,
-        description = "X axis label. Unset derives it from the data."
+        description = "X axis label. Unset derives it from the data, and an empty string draws no label."
       ),
       ylab = prop_string(
         NULL,
+        min_length = 0L,
         nullable = TRUE,
-        description = "Y axis label. Unset derives it from the data."
+        description = "Y axis label. Unset derives it from the data, and an empty string draws no label."
       ),
       margin_top = prop_integer(
         NULL,
@@ -221,6 +223,7 @@ setup_DensityConfig <- function(
   order = "input",
   zoom = FALSE
 ) {
+  clean_integer_args(DensityConfig)
   origin <- origin %||% chart_origin(match.call(), DENSITY_ORIGIN_NAMES)
   check_integer_scalar(n)
   # Normalize the R convenience form to separate portable selector/value fields.
@@ -242,7 +245,7 @@ setup_DensityConfig <- function(
     zoom = zoom,
     x = x,
     group = group,
-    n = as.integer(n),
+    n = n,
     bw = bw,
     bandwidth = bandwidth,
     kernel = kernel,
@@ -277,7 +280,8 @@ method(resolve, DensityConfig) <- function(config, data = NULL, ...) {
   config_derive(
     config,
     list(
-      xlab = if (length(config@x) == 1L) config@x else NULL
+      xlab = if (length(config@x) == 1L) config@x else NULL,
+      ylab = "Density"
     )
   )
 }
@@ -324,6 +328,9 @@ method(compile, DensityConfig) <- function(
     ylab = config@ylab,
     title = config@title,
     margins = config_margins(config) %||% DEFAULT_MARGINS,
-    zoom = config@zoom
+    zoom = config@zoom,
+    legend_position = config@legend_position,
+    legend_placement = config@legend_placement,
+    legend_title = config@legend_title
   )
 }

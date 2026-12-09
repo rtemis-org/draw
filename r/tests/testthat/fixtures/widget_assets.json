@@ -64,7 +64,7 @@
       "rtemis-draw.js"
     ],
     "md5": [
-      "3a8697fa04b05facc9b241906062a5f7"
+      "7cd46634145a8d8bba172c73609ec03f"
     ]
   },
   "rtemis-panel-layout-1.0.4": {
@@ -218,7 +218,7 @@
       "rtemis-graph.js"
     ],
     "md5": [
-      "6fc5925b988ac05ececd877f8245a740"
+      "6786aa434d18e1549e0f4ee23c141c98"
     ]
   },
   "rtemis-map-binding-0.5.3": {
@@ -242,7 +242,7 @@
       "rtemis-map.js"
     ],
     "md5": [
-      "fe08a2195057e97b6421b080e40fbe2b"
+      "7e5c2102046eb25b8fe87a6311a8e00a"
     ]
   },
   "rtemis-draw-renderers-1.1.0": {
@@ -372,6 +372,266 @@
     ]
   },
   "rtemis-diagram-binding-0.5.5": {
+    "scripts": [
+      "rtemis-diagram.js"
+    ],
+    "md5": [
+      "85009109cd16fea3ec1a071a8918d053"
+    ]
+  },
+  "rtemis-draw-builders-0.1.1": {
+    "scripts": [
+      "rtemis-draw-builders.js"
+    ],
+    "md5": [
+      "36c7359c9ed6c9eda1f8baeb1f3b0f04"
+    ]
+  },
+  "rtemis-draw-builders-0.2.0": {
+    "scripts": [
+      "rtemis-draw-builders.js"
+    ],
+    "md5": [
+      "3a2eae9e7ee6144e11dede4a4384f67b"
+    ]
+  },
+  "rtemis-draw-builders-0.3.0": {
+    "scripts": [
+      "rtemis-draw-builders.js"
+    ],
+    "md5": [
+      "5adb18b360d580d571a062c6f849eb02"
+    ]
+  },
+  "rtemis-draw-renderers-1.5.0": {
+    "scripts": [
+      "renderers.js",
+      "scatter3d.js"
+    ],
+    "md5": [
+      "760370935ad99415697ce1f714ee6f3e",
+      "63cb6341255715ba101b1b78d613c839"
+    ]
+  },
+  "rtemis-draw-builders-0.4.0": {
+    "scripts": [
+      "rtemis-draw-builders.js"
+    ],
+    "md5": [
+      "1cb1ae858ac05b947a4c0984168ea5ef"
+    ]
+  },
+  "rtemis-draw-renderers-1.6.0": {
+    "scripts": [
+      "renderers.js",
+      "scatter3d.js"
+    ],
+    "md5": [
+      "2a26c557af5cf35744d443dfdf793f92",
+      "63cb6341255715ba101b1b78d613c839"
+    ]
+  },
+  "rtemis-draw-builders-0.5.0": {
+    "scripts": [
+      "rtemis-draw-builders.js"
+    ],
+    "md5": [
+      "1c2c3f15e7821f699a6580419aa43728"
+    ]
+  },
+  "rtemis-panel-layout-1.0.11": {
+    "scripts": [
+      "panels.js",
+      "confusion.js",
+      "a3.js",
+      "panel_widget.js"
+    ],
+    "md5": [
+      "9917fa439dc5ec9270befbd8f4a26540",
+      "b544553f187377d7145a08f104f56ded",
+      "d35d723753c796470a8513968a8f15b2",
+      "ca5750ba961ca56c09b06a83ae32205e"
+    ]
+  },
+  "rtemis-draw-builders-0.5.1": {
+    "scripts": [
+      "rtemis-draw-builders.js"
+    ],
+    "md5": [
+      "83a86566f6258c5ee767ee883d5299eb"
+    ]
+  },
+  "rtemis-draw-renderers-1.7.0": {
+    "scripts": [
+      "renderers.js",
+      "scatter3d.js"
+    ],
+    "md5": [
+      "116ca06ec11130b0dd2c3081b2de62c3",
+      "21cc338028f5f59b3da60f3893e5c5b3"
+    ]
+  },
+  "rtemis-draw-builders-0.6.0": {
+    "scripts": [
+      "rtemis-draw-builders.js"
+    ],
+    "md5": [
+      "1d2aca1753fa0bd36bc6c964e21911d4"
+    ]
+  },
+  "rtemis-draw-builders-0.7.0": {
+    "scripts": [
+      "rtemis-draw-builders.js"
+    ],
+    "md5": [
+      "8fe332338be07f9025d95559c05426d7"
+    ]
+  },
+  "rtemis-draw-builders-0.8.0": {
+    "scripts": [
+      "rtemis-draw-builders.js"
+    ],
+    "md5": [
+      "294f49c71d04acaa81cafb44bdc92acc"
+    ]
+  },
+  "rtemis-draw-builders-0.9.0": {
+    "scripts": [
+      "rtemis-draw-builders.js"
+    ],
+    "md5": [
+      "08ab026628d5944987520e98732a510d"
+    ]
+  },
+  "rtemis-panel-layout-1.0.12": {
+    "scripts": [
+      "panels.js",
+      "a3.js",
+      "panel_widget.js"
+    ],
+    "md5": [
+      "1528254b31b09c0abd917bc52218a506",
+      "d35d723753c796470a8513968a8f15b2",
+      "ca5750ba961ca56c09b06a83ae32205e"
+    ]
+  },
+  "rtemis-draw-builders-0.9.1": {
+    "scripts": [
+      "rtemis-draw-builders.js"
+    ],
+    "md5": [
+      "71160f747866fb3d1bfa08b01d4fb0db"
+    ]
+  },
+  "rtemis-draw-builders-0.9.2": {
+    "scripts": [
+      "rtemis-draw-builders.js"
+    ],
+    "md5": [
+      "03749660e5445baa6dd9a40957abea61"
+    ]
+  },
+  "rtemis-draw-builders-0.10.0": {
+    "scripts": [
+      "rtemis-draw-builders.js"
+    ],
+    "md5": [
+      "231c05ebe9d116752cf3aa3119ed07bd"
+    ]
+  },
+  "rtemis-panel-layout-1.0.13": {
+    "scripts": [
+      "panels.js",
+      "a3.js",
+      "panel_widget.js"
+    ],
+    "md5": [
+      "64c34ffc217d908a105ac3892bac3240",
+      "be28b58a666017f58b6a8e23dcf7ad7a",
+      "ca5750ba961ca56c09b06a83ae32205e"
+    ]
+  },
+  "rtemis-vector-theme-2.0.0": {
+    "scripts": [
+      "vector_theme.js"
+    ],
+    "md5": [
+      "ca7759887b971a3dbc3bd1f8886f7680"
+    ]
+  },
+  "rtemis-diagram-theme-2.0.0": {
+    "scripts": [
+      "diagram_theme.js"
+    ],
+    "md5": [
+      "545da2aecd14ef80c132fab17596f15d"
+    ]
+  },
+  "rtemis-draw-builders-0.10.1": {
+    "scripts": [
+      "rtemis-draw-builders.js"
+    ],
+    "md5": [
+      "003dcd7b82d5d9306216431d6dffc8f0"
+    ]
+  },
+  "rtemis-draw-builders-0.10.2": {
+    "scripts": [
+      "rtemis-draw-builders.js"
+    ],
+    "md5": [
+      "5c6fb605e9428f3dde7327395194ceb7"
+    ]
+  },
+  "rtemis-draw-builders-0.10.3": {
+    "scripts": [
+      "rtemis-draw-builders.js"
+    ],
+    "md5": [
+      "2080b6045638dbea3db73eceef431ab4"
+    ]
+  },
+  "rtemis-draw-builders-0.12.0": {
+    "scripts": [
+      "rtemis-draw-builders.js"
+    ],
+    "md5": [
+      "7f00437d768e23584b3d9ce20e98fa56"
+    ]
+  },
+  "rtemis-draw-builders-0.13.0": {
+    "scripts": [
+      "rtemis-draw-builders.js"
+    ],
+    "md5": [
+      "1e908614a32212893e867295119b62fb"
+    ]
+  },
+  "rtemis-draw-binding-0.6.0": {
+    "scripts": [
+      "rtemis-draw.js"
+    ],
+    "md5": [
+      "7cd46634145a8d8bba172c73609ec03f"
+    ]
+  },
+  "rtemis-graph-binding-0.6.0": {
+    "scripts": [
+      "rtemis-graph.js"
+    ],
+    "md5": [
+      "6786aa434d18e1549e0f4ee23c141c98"
+    ]
+  },
+  "rtemis-map-binding-0.6.0": {
+    "scripts": [
+      "rtemis-map.js"
+    ],
+    "md5": [
+      "7e5c2102046eb25b8fe87a6311a8e00a"
+    ]
+  },
+  "rtemis-diagram-binding-0.6.0": {
     "scripts": [
       "rtemis-diagram.js"
     ],

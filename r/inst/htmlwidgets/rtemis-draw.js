@@ -5,7 +5,7 @@ function rtemisDrawIsDarkMode() {
 }
 
 // Own only a standalone widget document; embedded reports retain page CSS.
-// Record every style we change so replacing/detaching a widget restores its host.
+// Record every changed style so replacing/detaching a widget restores its host.
 function rtemisDrawSurface(el, bounded = false) {
   const saved = new Map();
   const paintElement = (element, color) => {
@@ -37,6 +37,64 @@ function rtemisDrawSurface(el, bounded = false) {
       saved.clear();
     }
   };
+}
+
+// The custom-series renderers of the charts @rtemis/draw builds (the
+// boxplot's), registered once with the page's ECharts.
+if (typeof RtemisDraw !== 'undefined' && typeof echarts !== 'undefined') {
+  RtemisDraw.registerRenderers(echarts);
+}
+
+// The theme tokens a builder reads at build time: the neutral color of
+// reference lines and the A3 annotation colors.
+function themeAppearance(theme) {
+  if (!theme) return {};
+  return {
+    ...(typeof theme.neutral_color === 'string' ? {neutral: theme.neutral_color} : {}),
+    ...(theme.a3 && typeof theme.a3 === 'object' ? {a3: theme.a3} : {}),
+  };
+}
+
+// Build the ECharts option of a payload that carries a build request, with the
+// @rtemis/draw builders (rtemis-draw-builders.js), for the current color
+// scheme. The A3 surface hints come from the same package; flags set in R
+// (autoHeight, autoGrid) take precedence. A grid set in R replaces the built
+// margins, and the request's layers follow the built series.
+// spec: draw/shared-builders#r-widget
+function rtemisDrawBuild(x, dark) {
+  const request = x.build;
+  const builder = RtemisDraw.builders[request.type];
+  if (!builder) throw new Error(`No @rtemis/draw builder for chart type '${request.type}'.`);
+  const data = typeof request.data === 'string' ? JSON.parse(request.data) : request.data;
+  // The background of the theme document the widget applies, which a
+  // treemap's and a sunburst's borders take.
+  const theme = x.autoTheme && dark ? x.themeDark : x.theme;
+  const background = theme && typeof theme.bg_color === 'string' ? theme.bg_color : undefined;
+  // An explicit theme states the scheme the builder draws in; the automatic
+  // theme follows the page.
+  const scheme = !x.autoTheme && theme ? theme.scheme === 'dark' : dark;
+  const appearance = {
+    ...request.appearance,
+    dark: scheme,
+    ...(background ? {background} : {}),
+    ...themeAppearance(theme),
+  };
+  const option = {...builder(data, request.config, appearance)};
+  // The builders leave the background to the host; the widget paints the theme's.
+  delete option.backgroundColor;
+  if (request.appearance?.grid) option.grid = {...option.grid, ...request.appearance.grid};
+  // Layers added in R (draw_add_fit(), draw_annotate()) follow every build.
+  x.option = RtemisDraw.appendLayers(option, request.layers);
+  x.builtDark = dark;
+  if (request.type === 'a3') {
+    x.a3 = {...RtemisDraw.a3SurfaceHints(data, request.config, appearance), ...x.a3};
+  }
+  // The package places the scatter chart's color scale and size key.
+  if (request.type === 'scatter') x.fitKeys = true;
+  // The package lays out the heatmap's cells; the widget fits them square.
+  if (request.type === 'heatmap') Object.assign(x, RtemisDraw.heatmapHints(data, request.config));
+  const aspect = RtemisDraw.aspectHints[request.type]?.(option, request.config);
+  if (aspect) x.aspect = aspect;
 }
 
 function rtemisDrawFactory(el, width, height, bounded = false, onBackground = () => {}) {
@@ -109,7 +167,7 @@ function rtemisDrawFactory(el, width, height, bounded = false, onBackground = ()
     // For `aspect` charts: size the plotting grid from the measured container
     // width so that the grid keeps a fixed height:width ratio.
     //
-    // This is the one thing R cannot do. Equal axis scaling (one data unit =
+    // R cannot compute this. Equal axis scaling (one data unit =
     // the same number of pixels on both axes) is a constraint on the *pixel*
     // geometry of the grid, ECharts has no option for it, and R does not know
     // how wide the container will be. So R sends the ratio it needs and the
@@ -148,26 +206,34 @@ function rtemisDrawFactory(el, width, height, bounded = false, onBackground = ()
       let themeName = null;
       let themeObj = null;
       const dark = rtemisDrawIsDarkMode();
-
-      if (x.autoTheme) {
-        // Auto-detect: pick light or dark theme
-        themeObj = dark ? x.themeDark : x.theme;
-      } else if (x.theme) {
-        themeObj = x.theme;
+      // renderValue builds first so the aspect box is sized from the built
+      // option; a change of scheme since then rebuilds and sizes it again.
+      if (x.build && x.builtDark !== dark) {
+        rtemisDrawBuild(x, dark);
+        const aspectHeight = applyAspect(x, currentWidth);
+        if (aspectHeight !== null) currentHeight = aspectHeight;
       }
+
+      // The theme document (R's `Theme`), light or dark by the page when
+      // automatic, projected to the ECharts theme object by @rtemis/draw.
+      const themeDoc = x.autoTheme && dark ? x.themeDark : x.theme;
+      if (themeDoc) themeObj = RtemisDraw.themeObject(themeDoc);
       renderedDark = dark;
       currentTheme = themeObj;
-      if (x.confusion && !bounded) {
-        currentHeight = rtemisConfusion.heightForWidth(echarts, x, themeObj, currentWidth);
-        el.style.height = `${currentHeight}px`;
+      // The package fits a confusion chart's square cells and strips.
+      if (x.confusion) {
+        if (!bounded) {
+          currentHeight = RtemisDraw.confusionHeight(echarts, x, themeObj, currentWidth);
+          el.style.height = `${currentHeight}px`;
+        }
+        RtemisDraw.fitConfusion(echarts, x, themeObj, currentWidth, currentHeight);
       }
-      rtemisConfusion.prepare(echarts, x, themeObj, currentWidth, currentHeight);
 
       if (themeObj) {
         // Propagate the global theme text color to visualMap labels.
         // ECharts does not automatically inherit global textStyle into
-        // visualMap.textStyle, so we inject it here before registering.
-        // `injectedVisualMapColor` distinguishes a color we wrote on an earlier
+        // visualMap.textStyle, so it is injected here before registering.
+        // `injectedVisualMapColor` distinguishes a color written on an earlier
         // render (which must be replaced when the theme flips) from one the
         // caller set in R (which must not be touched).
         const fgColor = themeObj.textStyle?.color;
@@ -188,7 +254,6 @@ function rtemisDrawFactory(el, width, height, bounded = false, onBackground = ()
       const bgColor = x.option?.backgroundColor || themeObj?.backgroundColor || 'transparent';
       surface.paint(bgColor);
       rtemisPanels.prepareLabels(x);
-      rtemisPanels.prepareColors(echarts, x, themeObj);
 
       chart = echarts.init(el, themeName, {
         renderer: x.renderer || "canvas",
@@ -199,20 +264,15 @@ function rtemisDrawFactory(el, width, height, bounded = false, onBackground = ()
       if (x.option.grid3D) rtemisScatter3D.prepare(x.option, themeObj, currentWidth, currentHeight);
       chart.setOption(x.option, true);
       if (x.option.grid3D) rtemisScatter3D.dottedGuides(chart);
-      rtemisPanels.fitGantt(echarts, chart, x);
-      rtemisA3.fit(chart, x, bounded);
-      if (x.a3 && !bounded && x.a3.autoHeight) {
-        currentHeight = chart.getHeight();
+      // The package's fit lays the chart out on its surface; an unbounded A3
+      // surface takes the diagram's height.
+      const fitted = rtemisPanels.fitChart(echarts, chart, x, bounded);
+      if (fitted?.height !== undefined) {
+        currentHeight = fitted.height;
         el.style.height = `${currentHeight}px`;
       }
       onBackground();
-      rtemisPanels.fitAxes(chart, x);
-      rtemisPanels.fitHeatmap(chart, x);
-      rtemisPanels.positionLegend(echarts, chart, x);
-      rtemisPanels.centerVisualMaps(chart, x, echarts);
       // Zoom and reset change axis extents; endpoint labels follow them.
-      // Optional calls: the Node widget fixtures stub rtemisPanels.
-      rtemisPanels.fitEndpointLabels?.(chart, x);
       if (x.option?.dataZoom || x.option?.toolbox) {
         chart.on("datazoom", () => rtemisPanels.fitEndpointLabels(chart, x));
         chart.on("restore", () => rtemisPanels.fitEndpointLabels(chart, x));
@@ -245,7 +305,7 @@ function rtemisDrawFactory(el, width, height, bounded = false, onBackground = ()
     };
 
     // Re-render when the effective color scheme changes. The guard compares
-    // against the scheme actually rendered, so unrelated body-class churn --
+    // against the scheme last rendered, so unrelated body-class churn --
     // which the watcher reports a lot of -- does not cost a re-render.
     const stopWatchingTheme = RtemisThemeWatch.watch(
       el,
@@ -282,9 +342,12 @@ function rtemisDrawFactory(el, width, height, bounded = false, onBackground = ()
     return {
       renderValue: (x) => {
         currentPayload = x;
+        // A build request yields the option and, for a heatmap, the cell
+        // layout the square-cell sizing below reads.
+        if (x.build) rtemisDrawBuild(x, rtemisDrawIsDarkMode());
 
         // Square-cell heatmaps: enforce the correct height by deriving it
-        // from the actual container width and the layout margins passed from R.
+        // from the actual container width and the heatmap's layout margins.
         // This overrides whatever height htmlwidgets allocated for the container,
         // ensuring cells are always square regardless of viewer window dimensions.
         if (x.squareCells && !hostOwnsHeight) {
@@ -308,12 +371,12 @@ function rtemisDrawFactory(el, width, height, bounded = false, onBackground = ()
           chart.resize({width, height});
           chart.setOption({grid3D:{left:currentPayload.option.grid3D.left,width:currentPayload.option.grid3D.width,height:currentPayload.option.grid3D.height,viewControl:{orthographicSize:currentPayload.option.grid3D.viewControl.orthographicSize,distance:currentPayload.option.grid3D.viewControl.distance,maxDistance:currentPayload.option.grid3D.viewControl.maxDistance}},
             xAxis3D:currentPayload.option.xAxis3D,yAxis3D:currentPayload.option.yAxis3D,zAxis3D:currentPayload.option.zAxis3D,graphic:currentPayload.option.graphic});
-          rtemisPanels.positionLegend(echarts, chart, currentPayload);
+          rtemisPanels.fitChart(echarts, chart, currentPayload, bounded);
           return;
         }
         if (currentPayload?.a3 && chart) {
           chart.resize({width, height});
-          rtemisA3.fit(chart, currentPayload, bounded);
+          rtemisPanels.fitChart(echarts, chart, currentPayload, bounded);
           currentHeight = chart.getHeight();
           if (!bounded && currentPayload.a3.autoHeight) el.style.height = `${currentHeight}px`;
           return;
@@ -321,13 +384,14 @@ function rtemisDrawFactory(el, width, height, bounded = false, onBackground = ()
 
         if (currentPayload?.confusion) {
           if (!bounded) {
-            currentHeight = rtemisConfusion.heightForWidth(echarts, currentPayload, currentTheme, width);
+            currentHeight = RtemisDraw.confusionHeight(echarts, currentPayload, currentTheme, width);
             el.style.height = `${currentHeight}px`;
           }
-          rtemisConfusion.prepare(echarts, currentPayload, currentTheme, width, currentHeight);
+          RtemisDraw.fitConfusion(echarts, currentPayload, currentTheme, width, currentHeight);
           if (chart) {
             chart.resize({width, height: currentHeight});
             chart.setOption(currentPayload.option, true);
+            rtemisPanels.fitChart(echarts, chart, currentPayload, bounded);
           }
           return;
         }
@@ -339,9 +403,7 @@ function rtemisDrawFactory(el, width, height, bounded = false, onBackground = ()
           currentHeight = newHeight;
           if (chart) {
             chart.resize({ width, height: newHeight });
-            rtemisPanels.fitHeatmap(chart, currentPayload);
-            rtemisPanels.centerVisualMaps(chart, currentPayload, echarts);
-            rtemisPanels.fitEndpointLabels?.(chart, currentPayload);
+            rtemisPanels.fitChart(echarts, chart, currentPayload, bounded);
           }
           return;
         }
@@ -357,17 +419,11 @@ function rtemisDrawFactory(el, width, height, bounded = false, onBackground = ()
           if (chart) {
             chart.resize({ width, height: aspectHeight });
             chart.setOption({ grid: currentPayload.option.grid });
-            rtemisPanels.fitAxes(chart, currentPayload);
-            rtemisPanels.positionLegend(echarts, chart, currentPayload);
-            rtemisPanels.centerVisualMaps(chart, currentPayload, echarts);
-            rtemisPanels.fitEndpointLabels?.(chart, currentPayload);
+            rtemisPanels.fitChart(echarts, chart, currentPayload, bounded);
           }
         } else if (chart) {
           chart.resize({ width, height });
-          rtemisPanels.fitGantt(echarts, chart, currentPayload);
-          rtemisPanels.positionLegend(echarts, chart, currentPayload);
-          rtemisPanels.centerVisualMaps(chart, currentPayload, echarts);
-          rtemisPanels.fitEndpointLabels?.(chart, currentPayload);
+          rtemisPanels.fitChart(echarts, chart, currentPayload, bounded);
         }
       },
 

@@ -9,6 +9,7 @@ SankeyConfig(
   title = NULL,
   origin = NULL,
   writer = NULL,
+  theme = NULL,
   source = "source",
   target = "target",
   value = "value",
@@ -16,7 +17,14 @@ SankeyConfig(
   node_align = NULL,
   node_width = NULL,
   node_gap = NULL,
-  palette = NULL
+  palette = NULL,
+  link_color = "gradient",
+  link_opacity = 0.2,
+  label_font_size = 12,
+  margin_top = NULL,
+  margin_right = NULL,
+  margin_bottom = NULL,
+  margin_left = NULL
 )
 }
 \arguments{
@@ -33,6 +41,10 @@ authored config; written by the interface that resolved it.}
 
 \item{writer}{Optional Named character: Which interface wrote the config, as
 \code{name} and \code{version}. Absent on an authored config.}
+
+\item{theme}{Optional \link{Theme}: The theme a chart record was drawn with, set
+by \code{\link[=read_chart_config]{read_chart_config()}}. \code{\link[=draw]{draw()}} uses it when the caller passes no
+theme. Absent on an authored config.}
 
 \item{source}{Character: Column naming each link's source node.}
 
@@ -51,6 +63,16 @@ are aligned along the flow.}
 
 \item{palette}{Optional Character: Node colors, overriding the theme palette
 for this chart. \code{NULL} uses the theme's.}
+
+\item{link_color}{Character: Link color, \code{"gradient"} from the source node's
+color to the target's, \code{"source"}, \code{"target"}, or a color.}
+
+\item{link_opacity}{Numeric \verb{[0, 1]}: Link opacity.}
+
+\item{label_font_size}{Numeric \verb{(0, Inf)}: Node label font size in pixels.}
+
+\item{margin_top, margin_right, margin_bottom, margin_left}{Optional Integer
+\verb{[0, Inf)}: Space around the diagram in pixels. Unset sides are derived.}
 }
 \value{
 \code{SankeyConfig} object.

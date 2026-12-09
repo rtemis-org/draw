@@ -92,8 +92,8 @@ test_that("the penguins example gains neither a legend nor a heading", {
     group = data.frame(Group = groups),
     boxpoints = "all"
   )
-  expect_identical(to_list(a), to_list(b))
-  expect_identical(to_list(b)[["xAxis"]][["data"]], c("a", "b"))
+  expect_identical(a, b)
+  expect_identical(unlist(raw_option(b)[["xAxis"]][["data"]]), c("a", "b"))
 })
 
 test_that("data-frame grouping matches the portable column binding", {
@@ -133,7 +133,7 @@ test_that("group_levels orders factors by level and other vectors by appearance"
 # Names of the series in a widget's option, in drawing order.
 series_names <- function(widget) {
   vapply(
-    widget[["x"]][["option"]][["series"]],
+    node_option(widget)[["series"]],
     function(s) s[["name"]] %||% "",
     character(1L)
   )
@@ -158,12 +158,13 @@ test_that("grouped charts draw series in factor-level order", {
     expect_identical(unique(drawn[drawn %in% expected]), expected)
   }
   # The first level takes the first palette color.
+  skip_if_no_node()
   opt <- draw_scatter(x, y, group = group, palette = c("#111111", "#222222"))
-  series <- opt[["x"]][["option"]][["series"]]
+  series <- built_option(opt, simplify = FALSE)[["series"]]
   expect_identical(series[[1L]][["name"]], "a")
   expect_identical(series[[1L]][["itemStyle"]][["color"]], "#111111")
   expect_length(series[[1L]][["data"]], 4L)
-  expect_identical(series[[1L]][["data"]][[1L]], c(1, 4))
+  expect_equal(unlist(series[[1L]][["data"]][[1L]]), c(1, 4))
 })
 
 test_that("character groups keep first-appearance order", {
@@ -213,8 +214,8 @@ test_that("portable column bindings keep factor-level order", {
 test_that("boxplots order groups by factor level", {
   values <- data.frame(score = c(1, 2, 3, 4, 5, 6))
   group <- factor(rep(c("b", "a", "c"), each = 2L))
-  single <- to_list(boxplot_option(values, group = group))
-  expect_identical(single[["xAxis"]][["data"]], c("a", "b", "c"))
+  single <- raw_option(boxplot_option(values, group = group))
+  expect_identical(unlist(single[["xAxis"]][["data"]]), c("a", "b", "c"))
   multi <- draw_boxplot(list(A = 1:6, B = 2:7), group = group)
   expect_identical(
     unique(setdiff(series_names(multi), "")),
@@ -279,7 +280,7 @@ test_that("3D scatter, Gantt, significance, calibration, and survival follow fac
   )
   survival <- draw_survival(curves)
   expect_identical(
-    unlist(survival[["x"]][["option"]][["legend"]][["data"]]),
+    unlist(raw_option(survival)[["legend"]][["data"]]),
     c("a", "b")
   )
 })

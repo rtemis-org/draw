@@ -1,4 +1,86 @@
-# rtemis.draw 0.5.5
+# rtemis.draw 0.6.0
+
+* `draw_scatter()` reads a one-column data frame `x` or `y`, including a data.table or a tibble, as its column, and takes the column name as the default axis title; `true_pred_data()` and `draw_fit()` read a one-column data frame as one variable.
+
+* The `setup_*Config()` functions, and the `draw_*()` functions that call them, accept a whole-number double, such as `5`, for an integer argument.
+
+* Charts and A3 diagrams are built by the TypeScript package `@rtemis/draw`, which rtemislive also uses. `compile()` on every chart config other than `NetworkConfig`, `ChoroplethConfig`, and `MermaidConfig` returns a `BuildRequest`, which holds the chart type, the data as JSON, the config, and the appearance. The widget builds the option in the browser, and `save_drawing()` builds it in Node.js. `echarts_option()` returns the ECharts option a drawing renders. The network and choropleth widgets and their SVG export lay out, classify, and style the data with `@rtemis/draw` functions.
+
+* A legend placed by `legend_position` aligns with the plot area as drawn, after the value axes' end labels are set, and a legend in a narrow panel keeps each name on one line.
+
+* `Theme`, `theme_light()`, and `theme_dark()` gain `legend_item_gap`, the gap between legend items in em of the legend text size, and `a3`, an `A3Theme` of the A3 annotation palettes and colors; an A3 diagram takes its colors from the theme unless its config sets them, and its legend, title, and fonts from the theme's general tokens.
+
+* Charts write no theme-owned styling: the ROC, precision-recall, calibration, and survival legends take the theme's text size and ECharts' item gap; 3D axes take the theme's text and axis colors; reference lines, chance diagonals, boxplot brackets, and axis pointers take the theme's `neutral_color`. `ROCConfig` and `CalibrationConfig` `diagonal_color` default to `NULL`, the neutral color.
+
+* A complete chart record (`write_chart_config(complete = TRUE)`) states the theme it was drawn with in a `theme` member, and `read_chart_config()` restores it, so `draw()` of the config draws with that theme unless the caller passes one. The automatic light/dark theme is recorded as the light theme and reads back as automatic. `Theme` gains `origin` and `writer`, and the theme is published as `theme/v1` with a record form.
+
+* `theme_light()` and `theme_dark()` set `axis_label_gap` to 2/3 em, `axis_name_gap` to 0.625 em, and `axis_name_location` to `"middle"`: tick labels stay 8 pixels from the plot at the default 12-pixel text, and axis names sit 7.5 pixels clear of the tick labels.
+
+* `Theme` holds the tokens of a theme, which every backend reads: `scheme`, `font_family`, the text sizes, `font_weight`, `title_font_weight`, `palette`, `bg_color`, `fg_color`, the component colors, `grid_opacity`, `grid_style`, the sign colors, `axis_label_gap`, `axis_name_gap`, `axis_name_location`, `axis_line_show`, and `color_scale_font_size`, plus `echarts`, an ECharts theme patch. The `Theme()` arguments `color`, `background_color`, `text_style`, `title`, `legend`, `tooltip`, `data_zoom`, `line`, `radar`, `bar`, `pie`, `scatter`, and the four axis types are deprecated: `color` sets `palette`, `background_color` sets `bg_color`, and the others set keys of `echarts`, with a warning. Reading a removed property, such as `theme@background_color`, is an error; `theme@bg_color` holds the background. A list `theme` is deprecated. `to_list()` on a `Theme` returns the token document. `theme_light()` and `theme_dark()` keep their arguments and gain the new tokens and `echarts`.
+
+* `draw_treemap()`, `draw_sunburst()`, `draw_radar()`, and `draw_funnel()` draw treemaps, sunburst charts, radar charts, and funnel charts, with the configurations `TreemapConfig`, `SunburstConfig`, `RadarConfig`, and `FunnelConfig`.
+
+* `fit` takes `"polynomial"` (`fit_params` `degree`) and `"loess"` (`span`) besides `"glm"`, `"gam"`, and rtemis learners; `fit_per_group = FALSE` fits one curve over every group.
+
+* `draw_line()` and `LineConfig` gain `aggregate` (`"none"`, `"sum"`, `"mean"`, `"median"`), which combines the rows that share an x and group, `stack`, which stacks filled areas and requires `area = TRUE`, and `line_style`, the dash pattern of each line; with `"none"`, two such rows stop the chart with an error. `group` combines with several `y` columns. `points` defaults to `FALSE`, and a value with no neighbor to join keeps its marker. `draw_line()` takes `zoom` as `TRUE` or `FALSE` and `margins` in pixels.
+
+* `draw_line()` and `LineConfig` take the fit arguments of `draw_scatter()` and draw each fit dashed in its line's color, with `aggregate = "none"` and `area = FALSE`.
+
+* `draw_scatter()` gains `color`, `color_scale`, `colormap`, and `color_title`, a continuous color scale for one `y` column, and `point_size`; `size` sets each symbol's area in proportion to its value, the largest at five times `point_size` across, and adds a size key titled by `size_title`. The color scale and the size key sit beside the plot on the side `legend_position` names, or opposite a categorical legend; with a color scale, fits are gray. `ScatterConfig` `y` takes several columns.
+
+* Fit legend entries write R-squared as `R²`.
+
+* `xlab` and `ylab` accept `""`, which draws no axis name, in `draw_scatter()`, `draw_line()`, `draw_bar()`, `draw_boxplot()`, `draw_histogram()`, `draw_density()`, and their configs, `TimeSeriesConfig` included; `NULL` derives the label from the data.
+
+* `draw_add_fit()` accepts named coordinate and bound vectors, such as the columns of a `predict(..., interval = "confidence")` matrix, and drops their names.
+
+* `BarConfig` gains `group`, which splits each value column into one series per group, `aggregate` (`"none"`, `"sum"`, `"mean"`, `"median"`), which combines the rows that share a category and group, and `ylim`, the value axis limits; with `"none"`, two such rows stop the chart with an error. A `BarConfig` with `y` unset counts the rows of each category and group. A factor group or category keeps its level order, and a horizontal bar chart lists its categories top to bottom. `draw_bar()` takes `zoom` as `TRUE` or `FALSE` and `margins` in pixels.
+
+* `draw_histogram()` takes `zoom` as `TRUE` or `FALSE` and `margins` in pixels. The y axis is named after a bar's height unless `ylab` is given: the normalization ("Count", "Percent", ...) or the bin statistic of the column ("Mean X").
+
+* In `draw_survival()`, `draw_survfit()`, and `SurvivalConfig`, `show_median` defaults to `TRUE` and labels the median; landmarks read as percents; the risk table draws one row per group in its color under a time axis that labels the risk times; one ungrouped curve draws no legend.
+
+* With `height` unset, a Gantt chart takes 20 pixels per task row plus 96, at least 220, and every row is labeled.
+
+* Sankey links default to a source-to-target gradient (`link_color = "gradient"`, `link_opacity = 0.2`) and highlight a node's links on hover; rows with the same source and target are summed; a missing, infinite, or negative value, or a cycle, stops with an error. `SankeyConfig` gains `link_color`, `link_opacity`, `label_font_size`, and the four `margin_*` members.
+
+* In `draw_ts()` and `draw_xt()`, shading from `shade_bin` spans each run's first and last observation. `TimeSeriesConfig` gains `min_obs`, the fewest values present a rolling window needs for a summary: by default a majority of the window, and the complete window for `"sum"`.
+
+* `compile()` on a `HeatmapConfig` validates the matrix, masks the triangle, and clusters in R; the color scale derived from the theme follows the light or dark scheme the widget draws in.
+
+* `draw_choropleth()`, `draw_map()`, `MapLibreOption`, and `ChoroplethConfig` gain `aggregate` (`"none"`, `"sum"`, `"mean"`, `"median"`), which combines the rows naming one region; with `"none"`, two such rows stop the map with an error. The classes cover the values of the regions the rows name; legend bounds take three significant digits.
+
+* A network node outside the hovered node's neighborhood keeps its own color at 30% opacity.
+
+* `draw_network()`, `draw_graph()`, `SigmaOption`, and `NetworkConfig` gain `seed`, which sets community detection, the force layout's random starting positions, and the random layout.
+
+* Pie values that share a label sum into one slice. `PieConfig` gains `inner_radius` and `show_labels`; `draw_pie()` gains `show_labels`, and its two-element `radius` sets the inner and outer radius.
+
+* `draw_add_surface(expand = FALSE)` on a 3D scatter stops when the chart is built if the surface lies outside the axes. The spectrogram's `margins` take pixels, `SpectrogramConfig`'s `overlap` is a fraction of `n_fft`, and its tooltip names each value after its axis. The calibration chart's title is centered. viridisLite is removed from Imports. The 3D scatter's axes take nice limits and ticks labeled at the interval's decimals.
+
+* `draw_fit()` names the x axis "Observed" by default.
+
+* `draw_boxplot()`, `draw_violin()`, and `BoxplotConfig` gain `group_layout`, which places the group levels on the category axis or in the legend, `color_by_group`, `ylim`, and `mean_marker`, a diamond at each box's mean, which `draw_varimp(type = "boxplot")` sets. A one-series boxplot draws its boxes in one color unless `color_by_group = TRUE`, and a horizontal boxplot lists its categories top to bottom. `draw_boxplot()` takes `zoom` as `TRUE` or `FALSE`.
+
+* In `draw_volcano()`, `draw_manhattan()`, and `draw_pvals()`, the middle group reads "Not significant", a significant estimate equal to `x_thresh` is positive, the y axis reads "-log10(Holm-adjusted p)", hover shows the estimate and p-values to three significant digits, and a Manhattan plot of more than 40 outcomes leaves the outcome axis unlabeled.
+
+* In `draw_roc()` and `draw_pr()`, a legend title, on its own row above the entries, names the measure ("AUC", or per resample "AUC: mean (SD)"), and each entry names the split, or the class for a multiclass chart, and its value: "Test 0.85", or "Test 0.77 (0.07)" per resample. `digits` defaults to 2, and values are written as `rtemis.core::ddSci()` writes them, so a nonzero SD below 0.005 reads "4e-04".
+
+* The confusion matrix's `correct_color` and `incorrect_color` default to the theme's negative (blue) and positive (orange) sign colors.
+
+* The density chart's y axis is named "Density" unless `ylab` is given. `draw_density()` takes `zoom` as `TRUE` or `FALSE` and `margins` in pixels.
+
+* The A3 widget rebuilds the diagram when the viewer switches between light and dark. Its tooltip groups annotations under family headings, as in rtemislive.
+
+* `A3Config` requires `n_per_row` of at least 2 and a positive `residue_spacing`, the values the layout accepts.
+
+* `draw_panels()` accepts A3 drawings.
+
+* `A3Config` and `draw_a3()` take `annotation_gap` and `position_label_gap`, the pixel gaps to processing overlays and position labels; `A3Config` accepts `position_every = NULL` for no position labels, and the `chart/a3/v1` schema lists the three `ptm_placement` values.
+
+* `draw_a3()` labels each variant in the residue tooltip as `<from><position><to>`, or `<from><position>del` for a deletion, once per distinct change, with the sources of every record that carries it (`P301L (ClinVar, UniProtKB)`).
+
+* The package ships `power_generation`, `satisfaction_survey`, and `symptom_scores`, synthetic datasets used by the examples.
 
 * `draw_a3()` and `draw_protein()` require rtemis.a3 0.7.0, whose position and range indices are integer vectors and matrices and whose variants are named lists.
 
@@ -6,7 +88,7 @@
 
 * A chart with `height` set and `width` unset spans its container. Square and equal-axis charts and square-cell heatmaps fit within a filled window, and a numeric `width` sizes the canvas to that width.
 
-* `draw_pr()` draws precision-recall curves from labels and probabilities or from curve records, pooled or per resample, as step functions whose area is the average precision, with a prevalence baseline per curve group; `PRConfig`, `setup_PRConfig()`, and the `pr` chart schema describe the chart, and `pr_vertices()` computes its records.
+* `draw_pr()` draws precision-recall curves from labels and probabilities or from curve records (pooled, or one curve per resample) as step functions whose area is the average precision, with a prevalence baseline per curve group; `PRConfig`, `setup_PRConfig()`, and the `pr` chart schema describe the chart, and `pr_vertices()` computes its records.
 
 * `draw_roc()` curves start at the first color of the theme palette, as `draw_pr()` curves do, so the two charts color the same groups alike; the chance line keeps `diagonal_color`.
 

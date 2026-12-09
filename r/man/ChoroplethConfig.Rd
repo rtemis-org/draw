@@ -9,10 +9,12 @@ ChoroplethConfig(
   title = NULL,
   origin = NULL,
   writer = NULL,
+  theme = NULL,
   location = NULL,
   value = NULL,
   tooltip = NULL,
   resolution = "country",
+  aggregate = "none",
   classification = "quantile",
   num_classes = 5,
   colormap = "blues",
@@ -40,6 +42,10 @@ authored config; written by the interface that resolved it.}
 \item{writer}{Optional Named character: Which interface wrote the config, as
 \code{name} and \code{version}. Absent on an authored config.}
 
+\item{theme}{Optional \link{Theme}: The theme a chart record was drawn with, set
+by \code{\link[=read_chart_config]{read_chart_config()}}. \code{\link[=draw]{draw()}} uses it when the caller passes no
+theme. Absent on an authored config.}
+
 \item{location}{Optional Character: Column holding the region identifiers.}
 
 \item{value}{Optional Character: Column holding the value to shade by.}
@@ -48,6 +54,11 @@ authored config; written by the interface that resolved it.}
 
 \item{resolution}{Character \{"country", "state", "county"\}: Which boundary
 set the locations refer to.}
+
+\item{aggregate}{Character \{"none", "sum", "mean", "median"\}: How the
+values of rows naming one region combine into the region's value. A region
+takes one value, so with \code{"none"} two such rows are an error. Missing values
+are left out of each summary.}
 
 \item{classification}{Character \{"quantile", "equal", "jenks"\}: How values
 are binned into classes.}

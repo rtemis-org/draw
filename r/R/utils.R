@@ -38,6 +38,24 @@ snake_to_camel <- function(x) {
 
 # -- Grouping inputs -------------------------------------------------------------
 
+#' Read a one-column data frame as its column
+#'
+#' A one-column data frame, including a data.table or a tibble, holds one
+#' variable: its column is the value, and its name is the default axis title.
+#' Any other value is returned unchanged, without a name.
+#'
+#' @param value Any: Input to read.
+#' @return List: `value`, and `name`, the column name or NULL.
+#' @keywords internal
+#' @noRd
+column_input <- function(value) {
+  if (is.data.frame(value) && ncol(value) == 1L) {
+    return(list(value = value[[1L]], name = names(value)))
+  }
+  list(value = value, name = NULL)
+}
+
+
 #' Read grouping values from a vector or one-column data frame
 #'
 #' A one-column data frame is an unambiguous vector input. Extract its column
@@ -374,6 +392,29 @@ calc_limits <- function(values, pad = DEFAULT_PAD) {
 }
 
 
+#' Calculate axis limits that hold zero
+#'
+#' For an axis read as magnitudes from zero, such as a filled area's: the range
+#' of `values` and zero, extended by `pad` times that range on each side away
+#' from zero. Zero is an end of the axis when the values do not cross it. The
+#' `@rtemis/draw` builders derive the same limits (`calcLimitsFromZero()`).
+#'
+#' @param values Numeric: Data values. `NA` values are ignored.
+#' @param pad Numeric `[0, Inf)`: Fraction of the range added on each side
+#'   away from zero.
+#' @return Numeric: Length-2 vector `c(min, max)`.
+#' @keywords internal
+#' @noRd
+calc_limits_from_zero <- function(values, pad = DEFAULT_PAD) {
+  rng <- range(c(values, 0), na.rm = TRUE)
+  span <- rng[2] - rng[1]
+  c(
+    if (rng[1] == 0) 0 else rng[1] - pad * span,
+    if (rng[2] == 0) 0 else rng[2] + pad * span
+  )
+}
+
+
 #' Parse a user-supplied `margins` argument into a named list of per-side values
 #'
 #' Validates a named `margins` argument supplied to `draw_*` functions and
@@ -461,7 +502,7 @@ parse_margins <- function(margins) {
 #' Resolve a user-supplied `margins` argument into a [Grid] (or `NULL`)
 #'
 #' Convenience wrapper around `parse_margins()` that builds a [Grid] with the
-#' specified sides set (other sides left `NULL` so echarts' default behaviour
+#' specified sides set (other sides left `NULL` so echarts' default behavior
 #' still applies to them). Returns `NULL` when `margins` is `NULL` so callers
 #' can pass the result straight to `EChartsOption(grid = ...)`.
 #'
@@ -670,8 +711,8 @@ palette_colors <- function(x) {
 #' `...` and so must be named, which leaves `...` empty in any correct call --
 #' and makes anything landing in it a name the method does not have.
 #'
-#' Without this an unknown name is silently dropped, which is the worst way for
-#' a typo to behave: the chart still renders, just not as asked.
+#' An unknown name is an error, so a misspelled argument cannot render a chart
+#' other than the one asked for.
 #'
 #' @param ... Arguments a `draw()` method did not match.
 #'
@@ -708,3 +749,57 @@ check_dots_empty <- function(...) {
     class = c("rtemis_value_error", "rtemis_input_error")
   )
 } # /rtemis.draw::check_dots_empty
+
+
+# %% axis_title ----
+#' Axis title a label draws
+#'
+#' @param x Optional Character: Axis label.
+#' @return Character: `x`, or `NULL` for `NULL` or `""`.
+#' @keywords internal
+#' @noRd
+axis_title <- function(x) {
+  if (!is.null(x) && nzchar(x)) x
+} # /rtemis.draw::axis_title
+
+
+# %% ORIGIN_VALUES ----
+# The three values a provenance entry takes, in a chart config and in a theme.
+# Named here, collated before both, so the S7 validators, the emitted schemas'
+# `enum`, and `config_derive()` cannot drift apart.
+ORIGIN_VALUES <- c("user", "default", "derived")
+
+
+# %% clean_integer_args ----
+#' Convert whole-number doubles to integer for integer-typed setup arguments
+#'
+#' Called first in each `setup_*Config()` function, with the class it returns.
+#' R reads `5` as a double, and an integer-typed property admits only integers:
+#' each supplied argument whose declaration has type "integer", scalar or
+#' array, is converted by `clean_int()`, which aborts on a value that is not a
+#' whole number. Every other argument is left unchanged.
+#'
+#' @param cls S7 class: Class the setup function returns.
+#' @param envir Environment: The setup function's frame.
+#'
+#' @return NULL, invisibly. Converted arguments are assigned in `envir`.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+clean_integer_args <- function(cls, envir = parent.frame()) {
+  fn <- sys.function(sys.parent())
+  for (nm in intersect(names(formals(fn)), names(cls@properties))) {
+    if (
+      !identical(prop_spec(cls@properties[[nm]])[["type"]], "integer") ||
+        eval(call("missing", as.name(nm)), envir)
+    ) {
+      next
+    }
+    value <- get(nm, envir = envir, inherits = FALSE)
+    if (is.double(value)) {
+      assign(nm, clean_int(value, arg_name = nm), envir = envir)
+    }
+  }
+  invisible(NULL)
+} # /rtemis.draw::clean_integer_args

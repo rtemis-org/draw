@@ -9,6 +9,7 @@ ConfusionConfig(
   title = NULL,
   origin = NULL,
   writer = NULL,
+  theme = NULL,
   reference = "reference",
   predicted = "predicted",
   count = "n",
@@ -17,8 +18,8 @@ ConfusionConfig(
   show_metrics = TRUE,
   digits = 2L,
   ncol = 2L,
-  correct_color = "#0F6A66",
-  incorrect_color = "#BE2E5F",
+  correct_color = NULL,
+  incorrect_color = NULL,
   low_color = NULL,
   summary_color = NULL,
   font_size = 12,
@@ -41,6 +42,10 @@ authored config; written by the interface that resolved it.}
 \item{writer}{Optional Named character: Which interface wrote the config, as
 \code{name} and \code{version}. Absent on an authored config.}
 
+\item{theme}{Optional \link{Theme}: The theme a chart record was drawn with, set
+by \code{\link[=read_chart_config]{read_chart_config()}}. \code{\link[=draw]{draw()}} uses it when the caller passes no
+theme. Absent on an authored config.}
+
 \item{reference}{Character: Column containing reference class labels.}
 
 \item{predicted}{Character: Column containing predicted class labels.}
@@ -57,9 +62,12 @@ authored config; written by the interface that resolved it.}
 
 \item{ncol}{Integer: Maximum number of panels per row.}
 
-\item{correct_color}{Character: Six-digit hex color at unit fraction for correct predictions.}
+\item{correct_color}{Optional Character: Six-digit hex color at unit fraction
+for correct predictions; unset uses the theme's negative sign color.}
 
-\item{incorrect_color}{Character: Six-digit hex color at unit fraction for incorrect predictions.}
+\item{incorrect_color}{Optional Character: Six-digit hex color at unit
+fraction for incorrect predictions; unset uses the theme's positive sign
+color.}
 
 \item{low_color}{Optional Character: Six-digit hex color at zero row fraction;
 unset uses the active theme background.}

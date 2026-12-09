@@ -17,11 +17,13 @@
 #' supplied vertices define trapezoidal AUC. An undefined curve is represented
 #' by missing FPR, TPR, and AUC and is reported in the console when omitted.
 #' Per-resample legends report the unweighted mean and sample SD of defined
-#' fold AUCs, with available/total curve counts. SD is NA for one defined fold.
-#' Pooled AUC is never inferred from per-fold AUCs.
-#' The legend uses the shared position and placement controls. Curve identity
-#' and AUC share a line; long labels wrap to the available width. All entries
-#' remain present in static SVG output, without a scrolling legend.
+#' fold AUCs. SD is NA for one defined fold. Pooled AUC is never inferred from
+#' per-fold AUCs.
+#' The legend title names the values, "AUC" or, per resample, "AUC: mean (SD)",
+#' on its own row above the entries. Each entry is the curve identity and its
+#' value. The legend uses the shared position and placement controls; long
+#' labels wrap to the available width. All entries remain present in static SVG
+#' output, without a scrolling legend.
 #' Hover describes the selected curve, including its resample identifier.
 #' Numeric tooltip labels use `digits`; coordinates and AUCs retain their full
 #' precision in the compiled data.
@@ -34,9 +36,11 @@
 #' @param fold Optional Character: Optional resample column; aggregate identifies pooled curves.
 #' @param omitted Optional Character: Optional omitted-observation count column, constant within each curve.
 #' @param variant Character: Draw pooled curves or separate resample curves.
-#' @param digits Integer: Decimal places for AUC labels and tooltip values.
+#' @param digits Integer: Decimal places for AUC labels and tooltip values,
+#'   written as [rtemis.core::ddSci()] writes them.
 #' @param diagonal Logical: Show an independent chance diagonal.
-#' @param diagonal_color Character: Chance-line color.
+#' @param diagonal_color Optional Character: Chance-line color. `NULL` uses the
+#'   theme's neutral color.
 #' @param palette Optional Character: Group colors; unset uses the chart theme.
 #' @param legend Logical: Show group labels and AUC summaries.
 #' @inheritParams draw_line
@@ -97,7 +101,7 @@ ROCConfig <- new_class(
         description = "Draw pooled curves or separate resample curves."
       ),
       digits = prop_integer(
-        3L,
+        2L,
         min = 0L,
         max = 8L,
         description = "Decimal places for AUC labels and tooltip values."
@@ -107,8 +111,9 @@ ROCConfig <- new_class(
         description = "Show an independent chance diagonal."
       ),
       diagonal_color = prop_string(
-        "#888888",
-        description = "Chance-line color."
+        NULL,
+        nullable = TRUE,
+        description = "Chance-line color. Unset uses the theme's neutral color."
       ),
       palette = prop_string(
         NULL,
@@ -173,9 +178,9 @@ setup_ROCConfig <- function(
   fold = NULL,
   omitted = NULL,
   variant = "aggregate",
-  digits = 3L,
+  digits = 2L,
   diagonal = TRUE,
-  diagonal_color = "#888888",
+  diagonal_color = NULL,
   palette = NULL,
   legend = TRUE,
   legend_position = "top",
@@ -191,6 +196,7 @@ setup_ROCConfig <- function(
   origin = NULL,
   writer = NULL
 ) {
+  clean_integer_args(ROCConfig)
   origin <- origin %||% chart_origin(match.call(), ROC_ORIGIN_NAMES)
   ROCConfig(
     fpr = fpr,
@@ -201,7 +207,7 @@ setup_ROCConfig <- function(
     fold = fold,
     omitted = omitted,
     variant = variant,
-    digits = clean_int(digits),
+    digits = digits,
     diagonal = diagonal,
     diagonal_color = diagonal_color,
     palette = palette,
@@ -228,5 +234,5 @@ method(compile, ROCConfig) <- function(config, data = NULL, theme = NULL, ...) {
   roc_option(config, data)
 }
 
-method(render_meta, ROCConfig) <- square_render_meta
+method(render_meta, ROCConfig) <- curve_render_meta
 method(draw, ROCConfig) <- draw_curve_config

@@ -7,6 +7,9 @@
 setup_BarConfig(
   x = NULL,
   y = NULL,
+  group = NULL,
+  aggregate = "none",
+  ylim = NULL,
   stack = FALSE,
   horizontal = FALSE,
   palette = NULL,
@@ -31,7 +34,18 @@ setup_BarConfig(
 \arguments{
 \item{x}{Optional Character: Column holding the categories.}
 
-\item{y}{Optional Character: Columns holding the values, one series each.}
+\item{y}{Optional Character: Columns holding the values, one series each.
+\code{NULL} draws the number of rows of each category and group.}
+
+\item{group}{Optional Character: Column whose values split each \code{y} column
+into one series per group, over the distinct categories.}
+
+\item{aggregate}{Character \{"none", "sum", "mean", "median"\}: How the \code{y}
+values of rows sharing a category and group combine into one bar.
+\code{"none"} draws one bar per row; the other values require \code{y}.}
+
+\item{ylim}{Optional Numeric: Value axis minimum and maximum. \code{NULL} fits
+the data.}
 
 \item{stack}{Logical: If TRUE, stack the series instead of grouping them.}
 
@@ -41,7 +55,7 @@ setup_BarConfig(
 palette for this chart. \code{NULL} uses the theme's.}
 
 \item{xlab, ylab}{Optional Character: Axis labels. \code{NULL} derives them from
-the data.}
+the data, and \code{""} draws no label.}
 
 \item{title}{Optional Character: Chart title. Declared here because it is the
 one property every chart type has; \code{palette} is not (four take a \code{colormap}
@@ -91,7 +105,24 @@ argument is optional}, which is what lets the published schema require
 nothing.
 }
 \examples{
-draw(setup_BarConfig(x = "cyl", y = "mpg"), data = aggregate(mpg ~ cyl, mtcars, mean))
+# Quarterly generation by source: `aggregate` sums the months of each
+# quarter.
+draw(
+  setup_BarConfig(
+    x = "quarter",
+    y = "gwh",
+    group = "source",
+    aggregate = "sum",
+    ylab = "Generation (GWh)"
+  ),
+  data = power_generation
+)
+
+# With `y` unset, each bar counts the rows of its category and group.
+draw(
+  setup_BarConfig(x = "site", group = "satisfaction", stack = TRUE),
+  data = satisfaction_survey
+)
 }
 \author{
 EDG

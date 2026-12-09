@@ -102,22 +102,27 @@ test_that("zoom_layout adds a toolbox for xy and leaves the grid unchanged", {
 
 # %% draw_scatter ----
 test_that("draw_scatter zoom = TRUE adds inside zooms on both axes and a toolbox", {
-  opt <- draw_scatter(mtcars$wt, mtcars$mpg, zoom = TRUE)$x$option
+  skip_if_no_node()
+  opt <- built_option(
+    draw_scatter(mtcars$wt, mtcars$mpg, zoom = TRUE),
+    simplify = FALSE
+  )
   expect_identical(zoom_types(opt), c("inside", "inside"))
   for (z in opt[["dataZoom"]]) {
     expect_identical(z[["zoomOnMouseWheel"]], "shift")
     expect_identical(z[["filterMode"]], "none")
   }
   expect_false(is.null(opt[["toolbox"]][["feature"]][["dataZoom"]]))
-  opt <- draw_scatter(mtcars$wt, mtcars$mpg)$x$option
+  opt <- built_option(draw_scatter(mtcars$wt, mtcars$mpg))
   expect_null(opt[["dataZoom"]])
   expect_null(opt[["toolbox"]])
 })
 
 test_that("ScatterConfig carries zoom to the option", {
+  skip_if_no_node()
   cfg <- setup_ScatterConfig(x = "wt", y = "mpg", zoom = TRUE)
   expect_true(cfg@zoom)
-  opt <- draw(cfg, data = mtcars)$x$option
+  opt <- built_option(draw(cfg, data = mtcars), simplify = FALSE)
   expect_identical(zoom_types(opt), c("inside", "inside"))
   expect_false(setup_ScatterConfig()@zoom)
 })
@@ -125,28 +130,34 @@ test_that("ScatterConfig carries zoom to the option", {
 
 # %% draw_bar ----
 test_that("draw_bar zoom targets the category axis in either orientation", {
-  opt <- draw_bar(c("A", "B", "C"), c(3, 7, 2), zoom = TRUE)$x$option
+  skip_if_no_node()
+  opt <- built_option(draw_bar(c("A", "B", "C"), c(3, 7, 2), zoom = TRUE))
   expect_identical(zoom_types(opt), c("slider", "inside"))
   expect_equal(opt[["dataZoom"]][[1L]][["xAxisIndex"]], 0)
   expect_identical(opt[["dataZoom"]][[2L]][["zoomOnMouseWheel"]], "shift")
-  opt <- draw_bar(
+  opt <- built_option(draw_bar(
     c("A", "B", "C"),
     c(3, 7, 2),
     horizontal = TRUE,
     zoom = TRUE
-  )$x$option
+  ))
   slider <- opt[["dataZoom"]][[1L]]
   expect_equal(slider[["yAxisIndex"]], 0)
   expect_null(slider[["xAxisIndex"]])
   expect_equal(slider[["right"]], DEFAULT_MARGINS[["right"]] + 7)
   expect_equal(opt[["grid"]][["right"]], DEFAULT_MARGINS[["right"]] + 45)
-  expect_null(draw_bar(c("A", "B"), c(1, 2))$x$option[["dataZoom"]])
+  expect_null(built_option(draw_bar(c("A", "B"), c(1, 2)))[["dataZoom"]])
+  expect_error(
+    draw_bar(c("A", "B"), c(1, 2), zoom = DataZoom()),
+    "TRUE or FALSE"
+  )
 })
 
 test_that("BarConfig carries zoom to the option", {
+  skip_if_no_node()
   data <- data.frame(g = c("a", "b"), v = c(1, 2))
   cfg <- setup_BarConfig(x = "g", y = "v", zoom = TRUE)
-  opt <- draw(cfg, data = data)$x$option
+  opt <- built_option(draw(cfg, data = data))
   expect_identical(zoom_types(opt), c("slider", "inside"))
 })
 
@@ -154,8 +165,8 @@ test_that("BarConfig carries zoom to the option", {
 # %% draw_histogram, draw_density ----
 test_that("draw_histogram and draw_density zoom the x-axis without filtering", {
   for (opt in list(
-    draw_histogram(iris$Sepal.Length, zoom = TRUE)$x$option,
-    draw_density(iris$Sepal.Length, zoom = TRUE)$x$option
+    raw_option(draw_histogram(iris$Sepal.Length, zoom = TRUE)),
+    raw_option(draw_density(iris$Sepal.Length, zoom = TRUE))
   )) {
     expect_identical(zoom_types(opt), c("slider", "inside"))
     expect_equal(opt[["dataZoom"]][[1L]][["xAxisIndex"]], 0)
@@ -164,44 +175,44 @@ test_that("draw_histogram and draw_density zoom the x-axis without filtering", {
     }
     expect_identical(inside_zooms(opt)[[1L]][["zoomOnMouseWheel"]], "shift")
   }
-  expect_null(draw_density(iris$Sepal.Length)$x$option[["dataZoom"]])
+  expect_null(raw_option(draw_density(iris$Sepal.Length))[["dataZoom"]])
 })
 
 test_that("ridge distributions zoom every row together without a slider", {
-  opt <- draw_density(
+  opt <- raw_option(draw_density(
     split(iris$Sepal.Length, iris$Species),
     mode = "ridge",
     zoom = TRUE
-  )$x$option
+  ))
   expect_identical(zoom_types(opt), "inside")
-  expect_identical(opt[["dataZoom"]][[1L]][["xAxisIndex"]], "all")
+  expect_equal(unlist(opt[["dataZoom"]][[1L]][["xAxisIndex"]]), 0:2)
   expect_identical(opt[["dataZoom"]][[1L]][["zoomOnMouseWheel"]], "shift")
 })
 
 test_that("DensityConfig and HistogramConfig carry zoom to the option", {
-  opt <- draw(
+  opt <- raw_option(draw(
     setup_DensityConfig(x = "mpg", zoom = TRUE),
     data = mtcars
-  )$x$option
+  ))
   expect_identical(zoom_types(opt), c("slider", "inside"))
-  opt <- draw(
+  opt <- raw_option(draw(
     setup_HistogramConfig(x = "mpg", zoom = TRUE),
     data = mtcars
-  )$x$option
+  ))
   expect_identical(zoom_types(opt), c("slider", "inside"))
 })
 
 
 # %% Shift+wheel across existing presets ----
 test_that("line, time series, and Gantt presets zoom on Shift+wheel", {
-  opt <- draw_line(1:5, 1:5, zoom = TRUE)$x$option
+  opt <- node_option(draw_line(1:5, 1:5, zoom = TRUE))
   expect_identical(inside_zooms(opt)[[1L]][["zoomOnMouseWheel"]], "shift")
   tasks <- data.frame(
     label = c("a", "b"),
     start = c(0, 1),
     end = c(1, 3)
   )
-  opt <- draw_gantt(tasks)$x$option
+  opt <- raw_option(draw_gantt(tasks))
   expect_identical(zoom_types(opt), c("inside", "inside"))
   for (z in opt[["dataZoom"]]) {
     expect_identical(z[["zoomOnMouseWheel"]], "shift")
@@ -242,11 +253,12 @@ test_that("zoom_toolbox(box_zoom = FALSE) keeps reset alone", {
 })
 
 test_that("equally scaled scatter plots omit box zoom", {
+  skip_if_no_node()
   for (args in list(list(square = TRUE), list(equal_axes = TRUE))) {
-    opt <- do.call(
-      draw_scatter,
-      c(list(mtcars$wt, mtcars$mpg, zoom = TRUE), args)
-    )$x$option
+    opt <- built_option(
+      do.call(draw_scatter, c(list(mtcars$wt, mtcars$mpg, zoom = TRUE), args)),
+      simplify = FALSE
+    )
     expect_identical(zoom_types(opt), c("inside", "inside"))
     expect_named(opt[["toolbox"]][["feature"]], "restore")
   }
@@ -255,14 +267,14 @@ test_that("equally scaled scatter plots omit box zoom", {
 
 # %% draw_boxplot ----
 test_that("draw_boxplot zoom targets the category axis in either orientation", {
-  opt <- draw_boxplot(iris[1:4], zoom = TRUE)$x$option
+  opt <- raw_option(draw_boxplot(iris[1:4], zoom = TRUE))
   expect_identical(zoom_types(opt), c("slider", "inside"))
   expect_equal(opt[["dataZoom"]][[1L]][["xAxisIndex"]], 0)
-  opt <- draw_boxplot(iris[1:4], horizontal = TRUE, zoom = TRUE)$x$option
+  opt <- raw_option(draw_boxplot(iris[1:4], horizontal = TRUE, zoom = TRUE))
   expect_equal(opt[["dataZoom"]][[1L]][["yAxisIndex"]], 0)
-  expect_null(draw_boxplot(iris[1:4])$x$option[["dataZoom"]])
+  expect_null(raw_option(draw_boxplot(iris[1:4]))[["dataZoom"]])
   cfg <- setup_BoxplotConfig(x = c("Sepal.Length", "Sepal.Width"), zoom = TRUE)
-  opt <- draw(cfg, data = iris)$x$option
+  opt <- raw_option(draw(cfg, data = iris))
   expect_identical(zoom_types(opt), c("slider", "inside"))
 })
 
@@ -272,52 +284,47 @@ test_that("volcano plots zoom both axes and Manhattan plots the outcome axis", {
   set.seed(2026)
   estimates <- rnorm(40)
   pvals <- runif(40)
-  opt <- draw_volcano(estimates, pvals, zoom = TRUE)$x$option
+  opt <- raw_option(draw_volcano(estimates, pvals, zoom = TRUE))
   expect_identical(zoom_types(opt), c("inside", "inside"))
   for (z in opt[["dataZoom"]]) {
     expect_identical(z[["filterMode"]], "none")
   }
   expect_false(is.null(opt[["toolbox"]][["feature"]][["dataZoom"]]))
-  opt <- draw_manhattan(estimates, pvals, zoom = TRUE)$x$option
+  opt <- raw_option(draw_manhattan(estimates, pvals, zoom = TRUE))
   expect_identical(zoom_types(opt), c("slider", "inside"))
   expect_equal(opt[["dataZoom"]][[1L]][["xAxisIndex"]], 0)
   expect_gt(opt[["grid"]][["bottom"]], 68)
-  expect_null(draw_volcano(estimates, pvals)$x$option[["dataZoom"]])
+  expect_null(raw_option(draw_volcano(estimates, pvals))[["dataZoom"]])
   expect_true(setup_SignificanceConfig(zoom = TRUE)@zoom)
 })
 
 
 # %% static export ----
 test_that("static_controls drops zoom controls and returns the slider band", {
-  opt <- strip_js(draw_line(1:5, 1:5, zoom = TRUE)$x$option, path = "option")
+  # An option R builds; static export of a built chart returns the band in
+  # Node.
+  zoomed <- zoom_layout(
+    TRUE,
+    axis = "x",
+    grid = resolve_margins(DEFAULT_MARGINS)
+  )
+  opt <- to_list(EChartsOption(
+    data_zoom = zoomed[["data_zoom"]],
+    grid = zoomed[["grid"]]
+  ))
   expect_identical(opt[["dataZoom"]][[1L]][["id"]], ZOOM_SLIDER_ID)
   out <- static_controls(opt)
   expect_null(out[["dataZoom"]])
   expect_equal(out[["grid"]][["bottom"]], DEFAULT_MARGINS[["bottom"]])
-  opt <- strip_js(
-    draw_bar(c("a", "b"), 1:2, horizontal = TRUE, zoom = TRUE)$x$option,
-    path = "option"
-  )
-  expect_equal(
-    static_controls(opt)[["grid"]][["right"]],
-    DEFAULT_MARGINS[["right"]]
-  )
-  opt <- strip_js(
-    draw_gantt(data.frame(label = "a", start = 0, end = 1))$x$option,
-    path = "option"
-  )
+  opt <- raw_option(draw_gantt(data.frame(label = "a", start = 0, end = 1)))
+  expect_false(is.null(opt[["toolbox"]]))
   out <- static_controls(opt)
   expect_null(out[["toolbox"]])
   expect_identical(out[["grid"]], opt[["grid"]])
-  explicit <- strip_js(
-    draw_line(
-      1:5,
-      1:5,
-      zoom = DataZoom(type = "slider"),
-      margins = c(bottom = 50)
-    )$x$option,
-    path = "option"
-  )
+  explicit <- to_list(EChartsOption(
+    data_zoom = list(DataZoom(type = "slider")),
+    grid = resolve_margins(c(bottom = 50))
+  ))
   expect_equal(static_controls(explicit)[["grid"]][["bottom"]], 50)
 })
 
@@ -372,4 +379,21 @@ test_that("value-axis endpoint labels appear only at tick multiples", {
   )
   expect_null(attr(result, "status"), info = paste(result, collapse = "\n"))
   expect_match(paste(result, collapse = "\n"), "Endpoint labels passed")
+})
+
+
+test_that("SVG export of a built chart drops zoom and returns the slider band", {
+  skip_if_no_node()
+  path <- tempfile(fileext = ".svg")
+  on.exit(unlink(path), add = TRUE)
+  svg <- function(zoom) {
+    save_drawing(
+      draw_bar(c("a", "b"), 1:2, horizontal = TRUE, zoom = zoom),
+      path,
+      width = 500,
+      height = 300
+    )
+    paste(readLines(path, warn = FALSE), collapse = "\n")
+  }
+  expect_identical(svg(TRUE), svg(FALSE))
 })

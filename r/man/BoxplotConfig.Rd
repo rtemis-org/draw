@@ -9,6 +9,7 @@ BoxplotConfig(
   title = NULL,
   origin = NULL,
   writer = NULL,
+  theme = NULL,
   legend_position = "top",
   legend_placement = "outside",
   legend_title = NULL,
@@ -31,12 +32,16 @@ BoxplotConfig(
   point_size = 5,
   point_alpha = 0.6,
   point_spread = 0.5,
+  mean_marker = FALSE,
   horizontal = FALSE,
   zoom = FALSE,
   na_rm = TRUE,
   labels = NULL,
   palette = NULL,
   fill_alpha = 0.25,
+  group_layout = "auto",
+  color_by_group = FALSE,
+  ylim = NULL,
   xlab = NULL,
   ylab = NULL,
   margin_top = NULL,
@@ -57,6 +62,9 @@ authored config; written by the interface that resolved it.}
 
 \item{writer}{Optional Named character: Which interface wrote the config, as
 \code{name} and \code{version}. Absent on an authored config.}
+
+\item{theme}{Optional \link{Theme}: Theme override. The palette inside the theme can be
+overridden per-chart with the \code{color} argument.}
 
 \item{legend_position}{Character \{"top", "bottom", "left", "right",
 "top-left", "top-right", "bottom-left", "bottom-right"\}: Legend anchor.
@@ -116,6 +124,8 @@ zero uses full-range whiskers.}
 
 \item{point_spread}{Numeric \verb{[0, 1]}: Fraction of box width occupied by offsets.}
 
+\item{mean_marker}{Logical: Mark each box's mean with a diamond.}
+
 \item{horizontal}{Logical: Draw the boxes horizontally.}
 
 \item{zoom}{Logical: Enable a slider, Shift+wheel zoom, and drag panning on
@@ -127,11 +137,23 @@ the category axis.}
 names.}
 
 \item{palette}{Optional Character: Box colors, overriding the theme palette
-for this chart. \code{NULL} uses the package's box colors.}
+for this chart. \code{NULL} uses the theme palette.}
 
 \item{fill_alpha}{Numeric \verb{[0, 1]}: Box fill opacity.}
 
-\item{xlab, ylab}{Optional Character: Axis labels.}
+\item{group_layout}{Character \{"auto", "x-axis", "legend"\}: Where group
+levels go. \code{"x-axis"} makes them the categories, with one series per
+column; \code{"legend"} makes the columns the categories, with one series per
+level. \code{"auto"} uses \code{"x-axis"} for one column and \code{"legend"} for several.}
+
+\item{color_by_group}{Logical: Color each box of a one-series chart by its
+category. A one-series chart otherwise takes one color, since the axis
+already names each box.}
+
+\item{ylim}{Optional Numeric [length 2]: Value axis limits. \code{NULL} fits
+the drawn marks.}
+
+\item{xlab, ylab}{Optional Character: Axis labels. \code{""} draws no label.}
 
 \item{margin_top, margin_right, margin_bottom, margin_left}{Optional Integer
 \verb{[0, Inf)}: Plot margins in pixels.}
@@ -151,7 +173,7 @@ placement follow \code{\link[=draw_boxplot]{draw_boxplot()}}. Compiles to \code{
 \code{src/chart/custom/CustomSeries.ts}.
 }
 \examples{
-setup_BoxplotConfig(x = c("mpg", "hp"))@type
+setup_BoxplotConfig(x = c("Sepal.Length", "Petal.Length"))@type
 }
 \author{
 EDG

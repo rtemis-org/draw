@@ -9,6 +9,7 @@ CalibrationConfig(
   title = NULL,
   origin = NULL,
   writer = NULL,
+  theme = NULL,
   legend_position = "top",
   legend_placement = "outside",
   legend_title = NULL,
@@ -27,7 +28,7 @@ CalibrationConfig(
   line_width = 2,
   digits = 3L,
   diagonal = TRUE,
-  diagonal_color = "#888888",
+  diagonal_color = NULL,
   palette = NULL,
   legend = TRUE,
   square = TRUE,
@@ -48,6 +49,9 @@ authored config; written by the interface that resolved it.}
 \item{writer}{Optional Named character: Which interface wrote the config, as
 \code{name} and \code{version}. Absent on an authored config.}
 
+\item{theme}{Optional \link{Theme}: Theme override. The palette inside the theme can be
+overridden per-chart with the \code{color} argument.}
+
 \item{legend_position}{Character \{"top", "bottom", "left", "right",
 "top-left", "top-right", "bottom-left", "bottom-right"\}: Legend anchor.
 Top/bottom anchors use horizontal rows; left/right anchors use a vertical
@@ -62,7 +66,7 @@ colorbar: above left/right legends and vertical colorbars, before the
 first row of top/bottom legends and horizontal colorbars. \code{NULL} draws no
 title. A title does not add a missing legend.}
 
-\item{observed}{Character: Column containing binary outcomes, zero or one.}
+\item{observed}{Character: Column containing binary outcomes, each 0 or 1.}
 
 \item{probability}{Character: Column containing predicted probabilities.}
 
@@ -88,11 +92,13 @@ title. A title does not add a missing legend.}
 
 \item{line_width}{Numeric: Curve stroke width in pixels.}
 
-\item{digits}{Integer: Decimal places for AUC labels and tooltip values.}
+\item{digits}{Integer: Decimal places for displayed probabilities and Brier
+scores, written as \code{\link[rtemis.core:ddSci]{rtemis.core::ddSci()}} writes them.}
 
 \item{diagonal}{Logical: Show an independent chance diagonal.}
 
-\item{diagonal_color}{Character: Chance-line color.}
+\item{diagonal_color}{Optional Character: Chance-line color. \code{NULL} uses the
+theme's neutral color.}
 
 \item{palette}{Optional Character: Group colors; unset uses the chart theme.}
 
@@ -132,12 +138,20 @@ complete observations, before binning. It is not an average of bin errors.
 Missing pairs are removed together when \code{na_rm} is true; invalid finite
 ranges and infinite values are always rejected. A group with no complete
 observations is rejected. The probability rug uses those same complete
-observations and sits just inside the lower plotting edge.
+observations and sits inside the lower plotting edge.
 Both axes span zero to one. Display precision does not round plotted values.
 A one-bin curve remains visible as a point even in lines-only mode.
 }
 
 \examples{
-config <- setup_CalibrationConfig(n_bins = 2L, bin_method = "equidistant")
-draw(config, data = data.frame(observed = c(0, 1), probability = c(.2, .8)))
+# Synthetic predictions from a model that is overconfident at the extremes:
+# 20 cases at each of ten predicted probabilities, with observed rates pulled
+# toward one half.
+probability <- rep(seq(0.05, 0.95, by = 0.1), each = 20)
+rate <- 0.2 + 0.6 * probability
+observed <- as.integer(rep(seq_len(20), 10) <= round(20 * rate))
+draw(
+  setup_CalibrationConfig(n_bins = 10L),
+  data = data.frame(observed = observed, probability = probability)
+)
 }

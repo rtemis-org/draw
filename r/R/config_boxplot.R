@@ -33,9 +33,9 @@
 #' @param comparisons Optional Character: Name of a comparison data frame in the
 #'   bound data list. Its columns follow [draw_boxplot()].
 #' @param palette Optional Character: Box colors, overriding the theme palette
-#'   for this chart. `NULL` uses the package's box colors.
+#'   for this chart. `NULL` uses the theme palette.
 #' @param fill_alpha Numeric `[0, 1]`: Box fill opacity.
-#' @param xlab,ylab Optional Character: Axis labels.
+#' @param xlab,ylab Optional Character: Axis labels. `""` draws no label.
 #' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer
 #'   `[0, Inf)`: Plot margins in pixels.
 #' @inheritParams draw_line legend_position legend_placement legend_title
@@ -47,7 +47,7 @@
 #' @export
 #'
 #' @examples
-#' setup_BoxplotConfig(x = c("mpg", "hp"))@type
+#' setup_BoxplotConfig(x = c("Sepal.Length", "Petal.Length"))@type
 BoxplotConfig <- new_class(
   name = "BoxplotConfig",
   parent = ChartConfig,
@@ -157,6 +157,10 @@ BoxplotConfig <- new_class(
         max = 1,
         description = "Fraction of box width occupied by deterministic point offsets."
       ),
+      mean_marker = prop_boolean(
+        FALSE,
+        description = "Mark each box's mean with a diamond."
+      ),
       # -- semantics ---------------------------------------------------------
       horizontal = prop_boolean(
         FALSE,
@@ -184,7 +188,7 @@ BoxplotConfig <- new_class(
         NULL,
         nullable = TRUE,
         vector = TRUE,
-        description = "Box colors. Unset uses the package box colors."
+        description = "Box colors. Unset uses the theme palette."
       ),
       fill_alpha = prop_float(
         0.25,
@@ -192,8 +196,39 @@ BoxplotConfig <- new_class(
         max = 1,
         description = "Box fill opacity."
       ),
-      xlab = prop_string(NULL, nullable = TRUE, description = "X axis label."),
-      ylab = prop_string(NULL, nullable = TRUE, description = "Y axis label."),
+      group_layout = prop_string(
+        "auto",
+        enum = c("auto", "x-axis", "legend"),
+        description = paste(
+          "Where group levels go: x-axis makes them the categories with one",
+          "series per column; legend makes the columns the categories with",
+          "one series per level; auto is x-axis for one column, legend for",
+          "several."
+        )
+      ),
+      color_by_group = prop_boolean(
+        FALSE,
+        description = "Color each box of a one-series chart by its category."
+      ),
+      ylim = prop_float(
+        NULL,
+        nullable = TRUE,
+        vector = TRUE,
+        min_items = 2L,
+        description = "Value axis limits. Unset fits the drawn marks."
+      ),
+      xlab = prop_string(
+        NULL,
+        min_length = 0L,
+        nullable = TRUE,
+        description = "X axis label. An empty string draws no label."
+      ),
+      ylab = prop_string(
+        NULL,
+        min_length = 0L,
+        nullable = TRUE,
+        description = "Y axis label. An empty string draws no label."
+      ),
       margin_top = prop_integer(
         NULL,
         min = 0L,
@@ -249,7 +284,15 @@ BOXPLOT_ORIGIN_NAMES <- setdiff(
 #' @export
 #'
 #' @examples
-#' draw(setup_BoxplotConfig(x = c("mpg", "hp")), data = mtcars)
+#' # Two lengths in centimeters, on one axis.
+#' draw(
+#'   setup_BoxplotConfig(
+#'     x = c("Sepal.Length", "Petal.Length"),
+#'     labels = c("Sepal length", "Petal length"),
+#'     ylab = "Length (cm)"
+#'   ),
+#'   data = iris
+#' )
 setup_BoxplotConfig <- function(
   x = NULL,
   group = NULL,
@@ -263,6 +306,7 @@ setup_BoxplotConfig <- function(
   point_size = 5,
   point_alpha = 0.6,
   point_spread = 0.5,
+  mean_marker = FALSE,
   palette = NULL,
   fill_alpha = 0.25,
   xlab = NULL,
@@ -288,8 +332,12 @@ setup_BoxplotConfig <- function(
   comparisons = NULL,
   order = "input",
   transform = "none",
-  zoom = FALSE
+  zoom = FALSE,
+  group_layout = "auto",
+  color_by_group = FALSE,
+  ylim = NULL
 ) {
+  clean_integer_args(BoxplotConfig)
   origin <- origin %||% chart_origin(match.call(), BOXPLOT_ORIGIN_NAMES)
   BoxplotConfig(
     x = x,
@@ -315,8 +363,13 @@ setup_BoxplotConfig <- function(
     point_size = point_size,
     point_alpha = point_alpha,
     point_spread = point_spread,
-    palette = palette,
+    mean_marker = mean_marker,
+    # A named color vector, such as a subset of `rtemis_colors`, is a palette.
+    palette = if (!is.null(palette)) unname(palette),
     fill_alpha = fill_alpha,
+    group_layout = group_layout,
+    color_by_group = color_by_group,
+    ylim = ylim,
     xlab = xlab,
     ylab = ylab,
     title = title,
@@ -386,11 +439,18 @@ method(compile, BoxplotConfig) <- function(
     point_size = config@point_size,
     point_alpha = config@point_alpha,
     point_spread = config@point_spread,
+    mean_marker = config@mean_marker,
     xlab = config@xlab,
     ylab = config@ylab,
     title = config@title,
     margins = config_margins(config) %||% DEFAULT_MARGINS,
-    zoom = config@zoom
+    zoom = config@zoom,
+    group_layout = config@group_layout,
+    color_by_group = config@color_by_group,
+    ylim = config@ylim,
+    legend_position = config@legend_position,
+    legend_placement = config@legend_placement,
+    legend_title = config@legend_title
   )
 }
 

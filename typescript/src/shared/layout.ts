@@ -1,0 +1,163 @@
+/**
+ * Grid margins and zoom presets shared by the cartesian builders.
+ * spec: draw/shared-builders#appearance
+ */
+
+/** The four plot-margin members of a config. */
+export interface MarginMembers {
+  readonly margin_top?: number | null;
+  readonly margin_right?: number | null;
+  readonly margin_bottom?: number | null;
+  readonly margin_left?: number | null;
+}
+
+/** Margin in pixels on every side when a config sets none. */
+export const DEFAULT_MARGIN = 36;
+
+/**
+ * The glyphs of a horizontal axis's tick labels start this many em inside
+ * their text box, so they read that much farther from the plot than their
+ * label margin.
+ */
+export const AXIS_LABEL_INSET_EM = 0.09;
+
+/**
+ * Pixels a vertical axis's tick label margin adds at `fontSize`, so the tick
+ * labels of both axes read at one distance from the plot.
+ * spec: draw/chart-appearance#the-theme
+ */
+export function axisLabelInset(fontSize: number): number {
+  return fontSize * AXIS_LABEL_INSET_EM;
+}
+
+const SIDES = ["top", "right", "bottom", "left"] as const;
+type Side = (typeof SIDES)[number];
+
+/**
+ * The grid of a cartesian chart. With no margin member set, every side takes
+ * {@link DEFAULT_MARGIN}; otherwise only the sides set are fixed. The grid's
+ * outer bounds hold the axis labels, and the axis names when an axis has one.
+ */
+export function cartesianGrid(config: MarginMembers, axisNames: boolean): Record<string, unknown> {
+  const set = SIDES.filter((side) => typeof config[`margin_${side}`] === "number");
+  const grid: Record<string, unknown> = {};
+  for (const side of SIDES) {
+    const value = config[`margin_${side}`];
+    if (set.length === 0) grid[side] = DEFAULT_MARGIN;
+    else if (typeof value === "number") grid[side] = value;
+  }
+  grid.outerBoundsMode = "same";
+  grid.outerBoundsContain = axisNames ? "all" : "axisLabel";
+  return grid;
+}
+
+/** Identifies the slider of a zoom preset, so static export can return its band. */
+export const ZOOM_SLIDER_ID = "rtemis-zoom-slider";
+
+// ECharts' slider filler size, the brush handle drawn outside it, the gap to
+// the plot, and its default grid margin on each side (SliderZoomView.ts).
+const SLIDER_SIZE = 30;
+const SLIDER_HANDLE = 7;
+const SLIDER_GAP = 8;
+
+/**
+ * The zoom preset on one axis: a slider placed in a band the grid reserves on
+ * the axis side, and an inside zoom on Shift+wheel with drag panning, so the
+ * plain wheel scrolls the host page. `filterMode: "none"` keeps marks that
+ * cross the window edge whole, clipped by the grid. Mutates `grid` to
+ * reserve the band.
+ * spec: draw/zoom-controls#design
+ */
+export function axisZoom(
+  axis: "x" | "y",
+  grid: Record<string, unknown>,
+  options: { readonly filterMode?: "none" } = {},
+): Record<string, unknown>[] {
+  const side: Side = axis === "x" ? "bottom" : "right";
+  const current = grid[side];
+  const margin = typeof current === "number" ? current : axis === "x" ? 80 : 15;
+  const index = axis === "x" ? { xAxisIndex: 0 } : { yAxisIndex: 0 };
+  grid[side] = margin + SLIDER_HANDLE + SLIDER_SIZE + SLIDER_GAP;
+  return [
+    {
+      type: "slider",
+      id: ZOOM_SLIDER_ID,
+      start: 0,
+      end: 100,
+      ...index,
+      ...options,
+      [side]: margin + SLIDER_HANDLE,
+      ...(axis === "x" ? { height: SLIDER_SIZE } : { width: SLIDER_SIZE }),
+    },
+    { type: "inside", ...index, ...options, zoomOnMouseWheel: "shift", moveOnMouseMove: true },
+  ];
+}
+
+/**
+ * Places the slider of a built option's zoom preset ({@link axisZoom}, id
+ * {@link ZOOM_SLIDER_ID}) against the grid's current margin on the slider's
+ * side, and grows that margin to hold it, as `axisZoom()` does at build time.
+ * A host that sets its own grid margins after the build calls it once
+ * afterwards. Mutates the option's first grid and the slider; an option
+ * without the slider is left as it is.
+ */
+export function placeZoomSlider(option: Record<string, unknown>): void {
+  const zooms = [option.dataZoom ?? []].flat() as Record<string, unknown>[];
+  const slider = zooms.find((z) => z?.id === ZOOM_SLIDER_ID);
+  const grid = [option.grid ?? []].flat()[0] as Record<string, unknown> | undefined;
+  if (!slider || !grid) return;
+  const side: Side = slider.yAxisIndex !== undefined ? "right" : "bottom";
+  const current = grid[side];
+  const margin = typeof current === "number" ? current : side === "bottom" ? 80 : 15;
+  slider[side] = margin + SLIDER_HANDLE;
+  grid[side] = margin + SLIDER_HANDLE + SLIDER_SIZE + SLIDER_GAP;
+}
+
+/**
+ * The zoom preset on both axes of a scatter chart: an inside zoom per axis on
+ * Shift+wheel with drag panning, and a toolbox with box zoom, undo, and reset.
+ * Wheel zoom and panning scale both axes by one factor; box zoom sets each
+ * axis independently, so `boxZoom` is `false` for a square or equally scaled
+ * plot. Fits stay continuous to the window edge (`filterMode: "none"`), and
+ * the grid clips them. spec: draw/zoom-controls#design
+ */
+export function xyZoom(boxZoom: boolean): {
+  dataZoom: Record<string, unknown>[];
+  toolbox: Record<string, unknown>;
+} {
+  const inside = (index: Record<string, number>) => ({
+    type: "inside",
+    ...index,
+    filterMode: "none",
+    zoomOnMouseWheel: "shift",
+    moveOnMouseMove: true,
+  });
+  return {
+    dataZoom: [inside({ xAxisIndex: 0 }), inside({ yAxisIndex: 0 })],
+    toolbox: {
+      show: true,
+      right: 12,
+      top: 8,
+      itemSize: 14,
+      showTitle: false,
+      iconStyle: { borderColor: "#808080" },
+      emphasis: { iconStyle: { borderColor: "#3F6FB5" } },
+      feature: {
+        ...(boxZoom
+          ? {
+              dataZoom: {
+                filterMode: "none",
+                brushStyle: {
+                  color: "rgba(128,128,128,0.2)",
+                  borderColor: "rgba(128,128,128,0.6)",
+                  borderWidth: 1,
+                },
+                title: { zoom: "Box zoom", back: "Undo zoom" },
+              },
+            }
+          : {}),
+        restore: { title: "Reset" },
+      },
+    },
+  };
+}

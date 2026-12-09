@@ -12,8 +12,10 @@ require(path.join(directory, 'renderers.js'))(echarts);
 const body = {style: {}, classList: {contains: () => false}};
 const context = {
   document: {body}, window: {}, HTMLWidgets: {widget() {}},
+  RtemisDraw: require(path.join(directory, 'rtemis-draw-builders.js')),
+  RtemisVectorTheme: require(path.join(directory, 'vector_theme.js')),
   rtemisA3: require(path.join(directory, 'a3.js')),
-  rtemisPanels: layout, rtemisConfusion: require(path.join(directory, 'confusion.js')),
+  rtemisPanels: layout,
   echarts: {...echarts, init: (_, theme, options) =>
     echarts.init(null, theme, {...options, renderer: 'svg', ssr: true})}
 };
@@ -23,12 +25,13 @@ vm.runInContext(fs.readFileSync(path.join(directory, 'theme_watch.js'), 'utf8'),
 vm.runInContext(fs.readFileSync(input.binding, 'utf8'), context);
 const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-6, `${actual} != ${expected}`);
 for (const payload of input.charts) {
-  payload.option.animation = false;
-  const original = JSON.stringify(payload.option.grid);
   const element = {style: {}, parentElement: body};
   const widget = context.rtemisDrawFactory(element, 800, 450, true);
   try {
+    // The binding builds the option from the request and lays out the cells.
     widget.renderValue(payload);
+    payload.option.animation = false;
+    const original = JSON.stringify(payload.option.grid);
     for (const [width, height] of [[800,450], [480,620], [900,400], [800,450]]) {
       widget.resize(width, height);
       const chart = widget.getChart();
@@ -52,15 +55,28 @@ for (const payload of input.charts) {
       const group = chart.getViewOfComponentModel(visualMap).group;
       const box = group.getBoundingRect().clone(); box.applyTransform(group.getComputedTransform());
       near(box.y + box.height / 2, area.y + area.height / 2);
-      assert.ok(box.x >= area.x + area.width && box.x + box.width <= width);
+      assert.ok(box.x + box.width <= width);
+      // The bar starts 16 px (KEY_GAP) right of the rightmost plotting area.
+      let plotRight = area.x + area.width, barX = Infinity;
+      chart.getModel().eachComponent('grid', g => {
+        const r = g.coordinateSystem.getRect(); plotRight = Math.max(plotRight, r.x + r.width);
+      });
+      group.traverse(el => {
+        if (el.isGroup || !el.style?.fill?.colorStops) return;
+        const r = el.getBoundingRect().clone(); r.applyTransform(el.getComputedTransform());
+        barX = Math.min(barX, r.x);
+      });
+      near(barX, plotRight + 16);
       const [min, max] = visualMap.getExtent();
       const selected = [min + (max-min)/4, max - (max-min)/4];
       chart.dispatchAction({type:'selectDataRange', selected});
       layout.fitHeatmap(chart, payload);
       assert.deepEqual(visualMap.getSelected(), selected);
       assert.equal(JSON.stringify(payload.option.grid), original, 'Layout mutated its source margins');
+      // The derived scale runs through the theme's background at zero, the
+      // midpoint of a range symmetric about it.
       const colors = visualMap.get('inRange').color;
-      assert.deepEqual(Array.from(colors), payload.theme.backgroundColor === '#181818' ? payload.colorDark : payload.colorLight);
+      assert.equal(colors[50].toLowerCase(), payload.theme.bg_color.toLowerCase());
     }
   } finally {widget.dispose();}
 }

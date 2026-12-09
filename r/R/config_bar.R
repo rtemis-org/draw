@@ -23,6 +23,12 @@
 #'
 #' @param x Optional Character: Column holding the categories.
 #' @param y Optional Character: Columns holding the values, one series each.
+#'   `NULL` draws the number of rows of each category and group.
+#' @param group Optional Character: Column whose values split each `y` column
+#'   into one series per group, over the distinct categories.
+#' @param aggregate Character \{"none", "sum", "mean", "median"\}: How the `y`
+#'   values of rows sharing a category and group combine into one bar.
+#'   `"none"` draws one bar per row; the other values require `y`.
 #' @param order Character `{"input", "increasing", "decreasing"}`: Order categories
 #'   by their total across series, retaining ties and placing missing totals last.
 #' @param stack Logical: If TRUE, stack the series instead of grouping them.
@@ -33,8 +39,10 @@
 #'   NULL lets ECharts size bars from the category spacing.
 #' @param palette Optional Character: Series colors, overriding the theme
 #'   palette for this chart. `NULL` uses the theme's.
-#' @param xlab,ylab Optional Character: Axis labels. `NULL` derives them from
+#' @param ylim Optional Numeric: Value axis minimum and maximum. `NULL` fits
 #'   the data.
+#' @param xlab,ylab Optional Character: Axis labels. `NULL` derives them from
+#'   the data, and `""` draws no label.
 #' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer
 #'   `[0, Inf)`: Plot margins in pixels.
 #' @inheritParams draw_line legend_position legend_placement legend_title
@@ -46,7 +54,7 @@
 #' @export
 #'
 #' @examples
-#' setup_BarConfig(x = "cyl", y = "mpg")@type
+#' setup_BarConfig(x = "quarter", y = "gwh", aggregate = "sum")@type
 BarConfig <- new_class(
   name = "BarConfig",
   parent = ChartConfig,
@@ -66,6 +74,22 @@ BarConfig <- new_class(
         nullable = TRUE,
         vector = TRUE,
         description = "Columns holding the values, one series each."
+      ),
+      group = prop_string(
+        NULL,
+        nullable = TRUE,
+        description = paste(
+          "Column whose values split each value column into one series per",
+          "group, over the distinct categories."
+        )
+      ),
+      aggregate = prop_string(
+        "none",
+        enum = c("none", "sum", "mean", "median"),
+        description = paste(
+          "How the y values of rows sharing a category and group combine",
+          "into one bar: none draws one bar per row."
+        )
       ),
       order = prop_string(
         "input",
@@ -101,15 +125,24 @@ BarConfig <- new_class(
         vector = TRUE,
         description = "Series colors, overriding the theme palette. Unset uses the theme's."
       ),
-      xlab = prop_string(
+      ylim = prop_float(
         NULL,
         nullable = TRUE,
-        description = "X axis label. Unset derives it from the data."
+        vector = TRUE,
+        min_items = 2L,
+        description = "Value axis limits, minimum and maximum. Unset fits the data."
+      ),
+      xlab = prop_string(
+        NULL,
+        min_length = 0L,
+        nullable = TRUE,
+        description = "X axis label. Unset derives it from the data, and an empty string draws no label."
       ),
       ylab = prop_string(
         NULL,
+        min_length = 0L,
         nullable = TRUE,
-        description = "Y axis label. Unset derives it from the data."
+        description = "Y axis label. Unset derives it from the data, and an empty string draws no label."
       ),
       margin_top = prop_integer(
         NULL,
@@ -134,6 +167,27 @@ BarConfig <- new_class(
         min = 0L,
         nullable = TRUE,
         description = "Left margin in pixels."
+      )
+    )
+  ),
+  validator = config_validator(
+    list(
+      list(
+        schema = list(
+          `if` = list(
+            required = list("aggregate"),
+            properties = list(
+              aggregate = list(enum = list("sum", "mean", "median"))
+            )
+          ),
+          then = list(
+            properties = list(y = list(not = list(type = "null")))
+          )
+        ),
+        message = paste(
+          "aggregate combines the values of y: set y, or unset aggregate to",
+          "count rows."
+        )
       )
     )
   )
@@ -167,10 +221,30 @@ BAR_ORIGIN_NAMES <- setdiff(
 #' @export
 #'
 #' @examples
-#' draw(setup_BarConfig(x = "cyl", y = "mpg"), data = aggregate(mpg ~ cyl, mtcars, mean))
+#' # Quarterly generation by source: `aggregate` sums the months of each
+#' # quarter.
+#' draw(
+#'   setup_BarConfig(
+#'     x = "quarter",
+#'     y = "gwh",
+#'     group = "source",
+#'     aggregate = "sum",
+#'     ylab = "Generation (GWh)"
+#'   ),
+#'   data = power_generation
+#' )
+#'
+#' # With `y` unset, each bar counts the rows of its category and group.
+#' draw(
+#'   setup_BarConfig(x = "site", group = "satisfaction", stack = TRUE),
+#'   data = satisfaction_survey
+#' )
 setup_BarConfig <- function(
   x = NULL,
   y = NULL,
+  group = NULL,
+  aggregate = "none",
+  ylim = NULL,
   stack = FALSE,
   horizontal = FALSE,
   palette = NULL,
@@ -191,16 +265,21 @@ setup_BarConfig <- function(
   legend_title = NULL,
   zoom = FALSE
 ) {
+  clean_integer_args(BarConfig)
   origin <- origin %||% chart_origin(match.call(), BAR_ORIGIN_NAMES)
   BarConfig(
     x = x,
     y = y,
+    group = group,
+    aggregate = aggregate,
+    ylim = if (is.null(ylim)) NULL else as.numeric(ylim),
     stack = stack,
     horizontal = horizontal,
     zoom = zoom,
     bar_width = bar_width,
     order = order,
-    palette = palette,
+    # A named color vector, such as a subset of `rtemis_colors`, is a palette.
+    palette = if (!is.null(palette)) unname(palette),
     xlab = xlab,
     ylab = ylab,
     title = title,
@@ -227,58 +306,58 @@ method(resolve, BarConfig) <- function(config, data = NULL, ...) {
   config_derive(
     config,
     list(
-      xlab = if (!config@horizontal) config@x else bar_value_label(config),
-      ylab = if (!config@horizontal) bar_value_label(config) else config@x
+      xlab = if (!config@horizontal) config@x else value_label(config),
+      ylab = if (!config@horizontal) value_label(config) else config@x
     )
   )
 }
 
 
-# %% bar_value_label ----
-#' Label for a bar chart's value axis
-#'
-#' One bound column gives its name; several give none, since no single name
-#' describes them and the series legend already names each.
-#'
-#' @param config [BarConfig]: The chart configuration.
-#'
-#' @return Character, or `NULL`.
-#'
-#' @author EDG
-#' @keywords internal
-#' @noRd
-bar_value_label <- function(config) {
-  if (length(config@y) == 1L) config@y else NULL
-} # /rtemis.draw::bar_value_label
-
-
 # %% compile.BarConfig ----
-# One bound column becomes a single series; several become a named list, one per
-# column, which is the shape `bar_option()` already takes from `draw_bar()`.
+# The option is built in JavaScript by @rtemis/draw, so compiling a bar config
+# gives the request the widget and SVG export pass to `RtemisDraw.builders.bar`:
+# the bound columns with any factor levels, and the config.
+# spec: draw/shared-builders#bar
 method(compile, BarConfig) <- function(config, data = NULL, theme = NULL, ...) {
-  x <- config_column(data, config@x, "x")
-  if (is.null(x) || is.null(config@y)) {
+  if (is.null(config@x)) {
     abort(
-      "A BarConfig needs both `x` and `y` set to draw.",
+      "A BarConfig needs `x` set to draw.",
       class = c("rtemis_null_input", "rtemis_input_error")
     )
   }
-  values <- lapply(config@y, function(column) {
-    config_column(data, column, "y")
-  })
-  names(values) <- config@y
-  bar_option(
-    x = x,
-    y = if (length(values) == 1L) values[[1L]] else values,
-    palette = config@palette,
-    stack = config@stack,
-    horizontal = config@horizontal,
-    bar_width = config@bar_width,
-    order = config@order,
-    xlab = config@xlab,
-    ylab = config@ylab,
-    title = config@title,
-    margins = config_margins(config) %||% DEFAULT_MARGINS,
-    zoom = config@zoom
+  if (length(config@ylim) > 0L && length(config@ylim) != 2L) {
+    abort(
+      "`ylim` takes two values, the minimum and the maximum.",
+      class = c("rtemis_value_error", "rtemis_input_error")
+    )
+  }
+  columns <- unique(c(config@x, config@y, config@group))
+  for (name in columns) {
+    config_column(data, name, if (name %in% config@y) "y" else "x")
+  }
+  # With `y` unset each bar counts rows; they are counted here, and the
+  # builder sums the counts as row frequencies.
+  frequency <- NULL
+  if (is.null(config@y)) {
+    frequency <- ".count"
+    data <- aggregate_rows(
+      data,
+      c(config@x, config@group),
+      character(0),
+      count = frequency
+    )
+  } else if (config@aggregate != "none") {
+    data <- aggregate_rows(
+      data,
+      c(config@x, config@group),
+      config@y,
+      config@aggregate
+    )
+  }
+  BuildRequest(
+    type = "bar",
+    data = tabular_json(data, columns, frequency = frequency),
+    config = config_members(config),
+    appearance = list()
   )
 }
