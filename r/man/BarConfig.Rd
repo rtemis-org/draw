@@ -70,6 +70,13 @@ title. A title does not add a missing legend.}
 \item{y}{Optional Character: Columns holding the values, one series each.
 \code{NULL} draws the number of rows of each category and group.}
 
+\item{group}{Optional Character: Column whose values split each \code{y} column
+into one series per group, over the distinct categories.}
+
+\item{aggregate}{Character \{"none", "sum", "mean", "median"\}: How the \code{y}
+values of rows sharing a category and group combine into one bar.
+\code{"none"} draws one bar per row; the other values require \code{y}.}
+
 \item{order}{Character \verb{\{"input", "increasing", "decreasing"\}}: Order categories
 by their total across series, retaining ties and placing missing totals last.}
 
@@ -85,6 +92,9 @@ NULL lets ECharts size bars from the category spacing.}
 
 \item{palette}{Optional Character: Series colors, overriding the theme
 palette for this chart. \code{NULL} uses the theme's.}
+
+\item{ylim}{Optional Numeric: Value axis minimum and maximum. \code{NULL} fits
+the data.}
 
 \item{xlab, ylab}{Optional Character: Axis labels. \code{NULL} derives them from
 the data, and \code{""} draws no label.}

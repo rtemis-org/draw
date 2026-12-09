@@ -171,9 +171,11 @@ prop_chart_type <- function(type) {
 # %% compile ----
 #' Compile a chart config into a render option
 #'
-#' Turns a [ChartConfig] into the backend option object `draw()` renders --
-#' an [EChartsOption] for ECharts charts. This is where a config's column names
-#' are resolved against actual data.
+#' Turns a [ChartConfig] into the object [draw()] renders: a [BuildRequest]
+#' for a chart whose ECharts option the `@rtemis/draw` builders build, and a
+#' [SigmaOption], [MapLibreOption], or [PeleOption] for a network,
+#' choropleth, or Mermaid diagram. This is where a config's column names are
+#' resolved against actual data.
 #'
 #' @details
 #' The generic does the two steps every chart needs before its own translation
@@ -192,15 +194,16 @@ prop_chart_type <- function(type) {
 #'   themes.
 #' @param ... Passed to methods.
 #'
-#' @return Render option object, e.g. [EChartsOption].
+#' @return [BuildRequest], [SigmaOption], [MapLibreOption], or [PeleOption].
 #'
 #' @author EDG
 #' @export
 #'
 #' @examples
 #' config <- setup_ScatterConfig(x = "wt", y = "mpg")
-#' option <- compile(config, data = mtcars)
-#' option@x_axis@name
+#' request <- compile(config, data = mtcars)
+#' request@type
+#' request@config[["xlab"]]
 compile <- new_generic(
   "compile",
   "config",

@@ -37,6 +37,16 @@ setup_BarConfig(
 \item{y}{Optional Character: Columns holding the values, one series each.
 \code{NULL} draws the number of rows of each category and group.}
 
+\item{group}{Optional Character: Column whose values split each \code{y} column
+into one series per group, over the distinct categories.}
+
+\item{aggregate}{Character \{"none", "sum", "mean", "median"\}: How the \code{y}
+values of rows sharing a category and group combine into one bar.
+\code{"none"} draws one bar per row; the other values require \code{y}.}
+
+\item{ylim}{Optional Numeric: Value axis minimum and maximum. \code{NULL} fits
+the data.}
+
 \item{stack}{Logical: If TRUE, stack the series instead of grouping them.}
 
 \item{horizontal}{Logical: If TRUE, draw the bars horizontally.}

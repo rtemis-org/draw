@@ -24,6 +24,11 @@
 #' @param x Optional Character: Column holding the categories.
 #' @param y Optional Character: Columns holding the values, one series each.
 #'   `NULL` draws the number of rows of each category and group.
+#' @param group Optional Character: Column whose values split each `y` column
+#'   into one series per group, over the distinct categories.
+#' @param aggregate Character \{"none", "sum", "mean", "median"\}: How the `y`
+#'   values of rows sharing a category and group combine into one bar.
+#'   `"none"` draws one bar per row; the other values require `y`.
 #' @param order Character `{"input", "increasing", "decreasing"}`: Order categories
 #'   by their total across series, retaining ties and placing missing totals last.
 #' @param stack Logical: If TRUE, stack the series instead of grouping them.
@@ -34,6 +39,8 @@
 #'   NULL lets ECharts size bars from the category spacing.
 #' @param palette Optional Character: Series colors, overriding the theme
 #'   palette for this chart. `NULL` uses the theme's.
+#' @param ylim Optional Numeric: Value axis minimum and maximum. `NULL` fits
+#'   the data.
 #' @param xlab,ylab Optional Character: Axis labels. `NULL` derives them from
 #'   the data, and `""` draws no label.
 #' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer

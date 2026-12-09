@@ -21,12 +21,14 @@ themes.}
 \item{...}{Passed to methods.}
 }
 \value{
-Render option object, e.g. \link{EChartsOption}.
+\link{BuildRequest}, \link{SigmaOption}, \link{MapLibreOption}, or \link{PeleOption}.
 }
 \description{
-Turns a \link{ChartConfig} into the backend option object \code{draw()} renders --
-an \link{EChartsOption} for ECharts charts. This is where a config's column names
-are resolved against actual data.
+Turns a \link{ChartConfig} into the object \code{\link[=draw]{draw()}} renders: a \link{BuildRequest}
+for a chart whose ECharts option the \verb{@rtemis/draw} builders build, and a
+\link{SigmaOption}, \link{MapLibreOption}, or \link{PeleOption} for a network,
+choropleth, or Mermaid diagram. This is where a config's column names are
+resolved against actual data.
 }
 \details{
 The generic does the two steps every chart needs before its own translation
@@ -37,8 +39,9 @@ data, and are pure translation.
 }
 \examples{
 config <- setup_ScatterConfig(x = "wt", y = "mpg")
-option <- compile(config, data = mtcars)
-option@x_axis@name
+request <- compile(config, data = mtcars)
+request@type
+request@config[["xlab"]]
 }
 \author{
 EDG
