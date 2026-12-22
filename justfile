@@ -34,8 +34,8 @@ document: format
     cd {{r_dir}} && {{rscript}} tools/document.R
     @just _msg "Done"
 
-# Document, build the source tarball in a temporary directory, install it, and
-# remove the directory
+# Builds the source tarball in a temporary directory and removes the directory.
+# Document, build, and install the package
 install: document
     @just _msg "─── Installing {{pkg}} package... ───"
     tmp="$(mktemp -d)" && cd "$tmp" && {{r}} CMD build --no-build-vignettes --no-manual "{{justfile_directory()}}/{{r_dir}}" && {{r}} CMD INSTALL {{tarball_glob}}; status=$?; rm -rf "$tmp"; exit $status
@@ -63,10 +63,10 @@ build: clean
     cd {{r_dir}} && {{r}} CMD build .
     @just _msg "Done"
 
-# Run R CMD check on the built tarball (pass extra flags, e.g. `just check --as-cran`)
 # Each recipe that consumes the tarball builds it with `just build` and removes it
 # afterwards: a recipe dependency runs once per invocation, so in `cran-prep` a
 # dependency on `build` would hand later recipes a tarball an earlier one removed.
+# Run R CMD check on the built tarball (pass extra flags, e.g. `just check --as-cran`)
 check *flags:
     @just build
     @just _msg "─── Running R CMD check {{flags}} on {{pkg}}... ───"
@@ -114,14 +114,12 @@ schemas-check:
         cd {{r_dir}} && {{rscript}} data-raw/generate_schemas.R "$dir"
     @just _msg "Done"
 
-# Write the chart schemas to the schema repo (publishing step; commit there
-# separately), then reindex it.
-#
 # The reindex is folded in rather than left as a step to remember, because
 # skipping it fails nothing where it happens: the repo commits clean, the files
 # serve 200, and `deployed` compares a stale manifest against an identically
 # stale one. It surfaces two repos away, as a sha256 mismatch in a consumer's
 # schema sync.
+# Write the chart schemas to the schema repo and reindex it (commit there separately)
 schemas repo=schema_repo:
     @just _need SCHEMA_REPO "{{repo}}"
     @just _msg "─── Generating schemas for {{pkg}} into {{repo}}... ───"
@@ -149,9 +147,9 @@ spell-update:
     cd {{r_dir}} && {{rscript}} -e "spelling::update_wordlist(confirm = FALSE)"
     @just _msg "Done"
 
-# Lint package source for unused objects (variables/arguments).
 # Loads the package first: without it lintr resolves each file on its own and
 # reports every cross-file internal object as undefined.
+# Lint package source for unused objects (variables/arguments)
 lint:
     @just _msg "─── Linting {{pkg}} source for unused objects... ───"
     cd {{r_dir}} && {{rscript}} -e "suppressMessages(pkgload::load_all('.', quiet = TRUE)); l <- lintr::lint_dir('R', linters = list(lintr::object_usage_linter())); print(l); if (length(l) > 0L) quit(status = 1L)"
@@ -213,8 +211,8 @@ docs-current:
     fi
     echo "   man/ and NAMESPACE are current."
 
-# Mirrors CRAN's noSuggests check. Output goes to a temp dir so the main
-# .Rcheck survives.
+# Mirrors CRAN's noSuggests check. Output goes to a temporary directory. The
+# build runs `clean`, which removes the main .Rcheck: run `check-timings` first.
 # R CMD check --as-cran with Depends/Imports only: finds unconditional Suggests use
 check-cran-depends-only:
     @just build
