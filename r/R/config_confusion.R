@@ -78,10 +78,9 @@ ConfusionConfig <- new_class(
       nullable = TRUE,
       description = "Optional panel-label column; unset draws one matrix."
     ),
-    classes = prop_string(
-      NULL,
+    classes = prop_array(
+      prop_string(),
       nullable = TRUE,
-      vector = TRUE,
       unique_items = TRUE,
       description = "Ordered class labels shared by every panel; unset preserves first appearance."
     ),
@@ -120,7 +119,7 @@ ConfusionConfig <- new_class(
       nullable = TRUE,
       description = "Six-digit hex background for metric cells; unset uses a faint neutral theme tint."
     ),
-    font_size = prop_float(
+    font_size = prop_number(
       12,
       exclusive_min = 0,
       description = "Cell-label font size in pixels."

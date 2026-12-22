@@ -40,10 +40,6 @@ leaf_url <- function(type, kind) {
 
 # Every document in the registry is written by one function, so the keyword
 # order and the serialization are the registry's rather than this package's.
-# `digits = I(17)` is the setting a chart schema needs beyond the default: 17
-# significant digits round-trip an IEEE 754 double exactly, and jsonlite's own
-# default of 4 *decimal places* rounds a resolved axis limit, so the document
-# would draw a chart that differs from the one written.
 # The input-schema contract, held in `rtemis.core` because rtemis publishes into
 # the same registry and one registry cannot hold documents kept to two
 # standards. Config schemas only: a record states what a run used, so everything
@@ -60,7 +56,6 @@ write_schema <- function(schema, path, id = NULL) {
     schema,
     path,
     overwrite = TRUE,
-    digits = I(17),
     verbosity = 0L
   )
 }
@@ -138,7 +133,6 @@ for (kind in c("schema", "record")) {
     schema,
     file.path(theme_dir, paste0(kind, ".json")),
     overwrite = TRUE,
-    digits = I(17),
     verbosity = 0L
   )
 }

@@ -42,10 +42,9 @@ RadarConfig <- new_class(
     list(
       type = prop_chart_type("radar"),
       # -- data binding ------------------------------------------------------
-      indicators = prop_string(
-        NULL,
+      indicators = prop_array(
+        prop_string(),
         nullable = TRUE,
-        vector = TRUE,
         description = "Numeric columns, one axis each, clockwise from the top."
       ),
       group = prop_string(
@@ -63,21 +62,20 @@ RadarConfig <- new_class(
         )
       ),
       # -- appearance --------------------------------------------------------
-      area_opacity = prop_float(
+      area_opacity = prop_number(
         0.12,
         min = 0,
         max = 1,
         description = "Fill opacity of each polygon."
       ),
-      line_width = prop_float(
+      line_width = prop_number(
         2,
         min = 0,
         description = "Polygon line width in pixels."
       ),
-      palette = prop_string(
-        NULL,
+      palette = prop_array(
+        prop_string(),
         nullable = TRUE,
-        vector = TRUE,
         description = "Series colors, overriding the theme palette. Unset uses the theme's."
       )
     )
@@ -191,7 +189,7 @@ method(compile, RadarConfig) <- function(
 #' @param values Optional Character: Column holding the stage values.
 #' @param labels Optional Character: Column holding the stage labels.
 #' @param sort Character \{"descending", "ascending", "none"\}: Stage order: by
-#'   value, largest or smallest first, or the order of the data.
+#'   descending value, by ascending value, or as in the data.
 #' @param show_labels Logical: Whether each stage carries its label.
 #' @param label_format Character \{"name", "value", "name_value"\}: Stage label
 #'   content.
@@ -242,10 +240,9 @@ FunnelConfig <- new_class(
         enum = c("name", "value", "name_value"),
         description = "Stage label content."
       ),
-      palette = prop_string(
-        NULL,
+      palette = prop_array(
+        prop_string(),
         nullable = TRUE,
-        vector = TRUE,
         description = "Stage colors, overriding the theme palette. Unset uses the theme's."
       )
     )

@@ -4,10 +4,11 @@
 
 # JSON Schema generation for the chart config classes.
 #
-# A chart schema contains typed properties and shared structural constraints. `rtemis.core`'s `prop_spec()` is already a JSON Schema property fragment
-# in all but spelling (`minimum`, `maximum`, `enum`, `const`, `nullable`,
-# `container`, `min_items`, `unique_items`, `allow_empty`, `description`), so
-# the emitter below is largely a field rename plus a wrapper.
+# Each property's fragment comes from its `prop_*` declaration through
+# `rtemis.core::prop_to_JSONSchema()`. This file assembles the fragments into
+# the chart and theme documents, whose presence rules differ from those of
+# `rtemis.core::class_to_JSONSchema()`, and adds the class rules of
+# `config_validator()` as `allOf`.
 #
 # Two rules it enforces:
 #
@@ -31,98 +32,83 @@
 JSON_SCHEMA_DIALECT <- "https://json-schema.org/draft/2020-12/schema"
 
 
-# %% schema_leaf_type ----
-#' JSON Schema fragment for a property's leaf value
+# %% schema_members ----
+#' JSON Schema fragments of a class's properties
 #'
-#' The element type, before any container wrapping and before nullability is
-#' applied. Split out because an array's `items` needs exactly this and nothing
-#' else.
+#' Emits each property from its `prop_*` declaration.
 #'
-#' @param spec Named list: A property spec, from `rtemis.core::prop_spec()`.
+#' @param cls S7 class.
+#' @param names Character: The properties to emit.
+#' @param defs Environment: The document's collector, from
+#'   `chart_schema_defs()`.
 #'
-#' @return Named list: JSON Schema fragment.
-#'
-#' @author EDG
-#' @keywords internal
-#' @noRd
-schema_leaf_type <- function(spec) {
-  out <- list(type = spec[["type"]])
-  if (!is.null(spec[["enum"]])) {
-    # I(): `enum` is an array even with one member, and auto_unbox would
-    # otherwise collapse a single value to a bare string.
-    out[["enum"]] <- I(spec[["enum"]])
-  }
-  if (!is.null(spec[["const"]])) {
-    out[["const"]] <- spec[["const"]]
-  }
-  for (pair in list(
-    c("minimum", "minimum"),
-    c("maximum", "maximum"),
-    c("exclusive_minimum", "exclusiveMinimum"),
-    c("exclusive_maximum", "exclusiveMaximum")
-  )) {
-    value <- spec[[pair[[1L]]]]
-    if (!is.null(value)) {
-      out[[pair[[2L]]]] <- value
-    }
-  }
-  # A string property rejects "" unless it opts in, so say so on the wire.
-  if (identical(spec[["type"]], "string") && !isTRUE(spec[["allow_empty"]])) {
-    out[["minLength"]] <- 1L
-  }
-  out
-} # /rtemis.draw::schema_leaf_type
-
-
-# %% schema_property ----
-#' JSON Schema fragment for one property
-#'
-#' Applies the container (array or string-keyed map), then nullability, then the
-#' description. Never emits a `default`.
-#'
-#' Nullability is applied to the `enum` as well as to `type`: a value must
-#' satisfy both keywords, so a nullable enum that does not list `null` declares
-#' a null it then rejects.
-#'
-#' @param spec Named list: A property spec, from `rtemis.core::prop_spec()`.
-#'
-#' @return Named list: JSON Schema fragment.
+#' @return Named list of JSON Schema fragments.
 #'
 #' @author EDG
 #' @keywords internal
 #' @noRd
-schema_property <- function(spec) {
-  container <- spec[["container"]]
-  out <- if (identical(container, "array")) {
-    items <- list(type = "array", items = schema_leaf_type(spec))
-    if (!is.null(spec[["min_items"]])) {
-      items[["minItems"]] <- as.integer(spec[["min_items"]])
+schema_members <- function(cls, names, defs = chart_schema_defs()) {
+  lapply(stats::setNames(nm = names), function(nm) {
+    property <- cls@properties[[nm]]
+    if (is.null(prop_spec(property))) {
+      # A property with no declaration has no wire form and no way to describe
+      # one. Failing here beats emitting a schema that quietly omits it.
+      abort(
+        "Property `",
+        nm,
+        "` of ",
+        cls@name,
+        " was not built by a prop_* factory, so it has no schema. Declare it ",
+        "with one, or exclude it from the published class.",
+        class = c("rtemis_value_error", "rtemis_input_error")
+      )
     }
-    if (isTRUE(spec[["unique_items"]])) {
-      items[["uniqueItems"]] <- TRUE
-    }
-    items
-  } else if (identical(container, "map")) {
-    list(
-      type = "object",
-      additionalProperties = schema_leaf_type(spec),
-      minProperties = as.integer(spec[["min_items"]] %||% 1L)
-    )
-  } else {
-    schema_leaf_type(spec)
-  }
+    prop_to_JSONSchema(property, defs, name = nm)
+  })
+} # /rtemis.draw::schema_members
 
-  if (isTRUE(spec[["nullable"]])) {
-    out[["type"]] <- c(out[["type"]], "null")
-    if (!is.null(out[["enum"]])) {
-      out[["enum"]] <- I(c(as.list(out[["enum"]]), list(NULL)))
-    }
+
+# %% chart_schema_defs ----
+#' Start the emission of one schema document
+#'
+#' A `Theme` is referred to by the URL of the published theme record, and a
+#' constant is annotated by `annotate_constant()`.
+#'
+#' @return Environment: The document's collector.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+chart_schema_defs <- function() {
+  new_JSONSchema_defs(
+    refs = c(`rtemis.draw::Theme` = paste0(THEME_SCHEMA_BASE, "record.json")),
+    annotate = annotate_constant
+  )
+} # /rtemis.draw::chart_schema_defs
+
+
+# %% annotate_constant ----
+#' Mark a constant member as one the author does not supply
+#'
+#' A consumer that builds a form from the published contract reads
+#' `role = "constant"` to leave the field out.
+#'
+#' @param fragment Named list: JSON Schema fragment.
+#' @param declaration Named list: The declaration, as
+#'   [rtemis.core::prop_declaration()] returns it.
+#' @param site Named list: Where the fragment stands.
+#'
+#' @return `fragment`, annotated when it is a member with a `const`.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+annotate_constant <- function(fragment, declaration, site) {
+  if (identical(site[["kind"]], "member") && !is.null(fragment[["const"]])) {
+    fragment[["x-rtemis"]] <- list(type = fragment[["type"]], role = "constant")
   }
-  if (nzchar(spec[["description"]])) {
-    out[["description"]] <- spec[["description"]]
-  }
-  out
-} # /rtemis.draw::schema_property
+  fragment
+} # /rtemis.draw::annotate_constant
 
 
 # %% origin_property ----
@@ -280,69 +266,39 @@ chart_schema <- function(
     )
   }
   properties <- cls@properties
-  type_value <- chart_type_of(cls)
+  # Aborts on a class without a discriminator.
+  chart_type_of(cls)
   # The chart's own properties, which are also exactly the keys an `origin` map
   # covers -- so the map's schema is built from the same list the document is.
   settable <- setdiff(names(properties), c("type", PROVENANCE_PROPS))
 
-  out <- list()
-  for (nm in names(properties)) {
-    if (identical(nm, "type")) {
-      # The discriminator is a computed constant, so it carries no spec -- but
-      # it is still annotated like every other constant in the registry
-      # (rtemis's `spec_to_schema` emits `role = "constant"` for these). The
-      # `const` alone says what the value must be; the annotation says the user
-      # does not supply it, which is what a consumer building a form reads to
-      # skip the field instead of asking for a value it cannot vary. Without
-      # `type` here a bare `const` also leaves such a consumer with no declared
-      # type to classify the property by.
-      out[[nm]] <- list(
-        const = type_value,
-        description = "Chart type; the schema discriminator.",
-        `x-rtemis` = list(type = "string", role = "constant")
-      )
-      next
-    }
-    if (identical(nm, "theme")) {
-      # The theme a record was drawn with: optional in a record, so records
-      # written without one stay valid, and absent from an input config.
-      if (complete) {
-        out[[nm]] <- list(
-          `$ref` = paste0(THEME_SCHEMA_BASE, "record.json"),
-          description = paste(
-            "The resolved theme the chart was drawn with. With every origin",
-            "'default', the automatic light/dark theme, recorded as light."
-          )
-        )
-      }
-      next
-    }
-    if (nm %in% PROVENANCE_PROPS) {
+  defs <- chart_schema_defs()
+  out <- lapply(stats::setNames(nm = names(properties)), function(nm) {
+    switch(
+      nm,
       # Provenance is structured, not a free map, and a record must state it:
       # see @details above.
-      out[[nm]] <- if (identical(nm, "origin")) {
-        origin_property(settable, nullable = !complete)
-      } else {
-        writer_property(nullable = !complete)
-      }
-      next
-    }
-    spec <- prop_spec(properties[[nm]])
-    if (is.null(spec)) {
-      # A property with no spec has no wire form and no way to describe one.
-      # Failing here beats emitting a schema that quietly omits it.
-      abort(
-        "Property `",
-        nm,
-        "` of ",
-        cls@name,
-        " was not built by a prop_* factory, so it has no schema. Declare it ",
-        "with one, or exclude it from the published class.",
-        class = c("rtemis_value_error", "rtemis_input_error")
-      )
-    }
-    out[[nm]] <- schema_property(spec)
-  }
+      origin = origin_property(settable, nullable = !complete),
+      writer = writer_property(nullable = !complete),
+      # The theme a record was drawn with: optional in a record, so records
+      # written without one stay valid, and absent from an input config.
+      theme = if (complete) {
+        prop_to_JSONSchema(
+          prop_instance(
+            Theme,
+            description = paste(
+              "The resolved theme the chart was drawn with. With every origin",
+              "'default', the automatic light/dark theme, recorded as light."
+            )
+          ),
+          defs,
+          name = nm
+        )
+      },
+      schema_members(cls, nm, defs)[[1L]]
+    )
+  })
+  out <- drop_nulls(out)
 
   schema <- list(
     `$schema` = JSON_SCHEMA_DIALECT,
@@ -391,22 +347,16 @@ theme_schema <- function(id, complete = FALSE) {
   check_character_scalar(id)
   check_logical_scalar(complete)
   properties <- Theme@properties
-  out <- list()
-  for (nm in names(properties)) {
-    if (identical(nm, "origin")) {
-      out[[nm]] <- origin_property(THEME_TOKENS, nullable = !complete)
-      next
-    }
-    if (identical(nm, "writer")) {
-      out[[nm]] <- writer_property(nullable = !complete)
-      next
-    }
-    if (identical(nm, "a3")) {
-      out[[nm]] <- a3_theme_schema(complete)
-      next
-    }
-    out[[nm]] <- schema_property(prop_spec(properties[[nm]]))
-  }
+  defs <- chart_schema_defs()
+  out <- lapply(stats::setNames(nm = names(properties)), function(nm) {
+    switch(
+      nm,
+      origin = origin_property(THEME_TOKENS, nullable = !complete),
+      writer = writer_property(nullable = !complete),
+      a3 = a3_theme_schema(complete),
+      schema_members(Theme, nm, defs)[[1L]]
+    )
+  })
   list(
     `$schema` = JSON_SCHEMA_DIALECT,
     `$id` = id,
@@ -452,12 +402,13 @@ theme_schema <- function(id, complete = FALSE) {
 #' @keywords internal
 #' @noRd
 a3_theme_schema <- function(complete = FALSE) {
-  properties <- A3Theme@properties
-  members <- lapply(properties, function(property) {
-    spec <- prop_spec(property)
-    spec[["nullable"]] <- !complete
-    schema_property(spec)
-  })
+  members <- schema_members(A3Theme, names(A3Theme@properties))
+  if (complete) {
+    members <- lapply(members, function(member) {
+      member[["type"]] <- setdiff(member[["type"]], "null")
+      member
+    })
+  }
   out <- list(
     type = "object",
     description = paste(
@@ -477,9 +428,8 @@ a3_theme_schema <- function(complete = FALSE) {
 # %% chart_type_of ----
 #' Read a chart class's constant type without constructing it
 #'
-#' The discriminator is a computed property whose getter ignores `self`, so it
-#' can be read from the class definition. That avoids default-constructing a
-#' class whose defaults may not form a drawable chart.
+#' The discriminator's declaration carries its value as `const`, which avoids
+#' default-constructing a class whose defaults may not form a drawable chart.
 #'
 #' @param cls S7 class: A [ChartConfig] subclass.
 #'
@@ -489,8 +439,10 @@ a3_theme_schema <- function(complete = FALSE) {
 #' @keywords internal
 #' @noRd
 chart_type_of <- function(cls) {
-  getter <- cls@properties[["type"]][["getter"]]
-  if (is.null(getter)) {
+  type <- prop_declaration(cls@properties[["type"]])[["arguments"]][[
+    "const"
+  ]]
+  if (is.null(type)) {
     abort(
       cls@name,
       " does not override `type` with a constant, so it cannot be dispatched ",
@@ -498,7 +450,7 @@ chart_type_of <- function(cls) {
       class = c("rtemis_value_error", "rtemis_input_error")
     )
   }
-  getter(NULL)
+  type
 } # /rtemis.draw::chart_type_of
 
 

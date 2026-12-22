@@ -69,10 +69,9 @@ BarConfig <- new_class(
         nullable = TRUE,
         description = "Column holding the categories."
       ),
-      y = prop_string(
-        NULL,
+      y = prop_array(
+        prop_string(),
         nullable = TRUE,
-        vector = TRUE,
         description = "Columns holding the values, one series each."
       ),
       group = prop_string(
@@ -113,22 +112,20 @@ BarConfig <- new_class(
         )
       ),
       # -- appearance --------------------------------------------------------
-      bar_width = prop_float(
+      bar_width = prop_number(
         NULL,
         exclusive_min = 0,
         nullable = TRUE,
         description = "Bar thickness in pixels. Unset uses automatic category spacing."
       ),
-      palette = prop_string(
-        NULL,
+      palette = prop_array(
+        prop_string(),
         nullable = TRUE,
-        vector = TRUE,
         description = "Series colors, overriding the theme palette. Unset uses the theme's."
       ),
-      ylim = prop_float(
-        NULL,
+      ylim = prop_array(
+        prop_number(),
         nullable = TRUE,
-        vector = TRUE,
         min_items = 2L,
         description = "Value axis limits, minimum and maximum. Unset fits the data."
       ),

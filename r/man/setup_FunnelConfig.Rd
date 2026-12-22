@@ -26,7 +26,7 @@ setup_FunnelConfig(
 \item{labels}{Optional Character: Column holding the stage labels.}
 
 \item{sort}{Character \{"descending", "ascending", "none"\}: Stage order: by
-value, largest or smallest first, or the order of the data.}
+descending value, by ascending value, or as in the data.}
 
 \item{show_labels}{Logical: Whether each stage carries its label.}
 

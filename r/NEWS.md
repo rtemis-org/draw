@@ -2,6 +2,8 @@
 
 * `draw_scatter()` reads a one-column data frame `x` or `y`, including a data.table or a tibble, as its column, and takes the column name as the default axis title; `true_pred_data()` and `draw_fit()` read a one-column data frame as one variable.
 
+* `read_chart_config()` reads each value by the type its chart's schema declares: an integer property takes a whole number, and a property the chart does not have is an error. `write_chart_config()` writes each double in the shortest form that reads back identical, so `0.1` is written `0.1`.
+
 * The `setup_*Config()` functions, and the `draw_*()` functions that call them, accept a whole-number double, such as `5`, for an integer argument.
 
 * Charts and A3 diagrams are built by the TypeScript package `@rtemis/draw`, which rtemislive also uses. `compile()` on every chart config other than `NetworkConfig`, `ChoroplethConfig`, and `MermaidConfig` returns a `BuildRequest`, which holds the chart type, the data as JSON, the config, and the appearance. The widget builds the option in the browser, and `save_drawing()` builds it in Node.js. `echarts_option()` returns the ECharts option a drawing renders. The network and choropleth widgets and their SVG export lay out, classify, and style the data with `@rtemis/draw` functions.
@@ -17,6 +19,8 @@
 * `theme_light()` and `theme_dark()` set `axis_label_gap` to 2/3 em, `axis_name_gap` to 0.625 em, and `axis_name_location` to `"middle"`: tick labels stay 8 pixels from the plot at the default 12-pixel text, and axis names sit 7.5 pixels clear of the tick labels.
 
 * `Theme` holds the tokens of a theme, which every backend reads: `scheme`, `font_family`, the text sizes, `font_weight`, `title_font_weight`, `palette`, `bg_color`, `fg_color`, the component colors, `grid_opacity`, `grid_style`, the sign colors, `axis_label_gap`, `axis_name_gap`, `axis_name_location`, `axis_line_show`, and `color_scale_font_size`, plus `echarts`, an ECharts theme patch. The `Theme()` arguments `color`, `background_color`, `text_style`, `title`, `legend`, `tooltip`, `data_zoom`, `line`, `radar`, `bar`, `pie`, `scatter`, and the four axis types are deprecated: `color` sets `palette`, `background_color` sets `bg_color`, and the others set keys of `echarts`, with a warning. Reading a removed property, such as `theme@background_color`, is an error; `theme@bg_color` holds the background. A list `theme` is deprecated. `to_list()` on a `Theme` returns the token document. `theme_light()` and `theme_dark()` keep their arguments and gain the new tokens and `echarts`.
+
+* `draw_pairs()` and `PairsConfig` draw every pair of the numeric columns of a data frame or matrix in one grid: scatterplots below the diagonal, densities on it, and correlations above it (`cor_method`), or the scatterplots mirrored (`upper_panel = "mirror"`), with an optional `group` that colors the points, densities, and per-group correlations.
 
 * `draw_treemap()`, `draw_sunburst()`, `draw_radar()`, and `draw_funnel()` draw treemaps, sunburst charts, radar charts, and funnel charts, with the configurations `TreemapConfig`, `SunburstConfig`, `RadarConfig`, and `FunnelConfig`.
 
@@ -82,7 +86,7 @@
 
 * The package ships `power_generation`, `satisfaction_survey`, and `symptom_scores`, synthetic datasets used by the examples.
 
-* `draw_a3()` and `draw_protein()` require rtemis.a3 0.7.0, whose position and range indices are integer vectors and matrices and whose variants are named lists.
+* `draw_a3()` and `draw_protein()` accept the annotations of rtemis.a3 0.6.1 and of 0.7.0, whose position and range indices are integer vectors and matrices and whose variants are named lists.
 
 * `draw_panels()`, `draw_confusion()`, `draw_roc()`, and `draw_pr()` follow the width of the viewer or browser window with `width` unset, as other charts do; `draw_panels()`, `draw_roc()`, and `draw_pr()` also fill its height. `save_drawing()` keeps their default pixel sizes.
 

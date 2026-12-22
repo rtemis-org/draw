@@ -18,6 +18,12 @@ constructor, so a document from any source -- another interface, a hand-written
 file, a language model -- arrives resolved through the same seam a direct call
 goes through.
 }
+\details{
+Each value is read by its property's declaration, so a value whose JSON type
+differs from the published schema's is an error: an integer property takes a
+whole number, and a property the chart does not have is refused. One value
+for an array property, such as \code{"y": "mpg"}, is read as an array of it.
+}
 \examples{
 path <- tempfile(fileext = ".json")
 write_chart_config(setup_ScatterConfig(x = "wt", y = "mpg", fit = "glm"), path)

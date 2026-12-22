@@ -34,7 +34,7 @@ Imports:
     htmltools,
     htmlwidgets,
     jsonlite,
-    rtemis.core (>= 0.4.7),
+    rtemis.core (>= 0.5.0),
     S7,
     signal,
     stats,
@@ -47,7 +47,7 @@ Suggests:
     pROC,
     rmarkdown,
     rtemis,
-    rtemis.a3 (>= 0.7.0),
+    rtemis.a3 (>= 0.6.1),
     shiny,
     survival,
     systemfonts,
@@ -87,6 +87,8 @@ Collate:
     'timeseries.R'
     'scatter3d.R'
     'surface_layer.R'
+    'config_pairs.R'
+    'draw_pairs.R'
     'config_pie.R'
     'config_radar.R'
     'config_treemap.R'

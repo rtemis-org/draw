@@ -92,10 +92,9 @@ LineConfig <- new_class(
           "date or date-time a time axis, anything else a category axis."
         )
       ),
-      y = prop_string(
-        NULL,
+      y = prop_array(
+        prop_string(),
         nullable = TRUE,
-        vector = TRUE,
         description = "Columns to plot, one line each."
       ),
       group = prop_string(
@@ -143,26 +142,22 @@ LineConfig <- new_class(
         description = "Enable an x-axis slider, Shift+wheel zoom, and drag panning."
       ),
       # -- appearance --------------------------------------------------------
-      palette = prop_string(
-        NULL,
+      palette = prop_array(
+        prop_string(),
         nullable = TRUE,
-        vector = TRUE,
         description = "Series colors, overriding the theme palette. Unset uses the theme's."
       ),
-      line_style = prop_string(
-        NULL,
+      line_style = prop_array(
+        prop_string(enum = c("solid", "dashed", "dotted")),
         nullable = TRUE,
-        vector = TRUE,
-        enum = c("solid", "dashed", "dotted"),
         description = "Dash pattern of each line, recycled. Unset draws solid lines."
       ),
-      block_color = prop_string(
-        NULL,
+      block_color = prop_array(
+        prop_string(),
         nullable = TRUE,
-        vector = TRUE,
         description = "Band colors, one per level of `blocks`, in level order."
       ),
-      block_opacity = prop_float(
+      block_opacity = prop_number(
         0.2,
         min = 0,
         max = 1,
@@ -182,7 +177,7 @@ LineConfig <- new_class(
           "with `square`, both axes are made to span the same interval."
         )
       ),
-      pad = prop_float(
+      pad = prop_number(
         DEFAULT_PAD,
         min = 0,
         description = paste(
@@ -190,20 +185,18 @@ LineConfig <- new_class(
           "are not given."
         )
       ),
-      xlim = prop_float(
-        NULL,
+      xlim = prop_array(
+        prop_number(),
         nullable = TRUE,
-        vector = TRUE,
         min_items = 2L,
         description = paste(
           "X axis limits. Unset derives them from the data.",
           "On a time axis, epoch milliseconds."
         )
       ),
-      ylim = prop_float(
-        NULL,
+      ylim = prop_array(
+        prop_number(),
         nullable = TRUE,
-        vector = TRUE,
         min_items = 2L,
         description = "Y axis limits. Unset derives them from the data."
       ),

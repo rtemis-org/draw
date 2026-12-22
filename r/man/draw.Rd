@@ -106,7 +106,7 @@ Supported \link{ChartConfig} subclasses are \link{A3Config}, \link{BarConfig},
 \link{BoxplotConfig}, \link{CalibrationConfig}, \link{ChoroplethConfig}, \link{ConfusionConfig},
 \link{DensityConfig}, \link{FunnelConfig}, \link{GanttConfig}, \link{HeatmapConfig},
 \link{HistogramConfig}, \link{LineConfig}, \link{MermaidConfig}, \link{NetworkConfig},
-\link{PieConfig}, \link{PRConfig}, \link{RadarConfig}, \link{ROCConfig}, \link{SankeyConfig},
+\link{PairsConfig}, \link{PieConfig}, \link{PRConfig}, \link{RadarConfig}, \link{ROCConfig}, \link{SankeyConfig},
 \link{ScatterConfig}, \link{Scatter3DConfig}, \link{SignificanceConfig}, \link{SpectrogramConfig},
 \link{SunburstConfig}, \link{SurvivalConfig}, \link{TimeSeriesConfig}, and \link{TreemapConfig}. Use their \verb{setup_*()} functions to
 create configurations, then pass the data to \code{draw()} with \verb{data =} or set

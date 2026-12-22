@@ -37,10 +37,9 @@ TreemapConfig <- new_class(
   properties = list(
     type = prop_chart_type("treemap"),
     # -- data binding --------------------------------------------------------
-    levels = prop_string(
-      NULL,
+    levels = prop_array(
+      prop_string(),
       nullable = TRUE,
-      vector = TRUE,
       description = "Columns naming each row's node at each depth, outermost first."
     ),
     value = prop_string(
@@ -53,15 +52,14 @@ TreemapConfig <- new_class(
       TRUE,
       description = "Whether each tile carries its name."
     ),
-    border_width = prop_float(
+    border_width = prop_number(
       1,
       min = 0,
       description = "Width of the border between tiles, in pixels."
     ),
-    palette = prop_string(
-      NULL,
+    palette = prop_array(
+      prop_string(),
       nullable = TRUE,
-      vector = TRUE,
       description = "Colors of the top-level nodes, overriding the theme palette. Unset uses the theme's."
     )
   )
@@ -220,10 +218,9 @@ SunburstConfig <- new_class(
   properties = list(
     type = prop_chart_type("sunburst"),
     # -- data binding --------------------------------------------------------
-    levels = prop_string(
-      NULL,
+    levels = prop_array(
+      prop_string(),
       nullable = TRUE,
-      vector = TRUE,
       description = "Columns naming each row's node at each depth, outermost first."
     ),
     value = prop_string(
@@ -237,7 +234,7 @@ SunburstConfig <- new_class(
       min = 0L,
       description = "Rings that carry labels, from the center out. 0 labels none."
     ),
-    min_angle = prop_float(
+    min_angle = prop_number(
       0,
       min = 0,
       max = 360,
@@ -256,15 +253,14 @@ SunburstConfig <- new_class(
       "18%",
       description = "Radius of the empty center, as a CSS length or percentage."
     ),
-    border_width = prop_float(
+    border_width = prop_number(
       1,
       min = 0,
       description = "Width of the border between sectors, in pixels."
     ),
-    palette = prop_string(
-      NULL,
+    palette = prop_array(
+      prop_string(),
       nullable = TRUE,
-      vector = TRUE,
       description = "Colors of the innermost ring, overriding the theme palette. Unset uses the theme's."
     )
   )

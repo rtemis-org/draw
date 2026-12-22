@@ -36,6 +36,7 @@ Each chart type has a config schema at `https://schema.rtemis.org/chart/<type>/v
 | `boxplot` | ECharts | `buildBoxplotOption(data, config, appearance)` | box summaries, `{variables, levels, cells, comparisons}` |
 | `histogram` | ECharts | `buildHistogramOption(data, config, appearance)` | bins, `{edges, samples}` |
 | `density` | ECharts | `buildDensityOption(data, config, appearance)` | curves, `{samples}` |
+| `pairs` | ECharts | `buildPairsOption(data, config, appearance)` | tabular data, with the density curves of each variable and the association of each pair |
 | `heatmap` | ECharts | `buildHeatmapOption(data, config, appearance)` | a matrix, its labels, trees, notes, and tracks |
 | `spectrogram` | ECharts | `buildSpectrogramOption(data, config, appearance)` | a spectrum matrix, `{time, frequency, values}` |
 | `pie` | ECharts | `buildPieOption(data, config, appearance)` | tabular data |

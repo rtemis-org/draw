@@ -62,6 +62,11 @@ chart_descriptions <- c(
     "optionally smoothed, filled, and shaded with background bands. ",
     ""
   ),
+  pairs = paste0(
+    "Pairs chart: a grid with one row and one column per variable, holding a ",
+    "scatterplot of each pair, the density of each variable, and the ",
+    "association of each pair."
+  ),
   pie = paste0(
     "Pie chart: one slice per label, sized by the sum of the value column over ",
     "the label's rows, optionally drawn as a donut or a Nightingale rose."

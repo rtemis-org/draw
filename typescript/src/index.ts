@@ -23,6 +23,7 @@ import { buildGanttOption } from "./charts/gantt/index.ts";
 import { buildHeatmapOption } from "./charts/heatmap/index.ts";
 import { buildHistogramOption } from "./charts/histogram/index.ts";
 import { buildLineOption, lineAspect } from "./charts/line/index.ts";
+import { buildPairsOption } from "./charts/pairs/index.ts";
 import { buildPieOption } from "./charts/pie/index.ts";
 import { buildRadarOption } from "./charts/radar/index.ts";
 import { buildSankeyOption } from "./charts/sankey/index.ts";
@@ -243,6 +244,22 @@ export {
   NEUTRAL_EDGE_COLOR,
   networkReducers,
 } from "./charts/network/index.ts";
+export type {
+  CorrelationMethod,
+  GroupAssociation,
+  PairAssociation,
+  PairsAppearance,
+  PairsChartConfig,
+  PairsData,
+  VariableDensity,
+} from "./charts/pairs/index.ts";
+export {
+  buildPairsOption,
+  CORRELATION_SYMBOLS,
+  DEFAULT_PAIRS_POINT_SIZE,
+  fitPairs,
+  PAIRS_CHART_CONFIG_MEMBERS,
+} from "./charts/pairs/index.ts";
 export type { PieAppearance, PieChartConfig, PieSlice } from "./charts/pie/index.ts";
 export {
   buildPieOption,
@@ -452,6 +469,7 @@ export const builders = Object.freeze({
   heatmap: buildHeatmapOption,
   histogram: buildHistogramOption,
   line: buildLineOption,
+  pairs: buildPairsOption,
   pie: buildPieOption,
   pr: buildPrOption,
   radar: buildRadarOption,

@@ -47,10 +47,9 @@ DensityConfig <- new_class(
     list(
       type = prop_chart_type("density"),
       # -- data binding ------------------------------------------------------
-      x = prop_string(
-        NULL,
+      x = prop_array(
+        prop_string(),
         nullable = TRUE,
-        vector = TRUE,
         description = "Columns to estimate the density of."
       ),
       group = prop_string(
@@ -86,7 +85,7 @@ DensityConfig <- new_class(
         enum = c("nrd0", "nrd", "ucv", "bcv", "SJ", "SJ-ste", "SJ-dpi"),
         description = "Bandwidth selector, used when bandwidth is unset."
       ),
-      bandwidth = prop_float(
+      bandwidth = prop_number(
         NULL,
         nullable = TRUE,
         exclusive_min = 0,
@@ -105,12 +104,12 @@ DensityConfig <- new_class(
         ),
         description = "Density smoothing kernel."
       ),
-      adjust = prop_float(
+      adjust = prop_number(
         1,
         exclusive_min = 0,
         description = "Bandwidth multiplier."
       ),
-      fill_alpha = prop_float(
+      fill_alpha = prop_number(
         0.25,
         min = 0,
         max = 1,
@@ -121,10 +120,9 @@ DensityConfig <- new_class(
         description = "Drop missing values before estimating."
       ),
       # -- appearance --------------------------------------------------------
-      palette = prop_string(
-        NULL,
+      palette = prop_array(
+        prop_string(),
         nullable = TRUE,
-        vector = TRUE,
         description = "Series colors, overriding the theme palette. Unset uses the theme's."
       ),
       xlab = prop_string(

@@ -791,8 +791,8 @@ clean_integer_args <- function(cls, envir = parent.frame()) {
   fn <- sys.function(sys.parent())
   for (nm in intersect(names(formals(fn)), names(cls@properties))) {
     if (
-      !identical(prop_spec(cls@properties[[nm]])[["type"]], "integer") ||
-        eval(call("missing", as.name(nm)), envir)
+      eval(call("missing", as.name(nm)), envir) ||
+        !is_integer_property(cls@properties[[nm]])
     ) {
       next
     }
@@ -803,3 +803,22 @@ clean_integer_args <- function(cls, envir = parent.frame()) {
   }
   invisible(NULL)
 } # /rtemis.draw::clean_integer_args
+
+
+# %% is_integer_property ----
+#' Whether a property holds integers
+#'
+#' @param property S7 property: A declaration from a `prop_*` factory.
+#'
+#' @return Logical: TRUE for `prop_integer()` and for an array of it.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+is_integer_property <- function(property) {
+  declaration <- prop_declaration(property)
+  if (identical(declaration[["factory"]], "prop_array")) {
+    declaration <- declaration[["arguments"]][["items"]]
+  }
+  identical(declaration[["factory"]], "prop_integer")
+} # /rtemis.draw::is_integer_property

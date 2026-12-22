@@ -90,11 +90,9 @@ ChartConfig <- new_class(
     # wrote out -- and a complete `origin` map is what makes "this document is
     # complete" checkable rather than self-reported, since it needs an entry
     # per property.
-    origin = prop_string(
-      NULL,
-      enum = ORIGIN_VALUES,
+    origin = prop_map(
+      prop_string(enum = ORIGIN_VALUES),
       nullable = TRUE,
-      map = TRUE,
       description = paste(
         "Where each value came from: 'user' if the author set it, 'default'",
         "if the interface filled it in, 'derived' if it was computed from the",
@@ -103,16 +101,19 @@ ChartConfig <- new_class(
         "re-resolved for a different display."
       )
     ),
-    writer = prop_string(
-      NULL,
+    writer = prop_map(
+      prop_string(),
       nullable = TRUE,
-      map = TRUE,
       description = paste(
         "Which interface wrote this document, as `name` and `version`.",
         "Absent on an authored config."
       )
     ),
-    theme = class_or_null_property(Theme)
+    theme = prop_instance(
+      Theme,
+      nullable = TRUE,
+      description = "The theme a chart record was drawn with."
+    )
   ),
   # The published schema states both maps as closed objects, so the class holds
   # to the same shape: an origin naming a property the chart does not have, or a
@@ -150,10 +151,9 @@ ChartConfig <- new_class(
 # %% prop_chart_type ----
 #' Constant chart-type discriminator
 #'
-#' Each subclass overrides the inherited `type` with a computed constant, so the
-#' value is always correct and is never stored on the instance. The emitted
-#' schema's `const` is read back off the getter, so the property carries no spec
-#' and is excluded from the leaf's own properties.
+#' Each subclass overrides the inherited `type` with a constant, which is its own
+#' default and the only value the property admits. `chart_type_of()` reads it
+#' from the declaration, and the schema emits it as `const`.
 #'
 #' @param type Character: The chart type.
 #'
@@ -163,8 +163,10 @@ ChartConfig <- new_class(
 #' @keywords internal
 #' @noRd
 prop_chart_type <- function(type) {
-  force(type)
-  new_property(class_character, getter = function(self) type)
+  prop_string(
+    const = type,
+    description = "Chart type; the schema discriminator."
+  )
 } # /rtemis.draw::prop_chart_type
 
 

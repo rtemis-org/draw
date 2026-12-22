@@ -13,7 +13,7 @@ chart_config_to_list(config, complete = FALSE)
 property, plus provenance.}
 }
 \value{
-Named list, ready for \code{\link[jsonlite:toJSON]{jsonlite::toJSON()}}.
+Named list, ready for \code{\link[rtemis.core:to_JSON]{rtemis.core::to_JSON()}}.
 }
 \description{
 Convert a chart config to a plain list

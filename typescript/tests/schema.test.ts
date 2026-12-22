@@ -15,6 +15,7 @@ import { HEATMAP_CHART_CONFIG_MEMBERS } from "../src/charts/heatmap/config.ts";
 import { HISTOGRAM_CHART_CONFIG_MEMBERS } from "../src/charts/histogram/config.ts";
 import { LINE_CHART_CONFIG_MEMBERS } from "../src/charts/line/config.ts";
 import { NETWORK_CHART_CONFIG_MEMBERS } from "../src/charts/network/config.ts";
+import { PAIRS_CHART_CONFIG_MEMBERS } from "../src/charts/pairs/config.ts";
 import { PIE_CHART_CONFIG_MEMBERS } from "../src/charts/pie/config.ts";
 import { RADAR_CHART_CONFIG_MEMBERS } from "../src/charts/radar/config.ts";
 import { SANKEY_CHART_CONFIG_MEMBERS } from "../src/charts/sankey/config.ts";
@@ -50,6 +51,7 @@ describe.skipIf(!schemaDir)("config types against the generated schemas", () => 
     ["histogram", HISTOGRAM_CHART_CONFIG_MEMBERS],
     ["line", LINE_CHART_CONFIG_MEMBERS],
     ["network", NETWORK_CHART_CONFIG_MEMBERS],
+    ["pairs", PAIRS_CHART_CONFIG_MEMBERS],
     ["pie", PIE_CHART_CONFIG_MEMBERS],
     ["pr", PR_CHART_CONFIG_MEMBERS],
     ["radar", RADAR_CHART_CONFIG_MEMBERS],

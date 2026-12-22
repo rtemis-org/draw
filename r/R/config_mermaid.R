@@ -51,36 +51,34 @@ MermaidConfig <- new_class(
     type = prop_chart_type("mermaid"),
     # No column binding: the bound data is the Mermaid source.
     # -- appearance --------------------------------------------------------
-    palette = prop_string(
-      NULL,
+    palette = prop_array(
+      prop_string(),
       nullable = TRUE,
-      vector = TRUE,
       description = paste(
         "Colors for categorical entities, overriding the theme palette.",
         "Unset uses the theme's."
       )
     ),
-    node_color = prop_string(
-      NULL,
+    node_color = prop_map(
+      prop_string(),
       nullable = TRUE,
-      map = TRUE,
       description = paste(
         "Colors for selected nodes, keyed by node id. Each node gets a border",
         "in its color and a fill of the same color at fill_alpha opacity."
       )
     ),
-    fill_alpha = prop_float(
+    fill_alpha = prop_number(
       0.1,
       min = 0,
       max = 1,
       description = "Fill opacity of the nodes in node_color."
     ),
-    font_size = prop_float(
+    font_size = prop_number(
       14,
       exclusive_min = 0,
       description = "Label font size in pixels."
     ),
-    padding = prop_float(
+    padding = prop_number(
       NULL,
       min = 0,
       nullable = TRUE,

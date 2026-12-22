@@ -77,31 +77,35 @@ A3Config <- new_class(
       description = "Enable Shift+wheel zoom, and wheel and drag panning, along the sequence."
     ),
     # -- appearance --------------------------------------------------------
-    residue_spacing = prop_float(
+    residue_spacing = prop_number(
       0.3,
       exclusive_min = 0,
       description = "Gap between residues."
     ),
-    marker_size = prop_float(28, min = 0, description = "Residue marker size."),
-    font_size = prop_float(
+    marker_size = prop_number(
+      28,
+      min = 0,
+      description = "Residue marker size."
+    ),
+    font_size = prop_number(
       18,
       min = 0,
       description = "Residue label font size."
     ),
-    line_width = prop_float(2, min = 0, description = "Backbone line width."),
-    annotation_gap = prop_float(
+    line_width = prop_number(2, min = 0, description = "Backbone line width."),
+    annotation_gap = prop_number(
       16,
       min = 0,
       description = "Gap in pixels between residue anchors and processing overlays."
     ),
-    position_label_gap = prop_float(
+    position_label_gap = prop_number(
       16,
       min = 0,
       description = "Gap in pixels between residue anchors and position labels."
     ),
     show_markers = prop_boolean(TRUE, description = "Draw residue markers."),
     show_labels = prop_boolean(TRUE, description = "Draw residue labels."),
-    region_opacity = prop_float(
+    region_opacity = prop_number(
       0.3,
       min = 0,
       max = 1,

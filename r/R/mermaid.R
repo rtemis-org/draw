@@ -64,12 +64,12 @@ PeleOption <- S7::new_class(
   package = "rtemis.draw",
   properties = list(
     source = prop_string(description = "Mermaid diagram text."),
-    font_size = prop_float(
+    font_size = prop_number(
       14,
       exclusive_min = 0,
       description = "Label font size in pixels."
     ),
-    padding = prop_float(
+    padding = prop_number(
       NULL,
       min = 0,
       nullable = TRUE,
@@ -83,19 +83,17 @@ PeleOption <- S7::new_class(
       FALSE,
       description = "Shrink the diagram to the widget width."
     ),
-    palette = prop_string(
-      NULL,
+    palette = prop_array(
+      prop_string(),
       nullable = TRUE,
-      vector = TRUE,
       description = "Colors for categorical entities."
     ),
-    node_color = prop_string(
-      NULL,
+    node_color = prop_map(
+      prop_string(),
       nullable = TRUE,
-      map = TRUE,
       description = "Colors for selected nodes, keyed by node id."
     ),
-    fill_alpha = prop_float(
+    fill_alpha = prop_number(
       0.1,
       min = 0,
       max = 1,
@@ -333,8 +331,8 @@ mermaid_option <- function(
 #'
 #' Renders Mermaid diagram text with Pele
 #' (<https://github.com/obsidianmd/pele>) as a static SVG in an htmlwidget,
-#' shown in the RStudio and VS Code Viewer panes, Quarto and R Markdown
-#' documents, and Shiny. With `filename`, it also writes the diagram to an SVG
+#' shown in Shiny, in the RStudio and VS Code Viewer panes, and in documents of
+#' Quarto or R Markdown. With `filename`, it also writes the diagram to an SVG
 #' file.
 #'
 #' The diagram renders at its natural size, so labels keep `font_size` however

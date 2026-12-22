@@ -260,7 +260,8 @@ fit_properties <- function() {
         "rtemis supervised learning algorithm name. Unset draws no fit."
       )
     ),
-    fit_params = prop_bag(
+    fit_params = prop_map(
+      prop_any(),
       nullable = TRUE,
       description = paste(
         "Arguments of the model: degree for polynomial, span for loess, k and",
@@ -279,7 +280,7 @@ fit_properties <- function() {
       TRUE,
       description = "Shade the interval of the fit's standard error."
     ),
-    se_times = prop_float(
+    se_times = prop_number(
       1.96,
       min = 0,
       description = "Multiplier of the standard error bounding the interval."
@@ -293,7 +294,7 @@ fit_properties <- function() {
       min = 2L,
       description = "Points each fitted curve is evaluated at."
     ),
-    fit_alpha = prop_float(
+    fit_alpha = prop_number(
       0.25,
       min = 0,
       max = 1,

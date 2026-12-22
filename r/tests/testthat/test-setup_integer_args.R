@@ -15,7 +15,7 @@ setup_integer_cases <- function() {
     cls <- eval(first[[2L]], ns)
     args <- intersect(names(formals(fn)), names(cls@properties))
     for (arg in args) {
-      if (!identical(prop_spec(cls@properties[[arg]])[["type"]], "integer")) {
+      if (!is_integer_property(cls@properties[[arg]])) {
         next
       }
       default <- eval(formals(fn)[[arg]], ns)

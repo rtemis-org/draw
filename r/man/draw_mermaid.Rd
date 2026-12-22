@@ -68,8 +68,8 @@ htmlwidget.
 \description{
 Renders Mermaid diagram text with Pele
 (\url{https://github.com/obsidianmd/pele}) as a static SVG in an htmlwidget,
-shown in the RStudio and VS Code Viewer panes, Quarto and R Markdown
-documents, and Shiny. With \code{filename}, it also writes the diagram to an SVG
+shown in Shiny, in the RStudio and VS Code Viewer panes, and in documents of
+Quarto or R Markdown. With \code{filename}, it also writes the diagram to an SVG
 file.
 }
 \details{

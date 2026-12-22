@@ -128,6 +128,12 @@ method(protein_data, class_any) <- function(
     )
   }
   sequence <- toupper(paste0(x, collapse = ""))
+  # Entries built by rtemis.a3 0.6.1 take the form of 0.7.0.
+  site <- compat_a3(site)
+  region <- compat_a3(region)
+  ptm <- compat_a3(ptm)
+  cleavage_site <- compat_a3(cleavage_site)
+  variant <- compat_a3(variant)
   size <- nchar(sequence)
   if (!is.null(disease_variants)) {
     site[["disease_associated_variant"]] <- disease_variants
@@ -149,16 +155,16 @@ method(protein_data, class_any) <- function(
   for (name in names(region)) {
     entry <- region[[name]]
     if (is.list(entry) && !is.null(entry[["index"]])) {
-      entry <- rtemis.a3::annotation_range(
-        entry[["index"]],
-        type = entry[["type"]]
-      )
       if (any(entry[["index"]] < 1 | entry[["index"]] > size)) {
         abort(
           "Keep regions within the sequence.",
           class = c("rtemis_value_error", "rtemis_input_error")
         )
       }
+      entry <- rtemis.a3::annotation_range(
+        entry[["index"]],
+        type = entry[["type"]]
+      )
       regions[[name]] <- entry
       next
     }
@@ -166,7 +172,7 @@ method(protein_data, class_any) <- function(
     positions <- protein_positions(setNames(list(entry), name), size)[[1]][[
       "index"
     ]]
-    positions <- sort(positions)
+    positions <- sort(compat_a3(positions))
     runs <- split(positions, cumsum(c(TRUE, diff(positions) != 1L)))
     isolated <- unlist(runs[lengths(runs) == 1L], use.names = FALSE)
     if (length(isolated)) {

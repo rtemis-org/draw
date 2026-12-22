@@ -107,10 +107,9 @@ SignificanceConfig <- new_class(
         nullable = TRUE,
         description = "Optional display-group column, independent of significance."
       ),
-      palette = prop_string(
-        NULL,
+      palette = prop_array(
+        prop_string(),
         nullable = TRUE,
-        vector = TRUE,
         min_items = 1L,
         description = "Display-group colors in first-appearance order; unset uses the theme."
       ),
@@ -130,17 +129,17 @@ SignificanceConfig <- new_class(
         enum = c("neg_log10", "identity", "one_minus"),
         description = "Named display transform of adjusted p-values."
       ),
-      p_thresh = prop_float(
+      p_thresh = prop_number(
         0.05,
         exclusive_min = 0,
         max = 1,
         description = "Significance threshold on adjusted p-values; the comparison is strict."
       ),
-      x_thresh = prop_float(
+      x_thresh = prop_number(
         0,
         description = "Effect threshold separating low and high significant results."
       ),
-      zero_cap = prop_float(
+      zero_cap = prop_number(
         NULL,
         nullable = TRUE,
         exclusive_min = 0,
@@ -182,25 +181,23 @@ SignificanceConfig <- new_class(
         nullable = TRUE,
         description = "Color for significant effects at or above x_thresh. Unset uses the theme's positive color."
       ),
-      alpha = prop_float(0.8, min = 0, max = 1, description = "Mark opacity."),
-      point_size = prop_float(
+      alpha = prop_number(0.8, min = 0, max = 1, description = "Mark opacity."),
+      point_size = prop_number(
         8,
         exclusive_min = 0,
         description = "Scatter symbol size in pixels."
       ),
       xlab = prop_string(NULL, nullable = TRUE, description = "X-axis label."),
       ylab = prop_string(NULL, nullable = TRUE, description = "Y-axis label."),
-      xlim = prop_float(
-        NULL,
+      xlim = prop_array(
+        prop_number(),
         nullable = TRUE,
-        vector = TRUE,
         min_items = 2L,
         description = "Exactly two increasing finite volcano x-axis limits. Not used by the categorical view."
       ),
-      ylim = prop_float(
-        NULL,
+      ylim = prop_array(
+        prop_number(),
         nullable = TRUE,
-        vector = TRUE,
         min_items = 2L,
         description = "Exactly two increasing finite y-axis limits."
       ),

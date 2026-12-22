@@ -32,9 +32,11 @@ var RtemisDraw = (() => {
     CHOROPLETH_GEOMETRY: () => CHOROPLETH_GEOMETRY,
     COLORMAPS: () => COLORMAPS,
     CONFUSION_CHART_CONFIG_MEMBERS: () => CONFUSION_CHART_CONFIG_MEMBERS,
+    CORRELATION_SYMBOLS: () => CORRELATION_SYMBOLS,
     DEFAULT_FONT_FAMILY: () => DEFAULT_FONT_FAMILY,
     DEFAULT_MARGIN: () => DEFAULT_MARGIN,
     DEFAULT_PAD: () => DEFAULT_PAD,
+    DEFAULT_PAIRS_POINT_SIZE: () => DEFAULT_PAIRS_POINT_SIZE,
     DEFAULT_POINT_SIZE: () => DEFAULT_POINT_SIZE,
     DENSITY_CHART_CONFIG_MEMBERS: () => DENSITY_CHART_CONFIG_MEMBERS,
     DENSITY_VALUE_LABEL: () => DENSITY_VALUE_LABEL,
@@ -54,6 +56,7 @@ var RtemisDraw = (() => {
     NETWORK_CHART_CONFIG_MEMBERS: () => NETWORK_CHART_CONFIG_MEMBERS,
     NEUTRAL_EDGE_COLOR: () => NEUTRAL_EDGE_COLOR,
     OBSERVATIONS: () => OBSERVATIONS,
+    PAIRS_CHART_CONFIG_MEMBERS: () => PAIRS_CHART_CONFIG_MEMBERS,
     PIE_CHART_CONFIG_MEMBERS: () => PIE_CHART_CONFIG_MEMBERS,
     PR_CHART_CONFIG_MEMBERS: () => PR_CHART_CONFIG_MEMBERS,
     RADAR_ALL_ROWS: () => RADAR_ALL_ROWS,
@@ -99,6 +102,7 @@ var RtemisDraw = (() => {
     buildHistogramOption: () => buildHistogramOption,
     buildLineOption: () => buildLineOption,
     buildNetworkGraph: () => buildNetworkGraph,
+    buildPairsOption: () => buildPairsOption,
     buildPieOption: () => buildPieOption,
     buildPrOption: () => buildPrOption,
     buildRadarOption: () => buildRadarOption,
@@ -144,6 +148,7 @@ var RtemisDraw = (() => {
     fitKeys: () => fitKeys,
     fitLabel: () => fitLabel,
     fitLegend: () => fitLegend,
+    fitPairs: () => fitPairs,
     fitPieLabels: () => fitPieLabels,
     fitSankey: () => fitSankey,
     fitSquareCells: () => fitSquareCells,
@@ -442,7 +447,7 @@ var RtemisDraw = (() => {
     });
     const splitLine = Object.keys(gridLine).length > 0 ? { lineStyle: gridLine } : void 0;
     const axisName = present({ nameLocation: tokens.axis_name_location, nameTextStyle });
-    const valueAxis2 = present({ ...axisName, axisLabel, axisLine, axisTick, splitLine });
+    const valueAxis3 = present({ ...axisName, axisLabel, axisLine, axisTick, splitLine });
     const gridLine3D = present({ color: tokens.grid_color, opacity: tokens.grid_opacity });
     const axis3D = present({
       axisLabel: present({ ...axisLabelText, fontFamily: textStyle.fontFamily }),
@@ -501,9 +506,9 @@ var RtemisDraw = (() => {
         axisTick,
         splitLine: { show: false }
       }),
-      valueAxis: valueAxis2,
-      logAxis: valueAxis2,
-      timeAxis: valueAxis2,
+      valueAxis: valueAxis3,
+      logAxis: valueAxis3,
+      timeAxis: valueAxis3,
       valueAxis3D: axis3D,
       categoryAxis3D: axis3D,
       logAxis3D: axis3D,
@@ -2326,13 +2331,13 @@ var RtemisDraw = (() => {
       ...horizontal ? { inverse: true } : {},
       axisLine: { show: axisLimits[0] <= 0 && axisLimits[1] >= 0, onZero: true }
     };
-    const valueAxis2 = {
+    const valueAxis3 = {
       type: "value",
       scale: true,
       ...valueLimits ? { min: valueLimits[0], max: valueLimits[1] } : {}
     };
-    const xAxis = horizontal ? valueAxis2 : categoryAxis;
-    const yAxis = horizontal ? categoryAxis : valueAxis2;
+    const xAxis = horizontal ? valueAxis3 : categoryAxis;
+    const yAxis = horizontal ? categoryAxis : valueAxis3;
     if (config.xlab) Object.assign(xAxis, { name: config.xlab });
     if (config.ylab) Object.assign(yAxis, { name: config.ylab });
     const grid = cartesianGrid(config, Boolean(config.xlab || config.ylab));
@@ -5401,319 +5406,6 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     };
   }
 
-  // src/charts/pie/fit.ts
-  function fitPieLabels(echarts, chart, context) {
-    const definitions = context.option.series;
-    const source = Array.isArray(definitions) ? definitions : [definitions];
-    const updates = source.map((definition, index) => {
-      if (definition?.type !== "pie" || definition.label?.alignTo !== "edge") return {};
-      const model = chart.getModel().getSeriesByIndex(index);
-      const data = model.getData();
-      const rect = data.getLayout("viewRect");
-      const px = (value, extent2) => typeof value === "string" && value.endsWith("%") ? Number.parseFloat(value) * extent2 / 100 : +value || 0;
-      const base = Math.min(rect.width, rect.height) / 2;
-      const radii = Array.isArray(definition.radius) ? definition.radius : [0, definition.radius ?? "75%"];
-      const outer = px(radii[1], base);
-      const inner = px(radii[0], base);
-      let band = 0;
-      for (let i = 0; i < data.count(); i++) {
-        const label = data.getItemModel(i).getModel("label");
-        if (label.get("show") === false || !["outer", "outside"].includes(label.get("position"))) {
-          continue;
-        }
-        const line = data.getItemModel(i).getModel("labelLine");
-        const width = echarts.format.getTextRect(data.getName(i), label.getFont()).width;
-        band = Math.max(
-          band,
-          width + px(label.get("edgeDistance"), rect.width) + px(line.get("length"), rect.width) + px(line.get("length2"), rect.width) + (label.get("distanceToLabelLine") || 0) + 4
-        );
-      }
-      const radius = Math.min(outer, Math.max(10, rect.width / 2 - band));
-      return { radius: [outer ? inner * radius / outer : 0, radius] };
-    });
-    if (updates.some((update) => "radius" in update)) chart.setOption({ series: updates });
-  }
-
-  // src/charts/radar/config.ts
-  var RADAR_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "title",
-    "indicators",
-    "group",
-    "aggregate",
-    "area_opacity",
-    "line_width",
-    "palette",
-    "legend_position",
-    "legend_placement",
-    "legend_title"
-  ]);
-  var RADAR_ALL_ROWS = "All rows";
-  var summary = (values, how) => {
-    if (how === "sum") return values.reduce((a, b) => a + b, 0);
-    if (how === "mean") return values.reduce((a, b) => a + b, 0) / values.length;
-    const sorted = [...values].sort((a, b) => a - b);
-    const mid = Math.floor(sorted.length / 2);
-    return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
-  };
-  function radarSeries(data, config) {
-    const indicators = asArray(config.indicators);
-    if (indicators.length < 2) {
-      throw new Error("A radar chart needs at least two columns in the config member 'indicators'.");
-    }
-    const columns = indicators.map((name) => column(data.columns, name, "indicators"));
-    const n = columns[0]?.length ?? 0;
-    const groupName = config.group;
-    const groups = groupName ? textColumn(data, groupName, "group") : null;
-    const names = groups ? distinct(groups, data.levels?.[groupName]) : n > 0 ? [RADAR_ALL_ROWS] : [];
-    const rowsOf = new Map(names.map((name) => [name, []]));
-    for (let i = 0; i < n; i++) rowsOf.get(groups ? groups[i] : RADAR_ALL_ROWS)?.push(i);
-    const aggregate = config.aggregate ?? "none";
-    return names.map((name) => {
-      const rows = rowsOf.get(name);
-      if (aggregate === "none" && rows.length > 1) {
-        throw new Error(
-          `Rows ${rows[0] + 1} and ${rows[1] + 1} both belong to series '${name}', which is one polygon. Set the config member 'aggregate' to sum, mean, or median to combine them${groupName ? "" : ", or set 'group'"}.`
-        );
-      }
-      const values = indicators.map((indicator, j) => {
-        const finite2 = [];
-        for (const i of rows) {
-          const v = columns[j][i];
-          if (typeof v === "number" && Number.isFinite(v)) finite2.push(v);
-          else if (aggregate === "none") {
-            throw new Error(
-              `Column '${indicator}' (config member 'indicators') must hold a finite number; row ${i + 1} holds '${String(v)}'.`
-            );
-          }
-        }
-        if (finite2.length === 0) {
-          throw new Error(
-            `Series '${name}' has no finite value in column '${indicator}' (config member 'indicators').`
-          );
-        }
-        return aggregate === "none" ? finite2[0] : summary(finite2, aggregate);
-      });
-      return { name, values };
-    });
-  }
-  function buildRadarOption(data, config, appearance = {}) {
-    const series = radarSeries(data, config);
-    const indicators = asArray(config.indicators);
-    const own = asArray(config.palette);
-    const palette = own.length > 0 ? own : appearance.palette ?? [];
-    const color = (i) => palette.length > 0 ? palette[i % palette.length] : void 0;
-    const indicator = indicators.map((name, j) => {
-      const values = series.map((s) => s.values[j]);
-      const max = Math.max(...values);
-      const min = Math.min(...values);
-      return { name, max: max > 0 ? max : 1, ...min < 0 ? { min } : { min: 0 } };
-    });
-    return {
-      ...config.title ? { title: { text: config.title, left: "center" } } : {},
-      tooltip: { trigger: "item", valueFormatter: tooltipValue },
-      ...series.length > 1 ? { legend: { data: series.map((s) => s.name) } } : {},
-      // A legend or title above the chart lowers and narrows the radar so the
-      // top indicator's name stays clear of them.
-      radar: series.length > 1 || config.title ? {
-        center: ["50%", "56%"],
-        radius: "62%",
-        indicator,
-        splitArea: { areaStyle: { opacity: 0.25 } }
-      } : { radius: "68%", indicator, splitArea: { areaStyle: { opacity: 0.25 } } },
-      series: [
-        {
-          type: "radar",
-          data: series.map((s, i) => {
-            const c = color(i);
-            return {
-              name: s.name,
-              value: [...s.values],
-              areaStyle: { opacity: config.area_opacity ?? 0.12 },
-              lineStyle: { ...c ? { color: c } : {}, width: config.line_width ?? 2 },
-              ...c ? { itemStyle: { color: c } } : {}
-            };
-          })
-        }
-      ]
-    };
-  }
-
-  // src/charts/sankey/config.ts
-  var SANKEY_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "title",
-    "source",
-    "target",
-    "value",
-    "orient",
-    "node_align",
-    "node_width",
-    "node_gap",
-    "palette",
-    "link_color",
-    "link_opacity",
-    "label_font_size",
-    "margin_top",
-    "margin_right",
-    "margin_bottom",
-    "margin_left"
-  ]);
-  function sankeyLinks(data, config) {
-    const sourceName = config.source ?? "source";
-    const valueName = config.value ?? "value";
-    const sources = textColumn(data, sourceName, "source");
-    const targets = textColumn(data, config.target ?? "target", "target");
-    const values = column(data.columns, valueName, "value");
-    const sums = /* @__PURE__ */ new Map();
-    sources.forEach((source, i) => {
-      const target = targets[i];
-      const v = values[i];
-      if (typeof v !== "number" || !Number.isFinite(v) || v < 0) {
-        throw new Error(
-          `Column '${valueName}' (config member 'value') must hold a finite, nonnegative number in every row; row ${i + 1} holds '${String(v)}'.`
-        );
-      }
-      const key = JSON.stringify([source, target]);
-      const link = sums.get(key);
-      sums.set(key, { source, target, value: (link?.value ?? 0) + v });
-    });
-    const links = [...sums.values()];
-    const cycle = findCycle(links);
-    if (cycle) {
-      throw new Error(`A Sankey diagram's links must not form a cycle; ${cycle.join(" \u2192 ")} is one.`);
-    }
-    return links;
-  }
-  function findCycle(links) {
-    const next = /* @__PURE__ */ new Map();
-    for (const { source, target } of links) next.set(source, [...next.get(source) ?? [], target]);
-    const state = /* @__PURE__ */ new Map();
-    const path = [];
-    const visit = (node) => {
-      state.set(node, "open");
-      path.push(node);
-      for (const to of next.get(node) ?? []) {
-        if (state.get(to) === "open") return [...path.slice(path.indexOf(to)), to];
-        if (!state.has(to)) {
-          const found = visit(to);
-          if (found) return found;
-        }
-      }
-      path.pop();
-      state.set(node, "done");
-      return null;
-    };
-    for (const node of next.keys()) {
-      if (!state.has(node)) {
-        const found = visit(node);
-        if (found) return found;
-      }
-    }
-    return null;
-  }
-  function buildSankeyOption(data, config, appearance = {}) {
-    const links = sankeyLinks(data, config);
-    if (links.length === 0) throw new Error("A Sankey diagram needs at least one link.");
-    const names = [.../* @__PURE__ */ new Set([...links.map((l) => l.source), ...links.map((l) => l.target)])];
-    const memberPalette = asArray(config.palette);
-    const palette = memberPalette.length > 0 ? memberPalette : appearance.palette ?? RTEMIS_PALETTE;
-    const fontSize = config.label_font_size ?? 12;
-    const vertical = config.orient === "vertical";
-    const nodes = names.map((name, i) => ({
-      name,
-      itemStyle: { color: palette[i % palette.length] }
-    }));
-    const sources = new Set(links.map((l) => l.source));
-    const longest = Math.max(0, ...names.filter((n) => !sources.has(n)).map((n) => n.length));
-    const auto = vertical ? { left: 12, right: 12, top: 48, bottom: 24 } : {
-      left: 12,
-      right: Math.max(24, Math.min(Math.ceil(longest * 0.52 * fontSize) + 24, 540)),
-      top: 48,
-      bottom: 24
-    };
-    const box = Object.fromEntries(
-      ["top", "right", "bottom", "left"].map((side) => {
-        const set = config[`margin_${side}`];
-        return [side, typeof set === "number" ? set : auto[side]];
-      })
-    );
-    return {
-      ...config.title ? { title: { text: config.title, left: "center" } } : {},
-      tooltip: { trigger: "item", valueFormatter: tooltipValue },
-      series: [
-        {
-          type: "sankey",
-          data: nodes,
-          links,
-          orient: vertical ? "vertical" : "horizontal",
-          ...config.node_align ? { nodeAlign: config.node_align } : {},
-          ...typeof config.node_width === "number" ? { nodeWidth: config.node_width } : {},
-          ...typeof config.node_gap === "number" ? { nodeGap: config.node_gap } : {},
-          emphasis: { focus: "adjacency" },
-          lineStyle: {
-            color: config.link_color ?? "gradient",
-            opacity: config.link_opacity ?? 0.2,
-            curveness: 0.5
-          },
-          label: { fontSize },
-          ...box
-        }
-      ]
-    };
-  }
-
-  // src/charts/sankey/fit.ts
-  function fitSankey(echarts, chart, context) {
-    const option = context.option;
-    const sources = Array.isArray(option.series) ? option.series : [option.series];
-    const updates = sources.map((source, index) => {
-      if (source?.type !== "sankey" || source.orient !== "vertical" || source.label?.position != null || source.label?.width != null) {
-        return {};
-      }
-      const series = chart.getModel().getSeriesByIndex(index);
-      const data = series.getData();
-      const fontSize = series.getModel("label").get("fontSize") || 12;
-      const fontFamily = series.getModel("label").get("fontFamily") || "sans-serif";
-      const targets = new Set(source.links.map((edge) => edge.target));
-      const origins = new Set(source.links.map((edge) => edge.source));
-      let top = 0;
-      let bottom = 0;
-      const nodes = source.data.map((node, i) => {
-        if (node.label?.position != null || node.label?.width != null) return node;
-        const width = Math.max(1, data.getItemLayout(i).dx - 4);
-        const position = origins.has(node.name) ? "top" : "bottom";
-        const label = {
-          ...node.label,
-          position,
-          width,
-          overflow: "break",
-          lineHeight: fontSize + 2
-        };
-        const height = new echarts.graphic.Text({
-          style: {
-            text: node.name,
-            fontSize,
-            fontFamily,
-            width,
-            overflow: "break",
-            lineHeight: fontSize + 2
-          }
-        }).getBoundingRect().height + 12;
-        if (!targets.has(node.name)) top = Math.max(top, height);
-        if (!origins.has(node.name)) bottom = Math.max(bottom, height);
-        return { ...node, label };
-      });
-      const px = (value) => typeof value === "string" && value.endsWith("%") ? Number.parseFloat(value) * chart.getHeight() / 100 : Number(value) || 0;
-      return {
-        data: nodes,
-        top: Math.max(px(source.top), top),
-        bottom: Math.max(px(source.bottom), bottom)
-      };
-    });
-    if (updates.some((update) => "data" in update)) chart.setOption({ series: updates });
-  }
-
   // src/layout/keys.ts
   var SIZE_KEY_ID = "rtemis-size-key";
   var KEY_GAP = 16;
@@ -6502,7 +6194,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     };
   }
   function pointTooltip(config, named, xName, yColumns, time) {
-    const html = (s) => String(s).replace(
+    const html2 = (s) => String(s).replace(
       /[&<>"]/g,
       (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]
     );
@@ -6512,15 +6204,734 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       const x = time && typeof value[0] === "number" ? new Date(value[0]).toISOString().slice(0, 19).replace("T", " ") : formatNumber(value[0]);
       const yName = yColumns.length === 1 ? config.ylab ?? yColumns[0] : config.ylab ?? "y";
       const lines = [
-        ...config.hover && p.name ? [`<b>${html(p.name)}</b>`] : [],
-        ...named && p.seriesName ? [`${p.marker ?? ""}${html(p.seriesName)}`] : [],
-        `${html(xName)}: ${html(x)}`,
-        `${html(yName)}: ${html(formatNumber(value[1]))}`,
-        ...config.color ? [`${html(config.color)}: ${html(formatNumber(value[2]))}`] : [],
-        ...config.size ? [`${html(config.size)}: ${html(formatNumber(value[config.color ? 3 : 2]))}`] : []
+        ...config.hover && p.name ? [`<b>${html2(p.name)}</b>`] : [],
+        ...named && p.seriesName ? [`${p.marker ?? ""}${html2(p.seriesName)}`] : [],
+        `${html2(xName)}: ${html2(x)}`,
+        `${html2(yName)}: ${html2(formatNumber(value[1]))}`,
+        ...config.color ? [`${html2(config.color)}: ${html2(formatNumber(value[2]))}`] : [],
+        ...config.size ? [`${html2(config.size)}: ${html2(formatNumber(value[config.color ? 3 : 2]))}`] : []
       ];
       return lines.join("<br/>");
     };
+  }
+
+  // src/charts/pairs/config.ts
+  var PAIRS_CHART_CONFIG_MEMBERS = Object.freeze([
+    "type",
+    "variables",
+    "group",
+    "upper_panel",
+    "cor_method",
+    "point_size",
+    "point_alpha",
+    "palette",
+    "pad",
+    "title",
+    "margin_top",
+    "margin_right",
+    "margin_bottom",
+    "margin_left",
+    "legend_position",
+    "legend_placement",
+    "legend_title"
+  ]);
+  var CORRELATION_SYMBOLS = Object.freeze({
+    pearson: "r",
+    spearman: "\u03C1",
+    kendall: "\u03C4"
+  });
+  var DEFAULT_PAIRS_POINT_SIZE = 3;
+  var PAIRS_CELL_GAP = 10;
+  var PAIRS_NAME_ID = "rtemis-pairs-name-";
+  var PAIRS_ASSOCIATION_ID = "rtemis-pairs-association-";
+  var PAIRS_NAME_ROOM = 1.35;
+  var ALL_ROWS = "All rows";
+  function associationText(association) {
+    return `${CORRELATION_SYMBOLS[association.statistic]} = ${associationValue(association.value)}`;
+  }
+  function associationValue(value) {
+    if (value === null || !Number.isFinite(value)) return "NA";
+    const text = value.toFixed(2);
+    return Number(text) === 0 ? "0.00" : text;
+  }
+  function buildPairsOption(data, config, appearance = {}) {
+    const variables = asArray(config.variables);
+    const k = variables.length;
+    if (k < 2) {
+      throw new Error("A pairs chart needs `variables` set to two or more columns.");
+    }
+    const mirror = config.upper_panel === "mirror";
+    const values = variables.map(
+      (name) => column(data.columns, name, "variables").map((v) => numberOrNull(v))
+    );
+    const rowGroups = config.group ? column(data.columns, config.group, "group").map(
+      (v) => v === null || v === void 0 ? null : String(v)
+    ) : null;
+    const groups = rowGroups ? distinct(
+      rowGroups.filter((v) => v !== null),
+      data.levels?.[config.group]
+    ) : null;
+    const names = groups ?? [ALL_ROWS];
+    const rowsOf = names.map(
+      (name) => values[0].flatMap(
+        (_, row) => rowGroups === null || rowGroups[row] === name ? [row] : []
+      )
+    );
+    const drawn = rowsOf.reduce((sum, rows) => sum + rows.length, 0);
+    const alpha = config.point_alpha ?? autoAlpha(drawn);
+    const size = config.point_size ?? DEFAULT_PAIRS_POINT_SIZE;
+    const pad = config.pad ?? DEFAULT_PAD;
+    const limits = values.map(
+      (v) => calcLimits(
+        rowsOf.flatMap((rows) => rows.map((row) => v[row])),
+        pad
+      )
+    );
+    const densities = new Map(data.densities.map((d) => [d.variable, d.samples]));
+    const associations = new Map(
+      (data.associations ?? []).map((a) => [JSON.stringify(a.variables), a])
+    );
+    const margin = (side) => config[`margin_${side}`] ?? DEFAULT_MARGIN;
+    const frame = {
+      top: margin("top"),
+      right: margin("right"),
+      bottom: margin("bottom"),
+      left: margin("left"),
+      outerBoundsMode: "none"
+    };
+    const grid = [frame];
+    const xAxis = [];
+    const yAxis = [];
+    const points = [];
+    const curves = [];
+    const texts = [];
+    for (let r = 0; r < k; r++) {
+      for (let c = 0; c < k; c++) {
+        const index = r * k + c;
+        const axes = { xAxisIndex: index, yAxisIndex: index };
+        const x = variables[c];
+        const y = variables[r];
+        grid.push({
+          left: `${100 * c / k}%`,
+          top: `${100 * r / k}%`,
+          width: `${90 / k}%`,
+          height: `${90 / k}%`,
+          show: true,
+          outerBoundsMode: "none"
+        });
+        if (c > r && !mirror) {
+          xAxis.push(hiddenAxis(index, 0, 1));
+          yAxis.push(hiddenAxis(index, 0, 1));
+          const association = associations.get(JSON.stringify([y, x]));
+          if (!association) {
+            throw new Error(`The data holds no association of '${y}' and '${x}'.`);
+          }
+          texts.push(textSeries(`${PAIRS_ASSOCIATION_ID}${index}`, axes, [0.5, 0.5], association));
+          continue;
+        }
+        xAxis.push(valueAxis(index, limits[c] ?? null, r === k - 1, "bottom"));
+        if (r === c) {
+          const samples2 = densities.get(x) ?? [];
+          const peak = Math.max(0, ...samples2.flatMap((s) => s.y));
+          yAxis.push(hiddenAxis(index, 0, peak > 0 ? peak * PAIRS_NAME_ROOM : 1));
+          for (const s of samples2) {
+            curves.push({
+              type: "line",
+              name: groups ? s.name : ALL_ROWS,
+              ...axes,
+              symbol: "circle",
+              showSymbol: false,
+              silent: true,
+              lineStyle: { width: 1.5 },
+              areaStyle: { opacity: 0.25 },
+              data: s.x.map((v, i) => [v, s.y[i]])
+            });
+          }
+          const lim = limits[c];
+          texts.push({
+            ...textSeries(
+              `${PAIRS_NAME_ID}${index}`,
+              axes,
+              [lim ? lim[0] : 0, peak > 0 ? peak * PAIRS_NAME_ROOM : 1],
+              null
+            ),
+            label: { show: true, position: [6, 6], formatter: escapeFormatter(x) }
+          });
+          continue;
+        }
+        const outer = r > 0 ? c === 0 : c === k - 1;
+        yAxis.push(valueAxis(index, limits[r] ?? null, outer, r > 0 ? "left" : "right"));
+        names.forEach((name, g) => {
+          points.push({
+            type: "scatter",
+            name,
+            ...axes,
+            datasetIndex: g,
+            encode: { x: `v${c}`, y: `v${r}`, tooltip: [`v${c}`, `v${r}`] },
+            symbolSize: size,
+            itemStyle: { opacity: alpha },
+            tooltip: { formatter: pointTooltip2(c, r, x, y, groups !== null) }
+          });
+        });
+      }
+    }
+    const palette = asArray(config.palette);
+    const colors = palette.length > 0 ? palette : appearance.palette;
+    return {
+      ...config.title ? { title: { text: config.title } } : {},
+      ...colors && colors.length > 0 ? { color: [...colors] } : {},
+      tooltip: { trigger: "item" },
+      ...groups ? { legend: { data: groups, itemStyle: { opacity: 1 } } } : {},
+      dataset: rowsOf.map((rows) => ({
+        dimensions: variables.map((_, i) => ({ name: `v${i}`, type: "number" })),
+        source: rows.map((row) => values.map((v) => v[row]))
+      })),
+      grid,
+      xAxis,
+      yAxis,
+      series: [...points, ...curves, ...texts],
+      ...appearance.animation === void 0 ? {} : { animation: appearance.animation }
+    };
+  }
+  function hiddenAxis(index, min, max) {
+    return { type: "value", gridIndex: index + 1, min, max, show: false };
+  }
+  function valueAxis(index, limits, outer, position) {
+    return {
+      type: "value",
+      gridIndex: index + 1,
+      position,
+      scale: true,
+      splitNumber: 3,
+      ...limits && limits[0] < limits[1] ? { min: limits[0], max: limits[1] } : {},
+      axisLine: { show: false, onZero: false },
+      ...outer ? {} : { axisTick: { show: false } },
+      axisLabel: { show: outer, hideOverlap: true, formatter: tickText },
+      splitLine: { showMinLine: false, showMaxLine: false }
+    };
+  }
+  function tickText(value) {
+    const magnitude = Math.abs(value);
+    return magnitude >= 1e5 || magnitude > 0 && magnitude < 1e-3 ? value.toExponential().replace("e+", "e") : value.toLocaleString("en-US", { maximumFractionDigits: 6 });
+  }
+  function textSeries(id, axes, at, association) {
+    return {
+      type: "scatter",
+      id,
+      ...axes,
+      symbolSize: 1,
+      itemStyle: { color: "transparent", opacity: 1 },
+      emphasis: { disabled: true },
+      z: 3,
+      data: [{ value: at, ...association ? { association } : {} }],
+      ...association ? {
+        label: {
+          show: true,
+          position: "inside",
+          formatter: escapeFormatter(associationText(association))
+        },
+        tooltip: { formatter: associationTooltip(association) }
+      } : { silent: true }
+    };
+  }
+  function escapeFormatter(text) {
+    return () => text;
+  }
+  var html = (s) => String(s).replace(
+    /[&<>"]/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]
+  );
+  function pointTooltip2(c, r, x, y, grouped) {
+    return (params) => {
+      const p = params;
+      const row = Array.isArray(p.value) ? p.value : [];
+      return [
+        ...grouped ? [`${p.marker ?? ""}${html(p.seriesName)}`] : [],
+        `${html(x)}: ${html(formatNumber(row[c]))}`,
+        `${html(y)}: ${html(formatNumber(row[r]))}`
+      ].join("<br/>");
+    };
+  }
+  var METHOD_NAMES = Object.freeze({
+    pearson: "Pearson correlation",
+    spearman: "Spearman correlation",
+    kendall: "Kendall correlation"
+  });
+  function associationTooltip(association) {
+    const symbol = CORRELATION_SYMBOLS[association.statistic];
+    const line = (name, value, n) => `${html(name)}: ${symbol} = ${associationValue(value)}, n = ${n}`;
+    return () => [
+      `<b>${association.variables.map(html).join(", ")}</b>`,
+      METHOD_NAMES[association.statistic],
+      line(ALL_ROWS, association.value, association.n),
+      ...(association.groups ?? []).map((g) => line(g.name, g.value, g.n))
+    ].join("<br/>");
+  }
+
+  // src/layout/axes.ts
+  function fitEndpointLabels(chart, context) {
+    const source = context?.option;
+    if (typeof chart?.getModel !== "function" || !source) return;
+    const update = {};
+    for (const type of ["xAxis", "yAxis"]) {
+      const defined = [].concat(source[type] ?? []);
+      const axes = [];
+      let changed = false;
+      chart.getModel().eachComponent(type, (model) => {
+        const label = defined[model.componentIndex]?.axisLabel || {};
+        const scale = model.axis?.scale;
+        const next = {};
+        const interval = scale?.getConfig?.()?.interval ?? scale?.getInterval?.();
+        if (model.axis?.type === "value" && Number.isFinite(interval)) {
+          const extent2 = scale.getExtent();
+          const onTick = (v) => interval > 0 && Math.abs(v / interval - Math.round(v / interval)) < 1e-6;
+          if (label.showMinLabel === void 0) next.showMinLabel = onTick(extent2[0]);
+          if (label.showMaxLabel === void 0) next.showMaxLabel = onTick(extent2[1]);
+          const current = model.get("axisLabel");
+          if (Object.keys(next).some((k) => current?.[k] !== next[k])) changed = true;
+        }
+        axes[model.componentIndex] = Object.keys(next).length ? { axisLabel: next } : {};
+      });
+      if (changed) update[type] = axes;
+    }
+    if (Object.keys(update).length) chart.setOption(update);
+  }
+
+  // src/charts/pairs/fit.ts
+  var TEXT_SIZE = [8, 14];
+  var LINE = 1.35;
+  var TEXT_INSET = 6;
+  var NAME_HEIGHT = 26;
+  function fitPairs(echarts, chart, context) {
+    const source = context.option;
+    const k = Math.round(Math.sqrt(source.grid.length - 1));
+    const area = chart.getModel().getComponent("grid", 0).coordinateSystem.getRect();
+    let cell = placeCells(echarts, chart, k, area, source);
+    cell = placeCells(echarts, chart, k, area, source);
+    fitTexts(echarts, chart, source, cell);
+  }
+  function placeCells(echarts, chart, k, area, option) {
+    fitEndpointLabels(chart, { option });
+    const room = labelRoom(echarts, chart);
+    const width = Math.max(1, (area.width - room.left - room.right - (k - 1) * PAIRS_CELL_GAP) / k);
+    const height = Math.max(1, (area.height - room.bottom - (k - 1) * PAIRS_CELL_GAP) / k);
+    const grid = [{}];
+    for (let r = 0; r < k; r++) {
+      for (let c = 0; c < k; c++) {
+        grid.push({
+          left: area.x + room.left + c * (width + PAIRS_CELL_GAP),
+          top: area.y + r * (height + PAIRS_CELL_GAP),
+          width,
+          height
+        });
+      }
+    }
+    chart.setOption({ grid });
+    return { width, height };
+  }
+  function labelRoom(echarts, chart) {
+    const room = { left: 0, right: 0, bottom: 0 };
+    for (const type of ["xAxis", "yAxis"]) {
+      chart.getModel().eachComponent(type, (model) => {
+        if (!model.get("show") || !model.get(["axisLabel", "show"])) return;
+        const font = model.getModel("axisLabel").getFont();
+        const gap = model.get(["axisLabel", "margin"]) ?? 8;
+        const labels = model.axis.getViewLabels();
+        if (model.get(["axisLabel", "showMaxLabel"]) === false) labels.pop();
+        if (model.get(["axisLabel", "showMinLabel"]) === false) labels.shift();
+        for (const { formattedLabel } of labels) {
+          const box = echarts.format.getTextRect(formattedLabel, font);
+          const side = model.get("position");
+          const extent2 = (type === "xAxis" ? box.height : box.width) + gap;
+          room[side] = Math.max(room[side], Math.ceil(extent2));
+        }
+      });
+    }
+    return room;
+  }
+  function fitTexts(echarts, chart, source, cell) {
+    const text = chart.getModel().getModel("textStyle");
+    const color = text.getShallow("color") || "#333";
+    const family = text.getShallow("fontFamily") || "sans-serif";
+    const room = { width: cell.width - 2 * TEXT_INSET, height: cell.height - 2 * TEXT_INSET };
+    const colors = /* @__PURE__ */ new Map();
+    chart.getModel().eachSeries((model) => {
+      if (!colors.has(model.name)) {
+        colors.set(model.name, model.getData().getVisual("style")?.fill);
+      }
+    });
+    const all = source.series;
+    const cells = all.filter((s) => String(s.id ?? "").startsWith(PAIRS_ASSOCIATION_ID));
+    const layout2 = associationLayout(
+      cells.map((s) => s.data[0].association),
+      room,
+      (t, size) => echarts.format.getTextRect(t, `${size}px ${family}`).width
+    );
+    const series = cells.map((s) => ({
+      id: s.id,
+      label: associationLabel(s.data[0].association, layout2, color, colors)
+    }));
+    const yAxis = source.yAxis.map(() => ({}));
+    const nameRoom = Math.min(NAME_HEIGHT, cell.height / 2);
+    for (const s of all) {
+      if (!String(s.id ?? "").startsWith(PAIRS_NAME_ID)) continue;
+      const peak = source.yAxis[s.yAxisIndex].max / PAIRS_NAME_ROOM;
+      const max = peak * cell.height / (cell.height - nameRoom);
+      yAxis[s.yAxisIndex] = { max };
+      series.push({
+        id: s.id,
+        data: [{ value: [s.data[0].value[0], max] }],
+        label: { color, width: Math.max(1, room.width), overflow: "truncate" }
+      });
+    }
+    chart.setOption({ yAxis, series });
+  }
+  function associationLines(association, groups) {
+    if (groups === "none") return [];
+    return (association.groups ?? []).map(
+      (g) => groups === "named" ? `${g.name} ${associationValue(g.value)}` : associationValue(g.value)
+    );
+  }
+  function associationLayout(associations, room, measure) {
+    const [smallest, largest] = TEXT_SIZE;
+    for (const groups of ["named", "values", "none"]) {
+      const cells = associations.map((a) => [associationText(a), ...associationLines(a, groups)]);
+      const height = LINE * Math.max(0, ...cells.map((lines) => lines.length));
+      for (let size = largest; size >= smallest; size--) {
+        if (height * size <= room.height && cells.every((lines) => lines.every((line) => measure(line, size) <= room.width))) {
+          return { groups, size };
+        }
+      }
+    }
+    return { groups: "none", size: smallest };
+  }
+  function associationLabel(association, layout2, color, colors) {
+    const style = (fill) => ({
+      color: fill,
+      fontSize: layout2.size,
+      lineHeight: layout2.size * LINE
+    });
+    const rich = { overall: style(color) };
+    const segment = (name, t) => `{${name}|${t.replaceAll("}", "")}}`;
+    const lines = associationLines(association, layout2.groups).map((line, i) => {
+      rich[`g${i}`] = style(colors.get(association.groups?.[i]?.name ?? "") ?? color);
+      return segment(`g${i}`, line);
+    });
+    const text = [segment("overall", associationText(association)), ...lines].join("\n");
+    return { rich, formatter: () => text };
+  }
+
+  // src/charts/pie/fit.ts
+  function fitPieLabels(echarts, chart, context) {
+    const definitions = context.option.series;
+    const source = Array.isArray(definitions) ? definitions : [definitions];
+    const updates = source.map((definition, index) => {
+      if (definition?.type !== "pie" || definition.label?.alignTo !== "edge") return {};
+      const model = chart.getModel().getSeriesByIndex(index);
+      const data = model.getData();
+      const rect = data.getLayout("viewRect");
+      const px = (value, extent2) => typeof value === "string" && value.endsWith("%") ? Number.parseFloat(value) * extent2 / 100 : +value || 0;
+      const base = Math.min(rect.width, rect.height) / 2;
+      const radii = Array.isArray(definition.radius) ? definition.radius : [0, definition.radius ?? "75%"];
+      const outer = px(radii[1], base);
+      const inner = px(radii[0], base);
+      let band = 0;
+      for (let i = 0; i < data.count(); i++) {
+        const label = data.getItemModel(i).getModel("label");
+        if (label.get("show") === false || !["outer", "outside"].includes(label.get("position"))) {
+          continue;
+        }
+        const line = data.getItemModel(i).getModel("labelLine");
+        const width = echarts.format.getTextRect(data.getName(i), label.getFont()).width;
+        band = Math.max(
+          band,
+          width + px(label.get("edgeDistance"), rect.width) + px(line.get("length"), rect.width) + px(line.get("length2"), rect.width) + (label.get("distanceToLabelLine") || 0) + 4
+        );
+      }
+      const radius = Math.min(outer, Math.max(10, rect.width / 2 - band));
+      return { radius: [outer ? inner * radius / outer : 0, radius] };
+    });
+    if (updates.some((update) => "radius" in update)) chart.setOption({ series: updates });
+  }
+
+  // src/charts/radar/config.ts
+  var RADAR_CHART_CONFIG_MEMBERS = Object.freeze([
+    "type",
+    "title",
+    "indicators",
+    "group",
+    "aggregate",
+    "area_opacity",
+    "line_width",
+    "palette",
+    "legend_position",
+    "legend_placement",
+    "legend_title"
+  ]);
+  var RADAR_ALL_ROWS = "All rows";
+  var summary = (values, how) => {
+    if (how === "sum") return values.reduce((a, b) => a + b, 0);
+    if (how === "mean") return values.reduce((a, b) => a + b, 0) / values.length;
+    const sorted = [...values].sort((a, b) => a - b);
+    const mid = Math.floor(sorted.length / 2);
+    return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  };
+  function radarSeries(data, config) {
+    const indicators = asArray(config.indicators);
+    if (indicators.length < 2) {
+      throw new Error("A radar chart needs at least two columns in the config member 'indicators'.");
+    }
+    const columns = indicators.map((name) => column(data.columns, name, "indicators"));
+    const n = columns[0]?.length ?? 0;
+    const groupName = config.group;
+    const groups = groupName ? textColumn(data, groupName, "group") : null;
+    const names = groups ? distinct(groups, data.levels?.[groupName]) : n > 0 ? [RADAR_ALL_ROWS] : [];
+    const rowsOf = new Map(names.map((name) => [name, []]));
+    for (let i = 0; i < n; i++) rowsOf.get(groups ? groups[i] : RADAR_ALL_ROWS)?.push(i);
+    const aggregate = config.aggregate ?? "none";
+    return names.map((name) => {
+      const rows = rowsOf.get(name);
+      if (aggregate === "none" && rows.length > 1) {
+        throw new Error(
+          `Rows ${rows[0] + 1} and ${rows[1] + 1} both belong to series '${name}', which is one polygon. Set the config member 'aggregate' to sum, mean, or median to combine them${groupName ? "" : ", or set 'group'"}.`
+        );
+      }
+      const values = indicators.map((indicator, j) => {
+        const finite2 = [];
+        for (const i of rows) {
+          const v = columns[j][i];
+          if (typeof v === "number" && Number.isFinite(v)) finite2.push(v);
+          else if (aggregate === "none") {
+            throw new Error(
+              `Column '${indicator}' (config member 'indicators') must hold a finite number; row ${i + 1} holds '${String(v)}'.`
+            );
+          }
+        }
+        if (finite2.length === 0) {
+          throw new Error(
+            `Series '${name}' has no finite value in column '${indicator}' (config member 'indicators').`
+          );
+        }
+        return aggregate === "none" ? finite2[0] : summary(finite2, aggregate);
+      });
+      return { name, values };
+    });
+  }
+  function buildRadarOption(data, config, appearance = {}) {
+    const series = radarSeries(data, config);
+    const indicators = asArray(config.indicators);
+    const own = asArray(config.palette);
+    const palette = own.length > 0 ? own : appearance.palette ?? [];
+    const color = (i) => palette.length > 0 ? palette[i % palette.length] : void 0;
+    const indicator = indicators.map((name, j) => {
+      const values = series.map((s) => s.values[j]);
+      const max = Math.max(...values);
+      const min = Math.min(...values);
+      return { name, max: max > 0 ? max : 1, ...min < 0 ? { min } : { min: 0 } };
+    });
+    return {
+      ...config.title ? { title: { text: config.title, left: "center" } } : {},
+      tooltip: { trigger: "item", valueFormatter: tooltipValue },
+      ...series.length > 1 ? { legend: { data: series.map((s) => s.name) } } : {},
+      // A legend or title above the chart lowers and narrows the radar so the
+      // top indicator's name stays clear of them.
+      radar: series.length > 1 || config.title ? {
+        center: ["50%", "56%"],
+        radius: "62%",
+        indicator,
+        splitArea: { areaStyle: { opacity: 0.25 } }
+      } : { radius: "68%", indicator, splitArea: { areaStyle: { opacity: 0.25 } } },
+      series: [
+        {
+          type: "radar",
+          data: series.map((s, i) => {
+            const c = color(i);
+            return {
+              name: s.name,
+              value: [...s.values],
+              areaStyle: { opacity: config.area_opacity ?? 0.12 },
+              lineStyle: { ...c ? { color: c } : {}, width: config.line_width ?? 2 },
+              ...c ? { itemStyle: { color: c } } : {}
+            };
+          })
+        }
+      ]
+    };
+  }
+
+  // src/charts/sankey/config.ts
+  var SANKEY_CHART_CONFIG_MEMBERS = Object.freeze([
+    "type",
+    "title",
+    "source",
+    "target",
+    "value",
+    "orient",
+    "node_align",
+    "node_width",
+    "node_gap",
+    "palette",
+    "link_color",
+    "link_opacity",
+    "label_font_size",
+    "margin_top",
+    "margin_right",
+    "margin_bottom",
+    "margin_left"
+  ]);
+  function sankeyLinks(data, config) {
+    const sourceName = config.source ?? "source";
+    const valueName = config.value ?? "value";
+    const sources = textColumn(data, sourceName, "source");
+    const targets = textColumn(data, config.target ?? "target", "target");
+    const values = column(data.columns, valueName, "value");
+    const sums = /* @__PURE__ */ new Map();
+    sources.forEach((source, i) => {
+      const target = targets[i];
+      const v = values[i];
+      if (typeof v !== "number" || !Number.isFinite(v) || v < 0) {
+        throw new Error(
+          `Column '${valueName}' (config member 'value') must hold a finite, nonnegative number in every row; row ${i + 1} holds '${String(v)}'.`
+        );
+      }
+      const key = JSON.stringify([source, target]);
+      const link = sums.get(key);
+      sums.set(key, { source, target, value: (link?.value ?? 0) + v });
+    });
+    const links = [...sums.values()];
+    const cycle = findCycle(links);
+    if (cycle) {
+      throw new Error(`A Sankey diagram's links must not form a cycle; ${cycle.join(" \u2192 ")} is one.`);
+    }
+    return links;
+  }
+  function findCycle(links) {
+    const next = /* @__PURE__ */ new Map();
+    for (const { source, target } of links) next.set(source, [...next.get(source) ?? [], target]);
+    const state = /* @__PURE__ */ new Map();
+    const path = [];
+    const visit = (node) => {
+      state.set(node, "open");
+      path.push(node);
+      for (const to of next.get(node) ?? []) {
+        if (state.get(to) === "open") return [...path.slice(path.indexOf(to)), to];
+        if (!state.has(to)) {
+          const found = visit(to);
+          if (found) return found;
+        }
+      }
+      path.pop();
+      state.set(node, "done");
+      return null;
+    };
+    for (const node of next.keys()) {
+      if (!state.has(node)) {
+        const found = visit(node);
+        if (found) return found;
+      }
+    }
+    return null;
+  }
+  function buildSankeyOption(data, config, appearance = {}) {
+    const links = sankeyLinks(data, config);
+    if (links.length === 0) throw new Error("A Sankey diagram needs at least one link.");
+    const names = [.../* @__PURE__ */ new Set([...links.map((l) => l.source), ...links.map((l) => l.target)])];
+    const memberPalette = asArray(config.palette);
+    const palette = memberPalette.length > 0 ? memberPalette : appearance.palette ?? RTEMIS_PALETTE;
+    const fontSize = config.label_font_size ?? 12;
+    const vertical = config.orient === "vertical";
+    const nodes = names.map((name, i) => ({
+      name,
+      itemStyle: { color: palette[i % palette.length] }
+    }));
+    const sources = new Set(links.map((l) => l.source));
+    const longest = Math.max(0, ...names.filter((n) => !sources.has(n)).map((n) => n.length));
+    const auto = vertical ? { left: 12, right: 12, top: 48, bottom: 24 } : {
+      left: 12,
+      right: Math.max(24, Math.min(Math.ceil(longest * 0.52 * fontSize) + 24, 540)),
+      top: 48,
+      bottom: 24
+    };
+    const box = Object.fromEntries(
+      ["top", "right", "bottom", "left"].map((side) => {
+        const set = config[`margin_${side}`];
+        return [side, typeof set === "number" ? set : auto[side]];
+      })
+    );
+    return {
+      ...config.title ? { title: { text: config.title, left: "center" } } : {},
+      tooltip: { trigger: "item", valueFormatter: tooltipValue },
+      series: [
+        {
+          type: "sankey",
+          data: nodes,
+          links,
+          orient: vertical ? "vertical" : "horizontal",
+          ...config.node_align ? { nodeAlign: config.node_align } : {},
+          ...typeof config.node_width === "number" ? { nodeWidth: config.node_width } : {},
+          ...typeof config.node_gap === "number" ? { nodeGap: config.node_gap } : {},
+          emphasis: { focus: "adjacency" },
+          lineStyle: {
+            color: config.link_color ?? "gradient",
+            opacity: config.link_opacity ?? 0.2,
+            curveness: 0.5
+          },
+          label: { fontSize },
+          ...box
+        }
+      ]
+    };
+  }
+
+  // src/charts/sankey/fit.ts
+  function fitSankey(echarts, chart, context) {
+    const option = context.option;
+    const sources = Array.isArray(option.series) ? option.series : [option.series];
+    const updates = sources.map((source, index) => {
+      if (source?.type !== "sankey" || source.orient !== "vertical" || source.label?.position != null || source.label?.width != null) {
+        return {};
+      }
+      const series = chart.getModel().getSeriesByIndex(index);
+      const data = series.getData();
+      const fontSize = series.getModel("label").get("fontSize") || 12;
+      const fontFamily = series.getModel("label").get("fontFamily") || "sans-serif";
+      const targets = new Set(source.links.map((edge) => edge.target));
+      const origins = new Set(source.links.map((edge) => edge.source));
+      let top = 0;
+      let bottom = 0;
+      const nodes = source.data.map((node, i) => {
+        if (node.label?.position != null || node.label?.width != null) return node;
+        const width = Math.max(1, data.getItemLayout(i).dx - 4);
+        const position = origins.has(node.name) ? "top" : "bottom";
+        const label = {
+          ...node.label,
+          position,
+          width,
+          overflow: "break",
+          lineHeight: fontSize + 2
+        };
+        const height = new echarts.graphic.Text({
+          style: {
+            text: node.name,
+            fontSize,
+            fontFamily,
+            width,
+            overflow: "break",
+            lineHeight: fontSize + 2
+          }
+        }).getBoundingRect().height + 12;
+        if (!targets.has(node.name)) top = Math.max(top, height);
+        if (!origins.has(node.name)) bottom = Math.max(bottom, height);
+        return { ...node, label };
+      });
+      const px = (value) => typeof value === "string" && value.endsWith("%") ? Number.parseFloat(value) * chart.getHeight() / 100 : Number(value) || 0;
+      return {
+        data: nodes,
+        top: Math.max(px(source.top), top),
+        bottom: Math.max(px(source.bottom), bottom)
+      };
+    });
+    if (updates.some((update) => "data" in update)) chart.setOption({ series: updates });
   }
 
   // src/charts/scatter3d/config.ts
@@ -6607,7 +7018,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const label = tickLabel(nice.decimals);
     return (value) => skipMin && Math.abs(Number(value) - nice.min) <= nice.interval * 1e-6 ? "" : label(value);
   }
-  function valueAxis(min, max) {
+  function valueAxis2(min, max) {
     const nice = niceAxis(min, max);
     return { min: nice.min, max: nice.max, interval: nice.interval };
   }
@@ -6692,7 +7103,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       const [min, max] = axisRange(v);
       return {
         type: "value",
-        ...valueAxis(min, max),
+        ...valueAxis2(min, max),
         name: labels[d],
         nameGap: 25,
         axisLabel: { formatter: axisTicks(niceAxis(min, max), d === 2) }
@@ -6767,7 +7178,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         const nice = niceAxis(lo, hi);
         out[key] = {
           ...axis,
-          ...valueAxis(lo, hi),
+          ...valueAxis2(lo, hi),
           axisLabel: { ...axis.axisLabel, formatter: axisTicks(nice, d === 2) }
         };
       }
@@ -11125,35 +11536,6 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     });
   }
 
-  // src/layout/axes.ts
-  function fitEndpointLabels(chart, context) {
-    const source = context?.option;
-    if (typeof chart?.getModel !== "function" || !source) return;
-    const update = {};
-    for (const type of ["xAxis", "yAxis"]) {
-      const defined = [].concat(source[type] ?? []);
-      const axes = [];
-      let changed = false;
-      chart.getModel().eachComponent(type, (model) => {
-        const label = defined[model.componentIndex]?.axisLabel || {};
-        const scale = model.axis?.scale;
-        const next = {};
-        const interval = scale?.getConfig?.()?.interval ?? scale?.getInterval?.();
-        if (model.axis?.type === "value" && Number.isFinite(interval)) {
-          const extent2 = scale.getExtent();
-          const onTick = (v) => interval > 0 && Math.abs(v / interval - Math.round(v / interval)) < 1e-6;
-          if (label.showMinLabel === void 0) next.showMinLabel = onTick(extent2[0]);
-          if (label.showMaxLabel === void 0) next.showMaxLabel = onTick(extent2[1]);
-          const current = model.get("axisLabel");
-          if (Object.keys(next).some((k) => current?.[k] !== next[k])) changed = true;
-        }
-        axes[model.componentIndex] = Object.keys(next).length ? { axisLabel: next } : {};
-      });
-      if (changed) update[type] = axes;
-    }
-    if (Object.keys(update).length) chart.setOption(update);
-  }
-
   // src/layout/legend.ts
   var LEGEND_TITLE_ID = "rtemis-legend-title";
   function measureLegendTitle(echarts, chart, model, text, maxWidth = Number.POSITIVE_INFINITY) {
@@ -11581,6 +11963,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         placeColorScale(chart, { option });
       }
       fitLegend(chart, { option });
+      if (type === "pairs") fitPairs(echarts, chart, { option });
     }
     return { state: fitState(chart) };
   }
@@ -11600,7 +11983,9 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     fitSankey(echarts, instance, { option });
     fitEndpointLabels(instance, { option });
     layoutLegend(echarts, instance, {
-      option,
+      // The first grid of a pairs chart is its plotting area; fitPairs() places
+      // the cells in what the legend leaves of it.
+      option: type === "pairs" ? { ...option, grid: [option.grid].flat().slice(0, 1) } : option,
       position: members.position ?? null,
       placement: members.placement ?? null,
       title: members.title ?? null,
@@ -11608,6 +11993,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       target: members.target ?? null,
       aspect: hints.aspect ?? null
     });
+    if (type === "pairs") fitPairs(echarts, instance, { option });
     fitPieLabels(echarts, instance, { option });
     if (type === "scatter") {
       let hasLegend = false;
@@ -11967,6 +12353,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     heatmap: buildHeatmapOption,
     histogram: buildHistogramOption,
     line: buildLineOption,
+    pairs: buildPairsOption,
     pie: buildPieOption,
     pr: buildPrOption,
     radar: buildRadarOption,

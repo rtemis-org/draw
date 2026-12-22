@@ -24,15 +24,24 @@ AnnotationLayer <- new_class(
   "AnnotationLayer",
   package = "rtemis.draw",
   properties = list(
-    hline = prop_float(NULL, nullable = TRUE, vector = TRUE),
-    vline = prop_float(NULL, nullable = TRUE, vector = TRUE),
+    hline = prop_array(
+      prop_number(),
+      nullable = TRUE
+    ),
+    vline = prop_array(
+      prop_number(),
+      nullable = TRUE
+    ),
     x = new_property(class_any, default = numeric()),
     y = new_property(class_any, default = numeric()),
-    text = prop_string(NULL, nullable = TRUE, vector = TRUE),
+    text = prop_array(
+      prop_string(),
+      nullable = TRUE
+    ),
     bands = new_property(class_list, default = list()),
     color = prop_string("#888888"),
     line_type = prop_string("dashed", enum = c("solid", "dashed", "dotted")),
-    opacity = prop_float(.15, min = 0, max = 1),
+    opacity = prop_number(.15, min = 0, max = 1),
     x_axis = prop_integer(0L, min = 0L),
     y_axis = prop_integer(0L, min = 0L)
   ),

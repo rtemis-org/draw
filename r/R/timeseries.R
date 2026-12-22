@@ -58,7 +58,10 @@ TimeSeriesConfig <- new_class(
       zt = prop_string(NULL, nullable = TRUE),
       shade_bin = prop_string(NULL, nullable = TRUE),
       show_zt_every = prop_integer(1L, min = 1L),
-      y2 = prop_string(NULL, nullable = TRUE, vector = TRUE),
+      y2 = prop_array(
+        prop_string(),
+        nullable = TRUE
+      ),
       y2lab = prop_string(NULL, nullable = TRUE),
       window = prop_integer(7L, min = 1L),
       roll_fn = prop_string(
@@ -67,9 +70,9 @@ TimeSeriesConfig <- new_class(
       ),
       align = prop_string("center", enum = c("center", "left", "right")),
       min_obs = prop_integer(NULL, nullable = TRUE, min = 1L),
-      roll_width = prop_float(2, exclusive_min = 0),
+      roll_width = prop_number(2, exclusive_min = 0),
       roll_color = prop_string(NULL, nullable = TRUE),
-      raw_opacity = prop_float(.5, min = 0, max = 1),
+      raw_opacity = prop_number(.5, min = 0, max = 1),
       points = prop_boolean(TRUE)
     )
   )

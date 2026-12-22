@@ -111,28 +111,27 @@ SurvivalConfig <- new_class(
         TRUE,
         description = "Draw each curve's median survival dropline, labeled, when estimable."
       ),
-      landmarks = prop_float(
-        NULL,
+      landmarks = prop_array(
+        prop_number(),
         nullable = TRUE,
-        vector = TRUE,
         description = "Optional times for labeled survival landmarks."
       ),
       risk_table = prop_boolean(
         FALSE,
         description = "Draw supplied risk records beneath the curve."
       ),
-      ci_opacity = prop_float(
+      ci_opacity = prop_number(
         .15,
         min = 0,
         max = 1,
         description = "Confidence band opacity."
       ),
-      line_width = prop_float(
+      line_width = prop_number(
         2,
         exclusive_min = 0,
         description = "Survival curve stroke width in pixels."
       ),
-      censor_size = prop_float(
+      censor_size = prop_number(
         8,
         exclusive_min = 0,
         description = "Censor tick height in pixels."
@@ -143,10 +142,9 @@ SurvivalConfig <- new_class(
         max = 8L,
         description = "Decimal places for displayed probabilities."
       ),
-      palette = prop_string(
-        NULL,
+      palette = prop_array(
+        prop_string(),
         nullable = TRUE,
-        vector = TRUE,
         description = "Group colors; unset uses the chart theme."
       ),
       legend = prop_boolean(TRUE, description = "Show curve labels."),

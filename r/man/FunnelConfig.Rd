@@ -5,6 +5,7 @@
 \title{Funnel Chart Configuration}
 \usage{
 FunnelConfig(
+  type = "funnel",
   dat_path = NULL,
   title = NULL,
   origin = NULL,
@@ -22,6 +23,8 @@ FunnelConfig(
 )
 }
 \arguments{
+\item{type}{Character: Chart type. Set by each subclass, not by the user.}
+
 \item{dat_path}{Optional Character: Path to the data, read at draw time. The
 serializable alternative to passing \code{data} to \code{\link[=draw]{draw()}}.}
 
@@ -59,7 +62,7 @@ title. A title does not add a missing legend.}
 \item{labels}{Optional Character: Column holding the stage labels.}
 
 \item{sort}{Character \{"descending", "ascending", "none"\}: Stage order: by
-value, largest or smallest first, or the order of the data.}
+descending value, by ascending value, or as in the data.}
 
 \item{show_labels}{Logical: Whether each stage carries its label.}
 
