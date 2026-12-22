@@ -58,6 +58,7 @@ chart_registry <- function() {
     density = list(cls = DensityConfig, setup = "setup_DensityConfig"),
     histogram = list(cls = HistogramConfig, setup = "setup_HistogramConfig"),
     line = list(cls = LineConfig, setup = "setup_LineConfig"),
+    pairs = list(cls = PairsConfig, setup = "setup_PairsConfig"),
     pie = list(cls = PieConfig, setup = "setup_PieConfig"),
     funnel = list(cls = FunnelConfig, setup = "setup_FunnelConfig"),
     radar = list(cls = RadarConfig, setup = "setup_RadarConfig"),
@@ -207,7 +208,7 @@ as_output_config <- function(config) {
 #' @param complete Logical: If TRUE, emit the output-config form: every
 #'   property, plus provenance.
 #'
-#' @return Named list, ready for [jsonlite::toJSON()].
+#' @return Named list, ready for [rtemis.core::to_JSON()].
 #'
 #' @author EDG
 #' @export
@@ -232,29 +233,15 @@ chart_config_to_list <- function(config, complete = FALSE) {
   if (!complete) {
     values <- values[!vapply(values, is.null, logical(1L))]
   }
-  # jsonlite serializes an atomic vector as an array whatever its names, and
-  # `auto_unbox` collapses a length-1 one to a scalar. Neither matches what the
-  # schema declares, so shape each value by its *declared container* rather than
-  # by what it happens to look like:
-  #   map   -> a list, so it serializes as a JSON object with its keys
-  #   array -> I(), so a one-element array stays an array
+  # Each value takes the JSON form of its declaration: a map is an object, and an
+  # array stays an array at length 1. `lapply()` keeps an unset property as a
+  # `NULL` element, which is written as an explicit null. `theme_record()` has
+  # already encoded the theme.
   properties <- S7::S7_class(config)@properties
-  for (nm in names(values)) {
-    # An unset property is a null on the wire, which has no container to shape
-    # -- and assigning NULL into a list would delete the key rather than empty
-    # it, dropping the entry `complete` exists to keep. The theme record is
-    # already shaped.
-    if (is.null(values[[nm]]) || identical(nm, "theme")) {
-      next
-    }
-    spec <- prop_spec(properties[[nm]])
-    container <- if (is.null(spec)) "none" else spec[["container"]]
-    if (identical(container, "map")) {
-      values[[nm]] <- as.list(values[[nm]])
-    } else if (identical(container, "array")) {
-      values[[nm]] <- I(values[[nm]])
-    }
-  }
+  shaped <- setdiff(names(values), "theme")
+  values[shaped] <- lapply(shaped, function(nm) {
+    prop_encode(properties[[nm]], values[[nm]])
+  })
   values
 } # /rtemis.draw::chart_config_to_list
 
@@ -295,19 +282,12 @@ chart_config_to_list <- function(config, complete = FALSE) {
 #' unlink(path)
 write_chart_config <- function(config, path, complete = FALSE) {
   check_character_scalar(path)
-  json <- jsonlite::toJSON(
-    chart_config_to_list(config, complete = complete),
-    auto_unbox = TRUE,
-    pretty = TRUE,
-    null = "null",
-    # 17 significant digits is what round-trips an IEEE 754 double exactly.
-    # jsonlite defaults to 4 *decimal places*, which silently rounds a resolved
-    # axis limit, and even `digits = NA` loses the last bits, so a document
-    # would draw a chart that differs from the one written in its last digits.
-    # I(15) and I(16) also lose them.
-    digits = I(17)
+  # `to_JSON()` writes each double in the shortest form that reads back
+  # identical, so a document draws the chart that was written.
+  writeLines(
+    to_JSON(chart_config_to_list(config, complete = complete), pretty = TRUE),
+    path
   )
-  writeLines(as.character(json), path)
   invisible(path)
 } # /rtemis.draw::write_chart_config
 
@@ -319,6 +299,12 @@ write_chart_config <- function(config, path, complete = FALSE) {
 #' constructor, so a document from any source -- another interface, a hand-written
 #' file, a language model -- arrives resolved through the same seam a direct call
 #' goes through.
+#'
+#' @details
+#' Each value is read by its property's declaration, so a value whose JSON type
+#' differs from the published schema's is an error: an integer property takes a
+#' whole number, and a property the chart does not have is refused. One value
+#' for an array property, such as `"y": "mpg"`, is read as an array of it.
 #'
 #' @param x Character: Path to a JSON file, or a JSON string.
 #'
@@ -334,7 +320,7 @@ write_chart_config <- function(config, path, complete = FALSE) {
 #' unlink(path)
 read_chart_config <- function(x) {
   check_character_scalar(x)
-  parsed <- jsonlite::fromJSON(x, simplifyVector = TRUE)
+  parsed <- jsonlite::fromJSON(x, simplifyVector = FALSE)
   if (!is.list(parsed) || is.null(parsed[["type"]])) {
     abort(
       "Not a chart config: no `type` key. Every chart document names its ",
@@ -359,23 +345,13 @@ read_chart_config <- function(x) {
   # `type` is a constant on the class, and `origin` / `writer` are provenance a
   # reader restores rather than re-resolves, so none is a setup_* argument.
   args <- parsed[setdiff(names(parsed), c("type", PROVENANCE_PROPS))]
-  properties <- entry[["cls"]]@properties
-  args <- stats::setNames(
-    lapply(names(args), function(nm) {
-      spec <- prop_spec(properties[[nm]])
-      # An opaque object (prop_bag) keeps the parsed named list as it is.
-      if (identical(spec[["type"]], "object")) {
-        return(args[[nm]])
-      }
-      coerce_to_spec(unlist_scalar(args[[nm]]), spec)
-    }),
-    names(args)
+  config <- do.call(setup, decode_members(entry[["cls"]], args))
+  provenance <- decode_members(
+    entry[["cls"]],
+    parsed[intersect(names(parsed), c("origin", "writer"))]
   )
-  config <- do.call(setup, args)
-  for (nm in setdiff(PROVENANCE_PROPS, "theme")) {
-    if (!is.null(parsed[[nm]])) {
-      prop(config, nm) <- unlist(parsed[[nm]])
-    }
+  for (nm in names(drop_nulls(provenance))) {
+    prop(config, nm) <- provenance[[nm]]
   }
   # The theme a record was drawn with, which draw() uses unless the caller
   # passes one. A light theme with no token the author set is the automatic
@@ -393,60 +369,69 @@ read_chart_config <- function(x) {
 } # /rtemis.draw::read_chart_config
 
 
-# %% unlist_scalar ----
-#' Flatten a parsed JSON value to the vector an S7 property expects
+# %% decode_members ----
+#' Read the members of a parsed document by a class's declarations
 #'
-#' `jsonlite` returns a list for a JSON object and for some arrays; the
-#' properties are typed vectors. Named lists keep their names, which is what a
-#' map property needs.
+#' A scalar given for an array property is read as an array of one element, the
+#' form of documents written while the property held one value, such as the `y`
+#' of a [ScatterConfig].
 #'
-#' @param x Parsed JSON value.
+#' A map of undeclared values, such as `fit_params`, holds R arguments, so its
+#' arrays of scalars are read as vectors.
 #'
-#' @return Vector.
+#' @param cls S7 class: The class the document serializes.
+#' @param x Named list: Members parsed by
+#'   `jsonlite::fromJSON(simplifyVector = FALSE)`.
 #'
-#' @author EDG
-#' @keywords internal
-#' @noRd
-unlist_scalar <- function(x) {
-  if (is.list(x)) unlist(x) else x
-} # /rtemis.draw::unlist_scalar
-
-
-# %% coerce_to_spec ----
-#' Coerce a parsed JSON value to its property's declared type
-#'
-#' JSON has one number type, so `[0, 6]` parses back as integer and would land
-#' in a `prop_float()` as the wrong storage mode: accepted by the validator,
-#' but not identical to what was written. The declared type is the
-#' authority, so the reader coerces to it rather than trusting what the parser
-#' guessed.
-#'
-#' @param value Parsed JSON value.
-#' @param spec Optional Named list: The property spec.
-#'
-#' @return `value`, coerced.
+#' @return Named list of R values, `NULL` for a null member.
 #'
 #' @author EDG
 #' @keywords internal
 #' @noRd
-coerce_to_spec <- function(value, spec) {
-  if (is.null(spec) || is.null(value)) {
-    return(value)
+decode_members <- function(cls, x) {
+  properties <- cls@properties
+  unknown <- setdiff(names(x), names(properties))
+  if (length(unknown) > 0L) {
+    abort(
+      cls@name,
+      " has no property ",
+      paste0("`", unknown, "`", collapse = ", "),
+      ".",
+      class = c("rtemis_value_error", "rtemis_input_error")
+    )
   }
-  coerced <- switch(
-    spec[["type"]],
-    integer = as.integer(value),
-    number = as.numeric(value),
-    string = as.character(value),
-    boolean = as.logical(value),
+  lapply(stats::setNames(nm = names(x)), function(nm) {
+    parsed <- x[[nm]]
+    if (
+      identical(
+        prop_declaration(properties[[nm]])[["factory"]],
+        "prop_array"
+      ) &&
+        is.atomic(parsed) &&
+        length(parsed) == 1L
+    ) {
+      parsed <- list(parsed)
+    }
+    value <- tryCatch(
+      prop_decode(properties[[nm]], parsed),
+      rtemis_input_error = function(e) {
+        abort(
+          "Cannot read `",
+          nm,
+          "` of ",
+          cls@name,
+          ": ",
+          conditionMessage(e),
+          class = c("rtemis_value_error", "rtemis_input_error")
+        )
+      }
+    )
+    if (is.list(value)) {
+      value <- jsonlite::fromJSON(to_JSON(value), simplifyVector = TRUE)
+    }
     value
-  )
-  # A map property's keys are part of its value.
-  if (identical(spec[["container"]], "map")) {
-    names(coerced) <- names(value)
-  }
-  coerced
-} # /rtemis.draw::coerce_to_spec
+  })
+} # /rtemis.draw::decode_members
 
 
 # %% theme_from_list ----
@@ -457,46 +442,15 @@ coerce_to_spec <- function(value, spec) {
 #' @keywords internal
 #' @noRd
 theme_from_list <- function(x) {
-  tokens <- x[intersect(names(x), THEME_TOKENS)]
-  tokens <- tokens[!vapply(tokens, is.null, logical(1L))]
-  tokens <- lapply(stats::setNames(nm = names(tokens)), function(nm) {
-    if (identical(nm, "echarts")) {
-      return(tokens[[nm]])
-    }
-    if (identical(nm, "a3")) {
-      return(a3_theme_from_list(tokens[[nm]]))
-    }
-    coerce_to_spec(
-      unlist_scalar(tokens[[nm]]),
-      prop_spec(Theme@properties[[nm]])
-    )
-  })
-  theme <- do.call(Theme, tokens)
-  if (!is.null(x[["origin"]])) {
-    theme@origin <- unlist(x[["origin"]])
+  members <- drop_nulls(x[intersect(names(x), names(Theme@properties))])
+  # An unset `a3` member takes the default of `A3Theme()`.
+  if (!is.null(members[["a3"]])) {
+    members[["a3"]] <- drop_nulls(members[["a3"]])
   }
-  if (!is.null(x[["writer"]])) {
-    theme@writer <- unlist(x[["writer"]])
+  members <- decode_members(Theme, members)
+  theme <- do.call(Theme, members[intersect(names(members), THEME_TOKENS)])
+  for (nm in intersect(names(members), c("origin", "writer"))) {
+    prop(theme, nm) <- members[[nm]]
   }
   theme
 } # /rtemis.draw::theme_from_list
-
-
-# %% a3_theme_from_list ----
-#' Rebuild an A3Theme from a parsed theme document's `a3` member
-#'
-#' @param x Named list: The parsed `a3` member.
-#' @return `A3Theme` object.
-#' @keywords internal
-#' @noRd
-a3_theme_from_list <- function(x) {
-  members <- x[intersect(names(x), names(A3Theme@properties))]
-  members <- members[!vapply(members, is.null, logical(1L))]
-  members <- lapply(stats::setNames(nm = names(members)), function(nm) {
-    coerce_to_spec(
-      unlist_scalar(members[[nm]]),
-      prop_spec(A3Theme@properties[[nm]])
-    )
-  })
-  do.call(A3Theme, members)
-} # /rtemis.draw::a3_theme_from_list

@@ -22,6 +22,7 @@ BUILDER_TYPES <- c(
   "heatmap",
   "histogram",
   "line",
+  "pairs",
   "pie",
   "pr",
   "radar",
@@ -47,10 +48,10 @@ BUILDER_TYPES <- c(
 #' each calls the builder for `type` with `data`, `config`, and `appearance`.
 #'
 #' @param type Character \{"a3", "bar", "boxplot", "calibration", "confusion",
-#'   "density", "funnel", "gantt", "heatmap", "histogram", "line", "pie", "pr",
-#'   "radar", "roc", "sankey", "scatter", "scatter3d", "significance",
-#'   "spectrogram", "sunburst", "survival", "timeseries", "treemap"\}: Chart
-#'   type.
+#'   "density", "funnel", "gantt", "heatmap", "histogram", "line", "pairs",
+#'   "pie", "pr", "radar", "roc", "sankey", "scatter", "scatter3d",
+#'   "significance", "spectrogram", "sunburst", "survival", "timeseries",
+#'   "treemap"\}: Chart type.
 #' @param data Character: The chart data as JSON text.
 #' @param config Named list: The chart config, an instance of the
 #'   `chart/<type>/v1` schema.

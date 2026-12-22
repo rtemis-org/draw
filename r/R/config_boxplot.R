@@ -57,10 +57,9 @@ BoxplotConfig <- new_class(
     list(
       type = prop_chart_type("boxplot"),
       # -- data binding ------------------------------------------------------
-      x = prop_string(
-        NULL,
+      x = prop_array(
+        prop_string(),
         nullable = TRUE,
-        vector = TRUE,
         description = "Columns to summarize, one box each."
       ),
       group = prop_string(
@@ -88,13 +87,13 @@ BoxplotConfig <- new_class(
         enum = c("box", "violin", "both"),
         description = "Distribution geometry."
       ),
-      bandwidth = prop_float(
+      bandwidth = prop_number(
         NULL,
         nullable = TRUE,
         exclusive_min = 0,
         description = "Gaussian density bandwidth; unset uses bw.nrd0."
       ),
-      adjust = prop_float(
+      adjust = prop_number(
         1,
         exclusive_min = 0,
         description = "Multiplier for the density bandwidth."
@@ -109,13 +108,13 @@ BoxplotConfig <- new_class(
         FALSE,
         description = "Connect matching observation IDs in adjacent categories."
       ),
-      pair_alpha = prop_float(
+      pair_alpha = prop_number(
         0.35,
         min = 0,
         max = 1,
         description = "Paired line opacity."
       ),
-      pair_width = prop_float(
+      pair_width = prop_number(
         1,
         exclusive_min = 0,
         description = "Paired line width in pixels."
@@ -130,7 +129,7 @@ BoxplotConfig <- new_class(
         enum = c("linear", "hinges"),
         description = "Linear type-7 quartiles or Tukey hinges."
       ),
-      whisker = prop_float(
+      whisker = prop_number(
         1.5,
         min = 0,
         description = "IQR multiplier for whisker fences; zero uses the full range."
@@ -140,18 +139,18 @@ BoxplotConfig <- new_class(
         enum = c("none", "all", "outliers"),
         description = "Which observed values to overlay."
       ),
-      point_size = prop_float(
+      point_size = prop_number(
         5,
         exclusive_min = 0,
         description = "Point diameter in pixels."
       ),
-      point_alpha = prop_float(
+      point_alpha = prop_number(
         0.6,
         min = 0,
         max = 1,
         description = "Point opacity."
       ),
-      point_spread = prop_float(
+      point_spread = prop_number(
         0.5,
         min = 0,
         max = 1,
@@ -178,19 +177,17 @@ BoxplotConfig <- new_class(
         description = "Drop missing values before summarizing; false rejects missing input."
       ),
       # -- appearance --------------------------------------------------------
-      labels = prop_string(
-        NULL,
+      labels = prop_array(
+        prop_string(),
         nullable = TRUE,
-        vector = TRUE,
         description = "Box labels. Unset uses the bound column names."
       ),
-      palette = prop_string(
-        NULL,
+      palette = prop_array(
+        prop_string(),
         nullable = TRUE,
-        vector = TRUE,
         description = "Box colors. Unset uses the theme palette."
       ),
-      fill_alpha = prop_float(
+      fill_alpha = prop_number(
         0.25,
         min = 0,
         max = 1,
@@ -210,10 +207,9 @@ BoxplotConfig <- new_class(
         FALSE,
         description = "Color each box of a one-series chart by its category."
       ),
-      ylim = prop_float(
-        NULL,
+      ylim = prop_array(
+        prop_number(),
         nullable = TRUE,
-        vector = TRUE,
         min_items = 2L,
         description = "Value axis limits. Unset fits the drawn marks."
       ),

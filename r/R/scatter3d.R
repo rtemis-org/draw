@@ -51,22 +51,22 @@ Scatter3DConfig <- new_class(
     y = prop_string(NULL, nullable = TRUE),
     z = prop_string(NULL, nullable = TRUE),
     group = prop_string(NULL, nullable = TRUE),
-    alpha = prop_float(20, min = -80, max = 80),
-    beta = prop_float(40, min = -180, max = 180),
+    alpha = prop_number(20, min = -80, max = 80),
+    beta = prop_number(40, min = -180, max = 180),
     projection = prop_string(
       "perspective",
       enum = c("perspective", "orthographic"),
       description = "Camera projection: perspective scales by camera depth; orthographic keeps parallel lines parallel."
     ),
-    distance = prop_float(
+    distance = prop_number(
       250,
       min = 100,
       max = 400,
       description = "Perspective camera distance from the center of the 100-unit cube, increased for narrow and portrait layouts."
     ),
-    view_size = prop_float(190, min = 175, max = 400),
-    point_size = prop_float(8, exclusive_min = 0, max = 100),
-    opacity = prop_float(
+    view_size = prop_number(190, min = 175, max = 400),
+    point_size = prop_number(8, exclusive_min = 0, max = 100),
+    opacity = prop_number(
       NULL,
       min = 0,
       max = 1,
@@ -86,7 +86,7 @@ Scatter3DConfig <- new_class(
       enum = c("input", "x"),
       description = "Order observations within complete path runs."
     ),
-    line_width = prop_float(
+    line_width = prop_number(
       2,
       exclusive_min = 0,
       max = 100,
@@ -95,7 +95,10 @@ Scatter3DConfig <- new_class(
     xlab = prop_string(NULL, nullable = TRUE),
     ylab = prop_string(NULL, nullable = TRUE),
     zlab = prop_string(NULL, nullable = TRUE),
-    palette = prop_string(NULL, nullable = TRUE, vector = TRUE),
+    palette = prop_array(
+      prop_string(),
+      nullable = TRUE
+    ),
     fit = prop_string(
       NULL,
       nullable = TRUE,
@@ -104,7 +107,8 @@ Scatter3DConfig <- new_class(
         "learning algorithm name. Unset draws no surface."
       )
     ),
-    fit_params = prop_bag(
+    fit_params = prop_map(
+      prop_any(),
       nullable = TRUE,
       description = paste(
         "Arguments passed to the learner named in fit: to glm() or gam()",
@@ -117,7 +121,7 @@ Scatter3DConfig <- new_class(
       min = 2L,
       description = "Grid points per axis for fitted surfaces."
     ),
-    fit_alpha = prop_float(
+    fit_alpha = prop_number(
       .35,
       min = 0,
       max = 1,

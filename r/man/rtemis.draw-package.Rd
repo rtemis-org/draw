@@ -18,7 +18,8 @@ Scalable Vector Graphics (SVG) file.
 \itemize{
 \item Distributions and comparisons: \code{\link[=draw_scatter]{draw_scatter()}}, \code{\link[=draw_line]{draw_line()}},
 \code{\link[=draw_bar]{draw_bar()}}, \code{\link[=draw_boxplot]{draw_boxplot()}}, \code{\link[=draw_violin]{draw_violin()}}, \code{\link[=draw_histogram]{draw_histogram()}},
-\code{\link[=draw_density]{draw_density()}}, \code{\link[=draw_pie]{draw_pie()}}, \code{\link[=draw_heatmap]{draw_heatmap()}}, \code{\link[=draw_sankey]{draw_sankey()}}.
+\code{\link[=draw_density]{draw_density()}}, \code{\link[=draw_pie]{draw_pie()}}, \code{\link[=draw_heatmap]{draw_heatmap()}}, \code{\link[=draw_sankey]{draw_sankey()}},
+\code{\link[=draw_pairs]{draw_pairs()}}.
 \item Time: \code{\link[=draw_ts]{draw_ts()}}, \code{\link[=draw_xt]{draw_xt()}}, \code{\link[=draw_gantt]{draw_gantt()}}, \code{\link[=draw_spectrogram]{draw_spectrogram()}}.
 \item Three dimensions: \code{\link[=draw_scatter3d]{draw_scatter3d()}}, with \code{\link[=draw_add_surface]{draw_add_surface()}}.
 \item Model evaluation: \code{\link[=draw_roc]{draw_roc()}}, \code{\link[=draw_pr]{draw_pr()}}, \code{\link[=draw_calibration]{draw_calibration()}},

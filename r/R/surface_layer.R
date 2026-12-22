@@ -28,12 +28,20 @@ SurfaceLayer <- new_class(
   "SurfaceLayer",
   package = "rtemis.draw",
   properties = list(
-    x = prop_float(quote(c(0, 1)), vector = TRUE, min_items = 2L),
-    y = prop_float(quote(c(0, 1)), vector = TRUE, min_items = 2L),
+    x = prop_array(
+      prop_number(),
+      default = quote(c(0, 1)),
+      min_items = 2L
+    ),
+    y = prop_array(
+      prop_number(),
+      default = quote(c(0, 1)),
+      min_items = 2L
+    ),
     z = new_property(class_any, default = NULL),
     name = prop_string("Surface"),
     color = prop_string("#6ca3a0"),
-    opacity = prop_float(.35, min = 0, max = 1)
+    opacity = prop_number(.35, min = 0, max = 1)
   ),
   validator = function(self) {
     if (anyDuplicated(self@x) || anyDuplicated(self@y)) {

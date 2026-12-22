@@ -72,7 +72,7 @@ NetworkConfig <- new_class(
       FALSE,
       description = "Treat the matrix as directed."
     ),
-    threshold = prop_float(
+    threshold = prop_number(
       NULL,
       nullable = TRUE,
       description = "Drop edges weaker than this."
@@ -91,7 +91,7 @@ NetworkConfig <- new_class(
         "the force layout's starting positions, and the random layout."
       )
     ),
-    cluster_resolution = prop_float(
+    cluster_resolution = prop_number(
       1,
       min = 0,
       description = paste(
@@ -113,24 +113,27 @@ NetworkConfig <- new_class(
     ),
     # -- appearance --------------------------------------------------------
     show_labels = prop_boolean(TRUE, description = "Draw node labels."),
-    node_size = prop_float(10, min = 0, description = "Base node size."),
-    edge_scale = prop_float(3, min = 0, description = "Edge width multiplier."),
-    node_opacity = prop_float(
+    node_size = prop_number(10, min = 0, description = "Base node size."),
+    edge_scale = prop_number(
+      3,
+      min = 0,
+      description = "Edge width multiplier."
+    ),
+    node_opacity = prop_number(
       0.95,
       min = 0,
       max = 1,
       description = "Node opacity."
     ),
-    edge_opacity = prop_float(
+    edge_opacity = prop_number(
       0.4,
       min = 0,
       max = 1,
       description = "Edge opacity."
     ),
-    palette = prop_string(
-      NULL,
+    palette = prop_array(
+      prop_string(),
       nullable = TRUE,
-      vector = TRUE,
       description = "Community colors, overriding the theme palette. Unset uses the theme's."
     ),
     node_color = prop_string(

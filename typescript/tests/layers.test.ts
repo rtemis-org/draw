@@ -231,6 +231,20 @@ describe("disjoint layers", () => {
       });
     }
   }
+  it("pairs hides the ticks of its inner axes", () => {
+    const option = build("pairs")(
+      {
+        ...tabular({ a: [1, 2, 3], b: [2, 1, 3], g: ["u", "v", "u"] }),
+        densities: ["a", "b"].map((variable) => ({
+          variable,
+          samples: ["u", "v"].map((name) => ({ name, n: 2, x: [1, 3], y: [0.2, 0.4] })),
+        })),
+        associations: [{ variables: ["a", "b"], statistic: "pearson", value: 0.5, n: 3 }],
+      },
+      { variables: ["a", "b"], group: "g" },
+    );
+    expect(themeOwned("pairs", option, {}, [/^[xy]Axis\.axisTick\.show$/])).toEqual([]);
+  });
   it("significance hides a dense axis's ticks with its labels", () => {
     const n = 200;
     const option = build("significance")(

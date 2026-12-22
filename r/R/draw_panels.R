@@ -25,12 +25,12 @@ PanelLayout <- new_class(
       min = 1L,
       description = "Number of equally sized columns."
     ),
-    gap = prop_float(
+    gap = prop_number(
       12,
       min = 0,
       description = "Gap between panels in pixels."
     ),
-    padding = prop_float(0, min = 0, description = "Outer padding in pixels.")
+    padding = prop_number(0, min = 0, description = "Outer padding in pixels.")
   )
 )
 
@@ -57,9 +57,7 @@ method(to_list, PanelLayout) <- function(x) S7::props(x)
 #' panel_layout_schema()[["properties"]][["ncol"]]
 panel_layout_schema <- function(complete = FALSE) {
   check_logical_scalar(complete)
-  properties <- lapply(PanelLayout@properties, function(p) {
-    schema_property(prop_spec(p))
-  })
+  properties <- schema_members(PanelLayout, names(PanelLayout@properties))
   out <- list(
     `$schema` = JSON_SCHEMA_DIALECT,
     type = "object",

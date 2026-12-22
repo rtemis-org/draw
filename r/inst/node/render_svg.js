@@ -88,7 +88,8 @@ function build(panel) {
   if (request.type === "scatter") panel.fitKeys = true;
   // The package lays out the heatmap's cells; export fits them square.
   if (request.type === "heatmap") Object.assign(panel, builders.heatmapHints(data, request.config));
-  delete panel.build;
+  // fitChart() reads the chart type; the data and the config are spent.
+  panel.build = {type: request.type};
 }
 
 // The height an unset A3 export takes: the widget's unbounded fit, which holds

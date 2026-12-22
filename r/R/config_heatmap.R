@@ -71,16 +71,14 @@ HeatmapConfig <- new_class(
     list(
       type = prop_chart_type("heatmap"),
       # -- data binding: labels for the bound matrix --------------------------
-      row_names = prop_string(
-        NULL,
+      row_names = prop_array(
+        prop_string(),
         nullable = TRUE,
-        vector = TRUE,
         description = "Row labels overriding the matrix dimnames."
       ),
-      col_names = prop_string(
-        NULL,
+      col_names = prop_array(
+        prop_string(),
         nullable = TRUE,
-        vector = TRUE,
         description = "Column labels overriding the matrix dimnames."
       ),
       # -- semantics ---------------------------------------------------------
@@ -120,12 +118,12 @@ HeatmapConfig <- new_class(
         TRUE,
         description = "Draw the column dendrogram."
       ),
-      dendro_row_width = prop_float(
+      dendro_row_width = prop_number(
         60,
         min = 0,
         description = "Row dendrogram panel width in pixels."
       ),
-      dendro_col_height = prop_float(
+      dendro_col_height = prop_number(
         60,
         min = 0,
         description = "Column dendrogram panel height in pixels."
@@ -149,19 +147,17 @@ HeatmapConfig <- new_class(
         enum = c("top", "bottom"),
         description = "Which side the column dendrogram is drawn on."
       ),
-      colormap = prop_string(
-        NULL,
+      colormap = prop_array(
+        prop_string(),
         nullable = TRUE,
-        vector = TRUE,
         description = paste(
           "Colors defining the continuous scale. Unset derives a theme-aware",
           "diverging or sequential scale."
         )
       ),
-      zlim = prop_float(
-        NULL,
+      zlim = prop_array(
+        prop_number(),
         nullable = TRUE,
-        vector = TRUE,
         min_items = 2L,
         description = "Color-scale limits."
       ),

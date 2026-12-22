@@ -95,8 +95,10 @@ test_that("structural constraints use the same declaration in R and JSON Schema"
         values[["theme"]] <- NULL
         for (name in names(args)) {
           value <- args[[name]]
-          spec <- prop_spec(case[["cls"]]@properties[[name]])
-          if (!is.null(value) && identical(spec[["container"]], "array")) {
+          declared <- prop_declaration(case[["cls"]]@properties[[name]])
+          if (
+            !is.null(value) && identical(declared[["factory"]], "prop_array")
+          ) {
             value <- as.list(value)
           }
           values[name] <- list(value)

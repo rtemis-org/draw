@@ -54,7 +54,7 @@ SpectrogramConfig <- new_class(
     list(
       type = prop_chart_type("spectrogram"),
       # -- semantics: the transform ------------------------------------------
-      sample_rate = prop_float(
+      sample_rate = prop_number(
         NULL,
         min = 0,
         nullable = TRUE,
@@ -62,7 +62,7 @@ SpectrogramConfig <- new_class(
       ),
       n_fft = prop_integer(256L, min = 2L, description = "FFT window length."),
       window = prop_string("hanning", description = "Window function."),
-      overlap = prop_float(
+      overlap = prop_number(
         NULL,
         min = 0,
         exclusive_max = 1,
@@ -74,7 +74,7 @@ SpectrogramConfig <- new_class(
         description = "Use the power spectrum rather than magnitude."
       ),
       db = prop_boolean(TRUE, description = "Convert to decibels."),
-      db_range = prop_float(
+      db_range = prop_number(
         80,
         min = 0,
         description = "Dynamic range in dB below the peak."
@@ -84,17 +84,15 @@ SpectrogramConfig <- new_class(
         enum = c("linear", "log", "mel"),
         description = "Frequency axis scale."
       ),
-      freq_range = prop_float(
-        NULL,
+      freq_range = prop_array(
+        prop_number(),
         nullable = TRUE,
-        vector = TRUE,
         min_items = 2L,
         description = "Frequency axis limits."
       ),
-      time_range = prop_float(
-        NULL,
+      time_range = prop_array(
+        prop_number(),
         nullable = TRUE,
-        vector = TRUE,
         min_items = 2L,
         description = "Time axis limits."
       ),
@@ -109,9 +107,9 @@ SpectrogramConfig <- new_class(
         enum = c("s", "ms"),
         description = "Time axis unit."
       ),
-      colormap = prop_string(
-        "magma",
-        vector = TRUE,
+      colormap = prop_array(
+        prop_string(),
+        default = "magma",
         description = paste(
           "Continuous color scheme, or two or more hex colors defining one."
         )
@@ -125,10 +123,9 @@ SpectrogramConfig <- new_class(
         min = 2L,
         description = "Number of discrete colors."
       ),
-      zlim = prop_float(
-        NULL,
+      zlim = prop_array(
+        prop_number(),
         nullable = TRUE,
-        vector = TRUE,
         min_items = 2L,
         description = "Color-scale limits."
       ),

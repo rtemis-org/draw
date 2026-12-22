@@ -23,14 +23,30 @@ FitLayer <- new_class(
   "FitLayer",
   package = "rtemis.draw",
   properties = list(
-    x = prop_float(quote(c(0, 1)), vector = TRUE, min_items = 2L),
-    y = prop_float(quote(c(0, 1)), vector = TRUE, min_items = 2L),
-    lower = prop_float(NULL, nullable = TRUE, vector = TRUE, min_items = 2L),
-    upper = prop_float(NULL, nullable = TRUE, vector = TRUE, min_items = 2L),
+    x = prop_array(
+      prop_number(),
+      default = quote(c(0, 1)),
+      min_items = 2L
+    ),
+    y = prop_array(
+      prop_number(),
+      default = quote(c(0, 1)),
+      min_items = 2L
+    ),
+    lower = prop_array(
+      prop_number(),
+      nullable = TRUE,
+      min_items = 2L
+    ),
+    upper = prop_array(
+      prop_number(),
+      nullable = TRUE,
+      min_items = 2L
+    ),
     name = prop_string("Fit"),
     color = prop_string("#6ca3a0"),
-    line_width = prop_float(2, exclusive_min = 0),
-    opacity = prop_float(.2, min = 0, max = 1),
+    line_width = prop_number(2, exclusive_min = 0),
+    opacity = prop_number(.2, min = 0, max = 1),
     x_axis = prop_integer(0L, min = 0L),
     y_axis = prop_integer(0L, min = 0L)
   ),

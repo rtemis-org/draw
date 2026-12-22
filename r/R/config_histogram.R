@@ -58,10 +58,9 @@ HistogramConfig <- new_class(
     list(
       type = prop_chart_type("histogram"),
       # -- data binding ------------------------------------------------------
-      x = prop_string(
-        NULL,
+      x = prop_array(
+        prop_string(),
         nullable = TRUE,
-        vector = TRUE,
         description = "Columns to bin."
       ),
       group = prop_string(
@@ -82,10 +81,9 @@ HistogramConfig <- new_class(
         max = 1000000L,
         description = "Suggested bin count, passed through hist's pretty breaks."
       ),
-      bin_edges = prop_float(
-        NULL,
+      bin_edges = prop_array(
+        prop_number(),
         nullable = TRUE,
-        vector = TRUE,
         min_items = 2L,
         description = "Strictly increasing bin edges spanning every retained value."
       ),
@@ -116,7 +114,7 @@ HistogramConfig <- new_class(
         description = "Overlay a kernel density on the histogram scale."
       ),
       # -- appearance --------------------------------------------------------
-      fill_alpha = prop_float(
+      fill_alpha = prop_number(
         NULL,
         min = 0,
         max = 1,
@@ -126,16 +124,15 @@ HistogramConfig <- new_class(
           "0.75 otherwise."
         )
       ),
-      border_alpha = prop_float(
+      border_alpha = prop_number(
         1,
         min = 0,
         max = 1,
         description = "Bar border opacity. 0 draws no border."
       ),
-      palette = prop_string(
-        NULL,
+      palette = prop_array(
+        prop_string(),
         nullable = TRUE,
-        vector = TRUE,
         description = "Series colors, overriding the theme palette. Unset uses the theme's."
       ),
       xlab = prop_string(

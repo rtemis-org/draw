@@ -85,7 +85,7 @@ phases are uniform on \verb{[0, pi]}. All 12 parameters are drawn in that order
 and supplied vectors replace their drawn counterparts, so a fixed \code{seed}
 keeps the remaining parameters fixed whichever vectors are supplied. A
 given \code{seed} yields the same parameters as \code{mplot3_harmonograph()} in rtemis
-0.98. Seeds to try include 9, 17, 26, 202 and 208.
+0.98. Seeds to try include 9, 17, 26, 202, and 208.
 
 The line follows the theme: \code{color = NULL} uses the first palette color, on
 the theme background. The curve is drawn as up to 500 consecutive segments,

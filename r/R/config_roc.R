@@ -115,10 +115,9 @@ ROCConfig <- new_class(
         nullable = TRUE,
         description = "Chance-line color. Unset uses the theme's neutral color."
       ),
-      palette = prop_string(
-        NULL,
+      palette = prop_array(
+        prop_string(),
         nullable = TRUE,
-        vector = TRUE,
         description = "Group colors; unset uses the chart theme."
       ),
       legend = prop_boolean(
@@ -130,12 +129,12 @@ ROCConfig <- new_class(
         TRUE,
         description = "Keep the plotting grid square."
       ),
-      line_width = prop_float(
+      line_width = prop_number(
         2,
         exclusive_min = 0,
         description = "Curve stroke width in pixels."
       ),
-      fold_opacity = prop_float(
+      fold_opacity = prop_number(
         0.45,
         min = 0,
         max = 1,

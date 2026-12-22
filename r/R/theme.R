@@ -36,7 +36,7 @@ theme_color_property <- function(default = NULL, description = "") {
 
 # A font size in pixels, unset to follow `base_font_size`.
 theme_size_property <- function(description) {
-  prop_float(nullable = TRUE, exclusive_min = 0, description = description)
+  prop_number(nullable = TRUE, exclusive_min = 0, description = description)
 }
 
 # The palettes A3 diagrams recycle in both schemes.
@@ -135,24 +135,24 @@ A3_THEME_DEFAULTS <- list(
 A3Theme <- S7::new_class(
   "A3Theme",
   properties = list(
-    region_palette = prop_string(
+    region_palette = prop_array(
+      prop_string(),
       nullable = TRUE,
-      vector = TRUE,
       description = "Colors recycled for regions."
     ),
-    site_palette = prop_string(
+    site_palette = prop_array(
+      prop_string(),
       nullable = TRUE,
-      vector = TRUE,
       description = "Colors recycled for sites."
     ),
-    ptm_palette = prop_string(
+    ptm_palette = prop_array(
+      prop_string(),
       nullable = TRUE,
-      vector = TRUE,
       description = "Colors recycled for post-translational modifications."
     ),
-    processing_palette = prop_string(
+    processing_palette = prop_array(
+      prop_string(),
       nullable = TRUE,
-      vector = TRUE,
       description = "Colors recycled for processing annotations."
     ),
     residue_fill_color = theme_color_property(
@@ -306,7 +306,7 @@ Theme <- S7::new_class(
       nullable = TRUE,
       description = "Font family name or CSS font stack."
     ),
-    base_font_size = prop_float(
+    base_font_size = prop_number(
       12,
       exclusive_min = 0,
       description = "Size in pixels of all text."
@@ -319,21 +319,21 @@ Theme <- S7::new_class(
     color_scale_font_size = theme_size_property(
       "Color scale label size in pixels."
     ),
-    font_weight = prop_float(
+    font_weight = prop_number(
       nullable = TRUE,
       min = 1,
       max = 1000,
       description = "Weight of all text."
     ),
-    title_font_weight = prop_float(
+    title_font_weight = prop_number(
       nullable = TRUE,
       min = 1,
       max = 1000,
       description = "Weight of titles."
     ),
-    palette = prop_string(
-      quote(palette_colors(rtemis_colors)),
-      vector = TRUE,
+    palette = prop_array(
+      prop_string(),
+      default = quote(palette_colors(rtemis_colors)),
       description = "Categorical palette."
     ),
     bg_color = theme_color_property("#ffffff", "Chart background color."),
@@ -343,7 +343,7 @@ Theme <- S7::new_class(
     legend_color = theme_color_property(description = "Legend text color."),
     axis_color = theme_color_property(description = "Axis line color."),
     grid_color = theme_color_property(description = "Gridline color."),
-    grid_opacity = prop_float(
+    grid_opacity = prop_number(
       nullable = TRUE,
       min = 0,
       max = 1,
@@ -371,12 +371,12 @@ Theme <- S7::new_class(
       SIGN_COLORS[["positive"]],
       "Color of positive values."
     ),
-    axis_label_gap = prop_float(
+    axis_label_gap = prop_number(
       nullable = TRUE,
       min = 0,
       description = "Distance from the plot to the tick labels, in em."
     ),
-    axis_name_gap = prop_float(
+    axis_name_gap = prop_number(
       nullable = TRUE,
       min = 0,
       description = "Margin around an axis name, in em."
@@ -390,33 +390,38 @@ Theme <- S7::new_class(
       nullable = TRUE,
       description = "Whether axis lines show."
     ),
-    legend_item_gap = prop_float(
+    legend_item_gap = prop_number(
       nullable = TRUE,
       min = 0,
       description = "Gap between legend items, in em of the legend font size."
     ),
-    a3 = class_or_null_property(A3Theme),
-    echarts = prop_bag(
+    a3 = prop_instance(
+      A3Theme,
+      nullable = TRUE,
+      description = paste(
+        "Annotation colors of A3 diagrams. Unset uses those of the theme's",
+        "scheme."
+      )
+    ),
+    echarts = prop_map(
+      prop_any(),
       nullable = TRUE,
       description = "ECharts theme-object patch merged over the projection."
     ),
     # Provenance, as a chart config's: where each token came from, and which
     # interface wrote a resolved theme.
-    origin = prop_string(
-      NULL,
-      enum = ORIGIN_VALUES,
+    origin = prop_map(
+      prop_string(enum = ORIGIN_VALUES),
       nullable = TRUE,
-      map = TRUE,
       description = paste(
         "Where each token came from: 'user' if the author set it, 'default'",
         "if the theme's constructor filled it in, 'derived' if resolving the",
         "theme computed it from other tokens."
       )
     ),
-    writer = prop_string(
-      NULL,
+    writer = prop_map(
+      prop_string(),
       nullable = TRUE,
-      map = TRUE,
       description = paste(
         "Which interface wrote this document, as `name` and `version`.",
         "Absent on an authored theme."

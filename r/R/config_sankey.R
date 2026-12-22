@@ -75,22 +75,21 @@ SankeyConfig <- new_class(
       description = "How nodes are aligned along the flow."
     ),
     # -- appearance --------------------------------------------------------
-    node_width = prop_float(
+    node_width = prop_number(
       NULL,
       min = 0,
       nullable = TRUE,
       description = "Node thickness in pixels."
     ),
-    node_gap = prop_float(
+    node_gap = prop_number(
       NULL,
       min = 0,
       nullable = TRUE,
       description = "Gap between nodes in pixels."
     ),
-    palette = prop_string(
-      NULL,
+    palette = prop_array(
+      prop_string(),
       nullable = TRUE,
-      vector = TRUE,
       description = "Node colors, overriding the theme palette. Unset uses the theme's."
     ),
     link_color = prop_string(
@@ -100,13 +99,13 @@ SankeyConfig <- new_class(
         "target's, 'source', 'target', or a color."
       )
     ),
-    link_opacity = prop_float(
+    link_opacity = prop_number(
       0.2,
       min = 0,
       max = 1,
       description = "Link opacity."
     ),
-    label_font_size = prop_float(
+    label_font_size = prop_number(
       12,
       exclusive_min = 0,
       description = "Node label font size in pixels."

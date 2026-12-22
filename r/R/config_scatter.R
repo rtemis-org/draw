@@ -116,10 +116,9 @@ ScatterConfig <- new_class(
         nullable = TRUE,
         description = "Column drawn on the x axis: numeric, or a date or date-time."
       ),
-      y = prop_string(
-        NULL,
+      y = prop_array(
+        prop_string(),
         nullable = TRUE,
-        vector = TRUE,
         description = "Numeric columns drawn on the y axis, one series each."
       ),
       size = prop_string(
@@ -177,10 +176,9 @@ ScatterConfig <- new_class(
           "value, or diverging, centered on zero."
         )
       ),
-      colormap = prop_string(
-        NULL,
+      colormap = prop_array(
+        prop_string(),
         nullable = TRUE,
-        vector = TRUE,
         min_items = 2L,
         description = paste(
           "Colors of the color scale, low to high. Unset uses the theme's",
@@ -197,7 +195,7 @@ ScatterConfig <- new_class(
         nullable = TRUE,
         description = "Title of the size key. Unset uses the size column's name."
       ),
-      point_size = prop_float(
+      point_size = prop_number(
         6,
         exclusive_min = 0,
         description = paste(
@@ -205,7 +203,7 @@ ScatterConfig <- new_class(
           "largest value's symbol is five times it across."
         )
       ),
-      point_alpha = prop_float(
+      point_alpha = prop_number(
         NULL,
         min = 0,
         max = 1,
@@ -215,10 +213,9 @@ ScatterConfig <- new_class(
           "that overlapping points stay visible."
         )
       ),
-      palette = prop_string(
-        NULL,
+      palette = prop_array(
+        prop_string(),
         nullable = TRUE,
-        vector = TRUE,
         description = "Series colors, overriding the theme palette. Unset uses the theme's."
       ),
       square = prop_boolean(
@@ -235,7 +232,7 @@ ScatterConfig <- new_class(
           "with `square`, both axes are made to span the same interval."
         )
       ),
-      pad = prop_float(
+      pad = prop_number(
         DEFAULT_PAD,
         min = 0,
         description = paste(
@@ -243,17 +240,15 @@ ScatterConfig <- new_class(
           "are not given."
         )
       ),
-      xlim = prop_float(
-        NULL,
+      xlim = prop_array(
+        prop_number(),
         nullable = TRUE,
-        vector = TRUE,
         min_items = 2L,
         description = "X axis limits. Unset derives them from the data."
       ),
-      ylim = prop_float(
-        NULL,
+      ylim = prop_array(
+        prop_number(),
         nullable = TRUE,
-        vector = TRUE,
         min_items = 2L,
         description = "Y axis limits. Unset derives them from the data."
       ),

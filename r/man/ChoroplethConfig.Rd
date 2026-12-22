@@ -5,6 +5,7 @@
 \title{Choropleth Map Configuration}
 \usage{
 ChoroplethConfig(
+  type = "choropleth",
   dat_path = NULL,
   title = NULL,
   origin = NULL,
@@ -28,6 +29,8 @@ ChoroplethConfig(
 )
 }
 \arguments{
+\item{type}{Character: Chart type. Set by each subclass, not by the user.}
+
 \item{dat_path}{Optional Character: Path to the data, read at draw time. The
 serializable alternative to passing \code{data} to \code{\link[=draw]{draw()}}.}
 

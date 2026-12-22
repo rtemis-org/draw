@@ -13,7 +13,8 @@
 #' @section Statistical charts:
 #' - Distributions and comparisons: [draw_scatter()], [draw_line()],
 #'   [draw_bar()], [draw_boxplot()], [draw_violin()], [draw_histogram()],
-#'   [draw_density()], [draw_pie()], [draw_heatmap()], [draw_sankey()].
+#'   [draw_density()], [draw_pie()], [draw_heatmap()], [draw_sankey()],
+#'   [draw_pairs()].
 #' - Time: [draw_ts()], [draw_xt()], [draw_gantt()], [draw_spectrogram()].
 #' - Three dimensions: [draw_scatter3d()], with [draw_add_surface()].
 #' - Model evaluation: [draw_roc()], [draw_pr()], [draw_calibration()],

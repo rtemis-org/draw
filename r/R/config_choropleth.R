@@ -86,7 +86,7 @@ ChoroplethConfig <- new_class(
       enum = map_classifications,
       description = "How values are binned into classes."
     ),
-    num_classes = prop_float(
+    num_classes = prop_number(
       5,
       min = 2,
       max = 12,
@@ -98,7 +98,7 @@ ChoroplethConfig <- new_class(
       enum = map_color_schemes,
       description = "Continuous color scheme for the classes."
     ),
-    opacity = prop_float(
+    opacity = prop_number(
       1,
       min = 0,
       max = 1,
@@ -108,7 +108,7 @@ ChoroplethConfig <- new_class(
       TRUE,
       description = "Draw region boundaries."
     ),
-    outline_width = prop_float(
+    outline_width = prop_number(
       0.2,
       min = 0,
       description = "Boundary line width."

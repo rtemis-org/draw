@@ -107,23 +107,23 @@ CalibrationConfig <- new_class(
         TRUE,
         description = "Show individual probabilities along the lower plotting edge."
       ),
-      rug_size = prop_float(
+      rug_size = prop_number(
         8,
         exclusive_min = 0,
         description = "Rug tick height in pixels."
       ),
-      rug_opacity = prop_float(
+      rug_opacity = prop_number(
         .3,
         min = 0,
         max = 1,
         description = "Rug tick opacity."
       ),
-      point_size = prop_float(
+      point_size = prop_number(
         7,
         exclusive_min = 0,
         description = "Calibration marker diameter in pixels."
       ),
-      line_width = prop_float(
+      line_width = prop_number(
         2,
         exclusive_min = 0,
         description = "Curve stroke width in pixels."
@@ -143,10 +143,9 @@ CalibrationConfig <- new_class(
         nullable = TRUE,
         description = "Perfect-calibration line color. Unset uses the theme's neutral color."
       ),
-      palette = prop_string(
-        NULL,
+      palette = prop_array(
+        prop_string(),
         nullable = TRUE,
-        vector = TRUE,
         description = "Group colors; unset uses the chart theme."
       ),
       legend = prop_boolean(

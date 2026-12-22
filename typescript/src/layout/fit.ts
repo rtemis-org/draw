@@ -10,6 +10,7 @@ import { type A3FitHints, fitA3 } from "../charts/a3/fit.ts";
 import { fitGantt } from "../charts/gantt/fit.ts";
 import { fitHeatmap, type HeatmapHints } from "../charts/heatmap/config.ts";
 import type { AspectHint } from "../charts/line/config.ts";
+import { fitPairs } from "../charts/pairs/fit.ts";
 import { fitPieLabels } from "../charts/pie/fit.ts";
 import { fitSankey } from "../charts/sankey/fit.ts";
 import { fitAspectAxes } from "./aspect.ts";
@@ -102,7 +103,7 @@ const OWN_LAYOUT = new Set(["a3"]);
  * Fits a drawn chart to its surface. With legend members: the Gantt chart's
  * labels and legend, an A3 diagram's rail and glyph scale, the fixed-aspect
  * box, square heatmap cells, Sankey labels, the categorical legend at the
- * members' position, edge-aligned pie labels, the scatter chart's keys or the
+ * members' position, the cells of a pairs chart, edge-aligned pie labels, the scatter chart's keys or the
  * color scale, and value axis end labels. Without them: square heatmap
  * cells, the scatter chart's keys at `placement` or any other chart's
  * vertical color scale, and the legend row aligned with the plot area. Call
@@ -128,6 +129,7 @@ export function fit(echarts: FitECharts, chart: FitChart, context: FitContext): 
       placeColorScale(chart, { option });
     }
     fitLegend(chart, { option });
+    if (type === "pairs") fitPairs(echarts, chart, { option });
   }
   return { state: fitState(chart) };
 }
@@ -157,7 +159,9 @@ function fitWithMembers(
   // out and again after it changes the axis lengths.
   fitEndpointLabels(instance, { option });
   layoutLegend(echarts, instance, {
-    option,
+    // The first grid of a pairs chart is its plotting area; fitPairs() places
+    // the cells in what the legend leaves of it.
+    option: type === "pairs" ? { ...option, grid: [option.grid].flat().slice(0, 1) } : option,
     position: members.position ?? null,
     placement: members.placement ?? null,
     title: members.title ?? null,
@@ -165,6 +169,7 @@ function fitWithMembers(
     target: members.target ?? null,
     aspect: hints.aspect ?? null,
   });
+  if (type === "pairs") fitPairs(echarts, instance, { option });
   fitPieLabels(echarts, instance, { option });
   if (type === "scatter") {
     let hasLegend = false;

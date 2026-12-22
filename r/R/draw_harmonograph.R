@@ -171,11 +171,11 @@ harmonograph_option <- function(
       class = c("rtemis_type_error", "rtemis_input_error")
     )
   }
-  check_optional_character_scalar(color)
+  check_nullable_character_scalar(color)
   check_prob_scalar(alpha)
   check_pos_double_scalar(line_width)
   check_nonneg_double_scalar(pad)
-  check_optional_character_scalar(title)
+  check_nullable_character_scalar(title)
   params <- harmonograph_params(
     frequency = frequency,
     damping = damping,
@@ -246,7 +246,7 @@ harmonograph_option <- function(
 #' and supplied vectors replace their drawn counterparts, so a fixed `seed`
 #' keeps the remaining parameters fixed whichever vectors are supplied. A
 #' given `seed` yields the same parameters as `mplot3_harmonograph()` in rtemis
-#' 0.98. Seeds to try include 9, 17, 26, 202 and 208.
+#' 0.98. Seeds to try include 9, 17, 26, 202, and 208.
 #'
 #' The line follows the theme: `color = NULL` uses the first palette color, on
 #' the theme background. The curve is drawn as up to 500 consecutive segments,

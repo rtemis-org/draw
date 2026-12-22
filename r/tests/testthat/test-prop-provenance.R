@@ -7,15 +7,14 @@
 # disagree. They are on their way out of rtemis.core, and this is what keeps
 # them from coming back here.
 #
-# This does *not* assert that every property carries a spec, because many still
-# do not: `numeric_or_null_property()`, `numeric_or_string_property()` and
-# `class_or_null_property()` are this package's own hand-written properties,
-# for shapes rtemis.core has no factory for (a number-or-string union, a nested
-# option class, an untyped `class_any`), and `prop_chart_type()` is
-# deliberately spec-less -- `chart_schema()` emits the discriminator from its
-# own branch before it ever asks for a spec. Retiring those is separate work;
-# what is settled here is that none of *rtemis.core's* legacy properties is
-# used any more, which is what lets that package remove them.
+# Every property of a chart config, of `Theme`, and of `A3Theme` carries a
+# declaration, which `chart_schema()` requires. The ECharts option classes hold
+# `numeric_or_null_property()`, `numeric_or_string_property()`, and
+# `class_or_null_property()`, this package's own properties, which carry none.
+
+test_that("every class reference of the package's declarations resolves", {
+  expect_true(check_class_references(asNamespace("rtemis.draw")))
+})
 
 test_that("no property is one of rtemis.core's spec-less hand-written ones", {
   # The bare property objects rtemis.core exports and this package no longer

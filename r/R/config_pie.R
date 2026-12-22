@@ -78,10 +78,9 @@ PieConfig <- new_class(
         nullable = TRUE,
         description = "Inner radius of a donut, as a CSS length or percentage. Unset draws a full pie."
       ),
-      palette = prop_string(
-        NULL,
+      palette = prop_array(
+        prop_string(),
         nullable = TRUE,
-        vector = TRUE,
         description = "Slice colors, overriding the theme palette. Unset uses the theme's."
       )
     )

@@ -398,3 +398,44 @@ test_that("every chart type round-trips a complete document", {
     }
   }
 })
+
+
+# %% declarations ----
+
+test_that("the discriminator admits its constant alone", {
+  config <- setup_ScatterConfig(x = "a", y = "b")
+  expect_identical(config@type, "scatter")
+  expect_error(config@type <- "bar")
+})
+
+test_that("a value whose JSON type differs from its declaration is refused", {
+  read <- function(members) {
+    read_chart_config(paste0('{"type": "scatter", ', members, "}"))
+  }
+  expect_identical(read('"y": "mpg"')@y, "mpg")
+  expect_identical(read('"y": ["mpg"], "margin_top": 10.0')@margin_top, 10L)
+  for (members in c(
+    '"y": 1',
+    '"margin_top": 10.5',
+    '"point_alpha": "0.5"',
+    '"not_a_property": 1'
+  )) {
+    expect_error(
+      read(members),
+      class = "rtemis_value_error",
+      info = members
+    )
+  }
+  expect_error(read('"margin_top": 10.5'), "`margin_top` of ScatterConfig")
+})
+
+test_that("the arrays of fit_params read back as vectors", {
+  path <- tempfile(fileext = ".json")
+  on.exit(unlink(path))
+  params <- list(sizes = c(10, 5), alpha = 0.1 + 0.2, kind = "a")
+  write_chart_config(
+    setup_ScatterConfig(x = "a", y = "b", fit = "glm", fit_params = params),
+    path
+  )
+  expect_equal(read_chart_config(path)@fit_params, params, tolerance = 0)
+})

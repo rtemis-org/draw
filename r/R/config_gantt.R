@@ -88,13 +88,13 @@ GanttConfig <- new_class(
       ),
       guides = prop_boolean(TRUE, description = "Show guide lines."),
       # -- appearance --------------------------------------------------------
-      bar_height = prop_float(
+      bar_height = prop_number(
         0.6,
         min = 0,
         max = 1,
         description = "Bar height as a fraction of the row."
       ),
-      bar_radius = prop_float(
+      bar_radius = prop_number(
         0,
         min = 0,
         description = "Bar corner radius in pixels."
@@ -103,15 +103,14 @@ GanttConfig <- new_class(
         "#E53935",
         description = "Outline color for bordered bars."
       ),
-      border_width = prop_float(
+      border_width = prop_number(
         1.5,
         min = 0,
         description = "Outline width in pixels."
       ),
-      palette = prop_string(
-        NULL,
+      palette = prop_array(
+        prop_string(),
         nullable = TRUE,
-        vector = TRUE,
         description = "Bar colors, overriding the theme palette. Unset uses the theme's."
       ),
       xlab = prop_string(

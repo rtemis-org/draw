@@ -355,7 +355,7 @@ render_widget <- function(
 #' [BoxplotConfig], [CalibrationConfig], [ChoroplethConfig], [ConfusionConfig],
 #' [DensityConfig], [FunnelConfig], [GanttConfig], [HeatmapConfig],
 #' [HistogramConfig], [LineConfig], [MermaidConfig], [NetworkConfig],
-#' [PieConfig], [PRConfig], [RadarConfig], [ROCConfig], [SankeyConfig],
+#' [PairsConfig], [PieConfig], [PRConfig], [RadarConfig], [ROCConfig], [SankeyConfig],
 #' [ScatterConfig], [Scatter3DConfig], [SignificanceConfig], [SpectrogramConfig],
 #' [SunburstConfig], [SurvivalConfig], [TimeSeriesConfig], and [TreemapConfig]. Use their `setup_*()` functions to
 #' create configurations, then pass the data to `draw()` with `data =` or set
