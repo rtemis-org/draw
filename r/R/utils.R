@@ -205,7 +205,11 @@ props_to_list <- function(obj, rename = NULL) {
 to_list <- S7::new_generic("to_list", "x")
 
 # -- Type validators for S7 properties -------------------------------------------
-# These return validator functions or S7 class unions.
+# These return validator functions or S7 class unions. They declare the
+# properties of the classes that hold the options and data of a rendering
+# library and that no published schema describes. Every other class declares its
+# properties with the rtemis.core `prop_*` factories.
+# spec: rtemis.core/prop-factories
 
 #' Property that accepts a non-negative numeric scalar, with a default
 #'
