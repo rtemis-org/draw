@@ -12,8 +12,7 @@
 #' column that colors them. Data given without `variables` draws every column
 #' other than `group`.
 #'
-#' @param variables Optional Character: Two or more numeric columns to draw, in
-#'   order. `NULL` draws every column of the data other than `group`.
+#' @param variables Optional Character: Two or more columns to draw, in order. `NULL` draws every column of the data other than `group`.
 #' @param group Optional Character: Column whose levels color the
 #'   scatterplots, densities, and correlations.
 #' @inheritParams draw_pairs upper_panel cor_method point_size point_alpha pad

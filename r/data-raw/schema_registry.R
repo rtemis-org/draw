@@ -63,9 +63,9 @@ chart_descriptions <- c(
     ""
   ),
   pairs = paste0(
-    "Pairs chart: a grid with one row and one column per variable, holding a ",
-    "scatterplot of each pair, the density of each variable, and the ",
-    "association of each pair."
+    "Pairs chart: a grid with one row and one column per variable, numeric or ",
+    "categorical, holding a scatterplot, boxplots, or a count table of each ",
+    "pair, the distribution of each variable, and the association of each pair."
   ),
   pie = paste0(
     "Pie chart: one slice per label, sized by the sum of the value column over ",

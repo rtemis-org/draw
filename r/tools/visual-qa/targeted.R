@@ -105,6 +105,27 @@ builders <- list(
   sankey_vertical = function(theme) {
     draw_sankey(links, orient = 'vertical', label_font_size = 14, theme = theme)
   },
+  # Four numeric and two categorical variables: long category labels beside
+  # and below the cells, and associations per group.
+  pairs = function(theme) {
+    draw_pairs(
+      cbind(
+        mtcars[c('mpg', 'hp', 'wt', 'qsec')],
+        cylinders = factor(mtcars[['cyl']]),
+        region = rep_len(labels[1:3], nrow(mtcars))
+      ),
+      group = ifelse(mtcars[['am']] == 1, 'Manual', 'Automatic'),
+      theme = theme
+    )
+  },
+  pairs_mirror = function(theme) {
+    draw_pairs(
+      cbind(iris[1:3], Species = iris[['Species']]),
+      group = iris[['Species']],
+      upper_panel = 'mirror',
+      theme = theme
+    )
+  },
   confusion = function(theme) draw_confusion(cm, font_size = 15, theme = theme),
   confusion_panels = function(theme) {
     draw_confusion(
@@ -303,6 +324,15 @@ tryCatch(
               point <- evaluate('targetedQA.legend()')
               if (!is.null(point)) {
                 for (selected in c(FALSE, TRUE)) {
+                  # A toggle redraws the legend, and a press that spans the
+                  # redraw is no click, so the press waits for the redraw.
+                  for (attempt in seq_len(100L)) {
+                    if (isTRUE(evaluate('targetedQA.ready()'))) {
+                      break
+                    }
+                    Sys.sleep(.05)
+                  }
+                  Sys.sleep(.2)
                   b$Input$dispatchMouseEvent(
                     type = 'mousePressed',
                     x = point$x,
