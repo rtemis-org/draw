@@ -254,8 +254,8 @@ export type {
   VariableDensity,
 } from "./charts/pairs/index.ts";
 export {
+  ASSOCIATION_SYMBOLS,
   buildPairsOption,
-  CORRELATION_SYMBOLS,
   DEFAULT_PAIRS_POINT_SIZE,
   fitPairs,
   PAIRS_CHART_CONFIG_MEMBERS,

@@ -63,18 +63,17 @@ colorbar: above left/right legends and vertical colorbars, before the
 first row of top/bottom legends and horizontal colorbars. \code{NULL} draws no
 title. A title does not add a missing legend.}
 
-\item{variables}{Optional Character: Two or more numeric columns to draw, in
-order. \code{NULL} draws every column of the data other than \code{group}.}
+\item{variables}{Optional Character: Two or more columns to draw, in order. \code{NULL} draws every column of the data other than \code{group}.}
 
 \item{group}{Optional Character: Column whose levels color the
 scatterplots, densities, and correlations.}
 
 \item{upper_panel}{Character \{"association", "mirror"\}: Cells above the
-diagonal: the correlation of the two variables, or the scatterplots below
-the diagonal mirrored.}
+diagonal: the association of the two variables, or the cells below the
+diagonal mirrored.}
 
 \item{cor_method}{Character \{"pearson", "spearman", "kendall"\}:
-Correlation coefficient.}
+Correlation coefficient of two numeric variables.}
 
 \item{point_size}{Numeric \verb{(0, Inf)}: Symbol diameter in pixels.}
 

@@ -1,4 +1,5 @@
 export type {
+  AssociationStatistic,
   CorrelationMethod,
   GroupAssociation,
   PairAssociation,
@@ -8,8 +9,8 @@ export type {
   VariableDensity,
 } from "./config.ts";
 export {
+  ASSOCIATION_SYMBOLS,
   buildPairsOption,
-  CORRELATION_SYMBOLS,
   DEFAULT_PAIRS_POINT_SIZE,
   PAIRS_CHART_CONFIG_MEMBERS,
 } from "./config.ts";

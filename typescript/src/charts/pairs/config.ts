@@ -10,6 +10,8 @@ import {
   numberOrNull,
   type TabularData,
 } from "../../shared/source.ts";
+import { SIGN_COLORS } from "../../theme/tokens.ts";
+import { boxplotStats } from "../boxplot/stats.ts";
 import type { DensitySample } from "../density/config.ts";
 import { autoAlpha } from "../scatter/config.ts";
 
@@ -69,11 +71,20 @@ void _everyMember;
 /** A correlation coefficient. */
 export type CorrelationMethod = "pearson" | "spearman" | "kendall";
 
-/** The symbol each correlation coefficient is shown with. */
-export const CORRELATION_SYMBOLS: Readonly<Record<CorrelationMethod, string>> = Object.freeze({
+/**
+ * An association: a correlation of two numeric variables, the correlation
+ * ratio η of a categorical and a numeric variable, or Cramér's V of two
+ * categorical variables. spec: draw/pairs#cells
+ */
+export type AssociationStatistic = CorrelationMethod | "eta" | "cramer";
+
+/** The symbol each association is shown with. */
+export const ASSOCIATION_SYMBOLS: Readonly<Record<AssociationStatistic, string>> = Object.freeze({
   pearson: "r",
   spearman: "ρ",
   kendall: "τ",
+  eta: "η",
+  cramer: "V",
 });
 
 /** An association over the rows of one group. */
@@ -85,11 +96,14 @@ export interface GroupAssociation {
   readonly n: number;
 }
 
-/** The association of two variables over every row drawn, and within each group. */
+/**
+ * The association of two variables over every row drawn. A correlation also has
+ * one value per group.
+ */
 export interface PairAssociation {
   /** The two variables, in the order of `variables`. */
   readonly variables: readonly [string, string];
-  readonly statistic: CorrelationMethod;
+  readonly statistic: AssociationStatistic;
   readonly value: number | null;
   readonly n: number;
   readonly groups?: readonly GroupAssociation[];
@@ -102,9 +116,10 @@ export interface VariableDensity {
 }
 
 /**
- * A pairs chart's data: each variable's column once, and the densities and
- * associations the host computed. `associations` may be empty with
- * `upper_panel: "mirror"`.
+ * A pairs chart's data: each variable's column once, and the densities of the
+ * numeric variables and the associations, which the host computed. A variable
+ * with an entry in `levels` is categorical, with its categories in that order.
+ * `associations` may be empty with `upper_panel: "mirror"`.
  */
 export interface PairsData extends TabularData {
   readonly densities: readonly VariableDensity[];
@@ -115,6 +130,12 @@ export interface PairsData extends TabularData {
 export interface PairsAppearance {
   /** The theme's categorical palette; unset uses the theme's. */
   readonly palette?: readonly string[];
+  /**
+   * The theme's neutral color (`neutral_color`), which the cells of a
+   * categorical variable take beside the colors of groups; unset is
+   * rtemis.draw's, `SIGN_COLORS.neutral`.
+   */
+  readonly neutral?: string;
   /** Animate the first render; unset leaves the ECharts default. */
   readonly animation?: boolean;
 }
@@ -137,12 +158,29 @@ export const PAIRS_ASSOCIATION_ID = "rtemis-pairs-association-";
  */
 export const PAIRS_NAME_ROOM = 1.35;
 
+/** Starts the id of the series that draws a count table. */
+export const PAIRS_COUNTS_ID = "rtemis-pairs-counts-";
+
+/** Color alpha of a count table's cells, at a count of 0 and at its largest count. */
+const COUNT_ALPHA = [0, 0.6] as const;
+
+/** Longest label of a category beside the cells, in pixels; a longer one is truncated. */
+export const PAIRS_CATEGORY_WIDTH = 72;
+
+/**
+ * Points over every scatterplot above which each series draws as one shape
+ * (ECharts' large mode), which looks like normal mode on canvas and whose SVG
+ * output is about a quarter of the size, without the darkening of overlaps.
+ * spec: draw/pairs#rendering
+ */
+export const PAIRS_LARGE_POINTS = 20000;
+
 /** The name the series of a chart without groups share, so they take one color. */
 const ALL_ROWS = "All rows";
 
 /** An association's text: its symbol and its value to two decimals, `r = 0.87`. */
 export function associationText(association: PairAssociation): string {
-  return `${CORRELATION_SYMBOLS[association.statistic]} = ${associationValue(association.value)}`;
+  return `${ASSOCIATION_SYMBOLS[association.statistic]} = ${associationValue(association.value)}`;
 }
 
 /** An association's value to two decimals; `NA` where it is undefined. */
@@ -154,9 +192,12 @@ export function associationValue(value: number | null): string {
 
 /**
  * Build the ECharts option of a pairs chart: a square grid of cells, one row
- * and one column per variable. Lower cells are scatterplots, diagonal cells
- * density curves under the variable's name, and upper cells the association
- * of the two variables or the lower scatterplots mirrored (`upper_panel`).
+ * and one column per variable. Diagonal cells hold the variable's name above
+ * its density curves, or above the bars of its category frequencies. A lower
+ * cell is a scatterplot, a boxplot per category, or a count table, by the types
+ * of its two variables, and an upper cell the association of the two variables
+ * or the lower cell mirrored (`upper_panel`). `group` colors the scatterplots
+ * and the densities; the cells of a categorical variable hold every row.
  *
  * `grid[0]` holds no axes: it is the plotting area, which the legend layout
  * reads and narrows, and `fitPairs()` divides into the cells, `grid[1]`
@@ -174,9 +215,17 @@ export function buildPairsOption(
     throw new Error("A pairs chart needs `variables` set to two or more columns.");
   }
   const mirror = config.upper_panel === "mirror";
-  const values = variables.map((name) =>
-    column(data.columns, name, "variables").map((v) => numberOrNull(v)),
-  );
+  const columns = variables.map((name) => column(data.columns, name, "variables"));
+  const levels = variables.map((name) => data.levels?.[name] ?? null);
+  // A categorical variable's values are the indices of its categories.
+  const values = columns.map((cells, i) => {
+    const categories = levels[i];
+    if (!categories) return cells.map((v) => numberOrNull(v));
+    const index = new Map(categories.map((level, j) => [level, j]));
+    return cells.map((v) =>
+      v === null || v === undefined ? null : (index.get(String(v)) ?? null),
+    );
+  });
   const rowGroups = config.group
     ? column(data.columns, config.group, "group").map((v) =>
         v === null || v === undefined ? null : String(v),
@@ -199,11 +248,12 @@ export function buildPairsOption(
   const alpha = config.point_alpha ?? autoAlpha(drawn);
   const size = config.point_size ?? DEFAULT_PAIRS_POINT_SIZE;
   const pad = config.pad ?? DEFAULT_PAD;
-  const limits = values.map((v) =>
-    calcLimits(
-      rowsOf.flatMap((rows) => rows.map((row) => v[row])),
-      pad,
-    ),
+  // Boxplots hold the rows without a group too.
+  const everyRow = levels.some((l) => l !== null);
+  const limits = values.map((v, i) =>
+    levels[i]
+      ? null
+      : calcLimits(everyRow ? v : rowsOf.flatMap((rows) => rows.map((row) => v[row])), pad),
   );
   const densities = new Map(data.densities.map((d) => [d.variable, d.samples]));
   const associations = new Map(
@@ -225,6 +275,26 @@ export function buildPairsOption(
   const points: Record<string, unknown>[] = [];
   const curves: Record<string, unknown>[] = [];
   const texts: Record<string, unknown>[] = [];
+  const summaries: Record<string, unknown>[] = [];
+  const visualMap: Record<string, unknown>[] = [];
+  // The one color of a chart without groups, or a neutral one beside theirs.
+  const mark = groups ? { color: appearance.neutral ?? SIGN_COLORS.neutral } : {};
+  const axisOf = (
+    i: number,
+    index: number,
+    outer: boolean,
+    position: "bottom" | "left" | "right",
+  ) => {
+    const categories = levels[i];
+    return categories
+      ? categoryAxis(index, categories, outer, position)
+      : valueAxis(index, limits[i] ?? null, outer, position);
+  };
+
+  const numeric = levels.filter((l) => l === null).length;
+  const scatterplots = ((numeric * (numeric - 1)) / 2) * (mirror ? 2 : 1);
+  const large =
+    scatterplots * rowsOf.reduce((sum, rows) => sum + rows.length, 0) > PAIRS_LARGE_POINTS;
 
   for (let r = 0; r < k; r++) {
     for (let c = 0; c < k; c++) {
@@ -250,7 +320,33 @@ export function buildPairsOption(
         texts.push(textSeries(`${PAIRS_ASSOCIATION_ID}${index}`, axes, [0.5, 0.5], association));
         continue;
       }
-      xAxis.push(valueAxis(index, limits[c] ?? null, r === k - 1, "bottom"));
+      xAxis.push(axisOf(c, index, r === k - 1, "bottom"));
+      const own = levels[c];
+      if (r === c && own) {
+        const counts = countOf(values[c] as Index[], own.length);
+        const total = counts.reduce((sum, n) => sum + n, 0);
+        const peak = Math.max(0, ...counts);
+        yAxis.push(hiddenAxis(index, 0, peak > 0 ? peak * PAIRS_NAME_ROOM : 1));
+        summaries.push({
+          type: "bar",
+          name: ALL_ROWS,
+          ...axes,
+          barWidth: "70%",
+          itemStyle: { ...mark, opacity: 0.6 },
+          data: counts,
+          tooltip: { formatter: countTooltip([x], [own], total) },
+        });
+        texts.push({
+          ...textSeries(
+            `${PAIRS_NAME_ID}${index}`,
+            axes,
+            [0, peak > 0 ? peak * PAIRS_NAME_ROOM : 1],
+            null,
+          ),
+          label: { show: true, position: [6, 6], formatter: escapeFormatter(x) },
+        });
+        continue;
+      }
       if (r === c) {
         const samples = densities.get(x) ?? [];
         const peak = Math.max(0, ...samples.flatMap((s) => s.y));
@@ -283,7 +379,45 @@ export function buildPairsOption(
       // The first row has no scatterplot in the first column, so its tick
       // labels are on the right edge.
       const outer = r > 0 ? c === 0 : c === k - 1;
-      yAxis.push(valueAxis(index, limits[r] ?? null, outer, r > 0 ? "left" : "right"));
+      yAxis.push(axisOf(r, index, outer, r > 0 ? "left" : "right"));
+      const across = levels[r];
+      if (own && across) {
+        const counts = countTable(values[c] as Index[], values[r] as Index[], own, across);
+        const id = `${PAIRS_COUNTS_ID}${index}`;
+        summaries.push({
+          type: "heatmap",
+          id,
+          name: ALL_ROWS,
+          ...axes,
+          itemStyle: { ...mark },
+          label: { show: true, formatter: countLabel },
+          data: counts,
+          tooltip: { formatter: countTooltip([x, y], [own, across], null) },
+        });
+        visualMap.push({
+          type: "continuous",
+          show: false,
+          seriesId: id,
+          dimension: 2,
+          min: 0,
+          max: Math.max(1, ...counts.map((cell) => cell[2])),
+          // `colorAlpha` shades the cell alone; `opacity` would fade its count too.
+          inRange: { colorAlpha: [...COUNT_ALPHA] },
+        });
+        continue;
+      }
+      if (own || across) {
+        const vertical = own !== null;
+        summaries.push(
+          ...boxSeries(
+            values[vertical ? c : r] as Index[],
+            values[vertical ? r : c] as Index[],
+            (own ?? across) as readonly string[],
+            { vertical, axes, mark, size, names: vertical ? [x, y] : [y, x] },
+          ),
+        );
+        continue;
+      }
       names.forEach((name, g) => {
         points.push({
           type: "scatter",
@@ -293,6 +427,7 @@ export function buildPairsOption(
           encode: { x: `v${c}`, y: `v${r}`, tooltip: [`v${c}`, `v${r}`] },
           symbolSize: size,
           itemStyle: { opacity: alpha },
+          ...(large ? { large: true, largeThreshold: 0 } : {}),
           tooltip: { formatter: pointTooltip(c, r, x, y, groups !== null) },
         });
       });
@@ -308,13 +443,136 @@ export function buildPairsOption(
     ...(groups ? { legend: { data: groups, itemStyle: { opacity: 1 } } } : {}),
     dataset: rowsOf.map((rows) => ({
       dimensions: variables.map((_, i) => ({ name: `v${i}`, type: "number" })),
-      source: rows.map((row) => values.map((v) => v[row])),
+      source: rows.map((row) => values.map((v, i) => (levels[i] ? null : v[row]))),
     })),
     grid,
     xAxis,
     yAxis,
-    series: [...points, ...curves, ...texts],
+    ...(visualMap.length > 0 ? { visualMap } : {}),
+    series: [...points, ...curves, ...summaries, ...texts],
     ...(appearance.animation === undefined ? {} : { animation: appearance.animation }),
+  };
+}
+
+/** A numeric value, or the index of a category; `null` where missing. */
+type Index = number | null;
+
+/** The number of rows of each category. */
+function countOf(values: readonly Index[], categories: number): number[] {
+  const counts = new Array<number>(categories).fill(0);
+  for (const v of values) if (v !== null) counts[v] = (counts[v] as number) + 1;
+  return counts;
+}
+
+/** `[x category, y category, rows]` of every pair of categories. */
+function countTable(
+  x: readonly Index[],
+  y: readonly Index[],
+  own: readonly string[],
+  across: readonly string[],
+): [number, number, number][] {
+  const cells = across.flatMap((_, j) => own.map((__, i): [number, number, number] => [i, j, 0]));
+  x.forEach((i, row) => {
+    const j = y[row] ?? null;
+    if (i === null || j === null) return;
+    (cells[j * own.length + i] as [number, number, number])[2] += 1;
+  });
+  return cells;
+}
+
+function countLabel(params: unknown): string {
+  return formatCount((params as { value: readonly number[] }).value[2] as number);
+}
+
+const formatCount = (n: number) => n.toLocaleString("en-US");
+
+/** Boxes of a numeric variable per category, and the values outside the whiskers. */
+function boxSeries(
+  category: readonly Index[],
+  value: readonly Index[],
+  categories: readonly string[],
+  options: {
+    readonly vertical: boolean;
+    readonly axes: Record<string, number>;
+    readonly mark: Record<string, string>;
+    readonly size: number;
+    /** The categorical and the numeric variable. */
+    readonly names: readonly [string, string];
+  },
+): Record<string, unknown>[] {
+  const samples = categories.map((): number[] => []);
+  category.forEach((j, row) => {
+    const v = value[row] ?? null;
+    if (j !== null && v !== null) samples[j]?.push(v);
+  });
+  const boxes = samples.map((sample) => boxplotStats(sample));
+  const [group, name] = options.names;
+  const color = options.mark.color;
+  const outliers = samples.flatMap((sample, j) =>
+    sample.filter((_, i) => boxes[j]?.outlier[i]).map((v) => (options.vertical ? [j, v] : [v, j])),
+  );
+  return [
+    {
+      type: "boxplot",
+      name: ALL_ROWS,
+      ...options.axes,
+      boxWidth: ["20%", "60%"],
+      itemStyle: { color: "transparent", ...(color ? { borderColor: color } : {}) },
+      data: boxes.map((box) => (box ? [...box.stats] : [])),
+      tooltip: {
+        formatter: (params: unknown) => {
+          const j = (params as { dataIndex: number }).dataIndex;
+          const [low, q1, median, q3, high] = boxes[j]?.stats ?? [];
+          return [
+            `${html(group)}: ${html(categories[j])}`,
+            `<b>${html(name)}</b>`,
+            `Upper whisker: ${formatNumber(high)}`,
+            `Q3: ${formatNumber(q3)}`,
+            `Median: ${formatNumber(median)}`,
+            `Q1: ${formatNumber(q1)}`,
+            `Lower whisker: ${formatNumber(low)}`,
+            `n = ${formatCount(samples[j]?.length ?? 0)}`,
+          ].join("<br/>");
+        },
+      },
+    },
+    ...(outliers.length > 0
+      ? [
+          {
+            type: "scatter",
+            name: ALL_ROWS,
+            ...options.axes,
+            symbolSize: options.size,
+            itemStyle: { ...options.mark },
+            data: outliers,
+            tooltip: {
+              formatter: (params: unknown) => {
+                const at = (params as { value: readonly number[] }).value;
+                const [j, v] = options.vertical ? at : [at[1], at[0]];
+                return `${html(group)}: ${html(categories[j as number])}<br/>${html(name)}: ${formatNumber(v)}`;
+              },
+            },
+          },
+        ]
+      : []),
+  ];
+}
+
+/** The category of each variable, and the rows it holds, as a share of `total` where given. */
+function countTooltip(
+  names: readonly string[],
+  categories: readonly (readonly string[])[],
+  total: number | null,
+): (params: unknown) => string {
+  return (params) => {
+    const p = params as { dataIndex: number; value: number | readonly number[] };
+    const at = Array.isArray(p.value) ? (p.value as readonly number[]) : [p.dataIndex, p.value];
+    const n = at[at.length - 1] as number;
+    const share = total ? ` (${((100 * n) / total).toFixed(1)}%)` : "";
+    return [
+      ...names.map((name, i) => `${html(name)}: ${html(categories[i]?.[at[i] as number])}`),
+      `n = ${formatCount(n)}${share}`,
+    ].join("<br/>");
   };
 }
 
@@ -344,6 +602,30 @@ function valueAxis(
     ...(outer ? {} : { axisTick: { show: false } }),
     axisLabel: { show: outer, hideOverlap: true, formatter: tickText },
     splitLine: { showMinLine: false, showMaxLine: false },
+  };
+}
+
+/**
+ * The axis of a categorical variable in one cell. A y axis lists its categories
+ * from top to bottom. `fitPairs()` turns the labels of an x axis upright where
+ * they are wider than their bands.
+ */
+function categoryAxis(
+  index: number,
+  categories: readonly string[],
+  outer: boolean,
+  position: "bottom" | "left" | "right",
+): Record<string, unknown> {
+  return {
+    type: "category",
+    gridIndex: index + 1,
+    position,
+    data: [...categories],
+    ...(position === "bottom" ? {} : { inverse: true }),
+    axisLine: { show: false, onZero: false },
+    axisTick: { show: false },
+    axisLabel: { show: outer, width: PAIRS_CATEGORY_WIDTH, overflow: "truncate" },
+    splitLine: { show: false },
   };
 }
 
@@ -419,20 +701,22 @@ function pointTooltip(
   };
 }
 
-const METHOD_NAMES: Readonly<Record<CorrelationMethod, string>> = Object.freeze({
+const STATISTIC_NAMES: Readonly<Record<AssociationStatistic, string>> = Object.freeze({
   pearson: "Pearson correlation",
   spearman: "Spearman correlation",
   kendall: "Kendall correlation",
+  eta: "Correlation ratio",
+  cramer: "Cramér's V",
 });
 
 function associationTooltip(association: PairAssociation): () => string {
-  const symbol = CORRELATION_SYMBOLS[association.statistic];
+  const symbol = ASSOCIATION_SYMBOLS[association.statistic];
   const line = (name: string, value: number | null, n: number) =>
     `${html(name)}: ${symbol} = ${associationValue(value)}, n = ${n}`;
   return () =>
     [
       `<b>${association.variables.map(html).join(", ")}</b>`,
-      METHOD_NAMES[association.statistic],
+      STATISTIC_NAMES[association.statistic],
       line(ALL_ROWS, association.value, association.n),
       ...(association.groups ?? []).map((g) => line(g.name, g.value, g.n)),
     ].join("<br/>");

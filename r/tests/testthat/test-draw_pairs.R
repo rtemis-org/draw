@@ -103,9 +103,11 @@ test_that("draw_pairs reads an integer matrix", {
 })
 
 test_that("draw_pairs names what it cannot draw", {
-  expect_error(draw_pairs(iris), "'Species' is of class 'factor'")
   dated <- cbind(values, day = as.Date("2026-01-01") + 0:149)
   expect_error(draw_pairs(dated), "'day' is of class 'Date'")
+  many <- data.frame(a = 1:21, id = sprintf("id%d", 1:21))
+  expect_error(draw_pairs(many), "'id' has 21 categories")
+  expect_no_error(draw_pairs(many[-1L, ]))
   expect_error(draw_pairs(values[1L]), "two or more variables")
   expect_error(draw_pairs(values[c(1L, 1L)][0L, ]), "at least one row")
   twice <- stats::setNames(values, c("a", "b", "a"))
@@ -114,6 +116,92 @@ test_that("draw_pairs names what it cannot draw", {
   expect_error(draw_pairs(data.frame(a = c(1, Inf), b = 1:2)), "infinite")
   expect_error(draw_pairs(values, group = 1:3), "same length")
   expect_error(draw_pairs(values, groups = species))
+})
+
+test_that("a categorical variable sends its categories and no density", {
+  x <- data.frame(
+    n = c(3, 1, 2, 5, NA),
+    f = factor(c("b", "a", "b", NA, "a"), levels = c("b", "a", "unused")),
+    s = c("z", "y", "y", "z", "x"),
+    l = c(TRUE, FALSE, TRUE, FALSE, NA),
+    empty = NA
+  )
+  data <- pairs_data(draw_pairs(x))
+  expect_equal(
+    lapply(data[["levels"]], unlist),
+    list(f = c("b", "a"), s = c("z", "y", "x"), l = c("FALSE", "TRUE"))
+  )
+  expect_equal(unlist(data[["columns"]][["l"]][1:2]), c("TRUE", "FALSE"))
+  expect_null(data[["columns"]][["f"]][[4L]])
+  expect_equal(
+    vapply(data[["densities"]], `[[`, "", "variable"),
+    c("n", "empty")
+  )
+  expect_equal(
+    vapply(data[["associations"]], `[[`, "", "statistic"),
+    # n with f, s, l, empty; f with s, l, empty; s with l, empty; l with empty.
+    c(
+      c("eta", "eta", "eta", "pearson"),
+      c("cramer", "cramer", "eta"),
+      c("cramer", "eta"),
+      "eta"
+    )
+  )
+})
+
+test_that("the associations of categorical variables match their definitions", {
+  associations <- pairs_data(draw_pairs(iris))[["associations"]]
+  fit <- summary(stats::lm(iris[[1L]] ~ species))
+  expect_equal(associations[[4L]][["value"]], sqrt(fit[["r.squared"]]))
+
+  cars <- data.frame(
+    cyl = factor(mtcars[["cyl"]]),
+    gear = factor(mtcars[["gear"]])
+  )
+  chi <- suppressWarnings(stats::chisq.test(
+    cars[["cyl"]],
+    cars[["gear"]],
+    correct = FALSE
+  ))
+  result <- pairs_cramer(cars[["cyl"]], cars[["gear"]])
+  expect_equal(result[["value"]], sqrt(unname(chi[["statistic"]]) / (32 * 2)))
+  expect_equal(pairs_cramer(species, species)[["value"]], 1)
+  expect_equal(
+    pairs_correlation_ratio(species, as.numeric(species))[["value"]],
+    1
+  )
+  one <- factor(rep("a", 150))
+  expect_identical(pairs_cramer(one, species)[["value"]], NA_real_)
+  expect_identical(
+    pairs_correlation_ratio(one, iris[[1L]])[["value"]],
+    NA_real_
+  )
+  expect_identical(
+    pairs_correlation_ratio(species, rep(1, 150))[["value"]],
+    NA_real_
+  )
+})
+
+test_that("the association of a categorical variable uses every row", {
+  group <- species
+  group[1:20] <- NA
+  associations <- pairs_data(draw_pairs(iris, group = group))[["associations"]]
+  n <- vapply(associations, `[[`, 0L, "n")
+  eta <- vapply(associations, `[[`, "", "statistic") == "eta"
+  expect_equal(unique(n[eta]), 150L)
+  expect_equal(unique(n[!eta]), 130L)
+  expect_null(associations[eta][[1L]][["groups"]])
+})
+
+test_that("the variables and the points of a chart are bounded", {
+  wide <- as.data.frame(matrix(1:32, 2L))
+  expect_error(draw_pairs(wide), "16 variables")
+  expect_no_error(draw_pairs(wide[1:15]))
+  x <- pairs_columns(list(a = 1:2, b = 1:2, c = 1:2, f = c("u", "v")))
+  # Three numeric variables have three scatterplots.
+  expect_no_error(check_pairs_points(x, 333333L, FALSE))
+  expect_error(check_pairs_points(x, 333334L, FALSE), "1,000,002 points")
+  expect_error(check_pairs_points(x, 333333L, TRUE), "1,999,998 points")
 })
 
 test_that("PairsConfig derives its variables and draws as draw_pairs does", {
@@ -167,4 +255,9 @@ test_that("SVG export places the cells and writes the correlations", {
   expect_match(svg, "r = -0.12", fixed = TRUE)
   expect_match(svg, "setosa 0.74", fixed = TRUE)
   expect_match(svg, "Petal.Length", fixed = TRUE)
+
+  draw_pairs(iris[3:5], filename = path, width = 800, height = 700)
+  svg <- paste(readLines(path, warn = FALSE), collapse = "\n")
+  expect_match(svg, "\u03b7 = 0.97", fixed = TRUE)
+  expect_match(svg, "versicolor", fixed = TRUE)
 })

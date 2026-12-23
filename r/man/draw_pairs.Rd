@@ -27,9 +27,9 @@ draw_pairs(
 )
 }
 \arguments{
-\item{x}{Data frame or matrix: Two or more numeric columns, one per
-variable, with distinct names. The columns of a matrix without column
-names are named V1, V2, and so on.}
+\item{x}{Data frame or matrix: Two to 15 numeric, factor, logical, or
+character columns, one per variable, with distinct names. The columns of a
+matrix without column names are named V1, V2, and so on.}
 
 \item{group}{Optional Atomic vector or single-column data frame: Group of
 each row. Colors and legend entries follow factor level order, or first
@@ -39,11 +39,11 @@ appearance for other vectors.}
 names.}
 
 \item{upper_panel}{Character \{"association", "mirror"\}: Cells above the
-diagonal: the correlation of the two variables, or the scatterplots below
-the diagonal mirrored.}
+diagonal: the association of the two variables, or the cells below the
+diagonal mirrored.}
 
 \item{cor_method}{Character \{"pearson", "spearman", "kendall"\}:
-Correlation coefficient.}
+Correlation coefficient of two numeric variables.}
 
 \item{point_size}{Numeric \verb{(0, Inf)}: Symbol diameter in pixels.}
 
@@ -91,27 +91,55 @@ title. A title does not add a missing legend.}
 An \code{htmlwidget} object.
 }
 \description{
-Draws a grid with one row and one column per variable: a scatterplot of each
-pair below the diagonal, the density of each variable on it, and the
-correlation of each pair above it.
+Draws a grid with one row and one column per variable, numeric or
+categorical. The type of the two variables sets the cell.
 }
 \details{
-The cells of a column share the x axis of its variable, and the scatterplots
-of a row share the y axis. Missing values are removed for each cell: a row
-is drawn in the cells of the variables it has a value of.
+\tabular{llll}{
+   Pair \tab Below the diagonal \tab On the diagonal \tab Above the diagonal \cr
+   Numeric, numeric \tab Scatterplot \tab Density \tab Correlation \cr
+   Categorical, numeric \tab Boxplot per category \tab  \tab Correlation ratio \cr
+   Categorical, categorical \tab Table of counts \tab Bar plot of frequencies \tab Cramér's V \cr
+}
+
+
+A numeric column is a numeric variable, integer codes included. A factor,
+logical, or character column is a categorical variable of at most 20
+categories, which follow factor level order, \code{FALSE} before \code{TRUE}, or first
+appearance; a factor level without a row is left out.
+
+The cells of a column share the x axis of its variable, and the cells of a
+row other than the diagonal share the y axis. Missing values are removed for
+each cell: a row is drawn in the cells of the variables it has a value of.
 
 With \code{group}, each group has its own color, density curves, and
 correlations. The first line of a correlation cell is the correlation over
 every row with a group, and the lines below it are the correlations within
-each group. A row with a missing group is left out.
+each group. A row with a missing group is left out of the scatterplots,
+densities, and correlations. The cells of a categorical variable show every
+row, in the neutral color of the theme.
 
-A correlation carries the symbol of its coefficient: r for Pearson, \eqn{\rho}
-for Spearman, and \eqn{\tau} for Kendall. The correlation of a constant
-variable is undefined and reads \code{NA}. Densities are estimated with
-\code{\link[stats:density]{stats::density()}} at its default bandwidth, and a variable without two
-distinct values has none.
+Each association carries its symbol. A correlation is r for Pearson,
+\eqn{\rho} for Spearman, and \eqn{\tau} for Kendall. The correlation ratio
+\eqn{\eta} is the square root of the between-category sum of squares over the
+total sum of squares. Cramér's V is the square root of
+\eqn{\chi^2 / (n \min(r - 1, c - 1))} for a table of r rows and c columns,
+without a continuity or bias correction. Both lie between 0 and 1. The
+association of a constant variable is undefined and reads \code{NA}.
+
+Densities are estimated with \code{\link[stats:density]{stats::density()}} at its default bandwidth, and
+a variable without two distinct values has none. The boxes span the
+quartiles, and the whiskers reach the furthest value within 1.5 times the
+interquartile range.
+
+A chart has at most 15 variables and 1,000,000 points, counting each row once
+in every scatterplot; more of either is an error. Above 20,000 points, each
+group of a scatterplot is drawn as one shape of square points, which
+reduces the drawing time and the file size. In a saved SVG, the overlapping points of a group are
+then no darker than single ones.
 }
 \examples{
+draw_pairs(iris)
 draw_pairs(iris[, 1:4], group = iris[["Species"]])
 draw_pairs(mtcars[, c("mpg", "hp", "wt")], cor_method = "spearman")
 }
