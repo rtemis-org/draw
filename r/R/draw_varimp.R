@@ -1,7 +1,6 @@
 # draw_varimp.R
 # ::rtemis.draw::
 # 2026- EDG rtemis.org
-# spec: draw/first-cran-release#variable-importance
 
 # %% varimp_data ----
 #' Normalize variable-importance records

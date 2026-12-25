@@ -4,7 +4,6 @@
 
 # What a value axis measures: the rows a host combines before an
 # @rtemis/draw builder draws them, and the axis name of the measure.
-# spec: draw/shared-builders#bar
 
 # %% aggregate_rows ----
 #' Combine the rows that share their key columns

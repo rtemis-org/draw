@@ -225,7 +225,7 @@ method(resolve, Scatter3DConfig) <- function(config, data = NULL, ...) {
 method(render_meta, Scatter3DConfig) <- function(config, option) {
   legend_meta("top", "outside")
 }
-# The request for the 3D scatter builder (spec: draw/shared-builders#scatter3d).
+# The request for the 3D scatter builder.
 # R checks the coordinates and fits the surfaces; the builder draws them.
 method(compile, Scatter3DConfig) <- function(
   config,

@@ -1,6 +1,5 @@
 /**
  * Number formatting shared by the builders' tooltips and labels.
- * spec: draw/shared-builders#numbers
  */
 
 /** Significant digits a non-integer is shown with. */

@@ -3,7 +3,6 @@
 # 2026- EDG rtemis.org
 
 # Zoom presets shared by the high-level ECharts draw_* functions.
-# spec: draw/zoom-controls#design
 
 # %% ZOOM_SLIDER_ID ----
 # Identifies the slider placed by `reserve_slider_room()`, so that static

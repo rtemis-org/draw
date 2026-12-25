@@ -6,7 +6,6 @@
  * `fitAspectAxes()` constrains the drawn plotting area again after ECharts'
  * outer bounds reserved the axis labels and names, so labels are not clipped
  * and an identity line stays at 45 degrees.
- * spec: draw/chart-appearance#build-and-fit
  */
 import type { AspectHint } from "../charts/line/config.ts";
 import type { EChartsInstance, LooseOption, OptionRecord } from "./instance.ts";

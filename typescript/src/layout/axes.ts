@@ -4,7 +4,7 @@
  * labeled 4.553 or 8.521968997863846, so an end carries a label only when it
  * falls on a tick, unless the option sets `showMinLabel` or `showMaxLabel`
  * itself. The tick interval depends on the axis length in pixels, so this
- * runs after every layout change and zoom. spec: draw/zoom-controls#endpoint-labels
+ * runs after every layout change and zoom.
  */
 import type { EChartsInstance, LooseOption, OptionRecord } from "./instance.ts";
 

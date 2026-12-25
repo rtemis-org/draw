@@ -1,5 +1,4 @@
 # draw_boxplot.R
-# spec: draw/first-cran-release#metric-distributions
 
 #' Validate boxplot observations without computing quantiles
 #' @param x Numeric: Finite or missing observations.
@@ -83,7 +82,6 @@ method(boxplot_summary, class_any) <- function(
 #' and group level: the five plotting statistics, the count, the observed
 #' range, the drawn points, the violin profile, and, for `paired`, every value
 #' with its identifier. Orders the categories as `order` says.
-#' spec: draw/shared-builders#boxplot
 #' @inheritParams draw_boxplot
 #' @return [BuildRequest] of type `"boxplot"`.
 #' @keywords internal

@@ -2,8 +2,6 @@
 # ::rtemis.draw::
 # 2026- EDG rtemis.org
 
-# spec: draw/learner-fits
-
 skip_if_no_rtemis_fit <- function() {
   skip_if_not(
     rtemis_fit_available(),

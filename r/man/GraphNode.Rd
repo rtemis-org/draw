@@ -22,7 +22,7 @@ enabled (e.g. weighted degree).}
 }
 \description{
 One node (vertex) in a network. The R analog of the \code{GraphNode} TypeScript
-interface in rtemislive (\verb{~/Code/live/src/lib/types.ts}).
+interface in rtemislive.
 }
 \examples{
 GraphNode(id = "a", label = "Node A", group = "g1")

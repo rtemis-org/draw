@@ -1,6 +1,5 @@
 /**
  * Grid margins and zoom presets shared by the cartesian builders.
- * spec: draw/shared-builders#appearance
  */
 
 /** The four plot-margin members of a config. */
@@ -24,7 +23,6 @@ export const AXIS_LABEL_INSET_EM = 0.09;
 /**
  * Pixels a vertical axis's tick label margin adds at `fontSize`, so the tick
  * labels of both axes read at one distance from the plot.
- * spec: draw/chart-appearance#the-theme
  */
 export function axisLabelInset(fontSize: number): number {
   return fontSize * AXIS_LABEL_INSET_EM;
@@ -66,7 +64,6 @@ const SLIDER_GAP = 8;
  * plain wheel scrolls the host page. `filterMode: "none"` keeps marks that
  * cross the window edge whole, clipped by the grid. Mutates `grid` to
  * reserve the band.
- * spec: draw/zoom-controls#design
  */
 export function axisZoom(
   axis: "x" | "y",
@@ -119,7 +116,7 @@ export function placeZoomSlider(option: Record<string, unknown>): void {
  * Wheel zoom and panning scale both axes by one factor; box zoom sets each
  * axis independently, so `boxZoom` is `false` for a square or equally scaled
  * plot. Fits stay continuous to the window edge (`filterMode: "none"`), and
- * the grid clips them. spec: draw/zoom-controls#design
+ * the grid clips them.
  */
 export function xyZoom(boxZoom: boolean): {
   dataZoom: Record<string, unknown>[];

@@ -2,11 +2,11 @@
 # Network / graph plots rendered with Sigma.js (not ECharts).
 #
 # This is the first non-ECharts rendering surface in rtemis.draw. It mirrors
-# rtemislive's GraphCanvas (~/Code/live/src/components/chart/GraphCanvas.tsx),
+# rtemislive's GraphCanvas,
 # which consumes a renderer-agnostic graph model (nodes + edges + directed) and
 # manages the sigma instance lifecycle. The S7 classes below are the R analog of
-# the TypeScript interfaces GraphNode / GraphEdge / GraphModel in
-# ~/Code/live/src/lib/types.ts.
+# the TypeScript interfaces GraphNode / GraphEdge / GraphModel of
+# rtemislive.
 #
 # Pipeline:
 #   draw_network(x)               # matrix or edge-list -> GraphModel (S7)
@@ -19,7 +19,7 @@
 #' Graph Node
 #'
 #' One node (vertex) in a network. The R analog of the `GraphNode` TypeScript
-#' interface in rtemislive (`~/Code/live/src/lib/types.ts`).
+#' interface in rtemislive.
 #'
 #' @param id Character: Unique node identifier. Edges reference nodes by this id.
 #' @param label Optional Character: Display label. Defaults to `id` in the
@@ -53,7 +53,7 @@ S7::method(to_list, GraphNode) <- function(x, ...) {
 #' Graph Edge
 #'
 #' One edge (link) in a network. The R analog of the `GraphEdge` TypeScript
-#' interface in rtemislive (`~/Code/live/src/lib/types.ts`).
+#' interface in rtemislive.
 #'
 #' @param source Character: Source node id.
 #' @param target Character: Target node id.
@@ -100,8 +100,8 @@ S7::method(to_list, GraphEdge) <- function(x, ...) {
 #'
 #' A complete, renderer-agnostic network: a list of [GraphNode] objects, a list
 #' of [GraphEdge] objects, and a directedness flag. The R analog of the
-#' `GraphModel` TypeScript interface in rtemislive
-#' (`~/Code/live/src/lib/types.ts`), consumed by the `rtemis-graph` htmlwidget.
+#' `GraphModel` TypeScript interface in rtemislive,
+#' consumed by the `rtemis-graph` htmlwidget.
 #'
 #' Most users build this implicitly through [draw_network()]; the constructor is
 #' exported for power users who assemble nodes and edges directly.
@@ -310,7 +310,6 @@ S7::method(to_list, SigmaOption) <- function(x, ...) {
   out <- list(
     model = model_list,
     # The chart/network/v1 members @rtemis/draw's network functions read.
-    # spec: draw/shared-builders#network
     config = list(
       layout = x@layout,
       seed = as.integer(x@seed),

@@ -1,5 +1,4 @@
 # distribution.R
-# spec: draw/first-cran-release#histogram-density-foundation
 
 #' Validate and split numeric distribution observations
 #' @param x Numeric or List: Vectors to summarize.
@@ -157,7 +156,6 @@ method(distribution_density, class_numeric) <- function(x, config) {
 #' Estimates each sample's density with `stats::density()`
 #' (`distribution_density()`); `@rtemis/draw`'s density builder draws the
 #' curves and lays out `mode`.
-#' spec: draw/shared-builders#density
 #' @inheritParams draw_density
 #' @return [BuildRequest] of type `"density"`.
 #' @keywords internal
@@ -271,7 +269,6 @@ histogram_fill_alpha <- function(samples, bar_mode, mode) {
 #' `(left, right]`, the lowest edge included), and computes each sample's bin
 #' statistic and density curve; `@rtemis/draw`'s histogram builder applies
 #' the normalization and lays out the bars.
-#' spec: draw/shared-builders#histogram
 #' @inheritParams draw_histogram
 #' @return [BuildRequest] of type `"histogram"`.
 #' @keywords internal

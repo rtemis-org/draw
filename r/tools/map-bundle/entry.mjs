@@ -7,8 +7,8 @@
 // IIFE. esbuild's `--global-name=RtemisMap` assigns this module's exports to
 // `window.RtemisMap`, which rtemis-map.js then reads.
 //
-// Keep these versions in sync with rtemislive's MapCanvas.tsx / choroplethScale.ts
-// (~/Code/live) so both renderers behave identically.
+// Keep these versions in sync with rtemislive's MapCanvas.tsx / choroplethScale.ts,
+// so both renderers behave identically.
 
 import maplibregl from "maplibre-gl";
 import { feature as topojsonFeature } from "topojson-client";

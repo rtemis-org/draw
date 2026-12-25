@@ -1,5 +1,4 @@
 # boxplot_layers.R
-# spec: draw/first-cran-release#distribution-layers
 
 #' Compute a width-normalized Gaussian violin profile
 #' @param x Numeric: Finite observed values, without missing entries.

@@ -12,7 +12,6 @@ import { type HierarchyAppearance, hierarchyBorder, hierarchyPalette } from "../
  * An instance of the `chart/sunburst/v1` schema, written by rtemis.draw's
  * `SunburstConfig` class. Every member is optional; `levels` names the
  * columns of the tree's levels and is required to draw a table.
- * spec: draw/shared-builders#sunburst
  */
 export interface SunburstChartConfig extends HierarchyMembers {
   readonly type?: "sunburst";
@@ -59,7 +58,6 @@ void _everyMember;
  * palette, sectors separated by `border_width` borders in the background
  * color, and labels on the `label_depth` innermost rings, turned by
  * `label_rotate`, on sectors of at least `min_angle` degrees.
- * spec: draw/shared-builders#sunburst
  */
 export function buildSunburstOption(
   data: TabularData | HierarchyData,

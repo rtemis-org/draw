@@ -2,7 +2,7 @@
  * The layout of a pairs chart: the plotting area, `grid[0]` after the legend
  * took its band, divided into equal cells inside the room of the outer tick
  * labels, and the text of the cells sized to them. Runs after the legend is
- * laid out. spec: draw/pairs#rendering
+ * laid out.
  */
 import { fitEndpointLabels } from "../../layout/axes.ts";
 import type {

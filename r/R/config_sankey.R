@@ -229,7 +229,6 @@ method(resolve, SankeyConfig) <- function(config, data = NULL, ...) {
 # The option is built in JavaScript by @rtemis/draw, so compiling a Sankey
 # config gives the request the widget and SVG export pass to
 # `RtemisDraw.builders.sankey`: the bound link columns and the config.
-# spec: draw/shared-builders#sankey
 method(compile, SankeyConfig) <- function(
   config,
   data = NULL,

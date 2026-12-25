@@ -314,7 +314,6 @@ method(resolve, BarConfig) <- function(config, data = NULL, ...) {
 # The option is built in JavaScript by @rtemis/draw, so compiling a bar config
 # gives the request the widget and SVG export pass to `RtemisDraw.builders.bar`:
 # the bound columns with any factor levels, and the config.
-# spec: draw/shared-builders#bar
 method(compile, BarConfig) <- function(config, data = NULL, theme = NULL, ...) {
   if (is.null(config@x)) {
     abort(

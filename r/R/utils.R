@@ -209,7 +209,6 @@ to_list <- S7::new_generic("to_list", "x")
 # properties of the classes that hold the options and data of a rendering
 # library and that no published schema describes. Every other class declares its
 # properties with the rtemis.core `prop_*` factories.
-# spec: rtemis.core/prop-factories
 
 #' Property that accepts a non-negative numeric scalar, with a default
 #'

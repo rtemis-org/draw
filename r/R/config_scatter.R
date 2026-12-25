@@ -4,7 +4,7 @@
 
 # The scatter chart's config, the setup function that builds it, and its
 # compile method, which returns the build request the @rtemis/draw scatter
-# builder draws. spec: draw/shared-builders#scatter
+# builder draws.
 
 # %% ScatterConfig ----
 #' Scatter Chart Configuration

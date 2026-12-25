@@ -1,6 +1,5 @@
 # export.R
 # Offline export of draw widgets to static image files.
-# spec: draw/first-cran-release#current-static-export-boundary
 #
 # Currently supports SVG via a small Node.js SSR script that loads the
 # same bundled echarts.min.js used by the htmlwidget and calls

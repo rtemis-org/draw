@@ -341,7 +341,7 @@ method(resolve, HeatmapConfig) <- function(config, data = NULL, ...) {
 # The option is built in JavaScript by @rtemis/draw, so compiling a heatmap
 # config gives the request the widget and SVG export pass to
 # `RtemisDraw.builders.heatmap`: the prepared matrix, trees, notes, and
-# tracks, and the config. spec: draw/shared-builders#heatmap
+# tracks, and the config.
 method(compile, HeatmapConfig) <- function(
   config,
   data = NULL,

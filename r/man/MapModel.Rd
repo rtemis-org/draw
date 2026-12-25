@@ -31,7 +31,7 @@ the tooltip (keys into each \link{MapRow}'s \code{extras}).}
 A complete, renderer-agnostic choropleth dataset: a list of \link{MapRow} objects,
 the administrative \code{resolution} that selects the geometry, the label for the
 value column, and the ordered tooltip field names. The R analog of the
-\code{MapModel} TypeScript interface in rtemislive (\verb{~/Code/live/src/lib/types.ts}),
+\code{MapModel} TypeScript interface in rtemislive,
 consumed by the \code{rtemis-map} htmlwidget.
 }
 \details{

@@ -3,7 +3,7 @@
 # 2026- EDG rtemis.org
 
 # The radar and funnel configs, drawn by the @rtemis/draw radar and funnel
-# builders (spec: draw/shared-builders#radar, draw/shared-builders#funnel).
+# builders.
 
 # %% RadarConfig ----
 #' Radar Chart Configuration

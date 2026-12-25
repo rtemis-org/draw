@@ -33,7 +33,6 @@ import { RUG } from "./renderers.ts";
 /**
  * An instance of the `chart/scatter/v1` schema, written by rtemis.draw's
  * `ScatterConfig` class. Every member is optional.
- * spec: draw/shared-builders#scatter
  */
 export interface ScatterChartConfig extends MarginMembers, LegendMembers, FitMembers {
   readonly type?: "scatter";

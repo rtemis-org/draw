@@ -12,7 +12,6 @@ import { darkThemeTokens, lightThemeTokens, SIGN_COLORS } from "../../theme/toke
  * `n_fft`, `window`, `overlap`, `power`, `db`, and `db_range` describe the
  * transform the host computes; the builder reads `power` and `db` only to
  * name and round the values.
- * spec: draw/shared-builders#spectrogram
  */
 export interface SpectrogramChartConfig extends MarginMembers, LegendMembers {
   readonly type?: "spectrogram";
@@ -247,7 +246,6 @@ export function niceBinTicks(values: readonly number[], log: boolean): Map<numbe
  * log-spaced bins; `freq_range` and `time_range` keep the bins and frames
  * within them; the axes read in `freq_unit` and `time_unit`. The continuous
  * color scale spans `zlim`, or the range of the finite values.
- * spec: draw/shared-builders#spectrogram
  */
 export function buildSpectrogramOption(
   data: SpectrogramData,

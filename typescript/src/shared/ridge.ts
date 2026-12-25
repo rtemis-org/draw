@@ -1,6 +1,6 @@
 /**
  * The ridge layout of the distribution builders: one row per sample on a
- * shared x range. spec: draw/shared-builders#histogram
+ * shared x range.
  */
 
 /** What a ridge layout needs from a built distribution chart. */

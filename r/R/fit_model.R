@@ -1,7 +1,6 @@
 # fit_model.R
 # Named fits: GLM, polynomial, loess, and GAM are fitted here, every other
 # algorithm by rtemis.
-# spec: draw/learner-fits
 
 # The first rtemis release exporting fit_predict().
 RTEMIS_FIT_VERSION <- "1.4.1"
@@ -234,7 +233,6 @@ rtemis_fit_available <- function() {
 #' range of its x values, with the interval of `se_times` standard errors when
 #' `se` is set and the model has standard errors. The rows fitted are those
 #' with a finite x and y, a group when the config binds one, and `keep`.
-#' spec: draw/shared-builders#fits
 #'
 #' @param config [ScatterConfig] or [LineConfig] with `fit` set.
 #' @param data data.frame: The rows the chart draws.

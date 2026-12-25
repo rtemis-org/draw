@@ -2,7 +2,6 @@
  * Theme tokens: the constants chosen once for a set of charts, independent of
  * the data and the surface, and their projection to the ECharts theme object.
  * The token document is generated from rtemis.draw's `Theme` class.
- * spec: draw/chart-appearance#the-theme
  */
 
 /** Light or dark: which set of neutral control colors the projection uses. */
@@ -465,7 +464,6 @@ export function themeOption(tokens: ThemeTokens): Json {
     },
     // Neutral controls leave the palette to encode data; every accent-bearing
     // slider state is set so ECharts' blue defaults cannot show.
-    // spec: draw/visual-qa-docs#neutral-data-zoom-sliders
     dataZoom: { ...zoomSliderStyle(dark), textStyle: axisLabelText },
     ...SERIES_THEME,
     radar,
@@ -549,7 +547,7 @@ export const THEME_DOCUMENT_MEMBERS = Object.freeze([
  * `fg_color`; the font family, {@link DEFAULT_FONT_FAMILY}; and the A3 colors,
  * {@link a3ThemeTokens}, unset members included. Tokens left to
  * a backend's own default stay unset. rtemis.draw's `resolve_theme()` ports
- * these rules. spec: draw/chart-appearance#the-theme
+ * these rules.
  */
 export function resolveTheme(doc: ThemeDocument): ThemeDocument {
   const origin: Record<string, ThemeOrigin> = { ...(doc.origin ?? {}) };

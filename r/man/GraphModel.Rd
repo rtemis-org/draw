@@ -19,8 +19,8 @@ GraphModel(nodes = list(), edges = list(), directed = logical(0))
 \description{
 A complete, renderer-agnostic network: a list of \link{GraphNode} objects, a list
 of \link{GraphEdge} objects, and a directedness flag. The R analog of the
-\code{GraphModel} TypeScript interface in rtemislive
-(\verb{~/Code/live/src/lib/types.ts}), consumed by the \code{rtemis-graph} htmlwidget.
+\code{GraphModel} TypeScript interface in rtemislive,
+consumed by the \code{rtemis-graph} htmlwidget.
 }
 \details{
 Most users build this implicitly through \code{\link[=draw_network]{draw_network()}}; the constructor is

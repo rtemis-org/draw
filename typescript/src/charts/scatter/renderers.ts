@@ -1,7 +1,7 @@
 /**
  * Custom-series renderers of the scatter chart, registered by name so the
  * built option stays JSON. See CustomSeriesRenderItem in ECharts
- * src/chart/custom/CustomSeries.ts. spec: draw/shared-builders#scatter
+ * src/chart/custom/CustomSeries.ts.
  */
 
 interface Api {

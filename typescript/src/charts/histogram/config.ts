@@ -24,7 +24,6 @@ export type HistogramBinStat = "count" | "sum" | "mean" | "min" | "max";
  * `bin_stat`, `order`, `na_rm`, and the density members `n`, `bw`,
  * `bandwidth`, `kernel`, `adjust`) are applied by the host, which computes
  * {@link HistogramData}.
- * spec: draw/shared-builders#histogram
  */
 export interface HistogramChartConfig extends MarginMembers, LegendMembers {
   readonly type?: "histogram";

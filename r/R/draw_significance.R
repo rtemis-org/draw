@@ -6,7 +6,6 @@
 #'
 #' Adjustment consumes the raw p-value column once, including its missing slots
 #' in the declared family size. Display filtering happens only afterward.
-#' spec: draw/first-cran-release#massglm-significance-views
 #'
 #' @param config [SignificanceConfig]: Statistical and display settings.
 #' @param data Data frame or named list: Bound estimate, p-value, and label columns.
@@ -151,7 +150,6 @@ method(significance_data, SignificanceConfig) <- function(config, data) {
 #' outcomes, and hands each hypothesis's label, estimate, and raw and adjusted
 #' p-values to `@rtemis/draw`'s significance builder, which transforms, caps,
 #' groups, labels, and draws them.
-#' spec: draw/shared-builders#significance
 #'
 #' @inheritParams significance_data
 #' @param theme Optional [Theme], list, or `NA`: Supplies the sign colors the

@@ -419,7 +419,6 @@ method(resolve, TimeSeriesConfig) <- function(config, data = NULL, ...) {
 # The option is built in JavaScript by @rtemis/draw, so compiling a time
 # series config gives the request the widget and SVG export pass to
 # `RtemisDraw.builders.timeseries`: the bound columns and the config.
-# spec: draw/shared-builders#time-series
 method(compile, TimeSeriesConfig) <- function(
   config,
   data = NULL,

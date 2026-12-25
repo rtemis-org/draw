@@ -1,5 +1,5 @@
 # The keys of a scatter chart's color and size encodings, placed by the
-# @rtemis/draw key layout. spec: draw/shared-builders#keys
+# @rtemis/draw key layout.
 
 test_that("a size column adds a size key titled by size_title", {
   skip_if_no_node()

@@ -4,7 +4,6 @@
  * own font metrics (wrapped or rotated, the font reduced until they fit), and
  * the theme's background, text, and neutral tints. The same steps run in a
  * browser and in headless SVG export.
- * spec: draw/shared-builders#confusion
  */
 import type { ConfusionLayout } from "./config.ts";
 

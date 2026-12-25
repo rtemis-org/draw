@@ -1,5 +1,4 @@
 # draw_metric.R
-# spec: draw/first-cran-release#metric-distributions
 
 #' Materialize a selected metric as aligned sample columns
 #' @inheritParams draw_metric

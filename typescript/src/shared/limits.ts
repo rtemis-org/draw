@@ -1,7 +1,7 @@
 /**
  * Axis limits derived from data, shared by the cartesian builders. They equal
  * rtemis.draw's `calc_limits()` and `equal_axis_limits()`, which `resolve()`
- * runs to record the limits in a config. spec: draw/shared-builders#line
+ * runs to record the limits in a config.
  */
 
 /** An axis's `[min, max]`. */

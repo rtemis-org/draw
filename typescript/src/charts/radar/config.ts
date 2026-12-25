@@ -13,7 +13,6 @@ import {
  * An instance of the `chart/radar/v1` schema, written by rtemis.draw's
  * `RadarConfig` class. Every member is optional; `indicators` names at least
  * two numeric columns and is required to draw.
- * spec: draw/shared-builders#radar
  */
 export interface RadarChartConfig extends LegendMembers {
   readonly type?: "radar";
@@ -140,7 +139,6 @@ export function radarSeries(data: TabularData, config: RadarChartConfig): RadarS
  * lowered below a legend or title; one polygon
  * per series, filled at `area_opacity` and stroked at `line_width`, colored
  * from the palette; a legend listing the series when there are several.
- * spec: draw/shared-builders#radar
  */
 export function buildRadarOption(
   data: TabularData,

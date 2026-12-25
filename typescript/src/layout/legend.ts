@@ -8,7 +8,7 @@
  * legends and color scales have no title field, so the title is one silent
  * graphic text element in the legend's font, bold. Reads ECharts'
  * LegendOption (component/legend/LegendModel.ts) and GridOption
- * (coord/cartesian/GridModel.ts). spec: draw/legend-title
+ * (coord/cartesian/GridModel.ts).
  */
 import type { AspectHint } from "../charts/line/config.ts";
 import { fitAspectAxes } from "./aspect.ts";

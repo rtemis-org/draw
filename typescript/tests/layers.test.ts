@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { builders } from "../src/index.ts";
 
 // A builder writes no path the theme owns, since any value in the option
-// defeats the registered theme beneath it. spec: draw/chart-appearance#rule
+// defeats the registered theme beneath it.
 const THEME_OWNED = [
   /(^|\.)(textStyle|nameTextStyle|subtextStyle|axisTick|nameLocation|itemGap|backgroundColor)(\.|$)/,
   /^color(\.|$)/,

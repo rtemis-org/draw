@@ -30,7 +30,6 @@ export type ChoroplethColormap = (typeof CHOROPLETH_COLORMAPS)[number];
  * An instance of the `chart/choropleth/v1` schema, written by rtemis.draw's
  * `ChoroplethConfig` class. Every member is optional. `location`, `value`,
  * and `tooltip` name the columns the host builds the map model from.
- * spec: draw/shared-builders#choropleth
  */
 export interface ChoroplethChartConfig {
   readonly type?: "choropleth";
@@ -421,7 +420,6 @@ const boundText = (v: number) => String(formatNumber(v));
  * scheme, a diverging one over [0, 1]; the missing color of the scheme; and
  * one legend entry per class labeled "low – high", bounds in
  * {@link formatNumber}. No finite value gives no breaks and no legend.
- * spec: draw/shared-builders#choropleth
  */
 export function buildChoroplethScale(
   values: Iterable<number | null | undefined>,

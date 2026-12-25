@@ -14,7 +14,6 @@ export interface CalibrationAppearance {
  * `CalibrationConfig` class. Every member is optional. `observed`,
  * `probability`, `group`, `n_bins`, `bin_method`, and `na_rm` describe the
  * binning the host computes; the builder draws the bins.
- * spec: draw/shared-builders#calibration
  */
 export interface CalibrationChartConfig extends LegendMembers {
   readonly type?: "calibration";
@@ -134,7 +133,6 @@ const TOOLTIP_DIMENSIONS = [
  * dashed diagonal of perfect calibration; both axes on [0, 1]. Tooltips show
  * the bin's values to `digits` places, its size, its bounds, and the omitted
  * pairs, as text data dimensions.
- * spec: draw/shared-builders#calibration
  */
 export function buildCalibrationOption(
   data: CalibrationData,

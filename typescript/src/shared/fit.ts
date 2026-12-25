@@ -2,7 +2,7 @@
  * Fitted curves drawn over the points of a scatter chart and the lines of a
  * line chart. The host fits each model and hands the builder the curves; the
  * builder draws them in the color and under the legend entry of the series
- * each belongs to. spec: draw/shared-builders#fits
+ * each belongs to.
  */
 
 import { ddSci } from "./format.ts";

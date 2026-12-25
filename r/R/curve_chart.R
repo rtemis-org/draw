@@ -332,7 +332,6 @@ curve_data <- function(config, data, x, y, summary = NULL, reference = NULL) {
 #' Reports undefined curves and excluded pairs, and hands the groups and the
 #' ordered curves to `@rtemis/draw`'s ROC or precision-recall builder, which
 #' names, colors, and draws them.
-#' spec: draw/shared-builders#curves
 #' @param type Character \{"roc", "pr"\}: Builder.
 #' @param config [ChartConfig]: Bound curve configuration.
 #' @param prepared List: Output of `curve_data()`.
@@ -486,7 +485,7 @@ draw_curve_config <- function(
   data = NULL
 ) {
   # A config read from a chart record draws with the record's theme unless
-  # the caller passes one. spec: draw/chart-appearance#the-theme
+  # the caller passes one.
   theme <- theme %||% option@theme
   built <- compile(option, data = data, theme = theme)
   # The legend title names the entries' values, which then read as numbers.

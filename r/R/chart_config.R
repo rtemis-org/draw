@@ -560,7 +560,7 @@ method(draw, ChartConfig) <- function(
   data = NULL
 ) {
   # A config read from a chart record draws with the record's theme unless
-  # the caller passes one. spec: draw/chart-appearance#the-theme
+  # the caller passes one.
   theme <- theme %||% option@theme
   built <- compile(option, data = data, theme = theme)
   meta <- render_meta(option, built)

@@ -3,9 +3,7 @@
 # 2026- EDG rtemis.org
 
 # Treemaps, sunbursts, radar charts, and funnels, drawn by the @rtemis/draw
-# builders from a config (spec: draw/shared-builders#treemap,
-# draw/shared-builders#sunburst, draw/shared-builders#radar,
-# draw/shared-builders#funnel).
+# builders from a config.
 
 # %% draw_treemap ----
 #' Draw a Treemap

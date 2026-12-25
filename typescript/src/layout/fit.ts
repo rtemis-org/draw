@@ -4,7 +4,7 @@
  * and in Node. `fit()` is the one entry point hosts call; it runs its steps in
  * a fixed order, each a no-op unless the option or the context calls for it,
  * and each derived from the authored option, so repeated passes do not
- * accumulate. spec: draw/chart-appearance#build-and-fit
+ * accumulate.
  */
 import { type A3FitHints, fitA3 } from "../charts/a3/fit.ts";
 import { fitGantt } from "../charts/gantt/fit.ts";

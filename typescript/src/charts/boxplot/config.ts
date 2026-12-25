@@ -18,7 +18,6 @@ import {
  * the statistics (`order`, `transform`, `quartiles`, `whisker`, `na_rm`,
  * `bandwidth`, `adjust`, `density_points`, `comparisons`, `observation`) are
  * applied by the host, which computes {@link BoxplotData}.
- * spec: draw/shared-builders#boxplot
  */
 export interface BoxplotChartConfig extends MarginMembers, LegendMembers {
   readonly type?: "boxplot";
