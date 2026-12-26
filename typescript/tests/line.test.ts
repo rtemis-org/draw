@@ -371,4 +371,50 @@ describe("stacked lines", () => {
     const [, max] = calcLimitsFromZero([5, 1, 7, 4]) as [number, number];
     expect(axis(option, "yAxis").max).toBe(max);
   });
+
+  it("add the values of one x where the lines hold different rows", () => {
+    // Line b has no row at x 1 and line a none at x 4.
+    const option = buildLineOption(
+      {
+        columns: {
+          x: [3, 1, 2, 2, 3, 4],
+          u: [30, 10, 20, 1, 2, 3],
+          g: ["a", "a", "a", "b", "b", "b"],
+        },
+      },
+      { x: "x", y: "u", group: "g", stack: true, area: true },
+    );
+    const [lower, upper] = seriesOf(option);
+    expect(lower?.data).toEqual([
+      [1, 10],
+      [2, 20],
+      [3, 30],
+      [4, null],
+    ]);
+    expect(upper?.data).toEqual([
+      [1, null],
+      [2, 1],
+      [3, 2],
+      [4, null],
+    ]);
+  });
+
+  it("join a line over an x that it holds no row of, and break it at a missing value", () => {
+    const build = (u: (number | null)[]) =>
+      seriesOf(
+        buildLineOption(
+          { columns: { x: [1, 2, 4, 1, 2, 3, 4], u, g: ["a", "a", "a", "b", "b", "b", "b"] } },
+          { x: "x", y: "u", group: "g", stack: true, area: true },
+        ),
+      )[0];
+    const joined = build([1, 2, 4, 1, 1, 1, 1]);
+    expect(joined).toMatchObject({ connectNulls: true, showSymbol: false });
+    expect(joined?.data).toEqual([
+      [1, 1],
+      [2, 2],
+      [3, null],
+      [4, 4],
+    ]);
+    expect(build([1, null, 4, 1, 1, 1, 1])).not.toHaveProperty("connectNulls");
+  });
 });

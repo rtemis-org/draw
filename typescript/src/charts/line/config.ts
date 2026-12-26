@@ -163,6 +163,8 @@ interface LineSeries {
   /** Row indices of the series, in row order. */
   readonly rows: readonly number[];
   readonly y: readonly (number | null)[];
+  /** The line crosses the rows it holds no value of, which `alignRows()` gave it. */
+  readonly joined?: boolean;
 }
 
 /**
@@ -229,7 +231,10 @@ export function buildLineOption(
   const xKey = (row: number) => (xNum ? xNum[row] : xText?.[row]) ?? null;
   const series = lineSeries(data, config, yColumns, xKey);
   for (const s of series) requireOneRowPerX(s, xKey, xText !== null);
-  if (config.stack) stackOnKnownSums(series, xKey);
+  if (config.stack) {
+    if (xNum) alignRows(series, xNum);
+    stackOnKnownSums(series, xKey);
+  }
 
   const pad = config.pad ?? DEFAULT_PAD;
   const yValues = series.flatMap((s) => s.y);
@@ -277,7 +282,7 @@ export function buildLineOption(
     });
     // Without markers a point with no neighbor draws nothing, so it keeps its
     // marker and every other point is marked "none".
-    const isolated = config.points ? [] : isolatedPoints(s.y);
+    const isolated = config.points || s.joined ? [] : isolatedPoints(s.y);
     const marked = isolated.length > 0;
     const values = marked
       ? points.map((value, j) => (isolated.includes(j) ? value : { value, symbol: "none" }))
@@ -293,6 +298,7 @@ export function buildLineOption(
       ...(config.smooth ? { smooth: true } : {}),
       ...(config.points || marked ? {} : { showSymbol: false }),
       ...(config.stack ? { stack: "total" } : {}),
+      ...(s.joined ? { connectNulls: true } : {}),
       ...(config.area ? { areaStyle: {} } : {}),
       ...(color === undefined ? {} : { itemStyle: { color } }),
       ...(dash === undefined ? {} : { lineStyle: { type: dash } }),
@@ -432,6 +438,38 @@ function requireOneRowPerX(
 }
 
 /**
+ * Give each stacked line one row per x of any line, from the lowest x to the
+ * highest, without a value where the line has no row. ECharts stacks points
+ * of a numeric or time axis by their position in the data, so lines whose rows
+ * differ in number or order would add values of different x. A line without
+ * missing values of its own joins its points over the rows it gained.
+ */
+function alignRows(series: LineSeries[], x: readonly (number | null)[]): void {
+  const [first] = series;
+  const sameX = (s: LineSeries) =>
+    s.rows.length === first?.rows.length &&
+    s.rows.every((row, j) => x[row] === x[first.rows[j] as number]);
+  if (series.every(sameX)) return;
+  const rowOf = new Map<number, number>();
+  for (const s of series) {
+    for (const row of s.rows) {
+      const at = x[row] as number;
+      if (!rowOf.has(at)) rowOf.set(at, row);
+    }
+  }
+  const all = [...rowOf.keys()].sort((a, b) => a - b);
+  series.forEach((s, i) => {
+    const own = new Map(s.rows.map((row, j) => [x[row] as number, { row, y: s.y[j] ?? null }]));
+    series[i] = {
+      ...s,
+      rows: all.map((at) => own.get(at)?.row ?? (rowOf.get(at) as number)),
+      y: all.map((at) => own.get(at)?.y ?? null),
+      joined: own.size > 1 && own.size < all.length && s.y.every((v) => v !== null),
+    };
+  });
+}
+
+/**
  * Remove each stacked point whose base is unknown: a line's value at an x
  * stacks on the lines below it, and where one of them has no value there the
  * sum is unknown. ECharts would stack it on the next line down, drawing a
@@ -444,7 +482,9 @@ function stackOnKnownSums(series: LineSeries[], xKey: (row: number) => unknown):
     const y = s.y.map((value, j) =>
       value !== null && below.every((keys) => keys.has(xKey(s.rows[j] as number))) ? value : null,
     );
-    series[i] = { ...s, y };
+    // A line that lost a value breaks there.
+    const kept = y.every((v, j) => v !== null || s.y[j] === null);
+    series[i] = { ...s, y, joined: kept && s.joined === true };
     known.push(new Set(s.rows.filter((_, j) => y[j] !== null).map((row) => xKey(row))));
   });
 }

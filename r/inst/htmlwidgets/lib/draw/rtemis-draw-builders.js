@@ -5148,7 +5148,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const xKey = (row) => (xNum ? xNum[row] : xText?.[row]) ?? null;
     const series = lineSeries(data, config, yColumns, xKey);
     for (const s of series) requireOneRowPerX(s, xKey, xText !== null);
-    if (config.stack) stackOnKnownSums(series, xKey);
+    if (config.stack) {
+      if (xNum) alignRows(series, xNum);
+      stackOnKnownSums(series, xKey);
+    }
     const pad = config.pad ?? DEFAULT_PAD;
     const yValues = series.flatMap((s) => s.y);
     const limits = equalAxisLimits(
@@ -5182,7 +5185,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         if (at && xText) return [at.get(xText[row]) ?? null, y];
         return [xNum?.[row] ?? null, y];
       });
-      const isolated = config.points ? [] : isolatedPoints(s.y);
+      const isolated = config.points || s.joined ? [] : isolatedPoints(s.y);
       const marked = isolated.length > 0;
       const values = marked ? points.map((value, j) => isolated.includes(j) ? value : { value, symbol: "none" }) : points;
       const color = palette.length > 0 ? palette[i % palette.length] : void 0;
@@ -5196,6 +5199,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         ...config.smooth ? { smooth: true } : {},
         ...config.points || marked ? {} : { showSymbol: false },
         ...config.stack ? { stack: "total" } : {},
+        ...s.joined ? { connectNulls: true } : {},
         ...config.area ? { areaStyle: {} } : {},
         ...color === void 0 ? {} : { itemStyle: { color } },
         ...dash === void 0 ? {} : { lineStyle: { type: dash } }
@@ -5300,6 +5304,28 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       seen.add(key);
     }
   }
+  function alignRows(series, x) {
+    const [first] = series;
+    const sameX = (s) => s.rows.length === first?.rows.length && s.rows.every((row, j) => x[row] === x[first.rows[j]]);
+    if (series.every(sameX)) return;
+    const rowOf = /* @__PURE__ */ new Map();
+    for (const s of series) {
+      for (const row of s.rows) {
+        const at = x[row];
+        if (!rowOf.has(at)) rowOf.set(at, row);
+      }
+    }
+    const all = [...rowOf.keys()].sort((a, b) => a - b);
+    series.forEach((s, i) => {
+      const own = new Map(s.rows.map((row, j) => [x[row], { row, y: s.y[j] ?? null }]));
+      series[i] = {
+        ...s,
+        rows: all.map((at) => own.get(at)?.row ?? rowOf.get(at)),
+        y: all.map((at) => own.get(at)?.y ?? null),
+        joined: own.size > 1 && own.size < all.length && s.y.every((v) => v !== null)
+      };
+    });
+  }
   function stackOnKnownSums(series, xKey) {
     const known = [];
     series.forEach((s, i) => {
@@ -5307,7 +5333,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       const y = s.y.map(
         (value, j) => value !== null && below.every((keys) => keys.has(xKey(s.rows[j]))) ? value : null
       );
-      series[i] = { ...s, y };
+      const kept = y.every((v, j) => v !== null || s.y[j] === null);
+      series[i] = { ...s, y, joined: kept && s.joined === true };
       known.push(new Set(s.rows.filter((_, j) => y[j] !== null).map((row) => xKey(row))));
     });
   }
