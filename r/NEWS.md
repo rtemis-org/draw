@@ -102,6 +102,8 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * `draw_network()` keeps an edge whose weight equals `threshold` but for rounding, and counts a self-loop of an edge list once in the `value` of its node, as it does for a matrix.
 
+* Maps ship MapLibre GL JS 5.24.2, which corrects a flaw in its cleaning of attribution text (GHSA-jrc7-96c5-q579). The maps of this package show no attribution text, so none was exposed.
+
 * Whole numbers of 16 digits, such as IDs and times in microseconds, lost their last digit; charts draw, name, and group by every whole number up to 2^53. A number that names a category, a node, or a group is written in full, so 1e5 is "100000", where it was "1e+05". Other numbers have 15 significant digits, so 0.3 and `0.1 + 0.2` are one x and one group.
 
 * `draw_heatmap()`, `draw_volcano()`, `draw_manhattan()`, `draw_survival()`, `draw_survfit()`, and `draw_boxplot()` with observation points prepare large data 7 to 60 times faster: a heatmap of 500 by 500 cells takes 0.6 s in place of 20 s.

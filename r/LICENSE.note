@@ -74,7 +74,7 @@ mnemonist                       0.39.8         MIT            Guillaume Plique
 obliterator                     2.0.5          MIT            Guillaume Plique
 pandemonium                     2.4.1          MIT            Guillaume Plique
 events                          3.3.0          MIT            Joyent, Inc. and other Node contributors
-maplibre-gl                     5.24.0         BSD-3-Clause   MapLibre contributors; Mapbox (code from
+maplibre-gl                     5.24.2         BSD-3-Clause   MapLibre contributors; Mapbox (code from
                                                               mapbox-gl-js v1.13 and earlier); includes code
                                                               under MIT (Evan Wallace) and BSD-3-Clause
                                                               (Mike Bostock)

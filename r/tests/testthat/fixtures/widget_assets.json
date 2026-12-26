@@ -189,6 +189,14 @@
       "2f05461b2a2e13ee2df23a3d59d2b5ec"
     ]
   },
+  "rtemis-map-deps-1.0.1": {
+    "scripts": [
+      "rtemis-map-deps.js"
+    ],
+    "md5": [
+      "0373a31bbe423a0728a2971b7c9e326e"
+    ]
+  },
   "rtemis-map-scene-1.0.0": {
     "scripts": [
       "map_scene.js"

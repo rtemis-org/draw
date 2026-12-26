@@ -1,6 +1,6 @@
 dependencies:
   - name: rtemis-map-deps
-    version: 1.0.0
+    version: 1.0.1
     src: htmlwidgets/lib/maplibre
     script: rtemis-map-deps.js
   - name: rtemis-vector-theme

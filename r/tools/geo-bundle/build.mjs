@@ -17,7 +17,7 @@ const inputs=args.filter(a=>a!=='--check');
 if(inputs.length>1 || inputs.some(a=>a.startsWith('--')))
   throw new Error('Supply at most one source GeoJSON path and optional --check.');
 const metadata=JSON.parse(await readFile(join(root,'node_modules/mapshaper/package.json'),'utf8'));
-if(metadata.version!=='0.7.68')throw new Error('Install the pinned mapshaper dependency with npm ci.');
+if(metadata.version!=='0.7.101')throw new Error('Install the pinned mapshaper dependency with npm ci.');
 let bytes;
 if(inputs.length)bytes=await readFile(inputs[0]);
 else {
@@ -48,7 +48,7 @@ try {
   const artifact=Buffer.from(JSON.stringify(topology)+'\n');
   const manifest=Buffer.from(JSON.stringify({source,source_sha256:sourceHash,
     dataset:'Natural Earth 5.1.2, 1:110m admin-0 countries',
-    license:'Public domain',build_tool:'mapshaper 0.7.68',commands,
+    license:'Public domain',build_tool:'mapshaper 0.7.101',commands,
     features:174,ids_sha256:idHash,artifact_sha256:hash(artifact)},null,2)+'\n');
   const target=join(root,'../../inst/htmlwidgets/lib/geo');
   for(const [name,data] of [['countries.topo.json',artifact],['countries.source.json',manifest]]) {
