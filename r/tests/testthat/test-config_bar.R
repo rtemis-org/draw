@@ -394,3 +394,16 @@ test_that("`aggregate` combines numbers that the chart holds as one", {
   ))
   expect_length(line[["series"]][[1L]][["data"]], 11L)
 })
+
+test_that("a bar stops where two of its times read the same on the clock", {
+  start <- as.POSIXct("2024-11-03 00:30", tz = "America/New_York")
+  data <- data.frame(x = start + 3600 * 0:3, y = 1:4)
+  for (aggregate in c("none", "mean")) {
+    config <- setup_BarConfig(x = "x", y = "y", aggregate = aggregate)
+    expect_error(draw(config, data = data), "read 2024-11-03 01:30:00")
+  }
+  # A bar of counts holds the rows of both hours.
+  skip_if_no_node()
+  counts <- raw_option(draw(setup_BarConfig(x = "x"), data = data))
+  expect_equal(unlist(counts[["series"]][[1L]][["data"]]), c(1, 2, 1))
+})

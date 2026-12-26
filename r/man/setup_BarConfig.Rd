@@ -45,7 +45,10 @@ values of rows sharing a category and group combine into one bar.
 \code{"none"} draws one bar per row; the other values require \code{y}. Missing
 values are left out of each summary, and a bar without a value is not
 drawn. Numbers of \code{x} are one where they agree when rounded to 15
-significant digits; two neighbors that round apart stay two bars.}
+significant digits; two neighbors that round apart stay two bars. Two
+times that read the same on the clock, an hour apart at the end of daylight
+saving time, stop the call where \code{y} is set; a bar that counts rows holds
+those of both.}
 
 \item{ylim}{Optional Numeric: Value axis minimum and maximum. \code{NULL} fits
 the data.}

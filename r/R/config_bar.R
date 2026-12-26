@@ -31,7 +31,10 @@
 #'   `"none"` draws one bar per row; the other values require `y`. Missing
 #'   values are left out of each summary, and a bar without a value is not
 #'   drawn. Numbers of `x` are one where they agree when rounded to 15
-#'   significant digits; two neighbors that round apart stay two bars.
+#'   significant digits; two neighbors that round apart stay two bars. Two
+#'   times that read the same on the clock, an hour apart at the end of daylight
+#'   saving time, stop the call where `y` is set; a bar that counts rows holds
+#'   those of both.
 #' @param order Character `{"input", "increasing", "decreasing"}`: Order categories
 #'   by their total across series, retaining ties and placing missing totals last.
 #' @param stack Logical: If TRUE, stack the series instead of grouping them.
@@ -339,6 +342,9 @@ method(compile, BarConfig) <- function(config, data = NULL, theme = NULL, ...) {
     x = data[[config@x]],
     group = config_column(data, config@group, "group")
   ))
+  if (!is.null(config@y)) {
+    check_clock_times(data, config@x, config@group)
+  }
   # With `y` unset each bar counts rows; they are counted here, and the
   # builder sums the counts as row frequencies.
   frequency <- NULL
