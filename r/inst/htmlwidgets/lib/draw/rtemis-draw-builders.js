@@ -603,6 +603,48 @@ var RtemisDraw = (() => {
     return echarts ? mergePatch(option, echarts) : option;
   }
 
+  // src/shared/format.ts
+  var SIGNIFICANT_DIGITS = 3;
+  function formatNumber(value, digits = SIGNIFICANT_DIGITS) {
+    if (typeof value !== "number" || !Number.isFinite(value)) return value;
+    if (Number.isInteger(value)) return String(value);
+    const magnitude = Math.abs(value);
+    if (magnitude < 1e-3 || magnitude >= 1e15) return value.toExponential(digits - 1);
+    if (Math.floor(Math.log10(magnitude)) + 1 >= digits) return value.toFixed(0);
+    const rounded2 = Number(value.toPrecision(digits));
+    const decimals = Math.max(0, digits - 1 - Math.floor(Math.log10(Math.abs(rounded2))));
+    return rounded2.toFixed(decimals);
+  }
+  function tooltipValue(value) {
+    return formatNumber(value);
+  }
+  function ddSci(value, decimals = 2, hi = 1e6) {
+    if (value === null || value === void 0 || !Number.isFinite(value)) return "NA";
+    if (value === 0) return 0 .toFixed(decimals);
+    if (Math.abs(value) >= hi) return scientific(Number(value.toFixed(decimals)), decimals);
+    if (Number(value.toFixed(decimals)) === 0) return scientific(value, 2);
+    return value.toFixed(decimals);
+  }
+  function scientific(value, digits) {
+    const [mantissa = "", exponent = "0"] = value.toExponential(Math.max(0, digits - 1)).split("e");
+    const trimmed = mantissa.includes(".") ? mantissa.replace(/\.?0+$/, "") : mantissa;
+    const e = Number(exponent);
+    return `${trimmed}e${e < 0 ? "-" : "+"}${String(Math.abs(e)).padStart(2, "0")}`;
+  }
+  function tickLabel(decimals) {
+    return (value) => ddSci(typeof value === "number" ? value : Number(value), decimals);
+  }
+  var ENTITIES = Object.freeze({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  });
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, (c) => ENTITIES[c]);
+  }
+
   // src/charts/a3/layout.ts
   var AMINO_ACID_NAMES = Object.freeze({
     A: "Alanine",
@@ -1241,9 +1283,6 @@ var RtemisDraw = (() => {
     }
     return entries;
   }
-  function escapeHtml(value) {
-    return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  }
   function describeVariant(variant) {
     const wild = variant.from ?? variant.wild_type ?? variant.wildType ?? variant.ref;
     const mutant = variant.to ?? variant.mutant ?? variant.alt ?? variant.variant;
@@ -1478,38 +1517,6 @@ var RtemisDraw = (() => {
         )
       }))
     });
-  }
-
-  // src/shared/format.ts
-  var SIGNIFICANT_DIGITS = 3;
-  function formatNumber(value, digits = SIGNIFICANT_DIGITS) {
-    if (typeof value !== "number" || !Number.isFinite(value)) return value;
-    if (Number.isInteger(value)) return String(value);
-    const magnitude = Math.abs(value);
-    if (magnitude < 1e-3 || magnitude >= 1e15) return value.toExponential(digits - 1);
-    if (Math.floor(Math.log10(magnitude)) + 1 >= digits) return value.toFixed(0);
-    const rounded2 = Number(value.toPrecision(digits));
-    const decimals = Math.max(0, digits - 1 - Math.floor(Math.log10(Math.abs(rounded2))));
-    return rounded2.toFixed(decimals);
-  }
-  function tooltipValue(value) {
-    return formatNumber(value);
-  }
-  function ddSci(value, decimals = 2, hi = 1e6) {
-    if (value === null || value === void 0 || !Number.isFinite(value)) return "NA";
-    if (value === 0) return 0 .toFixed(decimals);
-    if (Math.abs(value) >= hi) return scientific(Number(value.toFixed(decimals)), decimals);
-    if (Number(value.toFixed(decimals)) === 0) return scientific(value, 2);
-    return value.toFixed(decimals);
-  }
-  function scientific(value, digits) {
-    const [mantissa = "", exponent = "0"] = value.toExponential(Math.max(0, digits - 1)).split("e");
-    const trimmed = mantissa.includes(".") ? mantissa.replace(/\.?0+$/, "") : mantissa;
-    const e = Number(exponent);
-    return `${trimmed}e${e < 0 ? "-" : "+"}${String(Math.abs(e)).padStart(2, "0")}`;
-  }
-  function tickLabel(decimals) {
-    return (value) => ddSci(typeof value === "number" ? value : Number(value), decimals);
   }
 
   // src/shared/layout.ts
@@ -4355,7 +4362,6 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     }
     chart.setOption(update);
   }
-  var escapeHtml2 = (text) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   function buildHeatmapOption(data, config, appearance = {}) {
     const l = layout(data, config);
     const digits = config.value_digits ?? 2;
@@ -4544,8 +4550,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
           const v = p.value[2];
           let text = typeof v === "number" ? ddSci(v, digits) : "NA";
           if (showValues && p.data?.label?.formatter) text = p.data.label.formatter;
-          const note = p.data?.note ? `<br>${escapeHtml2(p.data.note)}` : "";
-          return `${escapeHtml2(String(rowLabels[p.value[1]]))} \xD7 ${escapeHtml2(String(colLabels[p.value[0]]))}: ${escapeHtml2(text)}${note}`;
+          const note = p.data?.note ? `<br>${escapeHtml(p.data.note)}` : "";
+          return `${escapeHtml(rowLabels[p.value[1]])} \xD7 ${escapeHtml(colLabels[p.value[0]])}: ${escapeHtml(text)}${note}`;
         }
       },
       grid: single ? grids[0] : grids,
@@ -6205,22 +6211,18 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     };
   }
   function pointTooltip(config, named, xName, yColumns, time) {
-    const html2 = (s) => String(s).replace(
-      /[&<>"]/g,
-      (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]
-    );
     return (params) => {
       const p = params;
       const value = Array.isArray(p.value) ? p.value : [];
       const x = time && typeof value[0] === "number" ? new Date(value[0]).toISOString().slice(0, 19).replace("T", " ") : formatNumber(value[0]);
       const yName = yColumns.length === 1 ? config.ylab ?? yColumns[0] : config.ylab ?? "y";
       const lines = [
-        ...config.hover && p.name ? [`<b>${html2(p.name)}</b>`] : [],
-        ...named && p.seriesName ? [`${p.marker ?? ""}${html2(p.seriesName)}`] : [],
-        `${html2(xName)}: ${html2(x)}`,
-        `${html2(yName)}: ${html2(formatNumber(value[1]))}`,
-        ...config.color ? [`${html2(config.color)}: ${html2(formatNumber(value[2]))}`] : [],
-        ...config.size ? [`${html2(config.size)}: ${html2(formatNumber(value[config.color ? 3 : 2]))}`] : []
+        ...config.hover && p.name ? [`<b>${escapeHtml(p.name)}</b>`] : [],
+        ...named && p.seriesName ? [`${p.marker ?? ""}${escapeHtml(p.seriesName)}`] : [],
+        `${escapeHtml(xName)}: ${escapeHtml(x)}`,
+        `${escapeHtml(yName)}: ${escapeHtml(formatNumber(value[1]))}`,
+        ...config.color ? [`${escapeHtml(config.color)}: ${escapeHtml(formatNumber(value[2]))}`] : [],
+        ...config.size ? [`${escapeHtml(config.size)}: ${escapeHtml(formatNumber(value[config.color ? 3 : 2]))}`] : []
       ];
       return lines.join("<br/>");
     };
@@ -6535,8 +6537,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
             const j = params.dataIndex;
             const [low, q1, median, q3, high] = boxes[j]?.stats ?? [];
             return [
-              `${html(group)}: ${html(categories[j])}`,
-              `<b>${html(name)}</b>`,
+              `${escapeHtml(group)}: ${escapeHtml(categories[j])}`,
+              `<b>${escapeHtml(name)}</b>`,
               `Upper whisker: ${formatNumber(high)}`,
               `Q3: ${formatNumber(q3)}`,
               `Median: ${formatNumber(median)}`,
@@ -6559,7 +6561,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
             formatter: (params) => {
               const at = params.value;
               const [j, v] = options.vertical ? at : [at[1], at[0]];
-              return `${html(group)}: ${html(categories[j])}<br/>${html(name)}: ${formatNumber(v)}`;
+              return `${escapeHtml(group)}: ${escapeHtml(categories[j])}<br/>${escapeHtml(name)}: ${formatNumber(v)}`;
             }
           }
         }
@@ -6573,7 +6575,9 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       const n = at[at.length - 1];
       const share = total ? ` (${(100 * n / total).toFixed(1)}%)` : "";
       return [
-        ...names.map((name, i) => `${html(name)}: ${html(categories[i]?.[at[i]])}`),
+        ...names.map(
+          (name, i) => `${escapeHtml(name)}: ${escapeHtml(categories[i]?.[at[i]])}`
+        ),
         `n = ${formatCount(n)}${share}`
       ].join("<br/>");
     };
@@ -6635,18 +6639,14 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   function escapeFormatter(text) {
     return () => text;
   }
-  var html = (s) => String(s).replace(
-    /[&<>"]/g,
-    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]
-  );
   function pointTooltip2(c, r, x, y, grouped) {
     return (params) => {
       const p = params;
       const row = Array.isArray(p.value) ? p.value : [];
       return [
-        ...grouped ? [`${p.marker ?? ""}${html(p.seriesName)}`] : [],
-        `${html(x)}: ${html(formatNumber(row[c]))}`,
-        `${html(y)}: ${html(formatNumber(row[r]))}`
+        ...grouped ? [`${p.marker ?? ""}${escapeHtml(p.seriesName)}`] : [],
+        `${escapeHtml(x)}: ${escapeHtml(formatNumber(row[c]))}`,
+        `${escapeHtml(y)}: ${escapeHtml(formatNumber(row[r]))}`
       ].join("<br/>");
     };
   }
@@ -6659,9 +6659,9 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   });
   function associationTooltip(association) {
     const symbol = ASSOCIATION_SYMBOLS[association.statistic];
-    const line = (name, value, n) => `${html(name)}: ${symbol} = ${associationValue(value)}, n = ${n}`;
+    const line = (name, value, n) => `${escapeHtml(name)}: ${symbol} = ${associationValue(value)}, n = ${n}`;
     return () => [
-      `<b>${association.variables.map(html).join(", ")}</b>`,
+      `<b>${association.variables.map(escapeHtml).join(", ")}</b>`,
       STATISTIC_NAMES[association.statistic],
       line(ALL_ROWS, association.value, association.n),
       ...(association.groups ?? []).map((g) => line(g.name, g.value, g.n))
@@ -7425,8 +7425,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         trigger: "item",
         formatter: (p) => {
           const v = Array.isArray(p.value) ? p.value : [];
-          const lines = labels.map((name, d) => `${name}: ${formatNumber(v[d])}`);
-          return [`${p.marker ?? ""}${p.seriesName ?? ""}`, ...lines].join("<br/>");
+          const lines = labels.map((name, d) => `${escapeHtml(name)}: ${formatNumber(v[d])}`);
+          return [`${p.marker ?? ""}${escapeHtml(p.seriesName ?? "")}`, ...lines].join("<br/>");
         }
       },
       legend: legendNames.length > 1 ? { data: legendNames } : { show: false },
@@ -10101,7 +10101,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         formatter: (p) => {
           const [t, f, v] = p.value ?? [];
           if (typeof v !== "number") return "N/A";
-          return `${xlab}: ${timeLabels[t]}<br/>${ylab}: ${freqLabels[f]}<br/>${valueName}: ${ddSci(v, valueDigits)}`;
+          return `${escapeHtml(xlab)}: ${timeLabels[t]}<br/>${escapeHtml(ylab)}: ${freqLabels[f]}<br/>${escapeHtml(valueName)}: ${ddSci(v, valueDigits)}`;
         }
       },
       grid,
@@ -11044,7 +11044,6 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       series
     };
   }
-  var escapeHtml3 = (text) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   function axisTooltip(params, rolledIndices, rolling) {
     const list = [params].flat();
     if (list.length === 0) return "";
@@ -11061,9 +11060,9 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const value = (v) => v === void 0 ? "\u2013" : String(tooltipValue(v));
     const lines = [...rows].map(([name, row]) => {
       const summary2 = row.roll === void 0 ? "" : ` <span style="opacity:0.7">${rolling} ${value(row.roll)}</span>`;
-      return `${row.marker}${escapeHtml3(name)}&nbsp;&nbsp;<b>${value(row.raw)}</b>${summary2}`;
+      return `${row.marker}${escapeHtml(name)}&nbsp;&nbsp;<b>${value(row.raw)}</b>${summary2}`;
     });
-    return [escapeHtml3(list[0]?.axisValueLabel ?? ""), ...lines].join("<br/>");
+    return [escapeHtml(list[0]?.axisValueLabel ?? ""), ...lines].join("<br/>");
   }
 
   // src/charts/choropleth/locations.ts

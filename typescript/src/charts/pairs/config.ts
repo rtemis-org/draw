@@ -1,4 +1,4 @@
-import { formatNumber } from "../../shared/format.ts";
+import { escapeHtml, formatNumber } from "../../shared/format.ts";
 import { DEFAULT_MARGIN, type MarginMembers } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { type AxisLimits, calcLimits, DEFAULT_PAD } from "../../shared/limits.ts";
@@ -526,8 +526,8 @@ function boxSeries(
           const j = (params as { dataIndex: number }).dataIndex;
           const [low, q1, median, q3, high] = boxes[j]?.stats ?? [];
           return [
-            `${html(group)}: ${html(categories[j])}`,
-            `<b>${html(name)}</b>`,
+            `${escapeHtml(group)}: ${escapeHtml(categories[j])}`,
+            `<b>${escapeHtml(name)}</b>`,
             `Upper whisker: ${formatNumber(high)}`,
             `Q3: ${formatNumber(q3)}`,
             `Median: ${formatNumber(median)}`,
@@ -551,7 +551,7 @@ function boxSeries(
               formatter: (params: unknown) => {
                 const at = (params as { value: readonly number[] }).value;
                 const [j, v] = options.vertical ? at : [at[1], at[0]];
-                return `${html(group)}: ${html(categories[j as number])}<br/>${html(name)}: ${formatNumber(v)}`;
+                return `${escapeHtml(group)}: ${escapeHtml(categories[j as number])}<br/>${escapeHtml(name)}: ${formatNumber(v)}`;
               },
             },
           },
@@ -572,7 +572,9 @@ function countTooltip(
     const n = at[at.length - 1] as number;
     const share = total ? ` (${((100 * n) / total).toFixed(1)}%)` : "";
     return [
-      ...names.map((name, i) => `${html(name)}: ${html(categories[i]?.[at[i] as number])}`),
+      ...names.map(
+        (name, i) => `${escapeHtml(name)}: ${escapeHtml(categories[i]?.[at[i] as number])}`,
+      ),
       `n = ${formatCount(n)}${share}`,
     ].join("<br/>");
   };
@@ -679,12 +681,6 @@ function escapeFormatter(text: string): () => string {
   return () => text;
 }
 
-const html = (s: unknown) =>
-  String(s).replace(
-    /[&<>"]/g,
-    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] as string,
-  );
-
 function pointTooltip(
   c: number,
   r: number,
@@ -696,9 +692,9 @@ function pointTooltip(
     const p = params as { marker?: string; seriesName?: string; value?: unknown };
     const row = (Array.isArray(p.value) ? p.value : []) as unknown[];
     return [
-      ...(grouped ? [`${p.marker ?? ""}${html(p.seriesName)}`] : []),
-      `${html(x)}: ${html(formatNumber(row[c]))}`,
-      `${html(y)}: ${html(formatNumber(row[r]))}`,
+      ...(grouped ? [`${p.marker ?? ""}${escapeHtml(p.seriesName)}`] : []),
+      `${escapeHtml(x)}: ${escapeHtml(formatNumber(row[c]))}`,
+      `${escapeHtml(y)}: ${escapeHtml(formatNumber(row[r]))}`,
     ].join("<br/>");
   };
 }
@@ -714,10 +710,10 @@ const STATISTIC_NAMES: Readonly<Record<AssociationStatistic, string>> = Object.f
 function associationTooltip(association: PairAssociation): () => string {
   const symbol = ASSOCIATION_SYMBOLS[association.statistic];
   const line = (name: string, value: number | null, n: number) =>
-    `${html(name)}: ${symbol} = ${associationValue(value)}, n = ${n}`;
+    `${escapeHtml(name)}: ${symbol} = ${associationValue(value)}, n = ${n}`;
   return () =>
     [
-      `<b>${association.variables.map(html).join(", ")}</b>`,
+      `<b>${association.variables.map(escapeHtml).join(", ")}</b>`,
       STATISTIC_NAMES[association.statistic],
       line(ALL_ROWS, association.value, association.n),
       ...(association.groups ?? []).map((g) => line(g.name, g.value, g.n)),

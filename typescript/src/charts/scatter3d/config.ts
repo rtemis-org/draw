@@ -1,5 +1,5 @@
 import type { FitMembers } from "../../shared/fit.ts";
-import { formatNumber, tickLabel } from "../../shared/format.ts";
+import { escapeHtml, formatNumber, tickLabel } from "../../shared/format.ts";
 import { type NiceAxis, niceAxis } from "../../shared/limits.ts";
 import {
   asArray,
@@ -331,8 +331,8 @@ export function buildScatter3DOption(
       trigger: "item",
       formatter: (p: { marker?: string; seriesName?: string; value?: unknown }) => {
         const v = Array.isArray(p.value) ? p.value : [];
-        const lines = labels.map((name, d) => `${name}: ${formatNumber(v[d])}`);
-        return [`${p.marker ?? ""}${p.seriesName ?? ""}`, ...lines].join("<br/>");
+        const lines = labels.map((name, d) => `${escapeHtml(name)}: ${formatNumber(v[d])}`);
+        return [`${p.marker ?? ""}${escapeHtml(p.seriesName ?? "")}`, ...lines].join("<br/>");
       },
     },
     legend: legendNames.length > 1 ? { data: legendNames } : { show: false },

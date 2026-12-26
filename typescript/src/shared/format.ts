@@ -69,3 +69,21 @@ function scientific(value: number, digits: number): string {
 export function tickLabel(decimals: number): (value: unknown) => string {
   return (value) => ddSci(typeof value === "number" ? value : Number(value), decimals);
 }
+
+const ENTITIES: Readonly<Record<string, string>> = Object.freeze({
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&#39;",
+});
+
+/**
+ * `value` as text inside HTML. ECharts writes what a tooltip formatter
+ * function returns into the page as HTML, so a formatter passes each name and
+ * label of the data through this one: `<img onerror=...>` in a column name
+ * would otherwise run as code.
+ */
+export function escapeHtml(value: unknown): string {
+  return String(value).replace(/[&<>"']/g, (c) => ENTITIES[c] as string);
+}

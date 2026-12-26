@@ -1,4 +1,4 @@
-import { tooltipValue } from "../../shared/format.ts";
+import { escapeHtml, tooltipValue } from "../../shared/format.ts";
 import { axisZoom, cartesianGrid } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import {
@@ -468,8 +468,6 @@ interface TooltipParam {
   readonly marker?: string;
   readonly axisValueLabel?: string;
 }
-
-const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /**
  * The axis tooltip of a time series chart: the time, then one row per series

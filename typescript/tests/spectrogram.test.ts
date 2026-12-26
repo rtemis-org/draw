@@ -119,6 +119,19 @@ describe("buildSpectrogramOption", () => {
     expect(formatter({ value: [1, 0, null] })).toBe("N/A");
   });
 
+  it("writes the axis and scale titles as text in the tooltip", () => {
+    const option = buildSpectrogramOption(data, {
+      db: false,
+      xlab: "<img src=x>",
+      ylab: "<b>f</b>",
+      colorbar_title: "<i>",
+    });
+    const formatter = (option.tooltip as { formatter: (p: unknown) => string }).formatter;
+    expect(formatter({ value: [1, 0, 2] })).toBe(
+      "&lt;img src=x&gt;: 1.000<br/>&lt;b&gt;f&lt;/b&gt;: 0.0<br/>&lt;i&gt;: 2.0",
+    );
+  });
+
   it("rounds values other than dB to a decimal past the scale's nice interval", () => {
     const option = buildSpectrogramOption(
       {

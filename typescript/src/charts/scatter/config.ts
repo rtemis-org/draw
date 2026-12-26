@@ -12,7 +12,7 @@ import {
   type FitTarget,
   fitSeries,
 } from "../../shared/fit.ts";
-import { formatNumber } from "../../shared/format.ts";
+import { escapeHtml, formatNumber } from "../../shared/format.ts";
 import { cartesianGrid, type MarginMembers, xyZoom } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { type AxisLimits, calcLimits, DEFAULT_PAD, equalAxisLimits } from "../../shared/limits.ts";
@@ -538,11 +538,6 @@ function pointTooltip(
   yColumns: readonly string[],
   time: boolean,
 ): (params: unknown) => string {
-  const html = (s: unknown) =>
-    String(s).replace(
-      /[&<>"]/g,
-      (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] as string,
-    );
   return (params: unknown) => {
     const p = params as {
       marker?: string;
@@ -557,13 +552,15 @@ function pointTooltip(
         : formatNumber(value[0]);
     const yName = yColumns.length === 1 ? (config.ylab ?? yColumns[0]) : (config.ylab ?? "y");
     const lines = [
-      ...(config.hover && p.name ? [`<b>${html(p.name)}</b>`] : []),
-      ...(named && p.seriesName ? [`${p.marker ?? ""}${html(p.seriesName)}`] : []),
-      `${html(xName)}: ${html(x)}`,
-      `${html(yName)}: ${html(formatNumber(value[1]))}`,
-      ...(config.color ? [`${html(config.color)}: ${html(formatNumber(value[2]))}`] : []),
+      ...(config.hover && p.name ? [`<b>${escapeHtml(p.name)}</b>`] : []),
+      ...(named && p.seriesName ? [`${p.marker ?? ""}${escapeHtml(p.seriesName)}`] : []),
+      `${escapeHtml(xName)}: ${escapeHtml(x)}`,
+      `${escapeHtml(yName)}: ${escapeHtml(formatNumber(value[1]))}`,
+      ...(config.color
+        ? [`${escapeHtml(config.color)}: ${escapeHtml(formatNumber(value[2]))}`]
+        : []),
       ...(config.size
-        ? [`${html(config.size)}: ${html(formatNumber(value[config.color ? 3 : 2]))}`]
+        ? [`${escapeHtml(config.size)}: ${escapeHtml(formatNumber(value[config.color ? 3 : 2]))}`]
         : []),
     ];
     return lines.join("<br/>");

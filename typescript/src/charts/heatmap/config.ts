@@ -1,5 +1,5 @@
 import { colorRamp, dark3, divergingRamp } from "../../shared/color.ts";
-import { ddSci } from "../../shared/format.ts";
+import { ddSci, escapeHtml } from "../../shared/format.ts";
 import type { MarginMembers } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { PROGRESSIVE } from "../../shared/progressive.ts";
@@ -457,8 +457,6 @@ export function fitHeatmap(
   chart.setOption(update);
 }
 
-const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-
 /**
  * The ECharts option of a heatmap from a host-prepared matrix: the cells in
  * the trees' display order, each colored on a continuous scale and written
@@ -688,7 +686,7 @@ export function buildHeatmapOption(
         let text = typeof v === "number" ? ddSci(v, digits) : "NA";
         if (showValues && p.data?.label?.formatter) text = p.data.label.formatter;
         const note = p.data?.note ? `<br>${escapeHtml(p.data.note)}` : "";
-        return `${escapeHtml(String(rowLabels[p.value[1] as number]))} × ${escapeHtml(String(colLabels[p.value[0] as number]))}: ${escapeHtml(text)}${note}`;
+        return `${escapeHtml(rowLabels[p.value[1] as number])} × ${escapeHtml(colLabels[p.value[0] as number])}: ${escapeHtml(text)}${note}`;
       },
     },
     grid: single ? grids[0] : grids,

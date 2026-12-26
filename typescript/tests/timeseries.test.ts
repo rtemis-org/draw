@@ -265,7 +265,7 @@ describe("axisTooltip", () => {
       "mean",
     );
     expect(html).toBe(
-      '2012-05-11<br/><i></i>F&nbsp;&nbsp;<b>0.511</b> <span style="opacity:0.7">mean 0.512</span><br/>&#60;b&#62;&nbsp;&nbsp;<b>–</b> <span style="opacity:0.7">mean 2</span>',
+      '2012-05-11<br/><i></i>F&nbsp;&nbsp;<b>0.511</b> <span style="opacity:0.7">mean 0.512</span><br/>&lt;b&gt;&nbsp;&nbsp;<b>–</b> <span style="opacity:0.7">mean 2</span>',
     );
   });
 });

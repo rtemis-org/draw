@@ -213,7 +213,7 @@ describe("cells", () => {
       value: [0, 0, 0.5951],
       data: { note: "<b>", label: { formatter: "0.60" } },
     });
-    expect(tip).toBe("1 × 1: 0.60<br>&#60;b&#62;");
+    expect(tip).toBe("1 × 1: 0.60<br>&lt;b&gt;");
   });
 });
 

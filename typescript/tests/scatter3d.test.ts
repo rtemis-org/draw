@@ -171,6 +171,17 @@ describe("axes", () => {
       "Observations<br/>x: 0.288<br/>y: 1<br/>z: 1500",
     );
   });
+
+  it("writes names of the data as text in the tooltip", () => {
+    const option = buildScatter3DOption(
+      { columns: { "<img src=x>": [1, 2], y: [1, 2], z: [1, 2] } },
+      { x: "<img src=x>", y: "y", z: "z" },
+    );
+    const tooltip = option.tooltip as { formatter: (p: unknown) => string };
+    expect(tooltip.formatter({ seriesName: "<b>g</b>", value: [1, 1, 1] })).toBe(
+      "&lt;b&gt;g&lt;/b&gt;<br/>&lt;img src=x&gt;: 1<br/>y: 1<br/>z: 1",
+    );
+  });
 });
 
 describe("surfaces", () => {

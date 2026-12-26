@@ -1,6 +1,6 @@
 import { colorRamp, divergingRamp } from "../../shared/color.ts";
 import { COLORMAPS, type ColormapName } from "../../shared/colormaps.ts";
-import { ddSci, tickLabel } from "../../shared/format.ts";
+import { ddSci, escapeHtml, tickLabel } from "../../shared/format.ts";
 import type { MarginMembers } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { niceAxis } from "../../shared/limits.ts";
@@ -388,7 +388,7 @@ export function buildSpectrogramOption(
       formatter: (p: { value?: unknown[] }) => {
         const [t, f, v] = p.value ?? [];
         if (typeof v !== "number") return "N/A";
-        return `${xlab}: ${timeLabels[t as number]}<br/>${ylab}: ${freqLabels[f as number]}<br/>${valueName}: ${ddSci(v, valueDigits)}`;
+        return `${escapeHtml(xlab)}: ${timeLabels[t as number]}<br/>${escapeHtml(ylab)}: ${freqLabels[f as number]}<br/>${escapeHtml(valueName)}: ${ddSci(v, valueDigits)}`;
       },
     },
     grid,
