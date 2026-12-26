@@ -720,36 +720,6 @@ is_time_axis <- function(x) {
 } # /rtemis.draw::is_time_axis
 
 
-#' Tooltip value formatter for plain numbers
-#'
-#' Formats the value part of a tooltip row while leaving ECharts' own layout
-#' -- axis label header, series marker and name, right-aligned value -- in
-#' place. Integers print as they are; other numbers with three significant
-#' digits, keeping every digit of the integer part, or in exponent form below
-#' 1e-3 or from 1e15; anything that is not a finite number passes through.
-#' The same rule as `@rtemis/draw`'s `formatNumber()`, which formats the
-#' tooltips of the charts it builds.
-#'
-#' @return `JS` function: For `Tooltip(value_formatter = )`.
-#'
-#' @author EDG
-#' @keywords internal
-#' @noRd
-number_value_formatter <- function() {
-  htmlwidgets::JS(
-    "function (v) {
-      if (typeof v !== 'number' || !isFinite(v)) return v;
-      if (Number.isInteger(v)) return String(v);
-      var a = Math.abs(v);
-      if (a < 1e-3 || a >= 1e15) return v.toExponential(2);
-      var r = Number(v.toPrecision(3));
-      var d = Math.max(0, 2 - Math.floor(Math.log10(Math.abs(r))));
-      return r.toFixed(d);
-    }"
-  )
-} # /rtemis.draw::number_value_formatter
-
-
 #' Draw a Line Chart
 #'
 #' Line chart from x/y data.
