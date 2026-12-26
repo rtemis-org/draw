@@ -15,6 +15,7 @@ import { fitPieLabels } from "../charts/pie/fit.ts";
 import { fitSankey } from "../charts/sankey/fit.ts";
 import { fitAspectAxes } from "./aspect.ts";
 import { fitEndpointLabels } from "./axes.ts";
+import { holdSeries } from "./hold.ts";
 import {
   fitKeys,
   fitLegend,
@@ -111,6 +112,10 @@ const OWN_LAYOUT = new Set(["a3"]);
  * Without members, an A3 diagram's hints run the A3 fit and nothing else.
  */
 export function fit(echarts: FitECharts, chart: FitChart, context: FitContext): FitResult {
+  return holdSeries(chart, () => layOut(echarts, chart, context));
+}
+
+function layOut(echarts: FitECharts, chart: FitChart, context: FitContext): FitResult {
   if (context.members) return fitWithMembers(echarts, chart, context, context.members);
   const { option, type } = context;
   const a3 = context.hints?.a3;

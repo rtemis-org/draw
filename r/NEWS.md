@@ -2,6 +2,8 @@
 
 * Scatter, pairs, significance, survival, heatmap, spectrogram, and boxplot charts draw up to 50,000 points, cells, or marks of a series in one step, and larger series in steps of 50,000 in data order, so a chart of many points appears sooner.
 
+* A drawing lays out its legend, axes, and color scale before it draws its series and paints, so a chart of 100,000 points in groups appears in about half the time.
+
 * `draw_scatter()` reads a one-column data frame `x` or `y`, including a data.table or a tibble, as its column, and takes the column name as the default axis title; `true_pred_data()` and `draw_fit()` read a one-column data frame as one variable.
 
 * `read_chart_config()` reads each value by the type its chart's schema declares: an integer property takes a whole number, and a property the chart does not have is an error. `write_chart_config()` writes each double in the shortest form that reads back identical, so `0.1` is written `0.1`.

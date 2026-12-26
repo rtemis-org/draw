@@ -11844,6 +11844,39 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     });
   }
 
+  // src/layout/hold.ts
+  var DRAWS = ["render", "incrementalPrepareRender", "incrementalRender"];
+  function holdSeries(chart, layout2) {
+    if (typeof chart?.getViewOfSeriesModel !== "function") return layout2();
+    const views = /* @__PURE__ */ new Set();
+    chart.getModel().eachSeries((model) => {
+      const view = chart.getViewOfSeriesModel(model);
+      if (view) views.add(view);
+    });
+    const zr = chart.getZr();
+    const flush = Object.getOwnPropertyDescriptor(zr, "flush");
+    let held = false;
+    for (const view of views) {
+      for (const name of DRAWS) {
+        if (typeof view[name] === "function") {
+          view[name] = () => {
+            held = true;
+          };
+        }
+      }
+    }
+    zr.flush = () => {
+    };
+    try {
+      return layout2();
+    } finally {
+      for (const view of views) for (const name of DRAWS) delete view[name];
+      if (flush) Object.defineProperty(zr, "flush", flush);
+      else delete zr.flush;
+      if (held) chart.setOption({});
+    }
+  }
+
   // src/layout/legend.ts
   var LEGEND_TITLE_ID = "rtemis-legend-title";
   function measureLegendTitle(echarts, chart, model, text, maxWidth = Number.POSITIVE_INFINITY) {
@@ -12254,6 +12287,9 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   ]);
   var OWN_LAYOUT = /* @__PURE__ */ new Set(["a3"]);
   function fit(echarts, chart, context) {
+    return holdSeries(chart, () => layOut(echarts, chart, context));
+  }
+  function layOut(echarts, chart, context) {
     if (context.members) return fitWithMembers(echarts, chart, context, context.members);
     const { option, type } = context;
     const a3 = context.hints?.a3;
