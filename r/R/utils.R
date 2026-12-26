@@ -383,6 +383,60 @@ DEFAULT_PAD <- 0.04
 JSON_DIGITS <- I(16)
 
 
+# %% written_numbers ----
+#' Numbers as the JSON of a chart holds them
+#'
+#' Two doubles that differ in their last bits, such as 0.3 and 0.1 + 0.2, are
+#' one number in the browser. Rows compared by these values are the same rows
+#' there.
+#'
+#' @param x Numeric.
+#'
+#' @return Numeric: `x` rounded to `JSON_DIGITS` significant digits.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+written_numbers <- function(x) {
+  as.numeric(sprintf("%.*g", as.integer(JSON_DIGITS), as.numeric(x)))
+} # /rtemis.draw::written_numbers
+
+
+# %% group_keys ----
+#' The groups of a chart as its builder tells them apart
+#'
+#' A group is sent as the value of its column and never as text written in R:
+#' the builder turns both into text in one way, where R writes 1e-07 and
+#' JavaScript 1e-7.
+#'
+#' @param group Vector or factor: The group of each row.
+#' @param keep Logical: The rows drawn.
+#'
+#' @return Named list: `key`, one value per row, and `levels`, the list of the
+#'   distinct keys among the rows drawn, in level order for a factor and in
+#'   order of first appearance otherwise.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+group_keys <- function(group, keep) {
+  group <- as_doubles(group)
+  key <- if (is.logical(group)) {
+    group
+  } else if (is.numeric(group)) {
+    written_numbers(group)
+  } else {
+    as.character(group)
+  }
+  levels <- if (is.factor(group)) {
+    group_levels(group[keep])
+  } else {
+    unique(key[keep & !is.na(key)])
+  }
+  list(key = key, levels = as.list(levels))
+} # /rtemis.draw::group_keys
+
+
 #' Calculate padded axis limits from data
 #'
 #' Computes `c(min, max)` from `values` with symmetric padding as a fraction

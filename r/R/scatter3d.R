@@ -249,7 +249,15 @@ method(compile, Scatter3DConfig) <- function(
     keep <- input[["keep"]]
     surfaces <- lapply(input[["groups"]], function(g) {
       index <- keep & !is.na(input[["group"]]) & input[["group"]] == g
-      fit_surface(x[index], y[index], z[index], g, config)
+      surface <- fit_surface(
+        x[index],
+        y[index],
+        z[index],
+        as.character(g),
+        config
+      )
+      surface[["name"]] <- g
+      surface
     })
   }
   BuildRequest(
@@ -332,8 +340,9 @@ method(scatter3d_input, class_any) <- function(x, y, z, group, mode) {
       class = c("rtemis_null_input", "rtemis_input_error")
     )
   }
-  groups <- group_levels(group[keep])
-  group <- as.character(group)
+  groups <- group_keys(group, keep)
+  group <- groups[["key"]]
+  groups <- groups[["levels"]]
   for (v in values) {
     limits <- range(v[keep])
     if (!is.finite(diff(limits))) {

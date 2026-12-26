@@ -276,27 +276,19 @@ fit_curves <- function(config, data, keep = NULL) {
     keep <- keep & !is.na(group)
   }
   per_group <- !is.null(group) && config@fit_per_group
-  levels <- if (per_group) group_levels(group[keep]) else list(NULL)
+  groups <- if (per_group) group_keys(group, keep)
+  levels <- if (per_group) groups[["levels"]] else list(NULL)
   curves <- list()
   for (y_name in config@y) {
     y <- data[[y_name]]
     for (level in levels) {
       rows <- keep & is.finite(x) & is.finite(y)
       if (!is.null(level)) {
-        rows <- rows & as.character(group) == level
+        rows <- rows & groups[["key"]] == level
       }
       curve <- fit_curve(x[rows], y[rows], config)
-      # The builder labels a group by the text of its JSON value: a logical as
-      # true or false, and 100000 as digits, where R writes 1e+05.
-      label <- if (!is.null(level) && is.logical(group)) {
-        tolower(level)
-      } else if (!is.null(level) && is.numeric(group)) {
-        format(as.numeric(level), digits = 15L, scientific = FALSE)
-      } else {
-        level
-      }
       curves[[length(curves) + 1L]] <- c(
-        list(y = y_name, group = label),
+        list(y = y_name, group = level),
         curve
       )
     }

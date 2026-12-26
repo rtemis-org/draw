@@ -339,3 +339,37 @@ test_that("a fit finds its group of large numbers", {
   names <- vapply(series, function(s) s[["name"]] %||% "", character(1L))
   expect_true(all(c("100000", "2.5") %in% names))
 })
+
+test_that("a fit finds its group however its number is written", {
+  skip_if_no_node()
+  data <- data.frame(x = rep(1:10, 2L), y = sqrt(1:20))
+  names_of <- function(option) {
+    unique(unlist(lapply(option[["series"]], `[[`, "name")))
+  }
+  for (g in list(
+    c(1 / 3, 2 / 3),
+    c(1e-7, 2e-7),
+    c(1e21, 2e22),
+    c(TRUE, FALSE)
+  )) {
+    data[["g"]] <- rep(g, each = 10L)
+    for (setup in list(setup_ScatterConfig, setup_LineConfig)) {
+      config <- setup(x = "x", y = "y", group = "g", fit = "glm")
+      # Two groups, each with its fit under its own name.
+      expect_length(names_of(raw_option(draw(config, data = data))), 2L)
+    }
+  }
+  # A last bit apart, two numbers are one group.
+  data[["g"]] <- rep(c(0.3, 0.1 + 0.2), each = 10L)
+  config <- setup_ScatterConfig(x = "x", y = "y", group = "g", fit = "glm")
+  expect_length(fit_curves(config, data), 1L)
+  z <- sqrt(1:20)
+  option <- raw_option(draw_scatter3d(
+    rep(1:5, 4L),
+    rep(1:4, each = 5L),
+    z,
+    group = rep(c(1 / 3, 2 / 3), 10L),
+    fit = "glm"
+  ))
+  expect_length(names_of(option), 2L)
+})

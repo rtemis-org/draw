@@ -113,7 +113,10 @@ export interface Surface3D {
 
 /** A 3D scatter chart's data: the bound columns and the surfaces the host computed. */
 export interface Scatter3DData extends TabularData {
-  readonly surfaces?: readonly Surface3D[];
+  /** Each named after its group, as the group's column holds it, or by a name of its own. */
+  readonly surfaces?: readonly (Omit<Surface3D, "name"> & {
+    readonly name: string | number | boolean;
+  })[];
 }
 
 /** Theme values the builder needs. */
@@ -297,7 +300,7 @@ export function buildScatter3DOption(
   if (series.length === 0) {
     throw new Error("A 3D path needs at least two consecutive complete observations in a group.");
   }
-  const surfaces = data.surfaces ?? [];
+  const surfaces = (data.surfaces ?? []).map((s) => ({ ...s, name: String(s.name) }));
   // A surface named after a group shares its entry; any other adds one.
   const legendNames = [...new Set([...groups, ...surfaces.map((surface) => surface.name)])];
   for (const surface of surfaces) series.push(surfaceSeries(surface, config.fit_alpha ?? 0.35));

@@ -376,3 +376,20 @@ test_that("aggregate combines rows that share a category and group", {
   )
   expect_error(setup_BarConfig(aggregate = "max"))
 })
+
+test_that("`aggregate` combines numbers that the chart holds as one", {
+  skip_if_no_node()
+  x <- c(0.3, 0.1 + 0.2, 0.5)
+  bars <- raw_option(draw(
+    setup_BarConfig(x = "x", y = "y", aggregate = "mean"),
+    data = data.frame(x = x, y = c(1, 3, 5))
+  ))
+  expect_identical(unlist(bars[["xAxis"]][["data"]]), c("0.3", "0.5"))
+  expect_equal(unlist(bars[["series"]][[1L]][["data"]]), c(2, 5))
+  line <- raw_option(draw_line(
+    c(seq(0, 1, 0.1), (0:10) / 10),
+    1:22,
+    aggregate = "mean"
+  ))
+  expect_length(line[["series"]][[1L]][["data"]], 11L)
+})

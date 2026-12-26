@@ -11,7 +11,8 @@
 #' One row per distinct combination of the key columns, in order of first
 #' appearance, with each value column summarized by `fn`. Missing values are
 #' left out of each summary. Factor key columns keep their levels, and a missing
-#' key is a key of its own, apart from the text "NA".
+#' key is a key of its own, apart from the text "NA". Numbers that agree in
+#' 15 significant digits, such as 0.3 and 0.1 + 0.2, are one key.
 #'
 #' @param data Data frame: The chart data.
 #' @param keys Character: Key columns: a bar's category and group, or a
@@ -40,12 +41,19 @@ aggregate_rows <- function(data, keys, values, fn = NULL, count = NULL) {
       }
     )
   }
-  key <- do.call(
-    paste,
-    lapply(keys, function(k) match(data[[k]], unique(data[[k]])))
-  )
+  at <- lapply(keys, function(k) {
+    v <- data[[k]]
+    if (is.double(v) && !is.object(v)) {
+      # Whole numbers, such as IDs, keep every digit.
+      v <- sprintf("%.*g", ifelse(is.finite(v) & v == round(v), 16L, 15L), v)
+    }
+    match(v, v)
+  })
+  key <- do.call(paste, at)
   first <- !duplicated(key)
-  out <- lapply(keys, function(k) data[[k]][first])
+  out <- lapply(seq_along(keys), function(i) {
+    data[[keys[[i]]]][at[[i]]][first]
+  })
   names(out) <- keys
   index <- match(key, key[first])
   for (v in values) {

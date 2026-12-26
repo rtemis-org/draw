@@ -5098,12 +5098,13 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     curves.forEach((curve, at) => {
       checkCurve(curve, at);
       if (curve.x.length === 0) return;
+      const group = curve.group ?? null;
       const target = targets.find(
-        (t) => (!multiY || t.y === curve.y) && (pooled || (curve.group ?? null) === t.group || t.group === null)
+        (t) => (!multiY || t.y === curve.y) && (pooled || t.group === null || group !== null && String(group) === t.group)
       );
       if (!target) {
         throw new Error(
-          `fits[${at}] (y = ${String(curve.y ?? null)}, group = ${String(curve.group ?? null)}) matches no series of the chart.`
+          `fits[${at}] (y = ${String(curve.y ?? null)}, group = ${String(group)}) matches no series of the chart.`
         );
       }
       const owned = !pooled || targets.every((t) => t.group === null);
@@ -7502,7 +7503,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     if (series.length === 0) {
       throw new Error("A 3D path needs at least two consecutive complete observations in a group.");
     }
-    const surfaces = data.surfaces ?? [];
+    const surfaces = (data.surfaces ?? []).map((s) => ({ ...s, name: String(s.name) }));
     const legendNames = [.../* @__PURE__ */ new Set([...groups, ...surfaces.map((surface) => surface.name)])];
     for (const surface of surfaces) series.push(surfaceSeries(surface, config.fit_alpha ?? 0.35));
     const finite2 = (v) => typeof v === "number" && Number.isFinite(v);
