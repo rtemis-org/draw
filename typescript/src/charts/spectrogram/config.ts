@@ -241,6 +241,11 @@ export function niceBinTicks(values: readonly number[], log: boolean): Map<numbe
   return ticks;
 }
 
+/** The positions of `values` from the lowest value to the highest. */
+function ascending(values: readonly number[]): number[] {
+  return values.map((_, i) => i).sort((a, b) => (values[a] as number) - (values[b] as number));
+}
+
 /**
  * The ECharts option of a spectrogram: one heatmap cell per frequency bin and
  * time frame on category axes, low frequencies at the bottom. A log frequency
@@ -263,6 +268,14 @@ export function buildSpectrogramOption(
       "A spectrogram needs one row of values per frequency and one value per time in each row.",
     );
   }
+  // The axes and the resampling of a log scale read frequencies and times from
+  // low to high; a wavelet transform returns its frequencies from high to low.
+  const byRow = ascending(freq);
+  freq = byRow.map((i) => freq[i] as number);
+  rows = byRow.map((i) => rows[i] as (number | null)[]);
+  const byColumn = ascending(time);
+  time = byColumn.map((j) => time[j] as number);
+  rows = rows.map((row) => byColumn.map((j) => row[j] ?? null));
   const log = config.freq_scale === "log";
   const keepRows = (keep: boolean[]) => {
     freq = freq.filter((_, i) => keep[i]);

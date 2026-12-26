@@ -132,6 +132,34 @@ describe("buildSpectrogramOption", () => {
     );
   });
 
+  it("orders frequencies and times that the data gives in another order", () => {
+    const rising = {
+      time: [0, 1, 2],
+      frequency: [1, 10, 100],
+      values: [
+        [1, 2, 3],
+        [4, 5, 6],
+        [7, 8, 9],
+      ],
+    };
+    const falling = {
+      time: [2, 0, 1],
+      frequency: [100, 10, 1],
+      values: [
+        [9, 7, 8],
+        [6, 4, 5],
+        [3, 1, 2],
+      ],
+    };
+    for (const freq_scale of ["linear", "log"] as const) {
+      const drawn = [rising, falling].map((d) => {
+        const option = buildSpectrogramOption(d, { db: false, freq_scale });
+        return [option.series, (option.yAxis as { data: unknown }).data];
+      });
+      expect(drawn[1]).toEqual(drawn[0]);
+    }
+  });
+
   it("rounds values other than dB to a decimal past the scale's nice interval", () => {
     const option = buildSpectrogramOption(
       {

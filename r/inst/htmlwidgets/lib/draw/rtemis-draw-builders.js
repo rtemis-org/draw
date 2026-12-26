@@ -10006,6 +10006,9 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     }
     return ticks;
   }
+  function ascending(values) {
+    return values.map((_, i) => i).sort((a, b) => values[a] - values[b]);
+  }
   function buildSpectrogramOption(data, config, appearance = {}) {
     let freq = [...data.frequency];
     let time = [...data.time];
@@ -10015,6 +10018,12 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         "A spectrogram needs one row of values per frequency and one value per time in each row."
       );
     }
+    const byRow = ascending(freq);
+    freq = byRow.map((i) => freq[i]);
+    rows = byRow.map((i) => rows[i]);
+    const byColumn = ascending(time);
+    time = byColumn.map((j) => time[j]);
+    rows = rows.map((row) => byColumn.map((j) => row[j] ?? null));
     const log = config.freq_scale === "log";
     const keepRows = (keep) => {
       freq = freq.filter((_, i) => keep[i]);
