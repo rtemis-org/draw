@@ -32,8 +32,11 @@ export interface HistogramChartConfig extends MarginMembers, LegendMembers {
   readonly x?: ColumnNames | null;
   /** Column whose levels split each `x` column into samples. */
   readonly group?: string | null;
-  /** Class-count rule of the edges. Default `"Sturges"`. */
-  readonly breaks?: BreaksRule;
+  /**
+   * Class-count rule of the edges. Unset or `null` puts them at multiples of a
+   * round width, 1, 2, or 5 times a power of ten, in at most 20 bins.
+   */
+  readonly breaks?: BreaksRule | null;
   /** Suggested bin count, rounded to `pretty()` edges. */
   readonly bins?: number | null;
   /** Bin edges, strictly increasing, spanning every value. */
@@ -134,7 +137,7 @@ export interface HistogramSample {
   readonly name?: string | null;
   /** Number of values binned. */
   readonly n: number;
-  /** Values in each bin, `(lower, upper]` with the lowest edge included. */
+  /** Values in each bin, `[lower, upper)`, the last one with its upper edge. */
   readonly counts: readonly number[];
   /** `bin_stat` of the values in each bin, 0 for an empty bin; unset for a count. */
   readonly values?: readonly number[] | null;
@@ -145,7 +148,7 @@ export interface HistogramSample {
 /**
  * A histogram's data: one set of edges and the bins of each sample, in
  * drawing order, computed by the host as the config's binning members say.
- * rtemis.draw bins with `graphics::hist()`, rtemislive in DuckDB.
+ * rtemis.draw bins in R, rtemislive in DuckDB.
  */
 export interface HistogramData {
   readonly edges: readonly number[];

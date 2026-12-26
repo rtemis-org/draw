@@ -1,9 +1,11 @@
 /**
- * Histogram bin edges by R's rules, for a host that bins outside R: the class
- * count of `nclass.Sturges()`, `nclass.scott()`, and `nclass.FD()`, and the
- * edges `graphics::hist()` takes from `pretty()` over the range. rtemislive
- * computes the summary in DuckDB and counts the bins there.
- * {@link decimalEdges} gives edges at multiples of a round decimal width.
+ * Histogram bin edges for a host that bins outside R: by default at multiples
+ * of a round decimal width ({@link decimalEdges}), and by R's rules on request,
+ * from the class count of `nclass.Sturges()`, `nclass.scott()`, and
+ * `nclass.FD()` and the edges `graphics::hist()` takes from `pretty()` over
+ * the range. rtemislive computes the summary in DuckDB and counts the bins
+ * there. A bin holds its lower edge and not its upper one; the last bin holds
+ * the last edge too.
  */
 
 /** The summary of the values to bin that the class-count rules read. */
@@ -19,6 +21,8 @@ export interface HistogramSummary {
   /** Lower and upper quartiles (type 7), for the Freedman–Diaconis rule. */
   readonly q1?: number | null;
   readonly q3?: number | null;
+  /** Whether the column holds whole numbers, whose bins are at least 1 wide. */
+  readonly isWhole?: boolean;
 }
 
 /** A rule for the number of classes, as `graphics::hist()` names it. */
@@ -86,13 +90,20 @@ export function pretty(lo: number, hi: number, n = 5, minN = Math.floor(n / 3)):
   const tiny = 2 ** -20 * Number.MIN_VALUE;
   if (cell < (tiny === 0 ? Number.MIN_VALUE : tiny)) cell = Number.MIN_VALUE;
   else if (cell > Number.MAX_VALUE / 1.25) cell = 0.1 * Number.MAX_VALUE;
-  const base = 10 ** Math.floor(Math.log10(cell));
+  const exponent = Math.floor(Math.log10(cell));
+  const base = 10 ** exponent;
+  let digit = 1;
   let unit = base;
   if (2 * base - cell < h * (cell - unit)) {
+    digit = 2;
     unit = 2 * base;
     if (5 * base - cell < h5 * (cell - unit)) {
+      digit = 5;
       unit = 5 * base;
-      if (10 * base - cell < h * (cell - unit)) unit = 10 * base;
+      if (10 * base - cell < h * (cell - unit)) {
+        digit = 10;
+        unit = 10 * base;
+      }
     }
   }
   let ns = Math.floor(lo / unit + roundingEps);
@@ -111,25 +122,24 @@ export function pretty(lo: number, hi: number, n = 5, minN = Math.floor(n / 3)):
     }
     k = minN;
   }
+  // Each value is the double nearest its decimal, where a sum of steps gives
+  // 0.30000000000000004 and puts 0.3 into the bin below it.
+  const values = Array.from({ length: k + 1 }, (_, i) =>
+    decimalEdge(BigInt(ns) + BigInt(i), digit, exponent),
+  );
   // The bounds cover the range: a round bound inside it by the rounding
   // tolerance gives way to the range's own end, as in R.
-  const l = Math.min(lo, ns * unit);
-  const u = Math.max(hi, nu * unit);
-  // seq.int(l, u, length.out = k + 1), with values within 1e-14 of an
-  // interval of zero set to zero.
-  const by = (u - l) / k;
-  return Array.from({ length: k + 1 }, (_, i) => {
-    const v = i === k ? u : l + i * by;
-    return Math.abs(v) < 1e-14 * by ? 0 : v;
-  });
+  values[0] = Math.min(lo, values[0] as number);
+  values[k] = Math.max(hi, values[k] as number);
+  return values;
 }
 
 /** The fewest and the most bins that {@link decimalEdges} allows a sample of any size. */
 const FEWEST_BINS = 5;
 const MOST_BINS = 20;
 
-/** The exponent of the smallest power of ten that a double holds apart from 0. */
-const LEAST_EXPONENT = -323;
+/** The exponent of the smallest width, 5e-324. */
+const LEAST_EXPONENT = -324;
 
 /**
  * The edge at `k` widths of `digit` times ten to the power `exponent` from 0:
@@ -178,15 +188,13 @@ function edgesOfWidth(
  * A host places a value by comparison with the edges. A division by the width
  * puts 0.3 into the bin that ends at 0.3.
  */
-export function decimalEdges(
-  { n, min, max }: Pick<HistogramSummary, "n" | "min" | "max">,
-  isWhole = false,
-): number[] {
+export function decimalEdges({ n, min, max, isWhole = false }: HistogramSummary): number[] {
   const most = Math.min(MOST_BINS, Math.max(FEWEST_BINS, Math.floor(Math.sqrt(4 * n))));
   const least = isWhole ? 0 : LEAST_EXPONENT;
   if (min === max && !isWhole) {
-    const exponent = Number(min.toExponential().split("e")[1]);
-    const edges = edgesOfWidth(min, max, most, 1, Math.max(exponent, least));
+    // 1e-323 is the smallest power of ten that a double holds.
+    const exponent = Math.max(Number(min.toExponential().split("e")[1]), LEAST_EXPONENT + 1);
+    const edges = edgesOfWidth(min, max, most, 1, exponent);
     if (edges) return edges;
   }
   // A power of ten below the width that divides the range into the most bins.
@@ -200,9 +208,10 @@ export function decimalEdges(
 }
 
 /**
- * Histogram edges: `bins`, a suggested class count, or else the class count
- * of `breaks` (Sturges by default), rounded to `pretty()` values over the
- * range with at least one class, as `graphics::hist()` computes them.
+ * Histogram edges. Without `breaks` and `bins`, {@link decimalEdges} of the
+ * summary. With `bins`, a suggested class count, or else the class count of
+ * the rule `breaks`, `pretty()` values over the range with at least one class,
+ * as `graphics::hist()` computes them.
  */
 export function histogramEdges(
   summary: HistogramSummary,
@@ -211,10 +220,10 @@ export function histogramEdges(
   if (!(summary.n > 0) || !Number.isFinite(summary.min) || !Number.isFinite(summary.max)) {
     throw new Error("A histogram needs at least one finite value to bin.");
   }
-  const count = Math.min(
-    options.bins ?? classCount(summary, options.breaks ?? "Sturges"),
-    MAX_CLASSES,
-  );
+  const { breaks, bins } = options;
+  const suggested = bins ?? (breaks ? classCount(summary, breaks) : null);
+  if (suggested === null) return decimalEdges(summary);
+  const count = Math.min(suggested, MAX_CLASSES);
   if (!(count >= 1)) {
     throw new Error(`\`bins\` must be at least 1; it is ${count}.`);
   }

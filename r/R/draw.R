@@ -1671,11 +1671,18 @@ draw_density <- function(
 #' Draw a Histogram
 #'
 #' Histogram from numeric data, with optional grouping for multiple traces.
-#' Bins are computed using [graphics::hist()] with consistent break points
-#' across groups. Rectangles span their actual numeric intervals, including
-#' unequal widths. Grouped samples overlap with translucent fills. Intervals
-#' are right-closed, with the lowest edge included, using `hist()` boundary
-#' tolerance. Missing groups are excluded; empty samples have zero counts.
+#' All groups share one set of bins. Rectangles span their actual numeric
+#' intervals, including unequal widths. Grouped samples overlap with translucent
+#' fills. Missing groups are excluded; empty samples have zero counts.
+#'
+#' A bin holds its lower edge and not its upper one, so ages of 20 to 29 are one
+#' bin; the last bin holds the last edge too. [graphics::hist()] by default
+#' holds the upper edge.
+#'
+#' By default the edges are multiples of a round width: the smallest of 1, 2, or
+#' 5 times a power of ten that gives at most twice the square root of the number
+#' of values, between 5 and 20 bins. Integer columns take a width of at least 1.
+#' `breaks`, `bins`, or `bin_edges` set other bins.
 #'
 #' Normalization is within each sample: `"count"` is the raw count;
 #' `"probability"` and `"percent"` divide by sample size (and multiply by 100
@@ -1694,10 +1701,11 @@ draw_density <- function(
 #' @param group Optional Atomic vector or single-column data frame: Grouping
 #'   variable for multiple series. Series, colors, and legend entries follow
 #'   factor level order, or first appearance for other vectors.
-#' @param breaks Numeric, Character, or Numeric vector: Binning method. A single number (number of bins), a character
-#'   string naming an algorithm (e.g. `"Sturges"`, `"Scott"`, `"FD"`), or a
-#'   numeric vector of break points. Numeric forms are normalized to `bins` or
-#'   `bin_edges` by the setup function. Bin counts are suggestions to `hist()`.
+#' @param breaks Optional Character, Numeric, or Numeric vector: Binning method.
+#'   `NULL` puts the edges at multiples of a round width. A character string
+#'   names a class-count rule of [graphics::hist()]: `"Sturges"`, `"Scott"`, or
+#'   `"FD"`. A single number is a suggested number of bins, and a numeric vector
+#'   gives the edges; the setup function writes them as `bins` or `bin_edges`.
 #' @param bins Optional Integer `[1, 1000000]`: Suggested bin count. The edges
 #'   are round numbers, so the count can differ from the number given.
 #' @param bin_edges Optional Numeric vector: Finite, strictly increasing edges
@@ -1746,7 +1754,7 @@ draw_density <- function(
 draw_histogram <- function(
   x,
   group = NULL,
-  breaks = "Sturges",
+  breaks = NULL,
   palette = NULL,
   xlab = NULL,
   ylab = NULL,
@@ -1779,6 +1787,7 @@ draw_histogram <- function(
   bar_mode = "overlay",
   zoom = FALSE
 ) {
+  is_whole <- holds_whole_numbers(x)
   x <- as_doubles(x)
   opt <- histogram_option(
     x = x,
@@ -1806,7 +1815,8 @@ draw_histogram <- function(
     order = order,
     bin_stat = bin_stat,
     bar_mode = bar_mode,
-    zoom = zoom
+    zoom = zoom,
+    is_whole = is_whole
   )
 
   draw(

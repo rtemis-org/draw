@@ -7,7 +7,7 @@
 draw_histogram(
   x,
   group = NULL,
-  breaks = "Sturges",
+  breaks = NULL,
   palette = NULL,
   xlab = NULL,
   ylab = NULL,
@@ -48,10 +48,11 @@ draw_histogram(
 variable for multiple series. Series, colors, and legend entries follow
 factor level order, or first appearance for other vectors.}
 
-\item{breaks}{Numeric, Character, or Numeric vector: Binning method. A single number (number of bins), a character
-string naming an algorithm (e.g. \code{"Sturges"}, \code{"Scott"}, \code{"FD"}), or a
-numeric vector of break points. Numeric forms are normalized to \code{bins} or
-\code{bin_edges} by the setup function. Bin counts are suggestions to \code{hist()}.}
+\item{breaks}{Optional Character, Numeric, or Numeric vector: Binning method.
+\code{NULL} puts the edges at multiples of a round width. A character string
+names a class-count rule of \code{\link[graphics:hist]{graphics::hist()}}: \code{"Sturges"}, \code{"Scott"}, or
+\code{"FD"}. A single number is a suggested number of bins, and a numeric vector
+gives the edges; the setup function writes them as \code{bins} or \code{bin_edges}.}
 
 \item{palette}{Optional Character: Series colors, overriding the theme
 palette for this chart. \code{NULL} uses the theme's.}
@@ -155,13 +156,20 @@ htmlwidget: Widget object.
 }
 \description{
 Histogram from numeric data, with optional grouping for multiple traces.
-Bins are computed using \code{\link[graphics:hist]{graphics::hist()}} with consistent break points
-across groups. Rectangles span their actual numeric intervals, including
-unequal widths. Grouped samples overlap with translucent fills. Intervals
-are right-closed, with the lowest edge included, using \code{hist()} boundary
-tolerance. Missing groups are excluded; empty samples have zero counts.
+All groups share one set of bins. Rectangles span their actual numeric
+intervals, including unequal widths. Grouped samples overlap with translucent
+fills. Missing groups are excluded; empty samples have zero counts.
 }
 \details{
+A bin holds its lower edge and not its upper one, so ages of 20 to 29 are one
+bin; the last bin holds the last edge too. \code{\link[graphics:hist]{graphics::hist()}} by default
+holds the upper edge.
+
+By default the edges are multiples of a round width: the smallest of 1, 2, or
+5 times a power of ten that gives at most twice the square root of the number
+of values, between 5 and 20 bins. Integer columns take a width of at least 1.
+\code{breaks}, \code{bins}, or \code{bin_edges} set other bins.
+
 Normalization is within each sample: \code{"count"} is the raw count;
 \code{"probability"} and \code{"percent"} divide by sample size (and multiply by 100
 for percent). \code{"density"} divides by sample size and bin width, so total

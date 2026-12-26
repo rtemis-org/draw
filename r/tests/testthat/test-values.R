@@ -2,9 +2,6 @@
 # The values that charts take: numbers of every kind R holds, dates on an x
 # axis, and the messages for what a chart cannot draw.
 
-chart_data <- function(widget) {
-  jsonlite::fromJSON(widget[["x"]][["build"]][["data"]])
-}
 table3 <- function(y) {
   out <- data.frame(k = c("a", "b", "c"), x = c(1, 2, 3))
   out[["y"]] <- y

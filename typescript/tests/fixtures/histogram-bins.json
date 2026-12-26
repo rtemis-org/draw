@@ -206,8 +206,8 @@
       "values": [-5e-324, 5e-324],
       "times": 1,
       "is_whole": false,
-      "edges": [-1e-323, 0, 1e-323],
-      "counts": [1, 1]
+      "edges": [-5e-324, 0, 5e-324, 1e-323],
+      "counts": [1, 0, 1]
     },
     {
       "name": "two neighboring doubles",

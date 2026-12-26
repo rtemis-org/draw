@@ -70,16 +70,20 @@ HistogramConfig <- new_class(
       ),
       # -- semantics ---------------------------------------------------------
       breaks = prop_string(
-        "Sturges",
+        NULL,
+        nullable = TRUE,
         enum = c("Sturges", "Scott", "FD", "Freedman-Diaconis"),
-        description = "Binning rule."
+        description = paste(
+          "Class-count rule. Null puts the edges at multiples of a round",
+          "width, 1, 2, or 5 times a power of ten, in at most 20 bins."
+        )
       ),
       bins = prop_integer(
         NULL,
         nullable = TRUE,
         min = 1L,
         max = 1000000L,
-        description = "Suggested bin count, passed through hist's pretty breaks."
+        description = "Suggested bin count; the edges are round numbers, so the count can differ."
       ),
       bin_edges = prop_array(
         prop_number(),
@@ -266,7 +270,7 @@ HISTOGRAM_ORIGIN_NAMES <- setdiff(
 setup_HistogramConfig <- function(
   x = NULL,
   group = NULL,
-  breaks = "Sturges",
+  breaks = NULL,
   palette = NULL,
   xlab = NULL,
   ylab = NULL,
@@ -315,7 +319,7 @@ setup_HistogramConfig <- function(
       bin_edges <- breaks
       origin[["bin_edges"]] <- "user"
     }
-    breaks <- "Sturges"
+    breaks <- NULL
     origin[["breaks"]] <- "default"
   }
   if (!is.null(bins)) {
@@ -470,6 +474,7 @@ method(compile, HistogramConfig) <- function(
     zoom = config@zoom,
     legend_position = config@legend_position,
     legend_placement = config@legend_placement,
-    legend_title = config@legend_title
+    legend_title = config@legend_title,
+    is_whole = holds_whole_numbers(lapply(config@x, function(k) data[[k]]))
   )
 }

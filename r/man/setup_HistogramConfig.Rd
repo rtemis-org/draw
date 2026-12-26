@@ -7,7 +7,7 @@
 setup_HistogramConfig(
   x = NULL,
   group = NULL,
-  breaks = "Sturges",
+  breaks = NULL,
   palette = NULL,
   xlab = NULL,
   ylab = NULL,
@@ -46,10 +46,11 @@ setup_HistogramConfig(
 
 \item{group}{Optional Character: Column to split the bins by.}
 
-\item{breaks}{Numeric, Character, or Numeric vector: Binning method. A single number (number of bins), a character
-string naming an algorithm (e.g. \code{"Sturges"}, \code{"Scott"}, \code{"FD"}), or a
-numeric vector of break points. Numeric forms are normalized to \code{bins} or
-\code{bin_edges} by the setup function. Bin counts are suggestions to \code{hist()}.}
+\item{breaks}{Optional Character, Numeric, or Numeric vector: Binning method.
+\code{NULL} puts the edges at multiples of a round width. A character string
+names a class-count rule of \code{\link[graphics:hist]{graphics::hist()}}: \code{"Sturges"}, \code{"Scott"}, or
+\code{"FD"}. A single number is a suggested number of bins, and a numeric vector
+gives the edges; the setup function writes them as \code{bins} or \code{bin_edges}.}
 
 \item{palette}{Optional Character: Series colors, overriding the theme
 palette for this chart. \code{NULL} uses the theme's.}

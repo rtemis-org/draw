@@ -5024,8 +5024,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       small = true;
     } else {
       cell = Math.max(Math.abs(lo), Math.abs(hi));
-      const u2 = (1 + (h5 >= 1.5 * h + 0.5 ? 1 / (1 + h) : 1.5 / (1 + h5))) * Math.max(1, n);
-      small = dx < cell * u2 * Number.EPSILON * 3;
+      const u = (1 + (h5 >= 1.5 * h + 0.5 ? 1 / (1 + h) : 1.5 / (1 + h5))) * Math.max(1, n);
+      small = dx < cell * u * Number.EPSILON * 3;
     }
     if (small) {
       if (cell > 10) cell = 9 + cell / 10;
@@ -5038,13 +5038,20 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const tiny = 2 ** -20 * Number.MIN_VALUE;
     if (cell < (tiny === 0 ? Number.MIN_VALUE : tiny)) cell = Number.MIN_VALUE;
     else if (cell > Number.MAX_VALUE / 1.25) cell = 0.1 * Number.MAX_VALUE;
-    const base = 10 ** Math.floor(Math.log10(cell));
+    const exponent = Math.floor(Math.log10(cell));
+    const base = 10 ** exponent;
+    let digit = 1;
     let unit = base;
     if (2 * base - cell < h * (cell - unit)) {
+      digit = 2;
       unit = 2 * base;
       if (5 * base - cell < h5 * (cell - unit)) {
+        digit = 5;
         unit = 5 * base;
-        if (10 * base - cell < h * (cell - unit)) unit = 10 * base;
+        if (10 * base - cell < h * (cell - unit)) {
+          digit = 10;
+          unit = 10 * base;
+        }
       }
     }
     let ns = Math.floor(lo / unit + roundingEps);
@@ -5063,22 +5070,58 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       }
       k = minN;
     }
-    const l = Math.min(lo, ns * unit);
-    const u = Math.max(hi, nu * unit);
-    const by = (u - l) / k;
-    return Array.from({ length: k + 1 }, (_, i) => {
-      const v = i === k ? u : l + i * by;
-      return Math.abs(v) < 1e-14 * by ? 0 : v;
-    });
+    const values = Array.from(
+      { length: k + 1 },
+      (_, i) => decimalEdge(BigInt(ns) + BigInt(i), digit, exponent)
+    );
+    values[0] = Math.min(lo, values[0]);
+    values[k] = Math.max(hi, values[k]);
+    return values;
+  }
+  var FEWEST_BINS = 5;
+  var MOST_BINS = 20;
+  var LEAST_EXPONENT = -324;
+  function decimalEdge(k, digit, exponent) {
+    return Number(`${k * BigInt(digit)}e${exponent}`);
+  }
+  function edgesOfWidth(lo, hi, most, digit, exponent) {
+    const width = decimalEdge(1n, digit, exponent);
+    if (width === 0 || (hi / 2 - lo / 2) / width > most) return null;
+    let first = BigInt(Math.floor(lo / width));
+    while (decimalEdge(first, digit, exponent) > lo) first -= 1n;
+    while (decimalEdge(first + 1n, digit, exponent) <= lo) first += 1n;
+    const edges = [decimalEdge(first, digit, exponent)];
+    for (let k = first + 1n; edges.at(-1) <= hi; k += 1n) {
+      const edge = decimalEdge(k, digit, exponent);
+      if (edges.length > most || edge === edges.at(-1)) return null;
+      edges.push(edge);
+    }
+    return edges;
+  }
+  function decimalEdges({ n, min, max, isWhole: isWhole2 = false }) {
+    const most = Math.min(MOST_BINS, Math.max(FEWEST_BINS, Math.floor(Math.sqrt(4 * n))));
+    const least = isWhole2 ? 0 : LEAST_EXPONENT;
+    if (min === max && !isWhole2) {
+      const exponent = Math.max(Number(min.toExponential().split("e")[1]), LEAST_EXPONENT + 1);
+      const edges = edgesOfWidth(min, max, most, 1, exponent);
+      if (edges) return edges;
+    }
+    const start = Math.floor(Math.log10(max / most - min / most)) - 1;
+    for (let exponent = Math.max(start, least); ; exponent += 1) {
+      for (const digit of [1, 2, 5]) {
+        const edges = edgesOfWidth(min, max, most, digit, exponent);
+        if (edges) return edges;
+      }
+    }
   }
   function histogramEdges(summary2, options = {}) {
     if (!(summary2.n > 0) || !Number.isFinite(summary2.min) || !Number.isFinite(summary2.max)) {
       throw new Error("A histogram needs at least one finite value to bin.");
     }
-    const count2 = Math.min(
-      options.bins ?? classCount(summary2, options.breaks ?? "Sturges"),
-      MAX_CLASSES
-    );
+    const { breaks, bins } = options;
+    const suggested = bins ?? (breaks ? classCount(summary2, breaks) : null);
+    if (suggested === null) return decimalEdges(summary2);
+    const count2 = Math.min(suggested, MAX_CLASSES);
     if (!(count2 >= 1)) {
       throw new Error(`\`bins\` must be at least 1; it is ${count2}.`);
     }

@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   type BreaksRule,
   classCount,
-  decimalEdges,
   type HistogramSummary,
   histogramEdges,
   pretty,
@@ -43,9 +42,13 @@ describe("histogramEdges", () => {
     });
   }
 
-  it("defaults to Sturges and treats Freedman-Diaconis as FD", () => {
+  it("puts a decimal edge at the double nearest its text", () => {
+    const edges = histogramEdges({ n: 8, min: 0, max: 0.7 }, { bins: 7 });
+    expect(edges).toEqual([0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7]);
+  });
+
+  it("treats Freedman-Diaconis as FD", () => {
     const c = fixture.cases[0] as Fixture["cases"][number];
-    expect(histogramEdges(c.summary)).toEqual(histogramEdges(c.summary, { breaks: "Sturges" }));
     expect(classCount(c.summary, "Freedman-Diaconis")).toBe(classCount(c.summary, "FD"));
   });
 
@@ -78,13 +81,13 @@ interface BinCase {
   counts: number[];
 }
 
-describe("decimalEdges", () => {
+describe("the default edges", () => {
   const { cases } = JSON.parse(
     readFileSync(new URL("./fixtures/histogram-bins.json", import.meta.url), "utf8"),
   ) as { cases: BinCase[] };
   const edgesOf = (values: number[], times = 1, isWhole = false) => {
     const [min, max] = [Math.min(...values), Math.max(...values)];
-    return decimalEdges({ n: values.length * times, min, max }, isWhole);
+    return histogramEdges({ n: values.length * times, min, max, isWhole });
   };
   const countsOf = (values: number[], edges: number[]) =>
     edges.slice(1).map((upper, i) => {
