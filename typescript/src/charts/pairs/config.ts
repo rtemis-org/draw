@@ -2,6 +2,7 @@ import { formatNumber } from "../../shared/format.ts";
 import { DEFAULT_MARGIN, type MarginMembers } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { type AxisLimits, calcLimits, DEFAULT_PAD } from "../../shared/limits.ts";
+import { PROGRESSIVE } from "../../shared/progressive.ts";
 import {
   asArray,
   type ColumnNames,
@@ -450,6 +451,7 @@ export function buildPairsOption(
     yAxis,
     ...(visualMap.length > 0 ? { visualMap } : {}),
     series: [...points, ...curves, ...summaries, ...texts],
+    ...PROGRESSIVE,
     ...(appearance.animation === undefined ? {} : { animation: appearance.animation }),
   };
 }

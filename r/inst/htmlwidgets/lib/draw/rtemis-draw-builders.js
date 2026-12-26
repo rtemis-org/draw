@@ -1874,6 +1874,14 @@ var RtemisDraw = (() => {
     return { min: lo, max: hi, interval, decimals: Math.max(0, decimalsOf(interval)) };
   }
 
+  // src/shared/progressive.ts
+  var PROGRESSIVE_STEP = 5e4;
+  var PROGRESSIVE = Object.freeze({
+    progressive: PROGRESSIVE_STEP,
+    progressiveThreshold: PROGRESSIVE_STEP,
+    progressiveChunkMode: "sequential"
+  });
+
   // src/charts/boxplot/renderers.ts
   var BOXPLOT_POINTS = "rtemis.boxplot_points.v1";
   var BOXPLOT_VIOLIN = "rtemis.violin.v1";
@@ -2357,6 +2365,7 @@ var RtemisDraw = (() => {
       grid,
       ...dataZoom ? { dataZoom } : {},
       series: [...boxes, ...overlays, ...layers],
+      ...PROGRESSIVE,
       ...appearance.animation === void 0 ? {} : { animation: appearance.animation }
     };
   }
@@ -4556,7 +4565,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         ...vertical ? { right: "right", top: "middle", align: "left" } : { left: "center", bottom: "bottom" },
         seriesIndex: heatmapIndex
       },
-      series
+      series,
+      ...PROGRESSIVE
     };
   }
   function dendrogramSeries(index, data, orientation, color, colors) {
@@ -6089,6 +6099,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       } : {},
       ...time ? { useUTC: true } : {},
       series: [...points, ...fits?.series ?? [], ...rugs, ...diagonal],
+      ...PROGRESSIVE,
       ...appearance.animation === void 0 ? {} : { animation: appearance.animation }
     };
   }
@@ -6477,6 +6488,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       yAxis,
       ...visualMap.length > 0 ? { visualMap } : {},
       series: [...points, ...curves, ...summaries, ...texts],
+      ...PROGRESSIVE,
       ...appearance.animation === void 0 ? {} : { animation: appearance.animation }
     };
   }
@@ -7768,7 +7780,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       grid,
       ...dataZoom ? { dataZoom } : {},
       ...xyZoomed ? { toolbox: xyZoomed.toolbox } : {},
-      series
+      series,
+      ...PROGRESSIVE
     };
   }
 
@@ -10109,7 +10122,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         top: "middle",
         inRange: { color: colors }
       },
-      series: [{ type: "heatmap", data: cells }]
+      series: [{ type: "heatmap", data: cells }],
+      ...PROGRESSIVE
     };
   }
 
@@ -10655,7 +10669,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         itemStyle: { opacity: 1 }
       },
       tooltip: { trigger: "item", confine: true },
-      series
+      series,
+      ...PROGRESSIVE
     });
   }
   function firstMargin(margin, fallback) {

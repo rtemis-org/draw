@@ -4658,5 +4658,8 @@
         "y": 1
       }
     }
-  ]
+  ],
+  "progressive": 50000,
+  "progressiveThreshold": 50000,
+  "progressiveChunkMode": "sequential"
 }

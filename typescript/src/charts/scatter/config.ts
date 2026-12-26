@@ -16,6 +16,7 @@ import { formatNumber } from "../../shared/format.ts";
 import { cartesianGrid, type MarginMembers, xyZoom } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { type AxisLimits, calcLimits, DEFAULT_PAD, equalAxisLimits } from "../../shared/limits.ts";
+import { PROGRESSIVE } from "../../shared/progressive.ts";
 import {
   asArray,
   type ColumnNames,
@@ -376,6 +377,7 @@ export function buildScatterOption(
       : {}),
     ...(time ? { useUTC: true } : {}),
     series: [...points, ...(fits?.series ?? []), ...rugs, ...diagonal],
+    ...PROGRESSIVE,
     ...(appearance.animation === undefined ? {} : { animation: appearance.animation }),
   };
 }

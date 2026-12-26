@@ -1,5 +1,6 @@
 import { ddSci, formatNumber } from "../../shared/format.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
+import { PROGRESSIVE } from "../../shared/progressive.ts";
 import { asArray, type ColumnNames } from "../../shared/source.ts";
 import {
   darkThemeTokens,
@@ -486,6 +487,7 @@ export function buildSurvivalOption(
     },
     tooltip: { trigger: "item", confine: true },
     series,
+    ...PROGRESSIVE,
   });
 }
 

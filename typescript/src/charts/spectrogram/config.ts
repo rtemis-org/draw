@@ -4,6 +4,7 @@ import { ddSci, tickLabel } from "../../shared/format.ts";
 import type { MarginMembers } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { niceAxis } from "../../shared/limits.ts";
+import { PROGRESSIVE } from "../../shared/progressive.ts";
 import { darkThemeTokens, lightThemeTokens, SIGN_COLORS } from "../../theme/tokens.ts";
 
 /**
@@ -409,5 +410,6 @@ export function buildSpectrogramOption(
       inRange: { color: colors },
     },
     series: [{ type: "heatmap", data: cells }],
+    ...PROGRESSIVE,
   };
 }

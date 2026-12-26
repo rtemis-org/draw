@@ -48,10 +48,19 @@ const withoutLabels = (axis: unknown) => {
 };
 
 function comparable(option: Record<string, unknown>) {
-  const { tooltip, grid, visualMap, xAxis, yAxis, ...others } = option as Record<
-    string,
-    Record<string, unknown>
-  >;
+  // The builder also states how ECharts draws a long series, which R left at
+  // ECharts' defaults; progressive.test.ts checks it.
+  const {
+    tooltip,
+    grid,
+    visualMap,
+    xAxis,
+    yAxis,
+    progressive: _progressive,
+    progressiveThreshold: _threshold,
+    progressiveChunkMode: _chunkMode,
+    ...others
+  } = option as Record<string, Record<string, unknown>>;
   const rest = { ...others, xAxis: withoutLabels(xAxis), yAxis: withoutLabels(yAxis) };
   const { inRange, ...map } = visualMap as Record<string, unknown>;
   return {
