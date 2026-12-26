@@ -150,9 +150,11 @@ process.stdin.on("end", () => {
 			// Transparent line symbols are native hover targets (e.g. ROC points).
 			// Static SVG needs only the curve. All-array data have no per-point
 			// style overrides that could make a symbol visible.
-			if (item.type === "line" && item.itemStyle?.opacity === 0 &&
+			// A curve of many vertices holds its targets in a scatter series.
+			if (["line", "scatter"].includes(item.type) && item.itemStyle?.opacity === 0 &&
 				Array.isArray(item.data) && item.data.every(Array.isArray)) {
-				item.showSymbol = false;
+				if (item.type === "line") item.showSymbol = false;
+				else item.data = [];
 			}
 			item.animation = false;
 		});

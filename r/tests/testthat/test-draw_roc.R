@@ -429,6 +429,25 @@ test_that("static ROC export omits invisible hover symbols and retains its color
   expect_match(svg, "yes 0.88", fixed = TRUE)
   expect_match(svg, ">AUC<", fixed = TRUE)
 })
+test_that("static export draws a curve of many vertices once, without its hover targets", {
+  skip_if_no_node()
+  n <- 12000L
+  labels <- factor(rep(c("no", "yes"), n / 2L))
+  scores <- (seq_len(n) * 7919) %% n / n
+  for (chart in list(draw_roc, draw_pr)) {
+    path <- tempfile(fileext = ".svg")
+    on.exit(unlink(path), add = TRUE)
+    save_drawing(chart(labels, scores, palette = "#123456"), path)
+    svg <- paste(readLines(path, warn = FALSE), collapse = "\n")
+    paths <- regmatches(svg, gregexpr("<path[^>]*>", svg))[[1L]]
+    # The curve, beside the short line of its legend entry.
+    curve <- grepl('stroke="#123456"', paths, fixed = TRUE) &
+      nchar(paths) > 1000L
+    expect_identical(sum(curve), 1L)
+    expect_lt(length(paths), 100L)
+    expect_false(grepl('fill-opacity="0"[^>]*ecmeta_ssr_type="chart"', svg))
+  }
+})
 test_that("ROC and precision-recall curves take the same theme colors", {
   skip_if_no_node()
   labels <- list(

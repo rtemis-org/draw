@@ -193,7 +193,8 @@ method(roc_input, class_any) <- function(
 #' separately for each curve and disclosed. Scores must be probabilities in
 #' `[0, 1]`; direction is fixed, and tied scores enter together. No observations
 #' are deduplicated, curves smoothed, or vertices downsampled, and the AUC is
-#' computed from every vertex.
+#' computed from every vertex. Above 10,000 vertices, the line still runs through
+#' every vertex, and the hover shows one of the vertices that share a place.
 #' @inheritSection ROCConfig Statistical semantics
 #' @section Legend placement:
 #' The shared top/outside layout reserves a horizontal band above the plot.

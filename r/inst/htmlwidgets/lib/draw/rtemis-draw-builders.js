@@ -2511,6 +2511,22 @@ var RtemisDraw = (() => {
   // src/shared/thin.ts
   var THIN_FROM = 1e4;
   var PLACE = 1 / 4e3;
+  var TARGET = 1 / 1e4;
+  function hoverVertices(x, y) {
+    if (x.length <= THIN_FROM) return x.map((_, i) => i);
+    const taken = [0];
+    let last = 0;
+    for (let i = 1; i < x.length - 1; i++) {
+      const across = Math.abs(x[i] - x[last]);
+      const up = Math.abs(y[i] - y[last]);
+      if (across > TARGET || up > TARGET) {
+        taken.push(i);
+        last = i;
+      }
+    }
+    taken.push(x.length - 1);
+    return taken;
+  }
   function rugTicks(values, opacity) {
     const all = values.map((_, i) => i);
     if (values.length <= THIN_FROM || !(opacity > 0)) return all;
@@ -3292,26 +3308,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     for (const c of curves) {
       const g = groups[c.group];
       const color = colorOf(g);
-      series.push({
+      const line = {
         type: "line",
         name: labels[c.group],
-        data: c.x.map((x, j) => [
-          x,
-          c.y[j],
-          c.summary,
-          c.fold,
-          c.omitted ?? 0,
-          fmt(x),
-          fmt(c.y[j]),
-          fmt(c.summary)
-        ]),
         smooth: false,
         step: kind.step,
-        // Transparent points are the hover targets of the point tooltip; only
-        // the hovered point shows, so the drawn chart and SVG keep the line.
-        showSymbol: true,
-        symbol: "circle",
-        symbolSize: 8,
         connectNulls: false,
         clip: true,
         lineStyle: {
@@ -3320,8 +3321,16 @@ ${rate(r.balancedAccuracy)}`, summary2) }
           opacity: perResample ? config.fold_opacity ?? 0.45 : 1,
           type: lineTypes[splits.indexOf(g.split) % 3]
         },
+        z: 3
+      };
+      const targets = {
+        data: hoverVertices(c.x, c.y).map((j) => {
+          const [x, y] = [c.x[j], c.y[j]];
+          return [x, y, c.summary, c.fold, c.omitted ?? 0, fmt(x), fmt(y), fmt(c.summary)];
+        }),
+        symbol: "circle",
+        symbolSize: 8,
         itemStyle: { ...color ? { color } : {}, opacity: 0 },
-        z: 3,
         emphasis: { itemStyle: { opacity: 1 } },
         // A display name and an ordinal type, so the tooltip reads each value's
         // `ddSci()` text without a formatter (DimensionDefinition).
@@ -3336,7 +3345,26 @@ ${rate(r.balancedAccuracy)}`, summary2) }
           }))
         ],
         encode: { x: 0, y: 1, tooltip: [5, 6, 7, 3] }
-      });
+      };
+      if (c.x.length <= THIN_FROM) {
+        series.push({ ...line, ...targets, showSymbol: true });
+      } else {
+        series.push({
+          ...line,
+          data: c.x.map((x, j) => [x, c.y[j]]),
+          symbol: targets.symbol,
+          showSymbol: false,
+          itemStyle: targets.itemStyle,
+          silent: true
+        });
+        series.push({
+          type: "scatter",
+          name: line.name,
+          ...targets,
+          clip: true,
+          z: 3
+        });
+      }
     }
     const active = [...new Set(curves.map((c) => c.group))];
     if (baselines) {
