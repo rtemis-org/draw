@@ -73,6 +73,17 @@ test_that("draw_scatter() places dates on a time axis", {
   }
 })
 
+test_that("whole numbers up to 2^53 keep every digit", {
+  whole <- c(1234567890123457, 2^53, 0.1)
+  json <- chart_data(draw_line(1:3, whole))[["columns"]][["y"]]
+  expect_identical(json, whole)
+  expect_match(
+    draw_line(1:3, whole)[["x"]][["build"]][["data"]],
+    "[1234567890123457,9007199254740992,0.1]",
+    fixed = TRUE
+  )
+})
+
 test_that("a line over the end of daylight saving time names the change", {
   hours <- as.POSIXct("2026-11-01 00:00", tz = "America/New_York") +
     3600 * 0:4
@@ -85,6 +96,18 @@ test_that("a line over the end of daylight saving time names the change", {
   }
   attr(hours, "tzone") <- "UTC"
   expect_length(chart_data(draw_line(hours, 1:5))[["columns"]][["y"]], 5L)
+})
+
+test_that("Gantt tasks end after they start, and dates take a time axis", {
+  tasks <- data.frame(label = c("a", "b"), start = c(1, 5), end = c(3, 2))
+  expect_error(
+    draw_gantt(tasks),
+    "Row 2 \\('b'\\) started at 5 and ended at 2",
+    class = "rtemis_value_error"
+  )
+  # A task without a duration, such as a milestone, is drawn.
+  tasks[["end"]] <- c(3, 5)
+  expect_s3_class(draw_gantt(tasks), "htmlwidget")
 })
 
 test_that("clustering names the rows without a distance", {

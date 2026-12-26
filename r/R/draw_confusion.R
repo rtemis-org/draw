@@ -328,7 +328,7 @@ method(confusion_option, ConfusionConfig) <- function(
     data = as.character(jsonlite::toJSON(
       document,
       auto_unbox = FALSE,
-      digits = NA
+      digits = JSON_DIGITS
     )),
     config = config_members(config),
     appearance = list(

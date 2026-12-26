@@ -230,7 +230,7 @@ calibration_json <- function(groups) {
       })
     ),
     auto_unbox = FALSE,
-    digits = NA
+    digits = JSON_DIGITS
   ))
 }
 

@@ -226,7 +226,7 @@ method(survival_request, SurvivalConfig) <- function(config, data) {
       auto_unbox = TRUE,
       na = "null",
       null = "null",
-      digits = NA
+      digits = JSON_DIGITS
     )),
     config = config_members(config),
     appearance = list()

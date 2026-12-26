@@ -392,7 +392,7 @@ curve_request <- function(type, config, prepared) {
       document,
       auto_unbox = FALSE,
       null = "null",
-      digits = NA
+      digits = JSON_DIGITS
     )),
     config = config_members(config),
     appearance = list()

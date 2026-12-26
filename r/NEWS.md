@@ -62,6 +62,8 @@
 
 * Errors name the cause and the row or column for a line over the end of daylight saving time, a clustering without a distance between two rows, a map row without a location, and `y` without a value. `draw_histogram()` draws one value with `breaks = "Scott"` or `"FD"`.
 
+* Whole numbers of 16 digits, such as IDs and times in microseconds, lost their last digit; charts draw and show every whole number up to 2^53.
+
 * `draw_heatmap()`, `draw_volcano()`, `draw_manhattan()`, `draw_survival()`, `draw_survfit()`, and `draw_boxplot()` with observation points prepare large data 7 to 60 times faster: a heatmap of 500 by 500 cells takes 0.6 s in place of 20 s.
 
 * `draw_scatter()` reads a one-column data frame `x` or `y`, including a data.table or a tibble, as its column, and takes the column name as the default axis title; `true_pred_data()` and `draw_fit()` read a one-column data frame as one variable.

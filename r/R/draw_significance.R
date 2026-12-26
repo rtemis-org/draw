@@ -207,7 +207,7 @@ method(significance_request, SignificanceConfig) <- function(
       auto_unbox = TRUE,
       na = "null",
       null = "null",
-      digits = NA
+      digits = JSON_DIGITS
     )),
     config = config_members(config),
     appearance = list(

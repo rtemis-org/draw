@@ -376,7 +376,7 @@ method(boxplot_option, class_any) <- function(
       auto_unbox = FALSE,
       na = "null",
       null = "null",
-      digits = NA
+      digits = JSON_DIGITS
     )),
     config = config_members(config),
     appearance = list()

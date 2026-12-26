@@ -377,6 +377,13 @@ auto_alpha <- function(n) {
 DEFAULT_PAD <- 0.04
 
 
+# %% JSON_DIGITS ----
+# The significant digits of numbers in JSON. 16 write every whole number up to
+# 2^53, such as an ID or a time in microseconds, without loss, and 0.1 as 0.1;
+# 15, the most of `digits = NA`, lose the last digit from 10^15 on.
+JSON_DIGITS <- I(16)
+
+
 #' Calculate padded axis limits from data
 #'
 #' Computes `c(min, max)` from `values` with symmetric padding as a fraction

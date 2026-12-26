@@ -535,7 +535,7 @@ save_svg_ssr <- function(
     auto_unbox = TRUE,
     null = "null",
     na = "null",
-    digits = NA,
+    digits = JSON_DIGITS,
     force = TRUE,
     # A graph's tables are JSON text already; see graph_json().
     json_verbatim = TRUE
@@ -735,7 +735,7 @@ node_build <- function(build, dark = FALSE, simplify = TRUE, what = "option") {
     auto_unbox = TRUE,
     null = "null",
     na = "null",
-    digits = NA
+    digits = JSON_DIGITS
   )
   out <- suppressWarnings(system2(
     node,

@@ -487,7 +487,7 @@ tabular_json <- function(
     auto_unbox = FALSE,
     na = "null",
     null = "null",
-    digits = NA
+    digits = JSON_DIGITS
   ))
 }
 

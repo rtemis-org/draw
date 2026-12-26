@@ -546,7 +546,7 @@ heatmap_request <- function(config, x, ..., theme = NULL) {
       auto_unbox = TRUE,
       null = "null",
       na = "null",
-      digits = NA
+      digits = JSON_DIGITS
     )),
     config = config_members(config),
     appearance = appearance
