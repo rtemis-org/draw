@@ -11,6 +11,7 @@ test_that("the builders apply the defaults of the config classes", {
   p <- stats::plogis(v)
   labels <- factor(rep(c("yes", "no"), n / 2), levels = c("yes", "no"))
   parts <- data.frame(name = c("a", "b", "c"), value = 3:1)
+  tree <- data.frame(top = "t", name = "a", u = 3, v = 2, w = 1)
   widgets <- list(
     draw_scatter(v, rev(v), group = g, size = abs(v), fit = "glm"),
     draw_scatter(v, rev(v), color = v),
@@ -38,7 +39,18 @@ test_that("the builders apply the defaults of the config classes", {
     draw_pairs(data.frame(v = v, p = p, g = g)),
     draw_pie(parts[["value"]], parts[["name"]]),
     draw_gantt(data.frame(label = c("a", "b"), start = 0:1, end = 2:3)),
-    draw_spectrogram(sin(1:2000 / 3), sample_rate = 1000)
+    draw_spectrogram(sin(1:2000 / 3), sample_rate = 1000),
+    draw(setup_RadarConfig(indicators = c("u", "v", "w")), data = tree),
+    draw(setup_FunnelConfig(labels = "name", values = "u"), data = tree),
+    draw(
+      setup_TreemapConfig(levels = c("top", "name"), value = "u"),
+      data = tree
+    ),
+    draw(
+      setup_SunburstConfig(levels = c("top", "name"), value = "u"),
+      data = tree
+    ),
+    draw_sankey(data.frame(source = "a", target = c("b", "c"), value = 1:2))
   )
   registry <- chart_registry()
   cases <- lapply(widgets, function(widget) {
