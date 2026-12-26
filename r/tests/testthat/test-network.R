@@ -448,3 +448,26 @@ test_that("an infinite weight or value stops and names its place", {
   x[2L, 3L] <- -Inf
   expect_error(draw_network(x), "Row 2, column 3 held -Inf")
 })
+
+test_that("rows of one pair are one edge, or stop where they differ", {
+  edges <- data.frame(
+    source = c("a", "b", "b"),
+    target = c("b", "a", "c"),
+    weight = c(2, 2, 1)
+  )
+  model <- graph_from_edge_list(edges)
+  expect_identical(model[["edges"]][["target"]], c("b", "c"))
+  # The repeated edge counts once in the size of its nodes.
+  expect_equal(model[["nodes"]][["value"]], c(2, 3, 1))
+  expect_identical(nrow(graph_from_edge_list(edges, directed = TRUE)$edges), 3L)
+  edges[["weight"]] <- c(2, 3, 1)
+  expect_error(
+    draw_network(edges),
+    "Rows 1 and 2 join 'b' and 'a' with different"
+  )
+  expect_s3_class(draw_network(edges, directed = TRUE), "htmlwidget")
+  edges[["weight"]] <- c(2, NA, 1)
+  expect_error(draw_network(edges), "Rows 1 and 2")
+  edges[["weight"]] <- NULL
+  expect_s3_class(draw_network(edges), "htmlwidget")
+})

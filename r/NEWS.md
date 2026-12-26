@@ -16,6 +16,8 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * **Two nodes of one name in `draw_network()`,** in `nodes` or in the names of a matrix. Keep one row for each node: `nodes[!duplicated(nodes$id), , drop = FALSE]`; give a matrix unique names: `dimnames(x) <- rep(list(make.unique(rownames(x))), 2)`.
 
+* **Two rows of one pair of nodes in `draw_network()` with different weights or signs.** Combine them first. In an undirected network, `b` to `a` is the pair of `a` to `b`: `ends <- edges[c("source", "target")]; edges[c("source", "target")] <- list(do.call(pmin, ends), do.call(pmax, ends)); edges <- aggregate(weight ~ source + target, edges, sum)`. The chart drew the first weight.
+
 * **Two rows of one category and group in a `BarConfig`, of one x and group in `draw_line()` or a `LineConfig`, or of one region in `draw_choropleth()`.** Say how to combine them: `aggregate = "mean"`, `"median"`, or `"sum"`.
 
 * **A missing, infinite, or negative value, or a cycle, in `draw_sankey()`.** Leave out the link, or reverse a negative one: swap its `source` and `target` and take `abs(value)`.

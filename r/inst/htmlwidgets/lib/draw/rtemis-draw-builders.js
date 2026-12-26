@@ -11809,14 +11809,21 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       });
     });
     const kept = [];
-    const pairs = /* @__PURE__ */ new Set();
+    const pairs = /* @__PURE__ */ new Map();
     for (const e of model.edges) {
       if (!graph.hasNode(e.source) || !graph.hasNode(e.target)) continue;
       const pair = JSON.stringify(
         model.directed || e.source <= e.target ? [e.source, e.target] : [e.target, e.source]
       );
-      if (pairs.has(pair)) continue;
-      pairs.add(pair);
+      const drawn = pairs.get(pair);
+      if (drawn) {
+        const same = (name) => (drawn[name] ?? null) === (e[name] ?? null);
+        if (same("weight") && same("sign")) continue;
+        throw new Error(
+          `Each pair of nodes must have one edge. Two edges join '${e.source}' and '${e.target}' with different weights or signs. Combine them before building.`
+        );
+      }
+      pairs.set(pair, e);
       kept.push(e);
     }
     const maxWeight = kept.reduce((m, e) => Math.max(m, absWeight(e)), 1e-9);

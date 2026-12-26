@@ -472,6 +472,55 @@ graph_from_matrix <- function(
 } # /rtemis.draw::graph_from_matrix
 
 
+# %% edge_rows ----
+#' The rows of an edge list that hold an edge of their own
+#'
+#' An edge joins one pair of nodes, in either order in an undirected graph. Rows
+#' that repeat an edge with its weight and sign are that edge; rows of one pair
+#' that differ in either stop the call, since the chart draws one edge.
+#'
+#' @param source,target Character: The nodes of each row.
+#' @param weight,sign Optional Numeric: The attributes of each row.
+#' @param directed Logical: Whether edges are directed.
+#'
+#' @return Integer: The first row of each edge.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+edge_rows <- function(source, target, weight, sign, directed) {
+  ids <- unique(c(source, target))
+  from <- match(source, ids)
+  to <- match(target, ids)
+  pair <- if (directed) {
+    paste(from, to)
+  } else {
+    paste(pmin(from, to), pmax(from, to))
+  }
+  first <- match(pair, pair)
+  differs <- function(v) {
+    if (is.null(v)) FALSE else match(v, v) != match(v, v)[first]
+  }
+  odd <- which(differs(weight) | differs(sign))
+  if (length(odd)) {
+    abort(
+      "Each pair of nodes must have one edge. Rows ",
+      first[[odd[[1L]]]],
+      " and ",
+      odd[[1L]],
+      " join '",
+      source[[odd[[1L]]]],
+      "' and '",
+      target[[odd[[1L]]]],
+      "' with different weights or signs. Combine the rows of each pair ",
+      "before drawing, such as by the sum or the mean of their weights.",
+      class = c("rtemis_value_error", "rtemis_input_error")
+    )
+  }
+  which(first == seq_along(first))
+} # /rtemis.draw::edge_rows
+
+
 # %% graph_tables ----
 #' A graph as one table of nodes and one of edges
 #'
@@ -648,6 +697,11 @@ graph_from_edge_list <- function(edges, nodes = NULL, directed = FALSE) {
       class = c("rtemis_value_error", "rtemis_input_error")
     )
   }
+  kept <- edge_rows(src, tgt, wgt, sgn, directed)
+  src <- src[kept]
+  tgt <- tgt[kept]
+  wgt <- wgt[kept]
+  sgn <- sgn[kept]
   edge_table <- data.frame(source = src, target = tgt)
   edge_table[["weight"]] <- wgt
   edge_table[["sign"]] <- sgn
@@ -892,7 +946,9 @@ draw_graph <- function(
 #'   drives thickness and the sign drives color. For an edge list, `source` and
 #'   `target` name the endpoints (the first two columns if those names are
 #'   absent), with optional `weight` and `sign` columns. Without `sign`, an edge
-#'   list with a negative weight takes the signs of its weights.
+#'   list with a negative weight takes the signs of its weights. Rows of one
+#'   pair of nodes, in either order in an undirected graph, are one edge where
+#'   their weights and signs agree, and stop the call where they differ.
 #' @param nodes Optional Data frame: Node attributes (`id`/`name`, `label`,
 #'   `value`, `group`). Used only with edge-list input; ignored for matrix
 #'   input.

@@ -191,9 +191,11 @@ const absWeight = (e: GraphEdge) => Math.abs(e.weight ?? 1);
 
 /**
  * The Graphology graph of a network, laid out: nodes in model order with
- * their label, value, and normalized value; the first edge of each node
- * pair, in model order, keyed by its index, skipping an edge whose node is
- * missing, with its absolute weight over the largest among the edges kept;
+ * their label, value, and normalized value; one edge of each node pair, in
+ * model order, keyed by its index, skipping an edge whose node is missing,
+ * with its absolute weight over the largest among the edges kept. Edges of one
+ * pair are one edge where their weights and signs agree, and an error where
+ * they differ;
  * Louvain communities at `cluster_resolution`, with edges of
  * negative sign weighted 0; and node positions from `layout`, ForceAtlas2
  * running 200 iterations from random starting positions. One generator,
@@ -224,14 +226,21 @@ export function buildNetworkGraph<G extends NetworkGraph>(
     });
   });
   const kept: GraphEdge[] = [];
-  const pairs = new Set<string>();
+  const pairs = new Map<string, GraphEdge>();
   for (const e of model.edges) {
     if (!graph.hasNode(e.source) || !graph.hasNode(e.target)) continue;
     const pair = JSON.stringify(
       model.directed || e.source <= e.target ? [e.source, e.target] : [e.target, e.source],
     );
-    if (pairs.has(pair)) continue;
-    pairs.add(pair);
+    const drawn = pairs.get(pair);
+    if (drawn) {
+      const same = (name: "weight" | "sign") => (drawn[name] ?? null) === (e[name] ?? null);
+      if (same("weight") && same("sign")) continue;
+      throw new Error(
+        `Each pair of nodes must have one edge. Two edges join '${e.source}' and '${e.target}' with different weights or signs. Combine them before building.`,
+      );
+    }
+    pairs.set(pair, e);
     kept.push(e);
   }
   const maxWeight = kept.reduce((m, e) => Math.max(m, absWeight(e)), 1e-9);

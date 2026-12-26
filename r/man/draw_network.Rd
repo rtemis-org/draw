@@ -41,7 +41,9 @@ the edge weight (zero / \code{NA} entries produce no edge); the absolute value
 drives thickness and the sign drives color. For an edge list, \code{source} and
 \code{target} name the endpoints (the first two columns if those names are
 absent), with optional \code{weight} and \code{sign} columns. Without \code{sign}, an edge
-list with a negative weight takes the signs of its weights.}
+list with a negative weight takes the signs of its weights. Rows of one
+pair of nodes, in either order in an undirected graph, are one edge where
+their weights and signs agree, and stop the call where they differ.}
 
 \item{nodes}{Optional Data frame: Node attributes (\code{id}/\code{name}, \code{label},
 \code{value}, \code{group}). Used only with edge-list input; ignored for matrix
