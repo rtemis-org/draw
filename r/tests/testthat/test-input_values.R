@@ -57,7 +57,7 @@ test_that("charts draw 64-bit integers from vectors and columns", {
   edges <- data.frame(source = c("a", "b"), target = c("b", "c"))
   edges[["weight"]] <- ten
   graph <- graph_from_edge_list(edges)
-  expect_identical(graph@edges[[2L]]@weight, 20)
+  expect_identical(graph[["edges"]][["weight"]], c(10, 20))
 })
 
 test_that("a factor is refused where a map or a network takes numbers", {

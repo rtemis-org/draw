@@ -66,36 +66,81 @@ test_that("GraphModel rejects non-GraphNode nodes", {
 test_that("graph_from_matrix builds an undirected graph from the upper triangle", {
   m <- matrix(c(0, 1, 2, 1, 0, 0, 2, 0, 0), nrow = 3)
   rownames(m) <- colnames(m) <- c("a", "b", "c")
-  g <- graph_from_matrix(m)
-  out <- to_list(g)
+  out <- graph_from_matrix(m)
   expect_false(out[["directed"]])
-  expect_length(out[["nodes"]], 3L)
   # upper triangle non-zero entries: (a,b)=1, (a,c)=2 -> 2 edges
-  expect_length(out[["edges"]], 2L)
+  expect_identical(out[["edges"]][["source"]], c("a", "a"))
+  expect_identical(out[["edges"]][["target"]], c("b", "c"))
   # node value defaults to weighted degree: a connects to b(1)+c(2)=3
-  vals <- vapply(out[["nodes"]], function(n) n[["value"]], numeric(1))
-  names(vals) <- vapply(out[["nodes"]], function(n) n[["id"]], character(1))
-  expect_equal(vals[["a"]], 3)
+  expect_identical(out[["nodes"]][["id"]], c("a", "b", "c"))
+  expect_equal(out[["nodes"]][["value"]], c(3, 1, 2))
 })
 
 test_that("graph_from_matrix encodes sign and respects threshold", {
   m <- matrix(c(0, -0.9, 0.2, -0.9, 0, 0, 0.2, 0, 0), nrow = 3)
   rownames(m) <- colnames(m) <- c("a", "b", "c")
-  g <- graph_from_matrix(m, threshold = 0.5)
-  out <- to_list(g)
+  edges <- graph_from_matrix(m, threshold = 0.5)[["edges"]]
   # only |w| >= 0.5 kept -> the (a,b) = -0.9 edge
-  expect_length(out[["edges"]], 1L)
-  expect_equal(out[["edges"]][[1L]][["sign"]], -1)
-  expect_equal(out[["edges"]][[1L]][["weight"]], 0.9)
+  expect_equal(edges[["sign"]], -1)
+  expect_equal(edges[["weight"]], 0.9)
 })
 
 test_that("graph_from_matrix directed reads all off-diagonal entries", {
   m <- matrix(c(0, 1, 0, 2, 0, 3, 0, 0, 0), nrow = 3)
-  g <- graph_from_matrix(m, directed = TRUE)
-  out <- to_list(g)
+  out <- graph_from_matrix(m, directed = TRUE)
   expect_true(out[["directed"]])
-  # off-diagonal non-zero: [2,1]=1, [1,2]=2, [3,2]=3 -> 3 directed edges
-  expect_length(out[["edges"]], 3L)
+  # off-diagonal non-zero by row: [1,2]=2, [2,1]=1, [3,2]=3
+  expect_identical(out[["edges"]][["source"]], c("1", "2", "3"))
+  expect_identical(out[["edges"]][["target"]], c("2", "1", "2"))
+  expect_equal(out[["edges"]][["weight"]], c(2, 1, 3))
+})
+
+test_that("a self-loop is kept on request and counts once in the degree", {
+  m <- matrix(c(2, 1, 1, 0), nrow = 2)
+  expect_equal(nrow(graph_from_matrix(m)[["edges"]]), 1L)
+  out <- graph_from_matrix(m, self_loops = TRUE)
+  expect_identical(out[["edges"]][["target"]], c("1", "2"))
+  expect_equal(out[["nodes"]][["value"]], c(3, 1))
+})
+
+test_that("a drawing takes the same records from tables and from objects", {
+  m <- matrix(c(0, 1, -2, 1, 0, 0, -2, 0, 0), nrow = 3)
+  rownames(m) <- colnames(m) <- c("a", "b", "c")
+  tables <- graph_from_matrix(m)
+  objects <- GraphModel(
+    nodes = lapply(seq_len(nrow(tables[["nodes"]])), function(i) {
+      do.call(GraphNode, as.list(tables[["nodes"]][i, ]))
+    }),
+    edges = lapply(seq_len(nrow(tables[["edges"]])), function(i) {
+      do.call(GraphEdge, as.list(tables[["edges"]][i, ]))
+    }),
+    directed = FALSE
+  )
+  written <- function(model) {
+    text <- jsonlite::toJSON(
+      to_list(SigmaOption(model = model))[["model"]],
+      auto_unbox = TRUE,
+      json_verbatim = TRUE
+    )
+    jsonlite::fromJSON(text, simplifyVector = FALSE)
+  }
+  expect_identical(written(tables), written(objects))
+})
+
+test_that("a network of many edges is prepared in the time of its size", {
+  skip_on_cran()
+  set.seed(1)
+  m <- stats::cor(matrix(stats::rnorm(300L * 50L), 50L))
+  expect_lt(system.time(draw_network(m))[["elapsed"]], 2)
+})
+
+test_that("each node needs a name of its own, and each edge its two nodes", {
+  m <- matrix(1, 2L, 2L, dimnames = list(c("a", "a"), c("a", "a")))
+  expect_error(draw_network(m), "must name each node once; 'a' names 2")
+  edges <- data.frame(source = c("a", NA), target = c("b", "c"))
+  expect_error(draw_network(edges), "source node; row 2 is missing")
+  signs <- data.frame(source = "a", target = "b", sign = 2)
+  expect_error(draw_network(signs), "must hold -1, 1, or a missing value")
 })
 
 test_that("graph_from_matrix rejects a non-square matrix", {
@@ -111,19 +156,18 @@ test_that("graph_from_edge_list reads named columns", {
     weight = c(1, 2, 0.5),
     stringsAsFactors = FALSE
   )
-  g <- graph_from_edge_list(edges)
-  out <- to_list(g)
-  expect_length(out[["edges"]], 3L)
+  out <- graph_from_edge_list(edges)
+  expect_equal(nrow(out[["edges"]]), 3L)
   # three distinct node ids discovered from the edges
-  expect_length(out[["nodes"]], 3L)
+  expect_identical(out[["nodes"]][["id"]], c("a", "b", "c"))
+  expect_equal(out[["nodes"]][["value"]], c(3, 1.5, 2.5))
 })
 
 test_that("graph_from_edge_list falls back to positional columns", {
   edges <- data.frame(from = c("a"), to = c("b"), stringsAsFactors = FALSE)
-  g <- graph_from_edge_list(edges)
-  out <- to_list(g)
-  expect_equal(out[["edges"]][[1L]][["source"]], "a")
-  expect_equal(out[["edges"]][[1L]][["target"]], "b")
+  out <- graph_from_edge_list(edges)
+  expect_equal(out[["edges"]][["source"]], "a")
+  expect_equal(out[["edges"]][["target"]], "b")
 })
 
 test_that("graph_from_edge_list adds edge-referenced nodes missing from node table", {
@@ -133,10 +177,9 @@ test_that("graph_from_edge_list adds edge-referenced nodes missing from node tab
     stringsAsFactors = FALSE
   )
   nodes <- data.frame(id = "a", group = "g1", stringsAsFactors = FALSE)
-  g <- graph_from_edge_list(edges, nodes = nodes)
-  out <- to_list(g)
-  ids <- vapply(out[["nodes"]], function(n) n[["id"]], character(1))
-  expect_setequal(ids, c("a", "z"))
+  out <- graph_from_edge_list(edges, nodes = nodes)
+  expect_identical(out[["nodes"]][["id"]], c("a", "z"))
+  expect_identical(out[["nodes"]][["group"]], c("g1", NA))
 })
 
 # -- draw_graph / draw_network --------------------------------------------------
@@ -148,7 +191,7 @@ test_that("draw_network returns an htmlwidget for matrix input", {
   expect_s3_class(w, "htmlwidget")
   expect_equal(attr(w, "package"), "rtemis.draw")
   # The payload carries the model and the chart/network/v1 config.
-  expect_length(w$x$model$nodes, 2L)
+  expect_equal(nrow(jsonlite::fromJSON(w$x$model$nodes)), 2L)
   expect_equal(w$x$config$layout, "force")
   expect_identical(w$x$config$seed, 1L)
 })
@@ -329,10 +372,7 @@ test_that("graph_from_edge_list assigns 0 (not NA) to isolated nodes", {
   edges <- data.frame(source = "a", target = "b", weight = 2)
   nodes <- data.frame(id = c("a", "b", "iso"))
   m <- graph_from_edge_list(edges, nodes = nodes)
-  vals <- vapply(m@nodes, function(n) n@value, numeric(1L))
-  expect_false(anyNA(vals))
-  iso <- Filter(function(n) n@id == "iso", m@nodes)[[1L]]
-  expect_equal(iso@value, 0)
+  expect_equal(m[["nodes"]][["value"]], c(2, 2, 0))
 })
 
 test_that("SigmaOption strips names from color scalars when serializing", {
@@ -378,16 +418,14 @@ test_that("graph node tables preserve labels, values and isolated nodes", {
     label = c("Alpha", "Alone"),
     value = c(5, 0)
   )
-  graph <- to_list(graph_from_edge_list(edges, nodes))
-  expect_equal(graph[["nodes"]][[1L]][["id"]], "A")
-  expect_equal(graph[["nodes"]][[1L]][["label"]], "Alpha")
-  expect_equal(graph[["nodes"]][[1L]][["value"]], 5)
-  expect_equal(graph[["nodes"]][[2L]][["value"]], 0)
-  expect_equal(graph[["nodes"]][[3L]][["id"]], "B")
-  fallback <- to_list(graph_from_edge_list(
+  graph <- graph_from_edge_list(edges, nodes)[["nodes"]]
+  expect_equal(graph[["id"]], c("A", "isolated", "B"))
+  expect_equal(graph[["label"]], c("Alpha", "Alone", "B"))
+  expect_equal(graph[["value"]], c(5, 0, 1))
+  fallback <- graph_from_edge_list(
     edges,
     data.frame(key = c("A", "isolated"))
-  ))
-  expect_equal(fallback[["nodes"]][[2L]][["label"]], "isolated")
-  expect_equal(fallback[["nodes"]][[2L]][["value"]], 0)
+  )[["nodes"]]
+  expect_equal(fallback[["label"]], c("A", "isolated", "B"))
+  expect_equal(fallback[["value"]], c(1, 0, 1))
 })

@@ -536,7 +536,9 @@ save_svg_ssr <- function(
     null = "null",
     na = "null",
     digits = NA,
-    force = TRUE
+    force = TRUE,
+    # A graph's tables are JSON text already; see graph_json().
+    json_verbatim = TRUE
   )
 
   tmp_in <- tempfile(fileext = ".json")
