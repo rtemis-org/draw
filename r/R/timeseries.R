@@ -275,11 +275,17 @@ timeseries_table <- function(
   stack_times <- function(parts) {
     # `c()` takes the class of its first part, and a date has no time of day:
     # beside date-times, a date stands for its midnight in their time zone.
+    # All are held as the clock reads, in UTC, since a zone that changes its
+    # clock at midnight has days without one.
     dates <- vapply(parts, inherits, logical(1L), what = "Date")
     if (any(dates) && !all(dates)) {
       zone <- attr(as.POSIXct(parts[!dates][[1L]]), "tzone")[1L] %||% ""
-      parts[dates] <- lapply(parts[dates], function(day) {
-        as.POSIXct(format(day), tz = zone)
+      parts <- lapply(parts, function(part) {
+        if (!inherits(part, "Date")) {
+          part <- as.POSIXct(part)
+          attr(part, "tzone") <- zone
+        }
+        as.POSIXct(time_axis_ms(part) / 1000, tz = "UTC")
       })
     }
     out <- do.call(c, unname(parts))

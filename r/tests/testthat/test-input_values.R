@@ -103,15 +103,12 @@ test_that("dates beside date-times are placed at their midnight", {
   for (zone in c("UTC", "America/New_York")) {
     time <- as.POSIXct(c("2024-03-01 12:00", "2024-03-02 12:00"), tz = zone)
     midnight <- as.POSIXct(format(day), tz = zone)
-    expected <- timeseries_table(list(midnight, time), list(a = 1:2, b = 3:4))
-    expect_identical(
-      timeseries_table(list(day, time), list(a = 1:2, b = 3:4)),
-      expected
-    )
-    expect_identical(
-      timeseries_table(list(time, day), list(a = 1:2, b = 3:4))[["data"]][[1L]],
-      c(time, midnight)
-    )
+    placed <- function(...) {
+      table <- timeseries_table(list(...), list(a = 1:2, b = 3:4))
+      time_axis_ms(table[["data"]][[1L]])
+    }
+    expect_identical(placed(day, time), placed(midnight, time))
+    expect_identical(placed(time, day), placed(time, midnight))
   }
 })
 
@@ -169,4 +166,15 @@ test_that("a one-column matrix is read as a vector", {
   bar <- draw(setup_BarConfig(x = "x", y = "y"), data = data)
   expect_match(request_json(bar), '"y":[-1,0,1]', fixed = TRUE)
   expect_identical(vector_columns(scaled), scaled)
+})
+
+test_that("dates are drawn at midnight in a zone that skips one", {
+  # Santiago's clocks go from 2024-09-07 24:00 to 01:00.
+  days <- seq(as.Date("2024-09-06"), as.Date("2024-09-10"), by = 1)
+  times <- as.POSIXct("2024-09-06 12:00", tz = "America/Santiago") + 0:2 * 3600
+  table <- timeseries_table(list(days, times), list(a = 1:5, b = 1:3))
+  expect_identical(
+    format(table[["data"]][[1L]], "%Y-%m-%d %H:%M"),
+    c(paste(days, "00:00"), paste("2024-09-06", c("12:00", "13:00", "14:00")))
+  )
 })
