@@ -16,6 +16,7 @@ function renderWithScripts(paths) {
     HTMLWidgets: {widget(value) {binding = value;}},
     echarts: {registerTheme() {}, registerCustomSeries() {}, init() {return chart;}}
   };
+  context.AbortController = AbortController;
   vm.createContext(context);
   for (const path of paths) {
     vm.runInContext(fs.readFileSync(path, 'utf8'), context, {filename: path});

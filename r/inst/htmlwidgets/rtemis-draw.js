@@ -143,19 +143,23 @@ function rtemisDrawFactory(el, width, height, bounded = false, onBackground = ()
       });
       return hit;
     };
+    // The next chart of this element has listeners of its own: these end with
+    // this chart, whose `pageGestures` they read.
     // Optional calls: the Node geometry fixtures pass element stubs without
     // addEventListener.
+    const listeners = new AbortController();
+    const { signal } = listeners;
     ["wheel", "mousewheel", "DOMMouseScroll"].forEach((type) => {
       el.addEventListener?.(type, (e) => {
         if (pageGestures && !e.shiftKey) e.stopPropagation();
-      }, { capture: true });
+      }, { capture: true, signal });
     });
     el.addEventListener?.("touchstart", (e) => {
       touchScrolls = pageGestures && !boxZoomActive && e.touches.length === 1 && !onSlider(e.touches[0]);
-    }, { capture: true, passive: true });
+    }, { capture: true, passive: true, signal });
     el.addEventListener?.("touchmove", (e) => {
       if (touchScrolls && e.touches.length === 1) e.stopPropagation();
-    }, { capture: true, passive: true });
+    }, { capture: true, passive: true, signal });
     // For square-cell heatmaps: compute the required height given a container
     // width, so that grid cells are perfectly square.
     const squareCellHeight = (x, containerWidth) => {
@@ -308,10 +312,12 @@ function rtemisDrawFactory(el, width, height, bounded = false, onBackground = ()
         el.style.height = `${currentHeight}px`;
       }
       onBackground();
-      // Zoom and reset change axis extents; endpoint labels follow them.
+      // Zoom changes the axis extents, which the endpoint labels follow. The
+      // toolbox's reset draws the option as it was before the fit, so the whole
+      // layout is fitted again.
       if (x.option?.dataZoom || x.option?.toolbox) {
         chart.on("datazoom", () => rtemisPanels.fitEndpointLabels(chart, x));
-        chart.on("restore", () => rtemisPanels.fitEndpointLabels(chart, x));
+        chart.on("restore", () => rtemisPanels.fitChart(echarts, chart, x, bounded));
       }
 
       // Double-click resets any dataZoom (e.g. the gantt's inside zoom) back to
@@ -352,6 +358,9 @@ function rtemisDrawFactory(el, width, height, bounded = false, onBackground = ()
         if (currentWidth > 0) guarded(() => renderChart(currentPayload));
       },
       () => {
+        // ECharts holds every chart that is not disposed.
+        chart?.dispose();
+        chart = null;
         surface.restore();
         onBackground();
       }
@@ -475,6 +484,7 @@ function rtemisDrawFactory(el, width, height, bounded = false, onBackground = ()
       },
 
       dispose: () => {
+        listeners.abort();
         stopWatchingTheme();
         clearNotice();
         surface.restore();

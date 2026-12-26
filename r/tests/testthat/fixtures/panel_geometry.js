@@ -20,6 +20,7 @@ const context = {
     return {renderValue() {}, dispose() {}, resize(w,h) {state.width=w;state.height=h;}};
   }
 };
+context.AbortController = AbortController;
 vm.createContext(context);
 vm.runInContext(fs.readFileSync(path.join(directory, 'panel_widget.js'), 'utf8'), context);
 const figure = context.rtemisPanelFactory(host, 1450, 1000);

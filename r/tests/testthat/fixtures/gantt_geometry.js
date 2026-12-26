@@ -10,6 +10,7 @@ const context = {document: {body}, window: {}, HTMLWidgets: {widget() {}},
   rtemisPanels: require(input.layout), rtemisA3: require(path.join(directory, 'a3.js')),
   echarts: {...echarts, init: (_, theme, options) => echarts.init(null, theme,
     {...options, renderer: 'svg', ssr: true})}};
+context.AbortController = AbortController;
 vm.createContext(context);
 // The binding's shared theme detection must see this context's stub DOM.
 vm.runInContext(fs.readFileSync(path.join(directory, 'theme_watch.js'), 'utf8'), context);

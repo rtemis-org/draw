@@ -9,7 +9,7 @@ const directory = path.join(path.dirname(process.argv[2]), 'lib/draw');
 const panels = require(path.join(directory, 'panels.js'));
 
 function mount(element, fail = () => {}) {
-  const inits = [], resizes = [], options = [], events = [];
+  const inits = [], resizes = [], options = [], events = [], handlers = {};
   class Surface {
     painter = {getRenderedCanvas() {}};
     on() {}
@@ -19,7 +19,8 @@ function mount(element, fail = () => {}) {
   const zr = new Surface();
   const chart = {
     // ECharts paints at the end of setOption().
-    setOption(option) {options.push(option); zr.flush();}, dispose() {}, on() {},
+    setOption(option) {options.push(option); zr.flush();}, dispose() {events.push('dispose');},
+    on(type, handler) {handlers[type] = handler;},
     resize(size) {resizes.push(size);}, getWidth: () => element.clientWidth,
     getHeight: () => resizes.at(-1)?.height ?? inits[0].height,
     getZr: () => zr,
@@ -32,6 +33,7 @@ function mount(element, fail = () => {}) {
     document: {body, documentElement: {style: {}}, createElement: () => ({style: {}})},
     window: {MutationObserver: Observer}, MutationObserver: Observer,
     HTMLWidgets: {widget(definition) {context.definition = definition;}},
+    AbortController,
     console: {error(...args) {events.push(['error', ...args]);}},
     rtemisA3: {fit() {}},
     rtemisPanels: {...panels, fitAxes() {}, fitHeatmap() {}, positionLegend() {},
@@ -41,7 +43,7 @@ function mount(element, fail = () => {}) {
   vm.createContext(context);
   vm.runInContext(fs.readFileSync(path.join(directory, 'theme_watch.js'), 'utf8'), context);
   vm.runInContext(source, context);
-  return {context, inits, resizes, events};
+  return {context, inits, resizes, events, handlers};
 }
 
 const element = (style, clientWidth) => ({style, clientWidth, parentElement: {style: {}},
@@ -120,6 +122,39 @@ const aspect = () => ({option: {grid: {left: 60, right: 40, top: 20, bottom: 60}
   const {context, events} = mount(el);
   context.definition.factory(el, 1100, 500).renderValue({option: {}});
   assert.deepEqual(events, ['fit', 'paint']);
+}
+
+// The toolbox's reset draws the option as it was before the fit, so it is fitted
+// again; a zoom keeps the layout.
+{
+  const el = element({width: '100%', height: '500px'}, 1100);
+  const {context, events, handlers} = mount(el);
+  context.definition.factory(el, 1100, 500).renderValue({option: {toolbox: {}}});
+  events.length = 0;
+  handlers.datazoom();
+  assert.deepEqual(events, []);
+  handlers.restore();
+  assert.deepEqual(events, ['fit', 'paint']);
+}
+
+// The listeners of a chart end with it.
+{
+  const el = element({width: '100%', height: '500px'}, 1100);
+  const live = new Set();
+  el.addEventListener = (type, handler, {signal}) => {
+    live.add(handler);
+    signal.addEventListener('abort', () => live.delete(handler));
+  };
+  const {context, events} = mount(el);
+  const widget = context.definition.factory(el, 1100, 500);
+  widget.renderValue({option: {}});
+  const first = live.size;
+  assert.ok(first > 0);
+  widget.renderValue({option: {}});
+  assert.equal(live.size, first);
+  assert.ok(events.includes('dispose'));
+  widget.dispose();
+  assert.equal(live.size, 0);
 }
 
 // A failure stays in its element as text, so the page's loop reaches the next
