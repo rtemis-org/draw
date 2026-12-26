@@ -3,9 +3,9 @@
 #
 # The third rendering backend in rtemis.draw, after ECharts and Sigma.js. The
 # widget and the SVG export join, classify, and color the map with
-# @rtemis/draw's choropleth functions, which rtemislive's MapCanvas also uses
-# (spec: draw/shared-builders#choropleth). The S7 classes below are the R
-# analog of the package's MapRow and MapModel interfaces.
+# @rtemis/draw's choropleth functions, which rtemislive's MapCanvas also uses.
+# The S7 classes below are the R analog of the package's MapRow and MapModel
+# interfaces.
 #
 # Pipeline:
 #   draw_choropleth(x, location, value)      # data frame -> MapModel (S7)
@@ -43,8 +43,7 @@ map_corners <- c("top-left", "top-right", "bottom-left", "bottom-right")
 #'
 #' One region's datum in a choropleth: a raw location key, the numeric value
 #' that colors the region, and optional extra fields to surface in the tooltip.
-#' The R analog of the `MapRow` TypeScript interface in rtemislive
-#' (`~/Code/live/src/lib/types.ts`).
+#' The R analog of the `MapRow` TypeScript interface in rtemislive.
 #'
 #' @param location Character: Raw location key (FIPS / ISO / name) before
 #'   normalization. Normalization to the canonical geometry id happens in the
@@ -103,8 +102,7 @@ S7::method(to_list, MapRow) <- function(x, ...) {
 #' A complete, renderer-agnostic choropleth dataset: a list of [MapRow] objects,
 #' the administrative `resolution` that selects the geometry, the label for the
 #' value column, and the ordered tooltip field names. The R analog of the
-#' `MapModel` TypeScript interface in rtemislive (`~/Code/live/src/lib/types.ts`),
-#' consumed by the `rtemis-map` htmlwidget.
+#' `MapModel` TypeScript interface in rtemislive, consumed by the `rtemis-map` htmlwidget.
 #'
 #' Most users build this implicitly through [draw_choropleth()]; the constructor
 #' is exported for power users who assemble rows directly.
@@ -277,7 +275,6 @@ S7::method(to_list, MapLibreOption) <- function(x, ...) {
   out <- list(
     model = model_list,
     # The chart/choropleth/v1 members @rtemis/draw's choropleth functions read.
-    # spec: draw/shared-builders#choropleth
     config = list(
       resolution = model_list[["resolution"]] %||% "country",
       aggregate = x@aggregate,

@@ -495,7 +495,6 @@ var RtemisDraw = (() => {
       },
       // Neutral controls leave the palette to encode data; every accent-bearing
       // slider state is set so ECharts' blue defaults cannot show.
-      // spec: draw/visual-qa-docs#neutral-data-zoom-sliders
       dataZoom: { ...zoomSliderStyle(dark), textStyle: axisLabelText },
       ...SERIES_THEME,
       radar,

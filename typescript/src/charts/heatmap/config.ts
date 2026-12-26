@@ -12,7 +12,7 @@ import { DENDROGRAM, HEATMAP_TRACKS, TRACK_STEP } from "./renderers.ts";
  * `HeatmapConfig` class. Every member is optional. The host applies
  * `triangle`, `cluster_rows`, `cluster_cols`, `dist_method`, and
  * `hclust_method` to the data it passes ({@link HeatmapData}); the builder
- * draws the rest. spec: draw/shared-builders#heatmap
+ * draws the rest.
  */
 export interface HeatmapChartConfig extends MarginMembers, LegendMembers {
   readonly type?: "heatmap";
@@ -409,7 +409,7 @@ export interface HeatmapChart {
  * remaining space, and every grid, the color scale, and the title shift with
  * it, so dendrograms stay aligned with the cells. Reads the margins from the
  * built `option`, so repeated fits do not accumulate. Hints without square
- * cells leave the chart as it is. spec: draw/shared-builders#heatmap
+ * cells leave the chart as it is.
  */
 export function fitHeatmap(
   chart: HeatmapChart,
@@ -468,7 +468,6 @@ export function fitHeatmap(
  * background to the one sign the values take; a matrix of zeros takes the
  * background. Hovering a cell shows its row,
  * column, value, and note.
- * spec: draw/shared-builders#heatmap
  */
 export function buildHeatmapOption(
   data: HeatmapData,

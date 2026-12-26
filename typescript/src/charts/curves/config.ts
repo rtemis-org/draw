@@ -41,7 +41,6 @@ interface CurveMembers extends LegendMembers {
  * An instance of the `chart/roc/v1` schema, written by rtemis.draw's
  * `ROCConfig` class. Every member is optional. The members that bind and
  * group the records are applied by the host, which computes {@link CurveData}.
- * spec: draw/shared-builders#curves
  */
 export interface RocChartConfig extends CurveMembers {
   readonly type?: "roc";
@@ -58,7 +57,6 @@ export interface RocChartConfig extends CurveMembers {
  * An instance of the `chart/pr/v1` schema, written by rtemis.draw's
  * `PRConfig` class. Every member is optional. The members that bind and group
  * the records are applied by the host, which computes {@link CurveData}.
- * spec: draw/shared-builders#curves
  */
 export interface PrChartConfig extends CurveMembers {
   readonly type?: "pr";

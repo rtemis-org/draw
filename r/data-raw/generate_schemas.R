@@ -7,7 +7,7 @@
 # the schema repo in the same `<family>/v1` + `<family>/<type>/v1` layout rtemis
 # uses.
 #
-# Run with: Rscript data-raw/generate_schemas.R [SCHEMA_REPO]
+# Run with: Rscript data-raw/generate_schemas.R SCHEMA_REPO
 #
 # **Regenerate, never hand-edit.** A hand-edited schema detaches from its source
 # and the next regeneration silently reverts it.
@@ -15,8 +15,10 @@
 suppressMessages(pkgload::load_all(quiet = TRUE))
 
 args <- commandArgs(trailingOnly = TRUE)
-schema_repo <- if (length(args) >= 1L) args[[1L]] else "~/Schemas/schema"
-schema_repo <- path.expand(schema_repo)
+if (length(args) != 1L) {
+  stop("Name the directory to write the schemas to.", call. = FALSE)
+}
+schema_repo <- path.expand(args[[1L]])
 base_url <- "https://schema.rtemis.org"
 family <- "chart"
 

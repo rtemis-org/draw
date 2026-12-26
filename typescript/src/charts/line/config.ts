@@ -34,7 +34,7 @@ export type LineDash = "solid" | "dashed" | "dotted";
 
 /**
  * An instance of the `chart/line/v1` schema, written by rtemis.draw's
- * `LineConfig` class. Every member is optional. spec: draw/shared-builders#line
+ * `LineConfig` class. Every member is optional.
  */
 export interface LineChartConfig extends MarginMembers, LegendMembers, FitMembers {
   readonly type?: "line";
@@ -100,7 +100,7 @@ export interface LineChartConfig extends MarginMembers, LegendMembers, FitMember
 
 /**
  * A line chart's data: the bound columns, and the curves the host fitted when
- * `fit` is set. spec: draw/shared-builders#fits
+ * `fit` is set.
  */
 export interface LineData extends TabularData {
   /** One curve per line, or one per `y` column when pooled; unset draws no fit. */

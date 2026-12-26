@@ -5,7 +5,6 @@
 # The line chart's config. Multi-series like bar, plus a background-band binding
 # (`blocks`) and axis limits like scatter. compile() returns a BuildRequest,
 # whose option @rtemis/draw's line builder builds in the widget and in Node.
-# spec: draw/shared-builders#line
 
 # %% LineConfig ----
 #' Line Chart Configuration

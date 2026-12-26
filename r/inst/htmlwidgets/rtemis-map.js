@@ -7,7 +7,6 @@
 // classes and the fill expression, as for rtemislive's MapCanvas; this binding
 // owns the MapLibre instance, the legend, tooltip, and title overlays, and
 // theme changes. No basemap tiles: boundaries render on the theme background.
-// spec: draw/shared-builders#choropleth
 //
 // maplibregl, topojson-client, and d3-scale-chromatic come from the vendored
 // bundle (window.RtemisMap), built from r/tools/map-bundle.

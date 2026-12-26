@@ -168,7 +168,6 @@ method(confusion_input, class_any) <- function(x, y = NULL, classes = NULL) {
 
 #' Compute confusion summaries from bound frequency records
 #'
-#' spec: draw/first-cran-release#classification-confusion-views
 #' Count records aggregate by class identity. An absent combination is zero;
 #' missing labels contribute only to the omitted-pair count. All rates use the
 #' complete declared class set, with explicit undefined denominators.
@@ -286,7 +285,6 @@ method(confusion_data, ConfusionConfig) <- function(config, data) {
 #' which computes the rates and draws the matrix and its metric strips; the
 #' widget and SVG export fit the panels to the canvas (`fitConfusion()`).
 #' Cells fade toward the theme's sign colors unless the config sets colors.
-#' spec: draw/shared-builders#confusion
 #'
 #' @inheritParams confusion_data
 #' @param theme Optional [Theme]: The theme whose sign colors fill the cells.
@@ -363,7 +361,7 @@ method(draw, ConfusionConfig) <- function(
   data = NULL
 ) {
   # A config read from a chart record draws with the record's theme unless
-  # the caller passes one. spec: draw/chart-appearance#the-theme
+  # the caller passes one.
   theme <- theme %||% option@theme
   built <- compile(option, data = data, theme = theme)
   panels <- length(jsonlite::parse_json(built@data)[["panels"]])

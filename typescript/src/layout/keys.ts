@@ -4,7 +4,7 @@
  * `graphic` group). A builder places them statically in a column right of
  * the plot; `fitKeys()` places them from measured geometry after the chart
  * renders and after every resize, beside the plot or inside it, on the side a
- * host asks for. spec: draw/shared-builders#keys
+ * host asks for.
  */
 import { formatNumber } from "../shared/format.ts";
 
@@ -643,7 +643,7 @@ export function keyState(chart: Chart): string {
  * at the plot's right edge, one anchored left starts at its left edge, and a
  * centered one centers on it. Each pass reads the anchor from the option the
  * host set. A vertical legend, or a chart without a plotting grid, is left as
- * it is. spec: draw/shared-builders#keys
+ * it is.
  */
 export function fitLegend(
   chart: Chart,
@@ -693,7 +693,7 @@ interface GridModel extends ComponentModel {
  * scatter chart's is; the scale and its title are centered on the plotting
  * areas' vertical extent. The grid's right margin holds the scale; a scale
  * that is hidden or horizontal stays where it is. Returns whether it moved
- * the scale. spec: draw/shared-builders#keys
+ * the scale.
  */
 export function placeColorScale(
   chart: Chart,

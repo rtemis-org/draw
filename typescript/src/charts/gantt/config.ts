@@ -18,7 +18,6 @@ import { GANTT_BAR, type GanttPayload } from "./renderers.ts";
  * An instance of the `chart/gantt/v1` schema, written by rtemis.draw's
  * `GanttConfig` class. Every member is optional. `label`, `start`, `end`,
  * `group`, `tooltip`, and `border` name columns of the task table.
- * spec: draw/shared-builders#gantt
  */
 export interface GanttChartConfig extends LegendMembers {
   readonly type?: "gantt";
@@ -107,7 +106,6 @@ export function ganttHeight(rows: number, rowPx: number = GANTT_ROW_PX): number 
  * first appearance. With `group`, each group is one series in the legend, in
  * level order; `border` outlines the bars it flags. Hovering a bar shows its
  * tooltip text.
- * spec: draw/shared-builders#gantt
  */
 export function buildGanttOption(
   data: TabularData,

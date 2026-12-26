@@ -1,7 +1,7 @@
 /**
  * Custom-series renderer of the histogram, registered by name so the built
  * option stays JSON. See CustomSeriesRenderItem in ECharts
- * src/chart/custom/CustomSeries.ts. spec: draw/shared-builders#histogram
+ * src/chart/custom/CustomSeries.ts.
  */
 
 interface Api {

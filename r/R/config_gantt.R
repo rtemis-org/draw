@@ -222,7 +222,6 @@ method(resolve, GanttConfig) <- function(config, data = NULL, ...) {
 # The option is built in JavaScript by @rtemis/draw, so compiling a Gantt
 # config gives the request the widget and SVG export pass to
 # `RtemisDraw.builders.gantt`: the bound task columns and the config.
-# spec: draw/shared-builders#gantt
 method(compile, GanttConfig) <- function(
   config,
   data = NULL,

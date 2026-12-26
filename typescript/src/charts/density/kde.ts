@@ -4,7 +4,6 @@
  * bandwidths, `adjust`, every `stats::density()` kernel (each scaled so that
  * the bandwidth is its standard deviation), and a curve extending `cut`
  * bandwidths past the sample. rtemislive bins the values in DuckDB.
- * spec: draw/shared-builders#density
  */
 
 /** The summary of a sample the bandwidth rules read. */

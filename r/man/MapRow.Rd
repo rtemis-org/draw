@@ -22,8 +22,7 @@ tooltip, keyed by column name.}
 \description{
 One region's datum in a choropleth: a raw location key, the numeric value
 that colors the region, and optional extra fields to surface in the tooltip.
-The R analog of the \code{MapRow} TypeScript interface in rtemislive
-(\verb{~/Code/live/src/lib/types.ts}).
+The R analog of the \code{MapRow} TypeScript interface in rtemislive.
 }
 \examples{
 MapRow(location = "USA", value = 25.5)

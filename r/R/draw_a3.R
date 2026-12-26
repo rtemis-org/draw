@@ -5,7 +5,6 @@
 # The A3 diagram's convenience function. Its arguments become an A3Config, and
 # the ECharts option is built in the widget by @rtemis/draw's A3 builder
 # (config_a3.R, build_request.R).
-# spec: draw/shared-builders#r-widget
 
 # %% draw_a3 ----
 #' Draw an A3 Amino Acid Sequence Visualization

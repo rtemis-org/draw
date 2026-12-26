@@ -12,7 +12,6 @@
 # sent to the page; `svg`, the export through Node.js, start of Node.js
 # included; `svg_mb`; `browser`, from the start of the widget's render to the
 # first frame drawn on the canvas. Times are in seconds, sizes in MB.
-# spec: draw/pairs#rendering
 
 library(rtemis.draw)
 

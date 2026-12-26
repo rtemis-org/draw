@@ -3,7 +3,6 @@
  * count of `nclass.Sturges()`, `nclass.scott()`, and `nclass.FD()`, and the
  * edges `graphics::hist()` takes from `pretty()` over the range. rtemislive
  * computes the summary in DuckDB and counts the bins there.
- * spec: draw/shared-builders#histogram
  */
 
 /** The summary of the values to bin that the class-count rules read. */

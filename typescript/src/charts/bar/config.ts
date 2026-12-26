@@ -14,7 +14,7 @@ import {
 
 /**
  * An instance of the `chart/bar/v1` schema, written by rtemis.draw's
- * `BarConfig` class. Every member is optional. spec: draw/shared-builders#bar
+ * `BarConfig` class. Every member is optional.
  */
 export interface BarChartConfig extends MarginMembers, LegendMembers {
   readonly type?: "bar";

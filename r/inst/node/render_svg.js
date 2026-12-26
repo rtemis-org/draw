@@ -42,7 +42,7 @@ function themeObjectOf(panel) {
 
 // Build the option of a payload that carries a build request with the bundled
 // @rtemis/draw, without interactive controls, in the scheme its theme document
-// states. spec: draw/shared-builders#r-widget
+// states.
 function build(panel) {
   const request = panel.build;
   const builder = builders.builders[request.type];

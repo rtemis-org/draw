@@ -3,7 +3,6 @@
 # 2026- EDG rtemis.org
 
 # The Mermaid diagram's config, compiling to a Pele option.
-# spec: draw/mermaid-diagrams#config-and-option-layers
 #
 # The bound data is the Mermaid source text: `draw(config, data = source)`, or
 # a `.mmd` / `.mermaid` file named by `dat_path`. The config carries the render

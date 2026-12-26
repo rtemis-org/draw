@@ -13,7 +13,6 @@ import { darkThemeTokens, lightThemeTokens, SIGN_COLORS } from "../../theme/toke
  * `n_fft`, `window`, `overlap`, `power`, `db`, and `db_range` describe the
  * transform the host computes; the builder reads `power` and `db` only to
  * name and round the values.
- * spec: draw/shared-builders#spectrogram
  */
 export interface SpectrogramChartConfig extends MarginMembers, LegendMembers {
   readonly type?: "spectrogram";
@@ -253,7 +252,6 @@ function ascending(values: readonly number[]): number[] {
  * log-spaced bins; `freq_range` and `time_range` keep the bins and frames
  * within them; the axes read in `freq_unit` and `time_unit`. The continuous
  * color scale spans `zlim`, or the range of the finite values.
- * spec: draw/shared-builders#spectrogram
  */
 export function buildSpectrogramOption(
   data: SpectrogramData,
@@ -354,7 +352,7 @@ export function buildSpectrogramOption(
   const timeDigits = timeUnit === "ms" ? 1 : 3;
   const freqDigits = freqUnit === "kHz" ? 3 : 1;
   // dB values take one decimal; other values one more than the decimals of a
-  // nice interval of the color scale (numbers: draw/shared-builders#numbers).
+  // nice interval of the color scale.
   const valueDigits = db ? 1 : niceAxis(zlim[0], zlim[1]).decimals + 1;
   const xlab = config.xlab ?? `Time (${timeUnit})`;
   const ylab = config.ylab ?? `Frequency (${freqUnit})`;

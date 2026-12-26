@@ -6,7 +6,6 @@
 # the @rtemis/draw builders that rtemislive also uses. The builders ship as
 # inst/htmlwidgets/lib/draw/rtemis-draw-builders.js, a build of the draw
 # repository's typescript/ package.
-# spec: draw/shared-builders#r-widget
 
 # %% BUILDER_TYPES ----
 # Chart types with a builder in the bundled @rtemis/draw.

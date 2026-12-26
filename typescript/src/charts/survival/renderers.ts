@@ -2,7 +2,6 @@
  * Custom-series renderer of the survival chart's number-at-risk strip,
  * registered by name so the built option stays JSON. See
  * CustomSeriesRenderItem in ECharts src/chart/custom/CustomSeries.ts.
- * spec: draw/shared-builders#survival
  */
 
 interface Api {

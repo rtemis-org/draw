@@ -7,7 +7,6 @@ import { darkThemeTokens, lightThemeTokens } from "../../theme/tokens.ts";
  * An instance of the `chart/treemap/v1` schema, written by rtemis.draw's
  * `TreemapConfig` class. Every member is optional; `levels` names the
  * columns of the tree's levels and is required to draw a table.
- * spec: draw/shared-builders#treemap
  */
 export interface TreemapChartConfig extends HierarchyMembers {
   readonly type?: "treemap";
@@ -68,7 +67,6 @@ export function hierarchyPalette(
  * by value, top-level nodes colored from the palette, separated by
  * `border_width` borders in the background color, labeled with their names
  * when `show_labels` is set; no zoom, drill-down, or breadcrumb.
- * spec: draw/shared-builders#treemap
  */
 export function buildTreemapOption(
   data: TabularData | HierarchyData,

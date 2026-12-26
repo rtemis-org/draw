@@ -8,7 +8,7 @@ import type { A3EChartsOption, A3PtmPlacement, A3VisualizationOptions } from "./
  * An instance of the `chart/a3/v1` schema, written by rtemis.draw's `A3Config`
  * class. Every member is optional; an absent member takes the default below.
  * `annotation_gap` and `position_label_gap` are members the R class gains
- * with this package (spec: draw/shared-builders#config-contract).
+ * with this package.
  */
 export interface A3ChartConfig {
   readonly type?: "a3";
@@ -194,7 +194,7 @@ function visualizationOptions(
 }
 
 // Shift+wheel zooms the sequence axis and drag pans it, so the plain wheel
-// scrolls the host page (spec: draw/zoom-controls#design).
+// scrolls the host page.
 const A3_ZOOM: readonly Record<string, unknown>[] = Object.freeze([
   {
     type: "inside",

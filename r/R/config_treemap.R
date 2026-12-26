@@ -3,8 +3,7 @@
 # 2026- EDG rtemis.org
 
 # The treemap and sunburst configs: a table's rows nested by level columns,
-# which the @rtemis/draw treemap and sunburst builders turn into a tree
-# (spec: draw/shared-builders#treemap, draw/shared-builders#sunburst).
+# which the @rtemis/draw treemap and sunburst builders turn into a tree.
 
 # %% TreemapConfig ----
 #' Treemap Configuration

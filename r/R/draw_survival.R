@@ -180,7 +180,6 @@ method(survival_median, class_data.frame) <- function(x) {
 #' records and the risk counts to `@rtemis/draw`'s survival builder, which draws
 #' the steps, bands, censor ticks, median droplines, landmarks, and the
 #' number-at-risk strip.
-#' spec: draw/shared-builders#survival
 #' @inheritParams survival_data
 #' @return [BuildRequest] of type `survival`.
 #' @keywords internal

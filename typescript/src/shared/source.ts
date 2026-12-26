@@ -7,7 +7,7 @@ export type ColumnarSource = Readonly<Record<string, ArrayLike<unknown>>>;
 
 /**
  * A tabular chart's data: the columns the config binds, and the level order of
- * any categorical column among them. spec: draw/shared-builders#tabular-data
+ * any categorical column among them.
  */
 export interface TabularData {
   readonly columns: ColumnarSource;

@@ -40,8 +40,8 @@ appearance for other columns. When \code{NULL}, all bars share one color.}
 
 \item{axis_type}{Character \{"value", "time"\}: Type of the x-axis. Use
 \code{"value"} for numeric offsets (e.g. milliseconds from start) and \code{"time"}
-for absolute timestamps; \code{POSIXct} and \code{Date} \code{start} and \code{end} columns
-are placed and labeled in UTC.}
+for absolute timestamps in milliseconds. \code{POSIXct} and \code{Date} \code{start} and
+\code{end} columns take a time axis with either, placed and labeled in UTC.}
 
 \item{bar_height}{Numeric \verb{(0, 1]}: Bar thickness as a fraction of one
 category band.}

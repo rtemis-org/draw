@@ -40,7 +40,8 @@ an edge-list data frame with \code{source} / \code{target} columns (and optional
 the edge weight (zero / \code{NA} entries produce no edge); the absolute value
 drives thickness and the sign drives color. For an edge list, \code{source} and
 \code{target} name the endpoints (the first two columns if those names are
-absent), with optional \code{weight} and \code{sign} columns.}
+absent), with optional \code{weight} and \code{sign} columns. Without \code{sign}, an edge
+list with a negative weight takes the signs of its weights.}
 
 \item{nodes}{Optional Data frame: Node attributes (\code{id}/\code{name}, \code{label},
 \code{value}, \code{group}). Used only with edge-list input; ignored for matrix

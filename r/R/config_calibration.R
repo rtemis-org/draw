@@ -254,7 +254,7 @@ setup_CalibrationConfig <- function(
 
 method(resolve, CalibrationConfig) <- function(config, data = NULL, ...) config
 method(to_list, CalibrationConfig) <- function(x) chart_config_to_list(x)
-# The request for the calibration builder (spec: draw/shared-builders#calibration):
+# The request for the calibration builder:
 # R bins the probabilities, and the builder draws the bins. The builder's
 # aspect hint keeps the plotting area square.
 method(compile, CalibrationConfig) <- function(

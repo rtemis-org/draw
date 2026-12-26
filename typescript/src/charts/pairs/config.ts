@@ -21,7 +21,6 @@ import { autoAlpha } from "../scatter/config.ts";
  * An instance of the `chart/pairs/v1` schema, written by rtemis.draw's
  * `PairsConfig` class. Every member is optional. `cor_method` is applied by
  * the host, which computes {@link PairsData}.
- * spec: draw/pairs#cells
  */
 export interface PairsChartConfig extends MarginMembers, LegendMembers {
   readonly type?: "pairs";
@@ -76,7 +75,7 @@ export type CorrelationMethod = "pearson" | "spearman" | "kendall";
 /**
  * An association: a correlation of two numeric variables, the correlation
  * ratio η of a categorical and a numeric variable, or Cramér's V of two
- * categorical variables. spec: draw/pairs#cells
+ * categorical variables.
  */
 export type AssociationStatistic = CorrelationMethod | "eta" | "cramer";
 
@@ -173,7 +172,6 @@ export const PAIRS_CATEGORY_WIDTH = 72;
  * Points over every scatterplot above which each series draws as one shape
  * (ECharts' large mode), which looks like normal mode on canvas and whose SVG
  * output is about a quarter of the size, without the darkening of overlaps.
- * spec: draw/pairs#rendering
  */
 export const PAIRS_LARGE_POINTS = 20000;
 
@@ -204,7 +202,6 @@ export function associationValue(value: number | null): string {
  * `grid[0]` holds no axes: it is the plotting area, which the legend layout
  * reads and narrows, and `fitPairs()` divides into the cells, `grid[1]`
  * onward in row order. The points of every cell read one dataset per group.
- * spec: draw/pairs#rendering
  */
 export function buildPairsOption(
   data: PairsData,

@@ -4,7 +4,6 @@
 // as SVG. Colors and fonts are Pele CSS variables set on the widget element
 // from the resolved draw theme (lib/draw/diagram_theme.js), so a light/dark
 // switch recolors the diagram without rendering it again.
-// spec: draw/mermaid-diagrams#sizing-and-scrolling
 //
 // By default the diagram renders at its natural size inside a scrolling
 // element, so labels keep their font size however long or wide the diagram

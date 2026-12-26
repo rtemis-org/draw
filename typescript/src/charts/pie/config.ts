@@ -14,7 +14,6 @@ import {
  * An instance of the `chart/pie/v1` schema, written by rtemis.draw's
  * `PieConfig` class. Every member is optional; `values` and `labels` name
  * columns of the data and are required to draw.
- * spec: draw/shared-builders#pie
  */
 export interface PieChartConfig extends LegendMembers {
   readonly type?: "pie";
@@ -138,7 +137,6 @@ export function labeledSums(
  * slice order; labels aligned to the chart's edges, in `label_format`, with
  * percentages to `percent_digits` places; a legend listing the slices when
  * there are several.
- * spec: draw/shared-builders#pie
  */
 export function buildPieOption(
   data: TabularData,

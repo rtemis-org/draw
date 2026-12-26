@@ -243,7 +243,7 @@ method(config_ordered_limits, class_any) <- function(config) {
 #'
 #' The members that name a fit and how it is drawn, shared by `ScatterConfig`
 #' and `LineConfig`. The host computes each fit; `@rtemis/draw` draws the
-#' curves. spec: draw/shared-builders#fits
+#' curves.
 #'
 #' @return Named list of S7 properties with schema metadata.
 #'

@@ -15,7 +15,6 @@ import { type RiskPayload, SURVIVAL_RISK } from "./renderers.ts";
  * An instance of the `chart/survival/v1` schema, written by rtemis.draw's
  * `SurvivalConfig` class. Every member is optional. The members that bind
  * columns are applied by the host, which computes {@link SurvivalData}.
- * spec: draw/shared-builders#survival
  */
 export interface SurvivalChartConfig extends LegendMembers {
   readonly type?: "survival";
@@ -173,7 +172,6 @@ const RISK_PAD = 10;
  * the time axis, which then labels exactly the risk times. Hovering a curve
  * shows the point's survival, bounds, number at risk, and censored count.
  * One unnamed curve draws no legend.
- * spec: draw/shared-builders#survival
  */
 export function buildSurvivalOption(
   data: SurvivalData,

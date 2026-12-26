@@ -1,7 +1,6 @@
 /**
  * Color computations shared by the builders, matching R's grDevices where a
  * builder reproduces an R palette.
- * spec: draw/shared-builders#heatmap
  */
 
 /** A `#rrggbb` or `#rrggbbaa` color as red, green, and blue in [0, 255]. */

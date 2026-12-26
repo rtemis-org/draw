@@ -148,7 +148,6 @@ draw_pr <- function(
   )
 }
 
-# spec: draw/first-cran-release#precision-recall-views
 method(curve_spec, PRConfig) <- function(config) {
   list(
     name = "PR",

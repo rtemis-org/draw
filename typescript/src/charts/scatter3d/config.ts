@@ -17,7 +17,6 @@ import { autoAlpha } from "../scatter/config.ts";
  * numeric columns and are required to draw. `fit`, `fit_params`, and `n_fit`
  * name the surface the host fits; the builder draws the surfaces the data
  * carries.
- * spec: draw/shared-builders#scatter3d
  */
 export interface Scatter3DChartConfig extends Pick<FitMembers, "fit_params"> {
   readonly type?: "scatter3d";
@@ -225,7 +224,6 @@ function valueAxis(min: number, max: number): { min: number; max: number; interv
  * group column's level order, otherwise first appearance; rows missing a
  * coordinate or the group are left out, and break paths. The legend lists
  * the groups and the surfaces not named after one, when there are two or more.
- * spec: draw/shared-builders#scatter3d
  */
 export function buildScatter3DOption(
   data: Scatter3DData,

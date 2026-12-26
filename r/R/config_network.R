@@ -3,7 +3,7 @@
 # 2026- EDG rtemis.org
 
 # The network graph's config, compiling to a Sigma option whose `config` member
-# @rtemis/draw's network functions read (spec: draw/shared-builders#network).
+# @rtemis/draw's network functions read.
 #
 # The binding is the shape none of the other charts has: **the bound data is the
 # adjacency matrix itself**, not columns within a table. So this config has no

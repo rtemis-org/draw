@@ -4,7 +4,6 @@
 
 # The vector entry point of the scatter chart. It builds a ScatterConfig and a
 # build request for the @rtemis/draw scatter builder, the one rtemislive uses.
-# spec: draw/shared-builders#scatter
 
 # %% draw_scatter ----
 #' Draw a Scatter Plot

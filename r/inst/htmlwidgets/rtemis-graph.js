@@ -5,7 +5,6 @@
 // (window.RtemisDraw) builds the laid-out Graphology graph and the node and
 // edge reducers, which rtemislive's GraphCanvas also uses; this binding owns
 // the Sigma instance, the hover tooltip, the title, and theme changes.
-// spec: draw/shared-builders#network
 //
 // graphology, its algorithms, and sigma come from the vendored bundle
 // (window.RtemisGraph), built from r/tools/graph-bundle.

@@ -563,7 +563,7 @@ method(draw, ChartConfig) <- function(
   # `is.numeric()` as a double of another value.
   data <- vector_columns(as_doubles(data))
   # A config read from a chart record draws with the record's theme unless
-  # the caller passes one. spec: draw/chart-appearance#the-theme
+  # the caller passes one.
   theme <- theme %||% option@theme
   built <- compile(option, data = data, theme = theme)
   meta <- render_meta(option, built)

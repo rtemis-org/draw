@@ -10,7 +10,6 @@ import {
 /**
  * One node of a tree: a leaf carries its value, an inner node its children,
  * whose values ECharts sums.
- * spec: draw/shared-builders#treemap
  */
 export interface HierarchyNode {
   readonly name: string;

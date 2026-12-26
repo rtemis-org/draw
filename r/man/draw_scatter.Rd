@@ -51,7 +51,7 @@ draw_scatter(
 )
 }
 \arguments{
-\item{x}{Numeric vector or one-column data frame: X values. A data frame's
+\item{x}{Numeric, Date, or POSIXct vector, or one-column data frame: X values. A data frame's
 column name is the default \code{xlab}.}
 
 \item{y}{Numeric vector or one-column data frame: Y values. A data frame's

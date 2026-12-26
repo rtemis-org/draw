@@ -1,7 +1,6 @@
 /**
  * The legend members of a config. rtemis.draw's widget and SVG export place
  * the legend from them after the option is built.
- * spec: draw/shared-builders#appearance
  */
 export interface LegendMembers {
   /** Edge or corner of the plotting area the legend anchors to. Default `"top"`. */

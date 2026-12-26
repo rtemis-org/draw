@@ -2,7 +2,6 @@
  * Continuous color schemes of 256 colors, as R's `viridisLite::viridis(256,
  * option)` (viridisLite 0.4) writes them: magma, inferno, plasma, and viridis
  * of matplotlib; cividis; rocket and mako of seaborn; and turbo of Google.
- * spec: draw/shared-builders#spectrogram
  */
 
 /** Names of the continuous color schemes. */

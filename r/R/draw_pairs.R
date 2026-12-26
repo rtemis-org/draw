@@ -5,7 +5,6 @@
 # Every pair of variables of a data frame, drawn by the @rtemis/draw pairs
 # builder, which computes the boxplots and the counts. The densities and the
 # associations are computed here.
-# spec: draw/pairs
 
 # %% PAIRS_MAX_CATEGORIES ----
 # Largest number of categories a cell of the default size shows legibly.

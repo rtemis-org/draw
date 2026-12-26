@@ -6,7 +6,6 @@ import { SIGN_COLORS } from "../../theme/tokens.ts";
  * `ConfusionConfig` class. Every member is optional. The members that bind
  * and order the records (`reference`, `predicted`, `count`, `panel`,
  * `classes`) are applied by the host, which computes {@link ConfusionData}.
- * spec: draw/shared-builders#confusion
  */
 export interface ConfusionChartConfig {
   readonly type?: "confusion";

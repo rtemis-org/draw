@@ -12,7 +12,6 @@ import type { BandwidthRule, DensityKernel } from "./kde.ts";
  * the curves (`x`, `group`, `order`, `na_rm`, `n`, `bw`, `bandwidth`,
  * `kernel`, `adjust`) are applied by the host, which computes
  * {@link DensityData}.
- * spec: draw/shared-builders#density
  */
 export interface DensityChartConfig extends MarginMembers, LegendMembers {
   readonly type?: "density";

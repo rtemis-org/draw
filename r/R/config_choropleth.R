@@ -3,8 +3,7 @@
 # 2026- EDG rtemis.org
 
 # The choropleth map's config, compiling to a MapLibre option whose `config`
-# member @rtemis/draw's choropleth functions read
-# (spec: draw/shared-builders#choropleth).
+# member @rtemis/draw's choropleth functions read.
 #
 # There is no separate `MapConfig`. `draw_map()` takes an already-built
 # `MapModel`, which is the rendering IR; the *chart type* is the choropleth, and

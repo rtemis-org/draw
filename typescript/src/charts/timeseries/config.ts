@@ -29,7 +29,6 @@ export type RollFn = "none" | "mean" | "median" | "min" | "max" | "sum";
  * An instance of the `chart/timeseries/v1` schema, written by rtemis.draw's
  * `TimeSeriesConfig` class. Every member is optional. `x`, `y`, `group`,
  * `x2`, `y2`, `zt`, and `shade_bin` name columns.
- * spec: draw/shared-builders#time-series
  */
 export interface TimeSeriesChartConfig extends LegendMembers {
   readonly type?: "timeseries";
@@ -325,7 +324,6 @@ function sortedRows(xs: readonly (number | null)[]): number[] {
  * (`zt`) replace the time axis labels at their own times, every
  * `show_zt_every`-th and every phase zero; `shade_bin` shades each run of
  * ones. The time axis is a time axis, in UTC, when `x` is a time column.
- * spec: draw/shared-builders#time-series
  */
 export function buildTimeSeriesOption(
   data: TabularData,

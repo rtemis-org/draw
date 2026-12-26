@@ -9,7 +9,6 @@ export type NetworkLayout = "force" | "circular" | "circlepack" | "random";
  * `NetworkConfig` class. Every member is optional. `directed`, `threshold`,
  * and `self_loops` describe the graph the host builds from its data; the
  * other members describe its layout and its look.
- * spec: draw/shared-builders#network
  */
 export interface NetworkChartConfig {
   readonly type?: "network";
@@ -201,7 +200,6 @@ const absWeight = (e: GraphEdge) => Math.abs(e.weight ?? 1);
  * seeded by `seed`, drives Louvain, the starting positions, and the
  * circlepack and random layouts, so the same model and config give the same
  * graph.
- * spec: draw/shared-builders#network
  */
 export function buildNetworkGraph<G extends NetworkGraph>(
   model: GraphModel,
@@ -345,7 +343,6 @@ export interface NetworkReducers {
  * names a node, the node shows its label on a backdrop, every node outside
  * its neighborhood keeps 30% of its color without a label, and every edge
  * not touching it fades.
- * spec: draw/shared-builders#network
  */
 export function networkReducers(
   graph: NetworkGraph,

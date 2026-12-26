@@ -60,7 +60,6 @@ function themeAppearance(theme) {
 // scheme. The A3 surface hints come from the same package; flags set in R
 // (autoHeight, autoGrid) take precedence. A grid set in R replaces the built
 // margins, and the request's layers follow the built series.
-// spec: draw/shared-builders#r-widget
 function rtemisDrawBuild(x, dark) {
   const request = x.build;
   const builder = RtemisDraw.builders[request.type];
@@ -118,7 +117,6 @@ function rtemisDrawFactory(el, width, height, bounded = false, onBackground = ()
     // - a wheel event without Shift;
     // - a one-finger touch drag, unless it starts on a slider or box zoom is
     //   active. Taps still show tooltips and two-finger pinches still zoom.
-    // spec: draw/zoom-controls#widget
     let pageGestures = false;
     let boxZoomActive = false;
     let touchScrolls = false;
