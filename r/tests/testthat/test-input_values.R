@@ -59,3 +59,18 @@ test_that("charts draw 64-bit integers from vectors and columns", {
   graph <- graph_from_edge_list(edges)
   expect_identical(graph@edges[[2L]]@weight, 20)
 })
+
+test_that("a factor is refused where a map or a network takes numbers", {
+  regions <- data.frame(iso = c("USA", "FRA"), v = factor(c("10", "5")))
+  expect_error(
+    draw_choropleth(regions, "iso", "v"),
+    "Column 'v' must hold numbers, not a factor",
+    class = "rtemis_type_error"
+  )
+  edges <- data.frame(source = "a", target = "b", weight = factor("10"))
+  expect_error(
+    draw_network(edges),
+    "Column 'weight' must hold numbers, not a factor",
+    class = "rtemis_type_error"
+  )
+})

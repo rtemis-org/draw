@@ -461,7 +461,7 @@ map_from_data_frame <- function(
   }
 
   loc <- as.character(data[[location]])
-  val <- as.numeric(data[[value]])
+  val <- number_column(data, value, "value")
   tooltip <- tooltip %||% character(0)
 
   # Extract tooltip columns once (coercing factors) rather than subsetting the

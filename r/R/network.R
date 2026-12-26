@@ -487,8 +487,8 @@ graph_from_edge_list <- function(edges, nodes = NULL, directed = FALSE) {
   tgt <- if ("target" %in% names(edges)) edges[["target"]] else edges[[2L]]
   src <- as.character(src)
   tgt <- as.character(tgt)
-  wgt <- if ("weight" %in% names(edges)) as.numeric(edges[["weight"]]) else NULL
-  sgn <- if ("sign" %in% names(edges)) as.numeric(edges[["sign"]]) else NULL
+  wgt <- if ("weight" %in% names(edges)) number_column(edges, "weight")
+  sgn <- if ("sign" %in% names(edges)) number_column(edges, "sign")
 
   edge_objs <- lapply(seq_len(nrow(edges)), function(k) {
     GraphEdge(

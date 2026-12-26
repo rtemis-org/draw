@@ -18,6 +18,8 @@
 
 * Charts drew `integer64` values, which `data.table::fread()` and database drivers return, as numbers near zero; they draw the integers, with a message where one is beyond 2^53 and loses a digit.
 
+* `draw_choropleth()` with a factor `value`, and `draw_network()` with a factor `weight` or `sign`, drew the positions of the factor's levels; both stop with an error that names the column.
+
 * `draw_heatmap()`, `draw_volcano()`, `draw_manhattan()`, `draw_survival()`, `draw_survfit()`, and `draw_boxplot()` with observation points prepare large data 7 to 60 times faster: a heatmap of 500 by 500 cells takes 0.6 s in place of 20 s.
 
 * `draw_scatter()` reads a one-column data frame `x` or `y`, including a data.table or a tibble, as its column, and takes the column name as the default axis title; `true_pred_data()` and `draw_fit()` read a one-column data frame as one variable.

@@ -252,6 +252,39 @@ as_doubles <- function(x) {
 } # /rtemis.draw::as_doubles
 
 
+# %% number_column ----
+#' Read a column of numbers
+#'
+#' A factor is an error: its numbers in R are the positions of its levels, so a
+#' factor of "10", "20", and "5" would be drawn as 1, 2, and 3.
+#'
+#' @param data Data frame: The chart data.
+#' @param name Character: The column.
+#' @param member Character: The argument that names the column, if any.
+#'
+#' @return Numeric.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+number_column <- function(data, name, member = NULL) {
+  x <- as_doubles(data[[name]])
+  if (is.factor(x)) {
+    abort(
+      if (!is.null(member)) {
+        paste0("`", member, "` must name a column of numbers. ")
+      },
+      "Column '",
+      name,
+      "' must hold numbers, not a factor. Convert its labels with ",
+      "`as.numeric(as.character())`.",
+      class = c("rtemis_type_error", "rtemis_input_error")
+    )
+  }
+  as.numeric(x)
+} # /rtemis.draw::number_column
+
+
 # %% tabular_json ----
 #' A tabular chart's data, as @rtemis/draw's tabular builders take it
 #'
