@@ -455,6 +455,8 @@ draw_ts <- function(
   element_id = NULL,
   filename = NULL
 ) {
+  x <- as_doubles(x)
+  time <- as_doubles(time)
   config <- setup_TimeSeriesConfig(
     window = window,
     roll_fn = roll_fn,
@@ -513,6 +515,8 @@ draw_xt <- function(
   element_id = NULL,
   filename = NULL
 ) {
+  x <- as_doubles(x)
+  y <- as_doubles(y)
   if (!is.null(shade_bin) && length(shade_interval)) {
     abort(
       "Supply shade_bin or shade_interval, not both.",

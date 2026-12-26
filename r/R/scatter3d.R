@@ -447,6 +447,9 @@ draw_scatter3d <- function(
     y <- x[, 2L]
     x <- x[, 1L]
   }
+  x <- as_doubles(x)
+  y <- as_doubles(y)
+  z <- as_doubles(z)
   group <- group_values(group, length(x))
   scatter3d_input(x, y, z, group, config@mode)
   config <- config_derive(

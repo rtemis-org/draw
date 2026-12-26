@@ -467,6 +467,8 @@ graph_from_matrix <- function(
 #' @keywords internal
 #' @noRd
 graph_from_edge_list <- function(edges, nodes = NULL, directed = FALSE) {
+  edges <- as_doubles(edges)
+  nodes <- as_doubles(nodes)
   if (!is.data.frame(edges)) {
     abort(
       "Edge-list input to `draw_network()` must be a data frame.",

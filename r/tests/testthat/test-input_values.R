@@ -1,0 +1,61 @@
+# The values, names, and times a drawing takes from the caller's data.
+
+# A `bit64::integer64` vector of `low + high * 2^32`, built without bit64.
+int64 <- function(low, high = 0) {
+  words <- as.integer(rbind(low, rep_len(high, length(low))))
+  bytes <- writeBin(words, raw(), endian = "little")
+  structure(
+    readBin(bytes, "double", n = length(low), endian = "little"),
+    class = "integer64"
+  )
+}
+int64_na <- function() int64(0L, NA_integer_)
+request_json <- function(x) x[["x"]][["build"]][["data"]]
+
+test_that("a 64-bit integer is read as its number", {
+  expect_identical(as_doubles(int64(c(10, 20, 5))), c(10, 20, 5))
+  expect_identical(as_doubles(int64(-1L, -1L)), -1)
+  expect_identical(as_doubles(int64(0L, 1L)), 2^32)
+  expect_identical(as_doubles(int64_na()), NA_real_)
+  table <- as_doubles(list(a = int64(7), b = "x"))
+  expect_identical(table, list(a = 7, b = "x"))
+  expect_identical(as_doubles(1:3), 1:3)
+  expect_silent(as_doubles(int64(1L, 2^20)))
+})
+
+test_that("a message says where a 64-bit integer loses a digit", {
+  expect_message(value <- as_doubles(int64(1L, 2^21)), "2\\^53")
+  expect_identical(value, 2^53)
+})
+
+test_that("charts draw 64-bit integers from vectors and columns", {
+  ten <- int64(c(10, 20))
+  data <- data.frame(g = c("a", "b"))
+  data[["n"]] <- ten
+  expect_match(
+    request_json(draw_scatter(ten, c(1, 2))),
+    '"x":[10,20]',
+    fixed = TRUE
+  )
+  expect_match(request_json(draw_bar(ten)), "[10,20]", fixed = TRUE)
+  expect_match(request_json(draw_line(1:2, ten)), "[10,20]", fixed = TRUE)
+  expect_match(
+    request_json(draw_scatter3d(ten, 1:2, 1:2)),
+    "[10,20]",
+    fixed = TRUE
+  )
+  expect_match(
+    request_json(draw_treemap(data, levels = "g", value = "n")),
+    "[10,20]",
+    fixed = TRUE
+  )
+  expect_match(
+    request_json(draw_volcano(ten, c(0.1, 0.2))),
+    '"estimate":[10,20]',
+    fixed = TRUE
+  )
+  edges <- data.frame(source = c("a", "b"), target = c("b", "c"))
+  edges[["weight"]] <- ten
+  graph <- graph_from_edge_list(edges)
+  expect_identical(graph@edges[[2L]]@weight, 20)
+})

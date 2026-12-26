@@ -429,6 +429,7 @@ map_from_data_frame <- function(
   tooltip = NULL,
   value_label = NULL
 ) {
+  data <- as_doubles(data)
   if (!is.data.frame(data)) {
     abort(
       "`data` must be a data frame.",

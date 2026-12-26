@@ -190,6 +190,68 @@ config_members <- function(config) {
 }
 
 
+# %% as_doubles ----
+#' Convert 64-bit integers to doubles
+#'
+#' A `bit64::integer64` vector, which `data.table::fread()`, database drivers,
+#' and arrow return, holds its integers in the bits of doubles: without bit64
+#' loaded, R reads 10 as 4.9e-323. The bits are decoded here, so the value is
+#' the integer, or the nearest double above 2^53, where a double holds not
+#' every integer; a message then says so.
+#'
+#' @param x Any: A vector, or a list or data frame whose elements are converted.
+#'
+#' @return `x`, with each `integer64` vector as Numeric.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+as_doubles <- function(x) {
+  if (inherits(x, "integer64")) {
+    words <- readBin(
+      writeBin(as.double(unclass(x)), raw(), size = 8L, endian = "little"),
+      "integer",
+      n = 2L * length(x),
+      size = 4L,
+      endian = "little"
+    )
+    at <- 2L * seq_along(x)
+    # `NA_integer_` is the bit pattern of -2^31, which both words can hold.
+    word <- function(v) ifelse(is.na(v), -2^31, v)
+    low <- word(words[at - 1L])
+    low <- ifelse(low < 0, low + 2^32, low)
+    high <- word(words[at]) * 2^32
+    value <- high + low
+    # The smallest 64-bit integer stands for a missing value.
+    missing <- high == -2^63 & low == 0
+    if (any(value[!missing] - high[!missing] != low[!missing])) {
+      msg(
+        "64-bit integers beyond 2^53 are drawn at the nearest number",
+        "that a double holds."
+      )
+    }
+    value[missing] <- NA_real_
+    dim(value) <- dim(x)
+    if (is.null(dim(x))) {
+      names(value) <- names(x)
+    } else {
+      dimnames(value) <- dimnames(x)
+    }
+    return(value)
+  }
+  if (is.data.frame(x) || (is.list(x) && !is.object(x))) {
+    wide <- vapply(x, inherits, logical(1L), what = "integer64")
+    if (any(wide)) {
+      # A data.table takes the columns by `[[<-`, as a data frame does.
+      for (i in which(wide)) {
+        x[[i]] <- as_doubles(x[[i]])
+      }
+    }
+  }
+  x
+} # /rtemis.draw::as_doubles
+
+
 # %% tabular_json ----
 #' A tabular chart's data, as @rtemis/draw's tabular builders take it
 #'
@@ -228,6 +290,7 @@ tabular_json <- function(
 ) {
   columns <- unique(c(columns, frequency))
   as_values <- function(x) {
+    x <- as_doubles(x)
     if (is.factor(x)) {
       return(as.character(x))
     }

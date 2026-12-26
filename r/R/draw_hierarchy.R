@@ -250,6 +250,7 @@ draw_funnel <- function(
   legend_placement = "outside",
   legend_title = NULL
 ) {
+  values <- as_doubles(values)
   input <- pie_input(values, labels)
   config <- setup_FunnelConfig(
     values = ".value",

@@ -16,6 +16,10 @@ method(scatter_input, class_any) <- function(
   hover,
   color = NULL
 ) {
+  x <- as_doubles(x)
+  y <- as_doubles(y)
+  size <- as_doubles(size)
+  color <- as_doubles(color)
   if (is.list(x) || is.list(y)) {
     if (!is.null(size) || !is.null(hover) || !is.null(color)) {
       abort(

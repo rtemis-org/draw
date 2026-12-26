@@ -370,7 +370,7 @@ check_pairs_points <- function(x, n, mirror) {
 #' @keywords internal
 #' @noRd
 pairs_request <- function(x, group, config) {
-  x <- pairs_columns(as.list(x))
+  x <- pairs_columns(as_doubles(as.list(x)))
   n <- length(x[[1L]])
   group <- group_values(group, n)
   grouped <- !is.null(group)

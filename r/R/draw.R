@@ -929,6 +929,8 @@ draw_line <- function(
   fit_alpha = 0.25,
   fit_name = NULL
 ) {
+  x <- as_doubles(x)
+  y <- as_doubles(y)
   check_logical_scalar(points)
   check_zoom_flag(zoom)
   check_prob_scalar(block_opacity)
@@ -1392,6 +1394,8 @@ draw_bar <- function(
   legend_title = NULL,
   zoom = FALSE
 ) {
+  x <- as_doubles(x)
+  y <- as_doubles(y)
   check_zoom_flag(zoom)
   margin <- pixel_margins(margins)
   # The categories and value series, in `order`, as columns: `.category` and
@@ -1498,6 +1502,7 @@ draw_pie <- function(
   percent_digits = 1L,
   show_labels = TRUE
 ) {
+  values <- as_doubles(values)
   input <- pie_input(values, labels)
   if (
     !(is.character(radius) || is.numeric(radius)) ||
@@ -1628,6 +1633,7 @@ draw_density <- function(
   order = "input",
   zoom = FALSE
 ) {
+  x <- as_doubles(x)
   opt <- density_option(
     x = x,
     group = group,
@@ -1773,6 +1779,7 @@ draw_histogram <- function(
   bar_mode = "overlay",
   zoom = FALSE
 ) {
+  x <- as_doubles(x)
   opt <- histogram_option(
     x = x,
     group = group,
@@ -1968,6 +1975,7 @@ draw_heatmap <- function(
   row_cut = NULL,
   col_cut = NULL
 ) {
+  x <- as_doubles(x)
   margin <- pixel_margins(margins)
   config <- setup_HeatmapConfig(
     row_names = row_names,
@@ -2091,6 +2099,7 @@ draw_sankey <- function(
   element_id = NULL,
   filename = NULL
 ) {
+  links <- as_doubles(links)
   rtemis.core::check_tabular(links)
   margin <- pixel_margins(margins)
   config <- setup_SankeyConfig(

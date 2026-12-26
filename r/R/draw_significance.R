@@ -236,6 +236,7 @@ method(significance_input, class_any) <- function(
   xnames = NULL,
   group = NULL
 ) {
+  x <- as_doubles(x)
   if (length(x) != length(pvals) || !length(x)) {
     abort(
       "Supply equally sized, nonempty estimate and p-value vectors.",

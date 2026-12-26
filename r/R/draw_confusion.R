@@ -21,6 +21,8 @@ confusion_input <- new_generic(
   function(x, y = NULL, classes = NULL) S7_dispatch()
 )
 method(confusion_input, class_any) <- function(x, y = NULL, classes = NULL) {
+  x <- as_doubles(x)
+  y <- as_doubles(y)
   if (!is.null(y)) {
     values <- list(x, y)
     for (i in seq_along(values)) {

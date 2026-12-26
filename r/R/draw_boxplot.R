@@ -520,6 +520,7 @@ draw_boxplot <- function(
   color_by_group = FALSE,
   ylim = NULL
 ) {
+  x <- as_doubles(x)
   request <- boxplot_option(
     x = x,
     labels = labels,

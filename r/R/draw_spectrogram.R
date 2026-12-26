@@ -600,6 +600,9 @@ draw_spectrogram <- function(
   legend_placement = "outside",
   legend_title = NULL
 ) {
+  x <- as_doubles(x)
+  time <- as_doubles(time)
+  frequency <- as_doubles(frequency)
   margins <- pixel_margins(margins)
   # The arguments are checked, and the spectrum computed, before the config
   # takes them.

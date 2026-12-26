@@ -83,6 +83,7 @@ method(group_values, class_any) <- function(group, sizes = NULL) {
     }
     group <- group[[1L]]
   }
+  group <- as_doubles(group)
   if (!is.atomic(group) || !is.null(dim(group))) {
     abort(
       "Supply `group` as an atomic vector or a data frame containing one atomic vector column.",
