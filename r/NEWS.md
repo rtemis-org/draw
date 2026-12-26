@@ -50,6 +50,8 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * `draw_ts()`, `draw_xt()`, and `draw_line()` prepare date-times about 60 times faster: 300,000 of them take 0.06 s in place of 4 s.
 
+* `draw_spectrogram()` of a signal places each window at the time of its center, with the first sample at 0 seconds; it placed a window at its start, so an event appeared about half a window early. It draws the last whole window, which it left out for some lengths of the signal.
+
 * `draw_spectrogram(db = TRUE)` of a signal in a small unit, such as volts of an EEG, drew its quieter parts at one level about 13 dB below the peak; it draws the full `db_range` in any unit.
 
 * Charts with a column named `toString`, `valueOf`, or another member of a JavaScript object stopped in the browser; they draw it as any other column.
