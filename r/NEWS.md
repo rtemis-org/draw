@@ -28,7 +28,7 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 ## Changes
 
-* Scatter, pairs, significance, survival, heatmap, spectrogram, and boxplot charts draw up to 50,000 points, cells, or marks of a series in one step, and larger series in steps of 50,000 in data order, so a chart of many points appears sooner.
+* Scatter, pairs, significance, survival, heatmap, spectrogram, and boxplot charts draw up to 10,000 points, cells, or marks of a series in one step, and longer series in data order in steps of a quarter of the longest, up to 50,000, so a chart of many points appears sooner.
 
 * A drawing lays out its legend, axes, and color scale before it draws its series and paints, so a chart of 100,000 points in groups appears in about half the time.
 

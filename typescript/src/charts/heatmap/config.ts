@@ -2,7 +2,7 @@ import { colorRamp, dark3, divergingRamp } from "../../shared/color.ts";
 import { ddSci, escapeHtml } from "../../shared/format.ts";
 import type { MarginMembers } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
-import { PROGRESSIVE } from "../../shared/progressive.ts";
+import { progressive } from "../../shared/progressive.ts";
 import { asArray, type ColumnNames } from "../../shared/source.ts";
 import { darkThemeTokens, lightThemeTokens, SIGN_COLORS } from "../../theme/tokens.ts";
 import { DENDROGRAM, HEATMAP_TRACKS, TRACK_STEP } from "./renderers.ts";
@@ -711,7 +711,7 @@ export function buildHeatmapOption(
       seriesIndex: heatmapIndex,
     },
     series,
-    ...PROGRESSIVE,
+    ...progressive(series),
   };
 }
 

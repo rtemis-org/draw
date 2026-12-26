@@ -2,7 +2,7 @@ import { tooltipValue } from "../../shared/format.ts";
 import { axisZoom, cartesianGrid, type MarginMembers } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { type AxisLimits, calcLimits, finiteRange } from "../../shared/limits.ts";
-import { PROGRESSIVE } from "../../shared/progressive.ts";
+import { progressive } from "../../shared/progressive.ts";
 import { asArray, type ColumnNames } from "../../shared/source.ts";
 import { RTEMIS_PALETTE, SIGN_COLORS } from "../../theme/tokens.ts";
 import {
@@ -521,7 +521,7 @@ export function buildBoxplotOption(
     grid,
     ...(dataZoom ? { dataZoom } : {}),
     series: [...boxes, ...overlays, ...layers],
-    ...PROGRESSIVE,
+    ...progressive([...overlays, ...layers]),
     ...(appearance.animation === undefined ? {} : { animation: appearance.animation }),
   };
 }

@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 import { buildCalibrationOption } from "../src/charts/calibration/config.ts";
 import { buildPrOption, buildRocOption, type CurveData } from "../src/charts/curves/config.ts";
-import { PROGRESSIVE } from "../src/shared/progressive.ts";
+import { progressive } from "../src/shared/progressive.ts";
 import { hoverVertices, rugTicks, THIN_FROM } from "../src/shared/thin.ts";
 
 const n = 200_000;
@@ -127,7 +127,7 @@ describe("curves of many vertices", () => {
       expect(line.data).toEqual(curve.x.map((x, i) => [x, curve.y[i]]));
       expect(targets.type).toBe("scatter");
       // Drawn at once: ECharts' default draws 400 a frame.
-      expect(targets).toMatchObject(PROGRESSIVE);
+      expect(targets).toMatchObject(progressive([targets]));
       const vertices = new Set(curve.x.map((x, i) => `${x} ${curve.y[i]}`));
       expect(targets.data.every(([x, y]) => vertices.has(`${x} ${y}`))).toBe(true);
       expect(targets.data.length).toBeLessThan(20_003);

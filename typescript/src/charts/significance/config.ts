@@ -2,7 +2,7 @@ import { formatNumber } from "../../shared/format.ts";
 import { axisZoom, xyZoom } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { calcLimits } from "../../shared/limits.ts";
-import { PROGRESSIVE } from "../../shared/progressive.ts";
+import { progressive } from "../../shared/progressive.ts";
 import { asArray, type ColumnNames } from "../../shared/source.ts";
 import { SIGN_COLORS } from "../../theme/tokens.ts";
 
@@ -461,6 +461,6 @@ export function buildSignificanceOption(
     ...(dataZoom ? { dataZoom } : {}),
     ...(xyZoomed ? { toolbox: xyZoomed.toolbox } : {}),
     series,
-    ...PROGRESSIVE,
+    ...progressive(series),
   };
 }

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { builders, type ChartType } from "../src/index.ts";
-import { PROGRESSIVE, PROGRESSIVE_STEP } from "../src/shared/progressive.ts";
+import { progressive } from "../src/shared/progressive.ts";
 
 const fixture = (name: string) =>
   JSON.parse(readFileSync(new URL(`./${name}`, import.meta.url), "utf8"));
@@ -48,12 +48,31 @@ describe("long series", () => {
     it(`${type}: draws at once up to the step, then in parts in data order`, () => {
       const build = builders[type as ChartType] as (d: unknown, c: unknown) => object;
       expect(build(data, config)).toMatchObject({
-        progressive: PROGRESSIVE_STEP,
-        progressiveThreshold: PROGRESSIVE_STEP,
+        progressive: 10_000,
+        progressiveThreshold: 10_000,
         progressiveChunkMode: "sequential",
       });
     });
   }
 
-  it("shares one frozen setting", () => expect(Object.isFrozen(PROGRESSIVE)).toBe(true));
+  it("takes a quarter of the longest series as the step, from 10,000 to 50,000", () => {
+    const step = (...sizes: number[]) =>
+      progressive(sizes.map((n) => ({ data: Array(n) }))).progressive;
+    expect(step()).toBe(10_000);
+    expect(step(33_333, 33_333, 33_333)).toBe(10_000);
+    expect(step(10, 100_000)).toBe(25_000);
+    expect(step(1_000_000)).toBe(50_000);
+    expect(progressive([{ source: Array(100_000) }]).progressive).toBe(25_000);
+  });
+
+  it("finds the points of a scatter chart and the rows of a pairs chart", () => {
+    const n = 100_000;
+    const x = Array.from({ length: n }, (_, i) => i);
+    const scatter = builders.scatter({ columns: { x, y: x } }, { x: "x", y: "y" });
+    expect(scatter).toMatchObject({ progressive: n / 4 });
+    const pairs = cases.pairs as { data: object; config: object };
+    const wide = { ...pairs.data, columns: { a: x, b: x } };
+    const build = builders.pairs as (d: unknown, c: unknown) => object;
+    expect(build(wide, pairs.config)).toMatchObject({ progressive: n / 4 });
+  });
 });

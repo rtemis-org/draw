@@ -1243,18 +1243,18 @@ var RtemisDraw = (() => {
       return theme.label_color;
     });
   }
-  function circularPixelOffset(index, count, gap) {
-    const angle = 2 * Math.PI * index / count;
+  function circularPixelOffset(index, count2, gap) {
+    const angle = 2 * Math.PI * index / count2;
     return Object.freeze({
       x: Math.sin(angle) * gap,
       y: Math.cos(angle) * gap
     });
   }
-  function resolvePtmPixelOffset(index, count, placement, markerSize, ptmSymbolSize) {
+  function resolvePtmPixelOffset(index, count2, placement, markerSize, ptmSymbolSize) {
     const residueRadius = markerSize / 2;
     const ptmRadius = ptmSymbolSize / 2;
     const radialDistance = placement === "innerRadial" ? Math.max(0, residueRadius - ptmRadius) : placement === "radial" ? residueRadius : residueRadius + ptmRadius;
-    return circularPixelOffset(index + 1, count, radialDistance);
+    return circularPixelOffset(index + 1, count2, radialDistance);
   }
   function clampOpacity(value, fallback = 0.35) {
     if (value === void 0 || Number.isNaN(value)) {
@@ -1920,12 +1920,14 @@ var RtemisDraw = (() => {
   }
 
   // src/shared/progressive.ts
-  var PROGRESSIVE_STEP = 5e4;
-  var PROGRESSIVE = Object.freeze({
-    progressive: PROGRESSIVE_STEP,
-    progressiveThreshold: PROGRESSIVE_STEP,
-    progressiveChunkMode: "sequential"
-  });
+  var STEP_MIN = 1e4;
+  var STEP_MAX = 5e4;
+  var count = (items) => Array.isArray(items) ? items.length : 0;
+  function progressive(holders) {
+    const longest = holders.reduce((m, h) => Math.max(m, count(h.data), count(h.source)), 0);
+    const step = Math.min(STEP_MAX, Math.max(STEP_MIN, Math.ceil(longest / 4)));
+    return { progressive: step, progressiveThreshold: step, progressiveChunkMode: "sequential" };
+  }
 
   // src/charts/boxplot/renderers.ts
   var BOXPLOT_POINTS = "rtemis.boxplot_points.v1";
@@ -2410,7 +2412,7 @@ var RtemisDraw = (() => {
       grid,
       ...dataZoom ? { dataZoom } : {},
       series: [...boxes, ...overlays, ...layers],
-      ...PROGRESSIVE,
+      ...progressive([...overlays, ...layers]),
       ...appearance.animation === void 0 ? {} : { animation: appearance.animation }
     };
   }
@@ -2534,9 +2536,9 @@ var RtemisDraw = (() => {
     const held = /* @__PURE__ */ new Map();
     return all.filter((i) => {
       const place = Math.round(values[i] / PLACE);
-      const count = held.get(place) ?? 0;
-      held.set(place, count + 1);
-      return count < most;
+      const count2 = held.get(place) ?? 0;
+      held.set(place, count2 + 1);
+      return count2 < most;
     });
   }
 
@@ -2669,7 +2671,7 @@ var RtemisDraw = (() => {
       }
     });
     return {
-      ...PROGRESSIVE,
+      ...progressive(series),
       ...config.title ? { title: { text: config.title, left: "center" } } : {},
       legend: {
         show: config.legend ?? true,
@@ -2881,20 +2883,20 @@ var RtemisDraw = (() => {
           for (let row = 0; row < k; row++) {
             if (row === col !== correct) continue;
             const fraction = r.fraction[row]?.[col] ?? null;
-            const count = p.counts[row]?.[col] ?? 0;
+            const count2 = p.counts[row]?.[col] ?? 0;
             marks.push({
               value: [
                 col,
                 row,
                 fraction ?? 0,
-                count,
+                count2,
                 classes[row],
                 classes[col],
                 fraction,
                 rate(fraction)
               ],
               label: label(
-                Number.isInteger(count) ? count.toFixed(0) : String(count),
+                Number.isInteger(count2) ? count2.toFixed(0) : String(count2),
                 ramp(low, hue, fraction ?? 0)
               )
             });
@@ -3361,7 +3363,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
           type: "scatter",
           name: line.name,
           ...targets,
-          ...PROGRESSIVE,
+          ...progressive([targets]),
           clip: true,
           z: 3
         });
@@ -3682,8 +3684,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const y = x.map((at) => {
       let sum = 0;
       for (let b = 0; b < bins; b++) {
-        const count = counts[b];
-        if (count !== 0) sum += count * kernelAt(kernel, at - centers[b], bw);
+        const count2 = counts[b];
+        if (count2 !== 0) sum += count2 * kernelAt(kernel, at - centers[b], bw);
       }
       return sum / size;
     });
@@ -4660,7 +4662,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         seriesIndex: heatmapIndex
       },
       series,
-      ...PROGRESSIVE
+      ...progressive(series)
     };
   }
   function dendrogramSeries(index, data, orientation, color, colors) {
@@ -5041,14 +5043,14 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     if (!(summary2.n > 0) || !Number.isFinite(summary2.min) || !Number.isFinite(summary2.max)) {
       throw new Error("A histogram needs at least one finite value to bin.");
     }
-    const count = Math.min(
+    const count2 = Math.min(
       options.bins ?? classCount(summary2, options.breaks ?? "Sturges"),
       MAX_CLASSES
     );
-    if (!(count >= 1)) {
-      throw new Error(`\`bins\` must be at least 1; it is ${count}.`);
+    if (!(count2 >= 1)) {
+      throw new Error(`\`bins\` must be at least 1; it is ${count2}.`);
     }
-    return pretty(summary2.min, summary2.max, count, 1);
+    return pretty(summary2.min, summary2.max, count2, 1);
   }
 
   // src/shared/fit.ts
@@ -6217,7 +6219,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       } : {},
       ...time ? { useUTC: true } : {},
       series: [...points, ...fits?.series ?? [], ...rugs, ...diagonal],
-      ...PROGRESSIVE,
+      ...progressive([...points, ...rugs]),
       ...appearance.animation === void 0 ? {} : { animation: appearance.animation }
     };
   }
@@ -6584,21 +6586,22 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     }
     const palette = asArray(config.palette);
     const colors = palette.length > 0 ? palette : appearance.palette;
+    const dataset = rowsOf.map((rows) => ({
+      dimensions: variables.map((_, i) => ({ name: `v${i}`, type: "number" })),
+      source: rows.map((row) => values.map((v, i) => levels[i] ? null : v[row]))
+    }));
     return {
       ...config.title ? { title: { text: config.title } } : {},
       ...colors && colors.length > 0 ? { color: [...colors] } : {},
       tooltip: { trigger: "item" },
       ...groups ? { legend: { data: groups, itemStyle: { opacity: 1 } } } : {},
-      dataset: rowsOf.map((rows) => ({
-        dimensions: variables.map((_, i) => ({ name: `v${i}`, type: "number" })),
-        source: rows.map((row) => values.map((v, i) => levels[i] ? null : v[row]))
-      })),
+      dataset,
       grid,
       xAxis,
       yAxis,
       ...visualMap.length > 0 ? { visualMap } : {},
       series: [...points, ...curves, ...summaries, ...texts],
-      ...PROGRESSIVE,
+      ...progressive([...points, ...dataset]),
       ...appearance.animation === void 0 ? {} : { animation: appearance.animation }
     };
   }
@@ -7892,7 +7895,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       ...dataZoom ? { dataZoom } : {},
       ...xyZoomed ? { toolbox: xyZoomed.toolbox } : {},
       series,
-      ...PROGRESSIVE
+      ...progressive(series)
     };
   }
 
@@ -10243,7 +10246,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         inRange: { color: colors }
       },
       series: [{ type: "heatmap", data: cells }],
-      ...PROGRESSIVE
+      ...progressive([{ data: cells }])
     };
   }
 
@@ -10515,7 +10518,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     }
     const digits = config.digits ?? 3;
     const fmt = (v) => ddSci(v, digits);
-    const count = (v) => typeof v === "number" && Number.isFinite(v) ? String(v) : "NA";
+    const count2 = (v) => typeof v === "number" && Number.isFinite(v) ? String(v) : "NA";
     const palette = asArray(config.palette);
     const colors = palette.length > 0 ? palette : appearance.palette ?? [];
     const colorOf = (i) => colors.length > 0 ? colors[i % colors.length] : void 0;
@@ -10549,8 +10552,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         fmt(c.survival[j]),
         fmt(c.lower?.[j]),
         fmt(c.upper?.[j]),
-        count(c.n_risk?.[j]),
-        count(c.n_censor?.[j])
+        count2(c.n_risk?.[j]),
+        count2(c.n_censor?.[j])
       ]);
       series.push({
         type: "line",
@@ -10734,7 +10737,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       curves.forEach((_, i) => {
         const payload = {
           ...base,
-          labels: risk.time.map((_2, k) => count(risk.counts[i]?.[k]))
+          labels: risk.time.map((_2, k) => count2(risk.counts[i]?.[k]))
         };
         series.push({
           type: "custom",
@@ -10790,7 +10793,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       },
       tooltip: { trigger: "item", confine: true },
       series,
-      ...PROGRESSIVE
+      ...progressive(series)
     });
   }
   function firstMargin(margin, fallback) {

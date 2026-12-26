@@ -22,7 +22,7 @@ import {
   equalAxisLimits,
   extent,
 } from "../../shared/limits.ts";
-import { PROGRESSIVE } from "../../shared/progressive.ts";
+import { progressive } from "../../shared/progressive.ts";
 import {
   asArray,
   type ColumnNames,
@@ -386,7 +386,7 @@ export function buildScatterOption(
       : {}),
     ...(time ? { useUTC: true } : {}),
     series: [...points, ...(fits?.series ?? []), ...rugs, ...diagonal],
-    ...PROGRESSIVE,
+    ...progressive([...points, ...rugs]),
     ...(appearance.animation === undefined ? {} : { animation: appearance.animation }),
   };
 }

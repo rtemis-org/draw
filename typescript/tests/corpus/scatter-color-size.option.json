@@ -4659,7 +4659,7 @@
       }
     }
   ],
-  "progressive": 50000,
-  "progressiveThreshold": 50000,
+  "progressive": 10000,
+  "progressiveThreshold": 10000,
   "progressiveChunkMode": "sequential"
 }

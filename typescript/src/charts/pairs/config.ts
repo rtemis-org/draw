@@ -2,7 +2,7 @@ import { escapeHtml, formatNumber } from "../../shared/format.ts";
 import { DEFAULT_MARGIN, type MarginMembers } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { type AxisLimits, calcLimits, DEFAULT_PAD } from "../../shared/limits.ts";
-import { PROGRESSIVE } from "../../shared/progressive.ts";
+import { progressive } from "../../shared/progressive.ts";
 import {
   asArray,
   type ColumnNames,
@@ -435,21 +435,22 @@ export function buildPairsOption(
 
   const palette = asArray(config.palette);
   const colors = palette.length > 0 ? palette : appearance.palette;
+  const dataset = rowsOf.map((rows) => ({
+    dimensions: variables.map((_, i) => ({ name: `v${i}`, type: "number" })),
+    source: rows.map((row) => values.map((v, i) => (levels[i] ? null : v[row]))),
+  }));
   return {
     ...(config.title ? { title: { text: config.title } } : {}),
     ...(colors && colors.length > 0 ? { color: [...colors] } : {}),
     tooltip: { trigger: "item" },
     ...(groups ? { legend: { data: groups, itemStyle: { opacity: 1 } } } : {}),
-    dataset: rowsOf.map((rows) => ({
-      dimensions: variables.map((_, i) => ({ name: `v${i}`, type: "number" })),
-      source: rows.map((row) => values.map((v, i) => (levels[i] ? null : v[row]))),
-    })),
+    dataset,
     grid,
     xAxis,
     yAxis,
     ...(visualMap.length > 0 ? { visualMap } : {}),
     series: [...points, ...curves, ...summaries, ...texts],
-    ...PROGRESSIVE,
+    ...progressive([...points, ...dataset]),
     ...(appearance.animation === undefined ? {} : { animation: appearance.animation }),
   };
 }
