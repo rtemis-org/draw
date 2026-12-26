@@ -1,5 +1,6 @@
 import { ddSci } from "../../shared/format.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
+import { PROGRESSIVE } from "../../shared/progressive.ts";
 import { asArray, type ColumnNames } from "../../shared/source.ts";
 import { hoverVertices, THIN_FROM } from "../../shared/thin.ts";
 import { SIGN_COLORS } from "../../theme/tokens.ts";
@@ -356,6 +357,7 @@ function buildCurveOption(
         type: "scatter",
         name: line.name,
         ...targets,
+        ...PROGRESSIVE,
         clip: true,
         z: 3,
       });

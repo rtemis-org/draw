@@ -70,7 +70,10 @@ describe("buildChoroplethScale", () => {
         if (c.classification === "equal" || holds) kept.push(t);
       }
       expect(scale.thresholds, name).toEqual(kept);
-      expect(scale.colors, name).toEqual(c.colors?.slice(0, kept.length + 1));
+      // The classes that remain span the whole ramp.
+      expect(scale.colors, name).toHaveLength(kept.length + 1);
+      if (kept.length + 1 === c.num_classes) expect(scale.colors, name).toEqual(c.colors);
+      expect(scale.colors[0], name).toBe(c.colors?.[0]);
       expect([scale.missingColor, scale.min, scale.max], name).toEqual([
         c.missingColor,
         c.min,
@@ -120,6 +123,22 @@ describe("buildChoroplethScale", () => {
     expect(labels([1, 100], "jenks")).toHaveLength(2);
     // Equal intervals state the scale, whether a region falls in each or not.
     expect(labels([1, 100], "equal")).toHaveLength(5);
+  });
+
+  it("gives the highest class the end of the ramp, however many classes remain", () => {
+    const colors = (values: number[], classification: MapClassification) =>
+      buildChoroplethScale(values, { classification }, {}, chromatic).colors;
+    const full = colors([1, 100], "equal");
+    expect(colors([1, 2, 3, 4], "quantile")).toHaveLength(4);
+    for (const values of [
+      [1, 100],
+      [1, 2, 3, 4],
+      [1, 2, 3, 9, 9, 9, 9],
+    ]) {
+      const used = colors(values, "quantile");
+      expect([used[0], used.at(-1)]).toEqual([full[0], full.at(-1)]);
+    }
+    expect(colors([5, 5], "quantile")).toEqual([full[0]]);
   });
 
   it("labels the classes with their bounds to three significant digits", () => {

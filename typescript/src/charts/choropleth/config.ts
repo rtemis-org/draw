@@ -328,7 +328,7 @@ function rampColors(interp: ColorInterpolator, n: number, dark: boolean, divergi
   // of it, so the lowest class stays visible on the background.
   const t0 = diverging ? 0 : dark ? 0.3 : 0.12;
   const t1 = diverging ? 1 : dark ? 1 : 0.95;
-  return Array.from({ length: n }, (_, i) => interp(t0 + ((t1 - t0) * i) / (n - 1)));
+  return Array.from({ length: n }, (_, i) => interp(t0 + ((t1 - t0) * i) / Math.max(1, n - 1)));
 }
 
 /** Breaks at the i/classes quantiles, by linear interpolation between order statistics. */
@@ -419,9 +419,10 @@ const boundText = (v: number) => String(formatNumber(v));
  * close a class without a region is dropped as well; equal intervals keep
  * theirs, whose widths state the scale. A class holds its lower break, so a break
  * at the maximum is the class of the values equal to it, such as one outlying
- * region; colors sampled from `colormap` (default
- * `"blues"`), a sequential scheme over [0.12, 0.95], or [0.3, 1] in the dark
- * scheme, a diverging one over [0, 1]; the missing color of the scheme; and
+ * region; colors sampled from `colormap` (default `"blues"`) over the classes
+ * that remain, so the highest class takes the end of the scheme: a sequential
+ * scheme over [0.12, 0.95], or [0.3, 1] in the dark scheme, a diverging one over
+ * [0, 1]; the missing color of the scheme; and
  * one legend entry per class labeled "low – high", bounds in
  * {@link formatNumber}. No finite value gives no breaks and no legend.
  */
@@ -436,12 +437,12 @@ export function buildChoroplethScale(
   const colormap = config.colormap ?? "blues";
   const interp = interpolators[INTERPOLATOR[colormap] ?? "interpolateBlues"];
   const classes = Math.max(2, Math.min(12, Math.round(config.num_classes ?? 5)));
-  const colors = rampColors(interp, classes, dark, DIVERGING.has(colormap));
+  const colorsOf = (n: number) => rampColors(interp, n, dark, DIVERGING.has(colormap));
   const sorted = [...values]
     .filter((v): v is number => typeof v === "number" && Number.isFinite(v))
     .sort((a, b) => a - b);
   if (sorted.length === 0) {
-    return { thresholds: [], colors: colors.slice(0, 1), missingColor, min: 0, max: 0, legend: [] };
+    return { thresholds: [], colors: colorsOf(1), missingColor, min: 0, max: 0, legend: [] };
   }
   const min = sorted[0] as number;
   const max = sorted[sorted.length - 1] as number;
@@ -461,7 +462,7 @@ export function buildChoroplethScale(
     if (t > low && t <= max && holds) thresholds.push(t);
   }
   const bounds = [min, ...thresholds, max];
-  const used = colors.slice(0, thresholds.length + 1);
+  const used = colorsOf(thresholds.length + 1);
   return {
     thresholds,
     colors: used,

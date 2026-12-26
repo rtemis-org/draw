@@ -3361,6 +3361,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
           type: "scatter",
           name: line.name,
           ...targets,
+          ...PROGRESSIVE,
           clip: true,
           z: 3
         });
@@ -11642,7 +11643,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   function rampColors(interp, n, dark, diverging) {
     const t0 = diverging ? 0 : dark ? 0.3 : 0.12;
     const t1 = diverging ? 1 : dark ? 1 : 0.95;
-    return Array.from({ length: n }, (_, i) => interp(t0 + (t1 - t0) * i / (n - 1)));
+    return Array.from({ length: n }, (_, i) => interp(t0 + (t1 - t0) * i / Math.max(1, n - 1)));
   }
   function quantileBreaks(sorted, classes) {
     const breaks = [];
@@ -11714,10 +11715,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const colormap = config.colormap ?? "blues";
     const interp = interpolators[INTERPOLATOR[colormap] ?? "interpolateBlues"];
     const classes = Math.max(2, Math.min(12, Math.round(config.num_classes ?? 5)));
-    const colors = rampColors(interp, classes, dark, DIVERGING.has(colormap));
+    const colorsOf = (n) => rampColors(interp, n, dark, DIVERGING.has(colormap));
     const sorted = [...values].filter((v) => typeof v === "number" && Number.isFinite(v)).sort((a, b) => a - b);
     if (sorted.length === 0) {
-      return { thresholds: [], colors: colors.slice(0, 1), missingColor, min: 0, max: 0, legend: [] };
+      return { thresholds: [], colors: colorsOf(1), missingColor, min: 0, max: 0, legend: [] };
     }
     const min = sorted[0];
     const max = sorted[sorted.length - 1];
@@ -11730,7 +11731,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       if (t > low && t <= max && holds) thresholds.push(t);
     }
     const bounds = [min, ...thresholds, max];
-    const used = colors.slice(0, thresholds.length + 1);
+    const used = colorsOf(thresholds.length + 1);
     return {
       thresholds,
       colors: used,

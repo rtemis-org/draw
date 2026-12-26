@@ -16,7 +16,7 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * **Two nodes of one name in `draw_network()`,** in `nodes` or in the names of a matrix. Keep one row for each node: `nodes[!duplicated(nodes$id), , drop = FALSE]`; give a matrix unique names: `dimnames(x) <- rep(list(make.unique(rownames(x))), 2)`.
 
-* **Two rows of one pair of nodes in `draw_network()` with different weights or signs.** Combine them first. In an undirected network, `b` to `a` is the pair of `a` to `b`: `ends <- edges[c("source", "target")]; edges[c("source", "target")] <- list(do.call(pmin, ends), do.call(pmax, ends)); edges <- aggregate(weight ~ source + target, edges, sum)`. The chart drew the first weight.
+* **Two rows of one pair of nodes in `draw_network()` with different weights or signs.** Combine them first. In an undirected network, `b` to `a` is the pair of `a` to `b`: `ends <- edges[c("source", "target")]; edges[c("source", "target")] <- list(do.call(pmin, ends), do.call(pmax, ends)); edges <- aggregate(weight ~ source + target, edges, sum)`. The chart drew the first weight. `draw_graph()` shows the error in place of the chart. Rows of one weight and sign, equal but for rounding, are one edge, which counts once in the `value` of its nodes.
 
 * **Two rows of one category and group in a `BarConfig`, of one x and group in `draw_line()` or a `LineConfig`, or of one region in `draw_choropleth()`.** Say how to combine them: `aggregate = "mean"`, `"median"`, or `"sum"`.
 
@@ -40,7 +40,7 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * Scatter charts with `size` or `color`, histograms, density charts, and time series of more than about 120,000 values drew nothing and stopped with an error; they draw every value.
 
-* `draw_choropleth(classification = "jenks")` drew a region alone at the highest value in the class below it; it draws the region in a class of its own. With the default `"quantile"`, a highest value that several regions share has a class of its own where a quantile falls on it, and classes without a region are left out of the legend; other quantile maps keep their colors.
+* `draw_choropleth(classification = "jenks")` drew a region alone at the highest value in the class below it; it draws the region in a class of its own. With the default `"quantile"`, a highest value that several regions share has a class of its own where a quantile falls on it. Both leave out classes without a region and spread the colors over the classes that remain, so the highest class has the darkest color and the colors between can differ from those of an earlier version.
 
 * `draw_spectrogram()` of a matrix whose frequencies fall, such as a wavelet transform, drew high frequencies at the bottom; it draws frequencies and times from low to high in any order of the rows and columns.
 
@@ -60,7 +60,7 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * Charts with a column named `toString`, `valueOf`, or another member of a JavaScript object stopped in the browser; they draw it as any other column.
 
-* A row with a missing category drew a bar, a Sankey node, or a radar series named "null", counted with the text "NA" where the data held it. Bar and radar charts leave such a row out, as line charts and scatterplots do. For bar, radar, line, and scatter charts, a message gives the number of rows and the column without a value.
+* A row with a missing category drew a bar, a Sankey node, or a radar series named "null", counted with the text "NA" where the data held it. Bar and radar charts leave such a row out, as line charts and scatterplots do. For bar, radar, line, and scatter charts, and for `draw_fit()`, a message gives the number of rows and the column without a value.
 
 * Charts of a column made by `scale()`, a matrix of one column, drew axes without a line or bars; they draw its values.
 
@@ -94,7 +94,7 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * Errors name the cause and the row or column for a line over the end of daylight saving time, a clustering without a distance between two rows, a map row without a location, and `y` without a value. `draw_histogram()` draws one value with `breaks = "Scott"` or `"FD"`.
 
-* Whole numbers of 16 digits, such as IDs and times in microseconds, lost their last digit; charts draw and show every whole number up to 2^53.
+* Whole numbers of 16 digits, such as IDs and times in microseconds, lost their last digit; charts draw and show every whole number up to 2^53. Other numbers have 15 significant digits, so 0.3 and `0.1 + 0.2` are one x and one group.
 
 * `draw_heatmap()`, `draw_volcano()`, `draw_manhattan()`, `draw_survival()`, `draw_survfit()`, and `draw_boxplot()` with observation points prepare large data 7 to 60 times faster: a heatmap of 500 by 500 cells takes 0.6 s in place of 20 s.
 
