@@ -97,3 +97,20 @@ test_that("a series takes any name, an internal column's included", {
   xt <- draw_xt(c(1, 2), list(.x = c(5, 6)))
   expect_match(request_json(xt), '".x":[5,6]', fixed = TRUE)
 })
+
+test_that("dates beside date-times are placed at their midnight", {
+  day <- as.Date("2024-03-01") + 0:1
+  for (zone in c("UTC", "America/New_York")) {
+    time <- as.POSIXct(c("2024-03-01 12:00", "2024-03-02 12:00"), tz = zone)
+    midnight <- as.POSIXct(format(day), tz = zone)
+    expected <- timeseries_table(list(midnight, time), list(a = 1:2, b = 3:4))
+    expect_identical(
+      timeseries_table(list(day, time), list(a = 1:2, b = 3:4)),
+      expected
+    )
+    expect_identical(
+      timeseries_table(list(time, day), list(a = 1:2, b = 3:4))[["data"]][[1L]],
+      c(time, midnight)
+    )
+  }
+})

@@ -24,6 +24,8 @@
 
 * `draw_line()`, `draw_bar()`, and `draw_xt()` with a series named `.x`, `.category`, or another name of an internal column drew the wrong values or no series; they draw a series of any name.
 
+* `draw_xt()` with dates for one series and date-times for another drew each date-time at the start of its day; it draws date-times at their time and dates at midnight.
+
 * `draw_heatmap()`, `draw_volcano()`, `draw_manhattan()`, `draw_survival()`, `draw_survfit()`, and `draw_boxplot()` with observation points prepare large data 7 to 60 times faster: a heatmap of 500 by 500 cells takes 0.6 s in place of 20 s.
 
 * `draw_scatter()` reads a one-column data frame `x` or `y`, including a data.table or a tibble, as its column, and takes the column name as the default axis title; `true_pred_data()` and `draw_fit()` read a one-column data frame as one variable.

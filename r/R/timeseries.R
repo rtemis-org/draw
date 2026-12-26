@@ -273,6 +273,15 @@ timeseries_table <- function(
   }
   # A column of a time type keeps its type when stacked.
   stack_times <- function(parts) {
+    # `c()` takes the class of its first part, and a date has no time of day:
+    # beside date-times, a date stands for its midnight in their time zone.
+    dates <- vapply(parts, inherits, logical(1L), what = "Date")
+    if (any(dates) && !all(dates)) {
+      zone <- attr(as.POSIXct(parts[!dates][[1L]]), "tzone")[1L] %||% ""
+      parts[dates] <- lapply(parts[dates], function(day) {
+        as.POSIXct(format(day), tz = zone)
+      })
+    }
     out <- do.call(c, unname(parts))
     if (inherits(parts[[1L]], "POSIXct")) {
       attr(out, "tzone") <- attr(parts[[1L]], "tzone")
