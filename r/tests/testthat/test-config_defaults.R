@@ -67,7 +67,8 @@ test_that("the builders apply the defaults of the config classes", {
       list(defaults = I(names(config)[at_default]))
     )
   })
-  input <- withr::local_tempfile(fileext = ".json")
+  input <- tempfile(fileext = ".json")
+  on.exit(unlink(input), add = TRUE)
   jsonlite::write_json(
     list(cases = cases),
     input,
