@@ -262,7 +262,16 @@ function rtemisDrawFactory(el, width, height, bounded = false, onBackground = ()
       });
 
       if (x.option.grid3D) rtemisScatter3D.prepare(x.option, themeObj, currentWidth, currentHeight);
-      chart.setOption(x.option, true);
+      // setOption() paints at once. The paint waits for the fit below, which
+      // moves what this first pass places; the next frame paints a chart the
+      // fit leaves as it is.
+      const zr = chart.getZr();
+      zr.flush = () => {};
+      try {
+        chart.setOption(x.option, true);
+      } finally {
+        delete zr.flush;
+      }
       if (x.option.grid3D) rtemisScatter3D.dottedGuides(chart);
       // The package's fit lays the chart out on its surface; an unbounded A3
       // surface takes the diagram's height.

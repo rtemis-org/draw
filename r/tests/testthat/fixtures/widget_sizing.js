@@ -9,12 +9,20 @@ const directory = path.join(path.dirname(process.argv[2]), 'lib/draw');
 const panels = require(path.join(directory, 'panels.js'));
 
 function mount(element) {
-  const inits = [], resizes = [], options = [];
+  const inits = [], resizes = [], options = [], events = [];
+  class Surface {
+    painter = {getRenderedCanvas() {}};
+    on() {}
+    off() {}
+    flush() {events.push('paint');}
+  }
+  const zr = new Surface();
   const chart = {
-    setOption(option) {options.push(option);}, dispose() {}, on() {},
+    // ECharts paints at the end of setOption().
+    setOption(option) {options.push(option); zr.flush();}, dispose() {}, on() {},
     resize(size) {resizes.push(size);}, getWidth: () => element.clientWidth,
     getHeight: () => resizes.at(-1)?.height ?? inits[0].height,
-    getZr: () => ({on() {}, off() {}, painter: {getRenderedCanvas() {}}}),
+    getZr: () => zr,
     getDom: () => element, convertToPixel: () => [0, 0],
     getModel: () => ({getComponent: () => null}),
   };
@@ -26,13 +34,13 @@ function mount(element) {
     HTMLWidgets: {widget(definition) {context.definition = definition;}},
     rtemisA3: {fit() {}},
     rtemisPanels: {...panels, fitAxes() {}, fitHeatmap() {}, positionLegend() {},
-      centerVisualMaps() {}, fitGantt() {}, fitEndpointLabels() {}, fitChart() { return {}; }},
+      centerVisualMaps() {}, fitGantt() {}, fitEndpointLabels() {}, fitChart() { events.push('fit'); zr.flush(); return {}; }},
     echarts: {registerTheme() {}, init(_, __, size) {inits.push(size); return chart;}},
   };
   vm.createContext(context);
   vm.runInContext(fs.readFileSync(path.join(directory, 'theme_watch.js'), 'utf8'), context);
   vm.runInContext(source, context);
-  return {context, inits, resizes};
+  return {context, inits, resizes, events};
 }
 
 const element = (style, clientWidth) => ({style, clientWidth, parentElement: {style: {}},
@@ -100,6 +108,14 @@ const aspect = () => ({option: {grid: {left: 60, right: 40, top: 20, bottom: 60}
   context.definition.factory(el, 1100, 700).renderValue(payload);
   assert.equal(el.style.height, '100%');
   assert.equal(inits[0].height, 700);
+}
+
+// The first paint waits for the fit, which paints as before.
+{
+  const el = element({width: '100%', height: '500px'}, 1100);
+  const {context, events} = mount(el);
+  context.definition.factory(el, 1100, 500).renderValue({option: {}});
+  assert.deepEqual(events, ['fit', 'paint']);
 }
 
 console.log('Widget content box and host height sizing passed');
