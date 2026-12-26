@@ -51,8 +51,8 @@ factor level order, or first appearance for other vectors.}
 \item{breaks}{Optional Character, Numeric, or Numeric vector: Binning method.
 \code{NULL} puts the edges at multiples of a round width. A character string
 names a class-count rule of \code{\link[graphics:hist]{graphics::hist()}}: \code{"Sturges"}, \code{"Scott"}, or
-\code{"FD"}. A single number is a suggested number of bins, and a numeric vector
-gives the edges; the setup function writes them as \code{bins} or \code{bin_edges}.}
+\code{"FD"}. A single number is the most bins, and a numeric vector gives the
+edges; the setup function writes them as \code{bins} or \code{bin_edges}.}
 
 \item{palette}{Optional Character: Series colors, overriding the theme
 palette for this chart. \code{NULL} uses the theme's.}
@@ -95,11 +95,13 @@ colorbar: above left/right legends and vertical colorbars, before the
 first row of top/bottom legends and horizontal colorbars. \code{NULL} draws no
 title. A title does not add a missing legend.}
 
-\item{bins}{Optional Integer \verb{[1, 1000000]}: Suggested bin count. The edges
-are round numbers, so the count can differ from the number given.}
+\item{bins}{Optional Integer \verb{[2, 1000000]}: The most bins. The width is
+round, so a histogram can have fewer. Values on both sides of 0 have an
+edge at 0, which takes two bins. Overrides a rule named in \code{breaks}.}
 
 \item{bin_edges}{Optional Numeric vector: Finite, strictly increasing edges
-spanning every retained observation. Overrides \code{breaks}; excludes \code{bins}.}
+spanning every retained observation. The last bin holds the last edge too.
+Overrides \code{breaks}; excludes \code{bins}.}
 
 \item{normalization}{Character: \code{"count"}, \code{"probability"}, \code{"percent"},
 \code{"density"}, or \code{"count_density"}.}
@@ -162,13 +164,13 @@ fills. Missing groups are excluded; empty samples have zero counts.
 }
 \details{
 A bin holds its lower edge and not its upper one, so ages of 20 to 29 are one
-bin; the last bin holds the last edge too. \code{\link[graphics:hist]{graphics::hist()}} by default
-holds the upper edge.
+bin; \code{\link[graphics:hist]{graphics::hist()}} by default holds the upper edge. Where the largest
+value stands on an edge, a bin begins there.
 
 By default the edges are multiples of a round width: the smallest of 1, 2, or
-5 times a power of ten that gives at most twice the square root of the number
-of values, between 5 and 20 bins. Integer columns take a width of at least 1.
-\code{breaks}, \code{bins}, or \code{bin_edges} set other bins.
+5 times a power of ten that gives at most \code{bins} bins. \code{NULL} takes twice the
+square root of the number of values, between 5 and 20. Integer columns take a
+width of at least 1. \code{breaks} or \code{bin_edges} set other bins.
 
 Normalization is within each sample: \code{"count"} is the raw count;
 \code{"probability"} and \code{"percent"} divide by sample size (and multiply by 100

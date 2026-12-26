@@ -265,8 +265,8 @@ histogram_fill_alpha <- function(samples, bar_mode, mode) {
 
 #' Bin histogram samples and build their request
 #'
-#' Bins every sample on one set of edges (intervals `[left, right)`, the last
-#' one with its upper edge), and computes each sample's bin statistic and
+#' Bins every sample on one set of edges (intervals `[left, right)`), and
+#' computes each sample's bin statistic and
 #' density curve; `@rtemis/draw`'s histogram builder applies
 #' the normalization and lays out the bars.
 #' @inheritParams draw_histogram
@@ -358,11 +358,16 @@ method(histogram_option, class_any) <- function(
     )
   }
   if (is.null(edges)) {
-    rule <- config@bins %||% config@breaks
-    edges <- if (is.null(rule)) {
-      decimal_edges(length(values), min(values), max(values), is_whole)
+    edges <- if (is.null(config@bins) && !is.null(config@breaks)) {
+      rule_edges(values, config@breaks)
     } else {
-      rule_edges(values, rule)
+      decimal_edges(
+        length(values),
+        min(values),
+        max(values),
+        is_whole,
+        config@bins
+      )
     }
   }
   widths <- diff(edges)
@@ -451,36 +456,46 @@ holds_whole_numbers <- function(x) {
   ))
 }
 
-#' Edges of a class-count rule or a suggested bin count
+#' Edges of a class-count rule
 #'
 #' `graphics::hist()` adds steps, which gives an edge of 0.30000000000000004
 #' and puts 0.3 into the bin below it. Each edge is rounded to the double
-#' nearest its decimal. The outer edges still hold every value.
+#' nearest its decimal. Where the largest value stands on the last edge, one
+#' more bin opens there, since a bin does not hold its upper edge. Equal values
+#' so take the one bin that begins at or below them.
 #'
 #' @param values Numeric: Observations without missing entries.
-#' @param rule Character or Integer: Rule name or suggested bin count.
+#' @param rule Character: Rule name, as `graphics::hist()` takes it.
 #' @return Numeric: Increasing edges.
 #' @keywords internal
 #' @noRd
 rule_edges <- function(values, rule) {
   # The rules of Scott and of Freedman and Diaconis read a spread, which one
   # value does not have; every rule gives one value one bin.
-  if (is.character(rule) && length(values) == 1L) {
+  if (length(values) == 1L) {
     rule <- "Sturges"
   }
   edges <- graphics::hist(values, breaks = rule, plot = FALSE)[["breaks"]]
-  edges <- round(edges, 1 - floor(log10(edges[[2L]] - edges[[1L]])))
-  last <- length(edges)
+  width <- edges[[2L]] - edges[[1L]]
+  digits <- 1 - floor(log10(width))
+  edges <- round(edges, digits)
+  last <- edges[[length(edges)]]
+  if (max(values) >= last) {
+    edges <- c(edges, round(last + width, digits))
+  }
+  if (edges[[2L]] <= min(values)) {
+    edges <- edges[-1L]
+  }
+  # A round edge can lie above the smallest value by the rounding tolerance.
   edges[[1L]] <- min(edges[[1L]], values)
-  edges[[last]] <- max(edges[[last]], values)
   edges
 }
 
 #' Edges at multiples of a round decimal width
 #'
 #' The width is the smallest of 1, 2, or 5 times a power of ten that gives at
-#' most twice the square root of `n` bins, between 5 and 20, and at least 1 for
-#' whole numbers. The largest value lies below the last edge, since a bin does
+#' most `bins` bins, by default twice the square root of `n`, between 5 and 20,
+#' and at least 1 for whole numbers. The largest value lies below the last edge, since a bin does
 #' not hold its upper edge. Where all values are equal, the width is the power
 #' of ten of the value: 5.3 lies in the bin from 5 to 6.
 #'
@@ -489,11 +504,13 @@ rule_edges <- function(values, rule) {
 #' @param n Integer: Number of values.
 #' @param lo,hi Numeric: Smallest and largest value.
 #' @param is_whole Logical: Whether the column holds whole numbers.
+#' @param bins Optional Integer `[2, Inf)`: Most bins. Numbers on both sides of
+#'   0 have an edge between them at every width, so one bin cannot hold them.
 #' @return Numeric: Increasing edges.
 #' @keywords internal
 #' @noRd
-decimal_edges <- function(n, lo, hi, is_whole = FALSE) {
-  most <- min(20, max(5, floor(sqrt(4 * n))))
+decimal_edges <- function(n, lo, hi, is_whole = FALSE, bins = NULL) {
+  most <- bins %||% min(20, max(5, floor(sqrt(4 * n))))
   least <- if (is_whole) 0 else -324
   if (lo == hi && !is_whole) {
     # The exponent of the shortest decimal that reads back as the value.
@@ -536,13 +553,21 @@ edges_of_width <- function(lo, hi, most, digit, exponent) {
     as.integer(exponent)
   ))
   # The halves keep the difference of two numbers near the largest double finite.
-  if (width == 0 || (hi / 2 - lo / 2) / width > most) {
+  bins <- (hi / 2 - lo / 2) / width * 2
+  if (width == 0 || bins > 2 * most) {
     return(NULL)
   }
   # An edge is `k` widths from 0, where `k` can exceed the integers that a
   # double holds. It is counted in millions and a rest, and written as text.
   millions <- floor(lo / width / 1e6)
   edge <- function(rest) {
+    whole <- digit * (millions * 1e6 + rest)
+    if (max(abs(whole)) <= 2^53 && abs(exponent) <= 22) {
+      # A double holds both numbers, so one operation gives the nearest double.
+      return(
+        if (exponent < 0) whole / 10^-exponent else whole * 10^exponent
+      )
+    }
     units <- digit * rest
     high <- digit * millions + units %/% 1e6
     low <- units %% 1e6
@@ -560,7 +585,7 @@ edges_of_width <- function(lo, hi, most, digit, exponent) {
   while (edge(first + 1) <= lo) {
     first <- first + 1
   }
-  edges <- edge(first + 0:(most + 1))
+  edges <- edge(first + 0:min(most + 1, ceiling(bins) + 3))
   last <- which(edges > hi)[1L]
   if (is.na(last) || last > most + 1) {
     return(NULL)
@@ -584,8 +609,8 @@ decimal_numbers <- function(x) {
 
 #' The bin of each observation
 #'
-#' A bin holds its lower edge and not its upper one, and the last bin holds the
-#' last edge too. A value is placed by comparison with the edges: a division by
+#' A bin holds its lower edge and not its upper one. A value on the last of the
+#' edges that the user gives is in the last bin. A value is placed by comparison with the edges: a division by
 #' the width puts 0.3 into the bin that ends at 0.3.
 #'
 #' @param x Numeric: Observations between the first edge and the last.

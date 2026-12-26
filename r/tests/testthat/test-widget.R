@@ -1080,8 +1080,8 @@ test_that("draw_histogram with groups", {
 test_that("draw_histogram respects breaks parameter", {
   set.seed(1)
   w <- draw_histogram(rnorm(200), breaks = 20)
-  # hist() treats the requested bin count as a suggestion for pretty breaks.
-  expect_true(length(raw_option(w)$series[[1]]$data) >= 15L)
+  bins <- length(raw_option(w)$series[[1]]$data)
+  expect_true(bins > 5L && bins <= 20L)
 })
 
 # -- margins -------------------------------------------------------------------

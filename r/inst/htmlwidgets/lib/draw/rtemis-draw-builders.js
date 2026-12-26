@@ -5012,6 +5012,13 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     }
   }
   function pretty(lo, hi, n = 5, minN = Math.floor(n / 3)) {
+    const { first, last, at } = prettySteps(lo, hi, n, minN);
+    const values = Array.from({ length: last - first + 1 }, (_, i) => at(first + i));
+    values[0] = Math.min(lo, values[0]);
+    values[last - first] = Math.max(hi, values[last - first]);
+    return values;
+  }
+  function prettySteps(lo, hi, n, minN) {
     const h = 1.5;
     const h5 = 0.5 + 1.5 * h;
     const shrink = 0.75;
@@ -5058,7 +5065,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     let nu = Math.ceil(hi / unit - roundingEps);
     while (ns * unit > lo + roundingEps * unit) ns--;
     while (nu * unit < hi - roundingEps * unit) nu++;
-    let k = Math.trunc(0.5 + nu - ns);
+    const k = Math.trunc(0.5 + nu - ns);
     if (k < minN) {
       const d = minN - k;
       if (ns >= 0) {
@@ -5068,15 +5075,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         ns -= Math.trunc(d / 2);
         nu += Math.trunc(d / 2) + d % 2;
       }
-      k = minN;
     }
-    const values = Array.from(
-      { length: k + 1 },
-      (_, i) => decimalEdge(BigInt(ns) + BigInt(i), digit, exponent)
-    );
-    values[0] = Math.min(lo, values[0]);
-    values[k] = Math.max(hi, values[k]);
-    return values;
+    return { first: ns, last: nu, at: (at) => decimalEdge(BigInt(at), digit, exponent) };
   }
   var FEWEST_BINS = 5;
   var MOST_BINS = 20;
@@ -5098,8 +5098,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     }
     return edges;
   }
-  function decimalEdges({ n, min, max, isWhole: isWhole2 = false }) {
-    const most = Math.min(MOST_BINS, Math.max(FEWEST_BINS, Math.floor(Math.sqrt(4 * n))));
+  function decimalEdges({ n, min, max }, { bins, isWhole: isWhole2 = false } = {}) {
+    const most = bins ?? Math.min(MOST_BINS, Math.max(FEWEST_BINS, Math.floor(Math.sqrt(4 * n))));
     const least = isWhole2 ? 0 : LEAST_EXPONENT;
     if (min === max && !isWhole2) {
       const exponent = Math.max(Number(min.toExponential().split("e")[1]), LEAST_EXPONENT + 1);
@@ -5119,13 +5119,19 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       throw new Error("A histogram needs at least one finite value to bin.");
     }
     const { breaks, bins } = options;
-    const suggested = bins ?? (breaks ? classCount(summary2, breaks) : null);
-    if (suggested === null) return decimalEdges(summary2);
-    const count2 = Math.min(suggested, MAX_CLASSES);
-    if (!(count2 >= 1)) {
-      throw new Error(`\`bins\` must be at least 1; it is ${count2}.`);
+    const isGiven = bins !== null && bins !== void 0;
+    if (isGiven && !(Number.isInteger(bins) && bins >= 2 && bins <= MAX_CLASSES)) {
+      throw new Error(`\`bins\` must be a whole number from 2 to ${MAX_CLASSES}, not ${bins}.`);
     }
-    return pretty(summary2.min, summary2.max, count2, 1);
+    if (isGiven || !breaks) return decimalEdges(summary2, { bins: bins ?? null });
+    const count2 = Math.min(classCount(summary2, breaks), MAX_CLASSES);
+    const { min, max } = summary2;
+    const { first, last, at } = prettySteps(min, max, count2, 1);
+    const from = at(first + 1) <= min ? first + 1 : first;
+    const to = at(last) <= max ? last + 1 : last;
+    const edges = Array.from({ length: to - from + 1 }, (_, i) => at(from + i));
+    edges[0] = Math.min(min, edges[0]);
+    return edges;
   }
 
   // src/shared/fit.ts

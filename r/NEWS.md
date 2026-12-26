@@ -34,9 +34,11 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 ## Changes
 
-* `draw_histogram()` puts a value that equals an edge into the bin above it, so ages of 20 to 29 are one bin, with every setting of the bins; the last bin holds its upper edge too. Counts of values on an edge, such as whole numbers, differ from those of an earlier version and of `hist()`; `hist(x, right = FALSE)` counts in this way.
+* `draw_histogram()` puts a value that equals an edge into the bin above it, so ages of 20 to 29 are one bin, with every setting of the bins. Where the largest value stands on the last edge, one more bin begins there; the last of the edges that `bin_edges` gives belongs to the last bin. Counts of values on an edge, such as whole numbers, differ from those of an earlier version and of `hist()`; `hist(x, right = FALSE)` counts in this way.
 
-* `draw_histogram()` without `breaks` takes bins of a round width, 1, 2, or 5 times a power of ten, at most 20 of them, and of whole width for integers. `breaks = "Sturges"` gives the edges of an earlier version.
+* `bins` of `draw_histogram()`, or a single number as `breaks`, is the most bins, from 2; it was a suggestion that the chart could exceed. A call that sets it can draw fewer bins: for values from 0 to 10, `bins = 8` draws 6 bins of width 2 in place of 10 of width 1.
+
+* `draw_histogram()` without `breaks` takes bins of a round width, 1, 2, or 5 times a power of ten, at most 20 of them, and of whole width for integers. `breaks = "Sturges"` gives the rule of an earlier version.
 
 * Scatter, pairs, significance, survival, heatmap, spectrogram, and boxplot charts draw up to 10,000 points, cells, or marks of a series in one step, and longer series in data order in steps of a quarter of the longest, up to 50,000, so a chart of many points appears sooner.
 

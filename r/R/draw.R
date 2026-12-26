@@ -1676,13 +1676,13 @@ draw_density <- function(
 #' fills. Missing groups are excluded; empty samples have zero counts.
 #'
 #' A bin holds its lower edge and not its upper one, so ages of 20 to 29 are one
-#' bin; the last bin holds the last edge too. [graphics::hist()] by default
-#' holds the upper edge.
+#' bin; [graphics::hist()] by default holds the upper edge. Where the largest
+#' value stands on an edge, a bin begins there.
 #'
 #' By default the edges are multiples of a round width: the smallest of 1, 2, or
-#' 5 times a power of ten that gives at most twice the square root of the number
-#' of values, between 5 and 20 bins. Integer columns take a width of at least 1.
-#' `breaks`, `bins`, or `bin_edges` set other bins.
+#' 5 times a power of ten that gives at most `bins` bins. `NULL` takes twice the
+#' square root of the number of values, between 5 and 20. Integer columns take a
+#' width of at least 1. `breaks` or `bin_edges` set other bins.
 #'
 #' Normalization is within each sample: `"count"` is the raw count;
 #' `"probability"` and `"percent"` divide by sample size (and multiply by 100
@@ -1704,12 +1704,14 @@ draw_density <- function(
 #' @param breaks Optional Character, Numeric, or Numeric vector: Binning method.
 #'   `NULL` puts the edges at multiples of a round width. A character string
 #'   names a class-count rule of [graphics::hist()]: `"Sturges"`, `"Scott"`, or
-#'   `"FD"`. A single number is a suggested number of bins, and a numeric vector
-#'   gives the edges; the setup function writes them as `bins` or `bin_edges`.
-#' @param bins Optional Integer `[1, 1000000]`: Suggested bin count. The edges
-#'   are round numbers, so the count can differ from the number given.
+#'   `"FD"`. A single number is the most bins, and a numeric vector gives the
+#'   edges; the setup function writes them as `bins` or `bin_edges`.
+#' @param bins Optional Integer `[2, 1000000]`: The most bins. The width is
+#'   round, so a histogram can have fewer. Values on both sides of 0 have an
+#'   edge at 0, which takes two bins. Overrides a rule named in `breaks`.
 #' @param bin_edges Optional Numeric vector: Finite, strictly increasing edges
-#'   spanning every retained observation. Overrides `breaks`; excludes `bins`.
+#'   spanning every retained observation. The last bin holds the last edge too.
+#'   Overrides `breaks`; excludes `bins`.
 #' @param normalization Character: `"count"`, `"probability"`, `"percent"`,
 #'   `"density"`, or `"count_density"`.
 #' @param bin_stat Character `{"count", "sum", "mean", "min", "max"}`: Statistic of

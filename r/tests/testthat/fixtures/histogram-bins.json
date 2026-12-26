@@ -90,6 +90,22 @@
       "counts": [1, 0, 2, 1]
     },
     {
+      "name": "whole numbers 1 to 4",
+      "values": [1, 2, 3, 4],
+      "times": 25,
+      "is_whole": true,
+      "edges": [1, 2, 3, 4, 5],
+      "counts": [25, 25, 25, 25]
+    },
+    {
+      "name": "the numbers 1 to 4 in a column of doubles",
+      "values": [1, 2, 3, 4],
+      "times": 25,
+      "is_whole": false,
+      "edges": [1, 1.2, 1.4, 1.6, 1.8, 2, 2.2, 2.4, 2.6, 2.8, 3, 3.2, 3.4, 3.6, 3.8, 4, 4.2],
+      "counts": [25, 0, 0, 0, 0, 25, 0, 0, 0, 0, 25, 0, 0, 0, 0, 25]
+    },
+    {
       "name": "whole numbers with a width of 5",
       "values": [20, 24, 25, 79],
       "times": 100,
@@ -251,6 +267,69 @@
         0.38, 0.4, 0.42, 0.44
       ],
       "counts": [20, 0, 0, 0, 20, 0, 0, 0, 0, 0, 0, 20, 20, 0, 0, 0, 0, 0, 20]
+    },
+    {
+      "name": "at most 8 bins",
+      "values": [0, 2.5, 10],
+      "times": 10,
+      "is_whole": false,
+      "bins": 8,
+      "edges": [0, 2, 4, 6, 8, 10, 12],
+      "counts": [10, 10, 0, 0, 0, 10]
+    },
+    {
+      "name": "at most 12 bins of few values",
+      "values": [0, 2.5, 4, 9.9],
+      "times": 1,
+      "is_whole": false,
+      "bins": 12,
+      "edges": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+      "counts": [1, 0, 1, 0, 1, 0, 0, 0, 0, 1]
+    },
+    {
+      "name": "at most 2 bins on both sides of 0",
+      "values": [-3, 0, 2, 8],
+      "times": 1,
+      "is_whole": true,
+      "bins": 2,
+      "edges": [-10, 0, 10],
+      "counts": [1, 3]
+    },
+    {
+      "name": "at most 4 bins of whole numbers",
+      "values": [-3, 0, 2, 8],
+      "times": 1,
+      "is_whole": true,
+      "bins": 4,
+      "edges": [-5, 0, 5, 10],
+      "counts": [1, 2, 1]
+    },
+    {
+      "name": "at most 40 bins of whole numbers",
+      "values": [-3, 0, 2, 8],
+      "times": 1,
+      "is_whole": true,
+      "bins": 40,
+      "edges": [-3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+      "counts": [1, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 1]
+    },
+    {
+      "name": "at most 5 bins of doubles",
+      "values": [-1, 0.25, 0.5, 1],
+      "times": 1,
+      "is_whole": false,
+      "bins": 5,
+      "edges": [-1, -0.5, 0, 0.5, 1, 1.5],
+      "counts": [1, 0, 1, 1, 1]
+    },
+    {
+      "name": "at most 8 bins of one number",
+      "values": [5.3],
+      "times": 3,
+      "is_whole": false,
+      "bins": 8,
+      "edges": [5, 6],
+      "counts": [3]
     }
   ]
 }

@@ -81,9 +81,12 @@ HistogramConfig <- new_class(
       bins = prop_integer(
         NULL,
         nullable = TRUE,
-        min = 1L,
+        min = 2L,
         max = 1000000L,
-        description = "Suggested bin count; the edges are round numbers, so the count can differ."
+        description = paste(
+          "The most bins. The edges are at multiples of the smallest width, 1,",
+          "2, or 5 times a power of ten, that gives at most this many."
+        )
       ),
       bin_edges = prop_array(
         prop_number(),

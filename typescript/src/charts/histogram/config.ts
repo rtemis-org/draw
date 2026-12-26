@@ -37,9 +37,9 @@ export interface HistogramChartConfig extends MarginMembers, LegendMembers {
    * round width, 1, 2, or 5 times a power of ten, in at most 20 bins.
    */
   readonly breaks?: BreaksRule | null;
-  /** Suggested bin count, rounded to `pretty()` edges. */
+  /** The most bins, from 2. The edges are at multiples of the smallest round width that fits. */
   readonly bins?: number | null;
-  /** Bin edges, strictly increasing, spanning every value. */
+  /** Bin edges, strictly increasing, spanning every value; the last bin holds the last edge too. */
   readonly bin_edges?: readonly number[] | null;
   /** Height of a bin within its sample. Default `"count"`. */
   readonly normalization?: HistogramNormalization;
@@ -137,7 +137,7 @@ export interface HistogramSample {
   readonly name?: string | null;
   /** Number of values binned. */
   readonly n: number;
-  /** Values in each bin, `[lower, upper)`, the last one with its upper edge. */
+  /** Values in each bin, `[lower, upper)`; a value on the last edge is in the last bin. */
   readonly counts: readonly number[];
   /** `bin_stat` of the values in each bin, 0 for an empty bin; unset for a count. */
   readonly values?: readonly number[] | null;
