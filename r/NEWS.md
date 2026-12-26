@@ -1,5 +1,31 @@
 # rtemis.draw 0.6.0
 
+## Calls that now stop
+
+These calls drew a wrong or an empty chart. Each stops with an error that names the column, the row, or the name at fault.
+
+* **Text or a factor as `y` of a `BarConfig`.** Convert the column first: `as.numeric(y)`, or `as.numeric(as.character(y))` for a factor.
+
+* **A factor as `value` of `draw_choropleth()` or as `weight` of `draw_network()`.** Convert it with `as.numeric(as.character(value))`; the chart drew the positions of the levels.
+
+* **An infinite value in `y` of a `BarConfig`.** Set it to `NA`, which draws no bar: `y[is.infinite(y)] <- NA`.
+
+* **Dates as `y` of a line, scatter, or bar chart.** Give the dates as `x`, or draw a number, such as the days since the first date: `as.numeric(y - min(y))`.
+
+* **Two series of one name in `draw_line()`, or two columns of one name in `draw_boxplot()`.** Name each once: `names(y) <- make.unique(names(y))`. The chart drew the first one's values for both.
+
+* **Two nodes of one name in `draw_network()`,** in `nodes` or in the names of a matrix. Keep one row for each node: `nodes[!duplicated(nodes$id), , drop = FALSE]`; give a matrix unique names: `dimnames(x) <- rep(list(make.unique(rownames(x))), 2)`.
+
+* **Two rows of one category and group in a `BarConfig`, of one x and group in `draw_line()` or a `LineConfig`, or of one region in `draw_choropleth()`.** Say how to combine them: `aggregate = "mean"`, `"median"`, or `"sum"`.
+
+* **A missing, infinite, or negative value, or a cycle, in `draw_sankey()`.** Leave out the link, or reverse a negative one: swap its `source` and `target` and take `abs(value)`.
+
+* **A task of `draw_gantt()` that ends before it starts.** Correct its times. A task that ends at its start is drawn.
+
+* **A missing `label` or `group` in `draw_gantt()`, or a missing `source` or `target` in `draw_sankey()`.** Leave the row out, or name the category: `tasks$group[is.na(tasks$group)] <- "Unknown"`. The error is shown in place of the chart.
+
+## Changes
+
 * Scatter, pairs, significance, survival, heatmap, spectrogram, and boxplot charts draw up to 50,000 points, cells, or marks of a series in one step, and larger series in steps of 50,000 in data order, so a chart of many points appears sooner.
 
 * A drawing lays out its legend, axes, and color scale before it draws its series and paints, so a chart of 100,000 points in groups appears in about half the time.
@@ -18,10 +44,6 @@
 
 * Charts drew `integer64` values, which `data.table::fread()` and database drivers return, as numbers near zero; they draw the integers, with a message where one is beyond 2^53 and loses a digit.
 
-* `draw_choropleth()` with a factor `value`, and `draw_network()` with a factor `weight` or `sign`, drew the positions of the factor's levels; both stop with an error that names the column.
-
-* `draw_line()` and `draw_boxplot()` with two series or columns of one name drew the first one's values for both; both stop with an error that gives the name.
-
 * `draw_line()`, `draw_bar()`, and `draw_xt()` with a series named `.x`, `.category`, or another name of an internal column drew the wrong values or no series; they draw a series of any name.
 
 * `draw_xt()` with dates for one series and date-times for another drew each date-time at the start of its day; it draws date-times at their time and dates at midnight.
@@ -32,11 +54,11 @@
 
 * Charts with a column named `toString`, `valueOf`, or another member of a JavaScript object stopped in the browser; they draw it as any other column.
 
-* A row with a missing category drew a bar, a Sankey node, or a radar series named "null", counted with the text "NA" where the data held it. Bar and radar charts leave such a row out, as line charts and scatterplots do; Sankey and Gantt charts stop with an error that names the column and the row.
+* A row with a missing category drew a bar, a Sankey node, or a radar series named "null", counted with the text "NA" where the data held it. Bar and radar charts leave such a row out, as line charts and scatterplots do.
 
 * Charts of a column made by `scale()`, a matrix of one column, drew axes without a line or bars; they draw its values.
 
-* `draw_network()` prepares a network of 300 nodes and 44,850 edges in 0.4 s in place of 17 s. Two nodes of one name, and an edge without one of its nodes, stop with an error that names them.
+* `draw_network()` prepares a network of 300 nodes and 44,850 edges in 0.4 s in place of 17 s.
 
 * `draw_network()` of an edge list with negative weights and no `sign` column drew every edge in gray and grouped nodes of a negative edge together; it draws the edges in the colors of their signs, as it does for a matrix.
 
@@ -48,15 +70,15 @@
 
 * `fit = "polynomial"` stopped where x holds large values, such as calendar years, and any `fit` stopped for groups of numbers from 100,000; both are fitted.
 
-* `draw_roc()`, `draw_pr()`, and `draw_calibration()` draw a million rows in about a second or less; they drew nothing within 20 seconds.
+* `draw_calibration()` draws a million rows in about a second; it drew nothing within 20 seconds.
 
 * `draw_ts(roll_fn = "median")` computes a window of 1,001 on 20,000 values in 6 ms in place of 2.8 s.
 
 * `draw_heatmap()` of a matrix of zeros drew the middle of the negative color; it draws the background, the color of zero.
 
-* `draw_gantt()` drew a task that ends before it starts as a bar of one pixel; it stops with an error that names the task. Tasks with dates drew on an axis of numbers from 1970 unless `axis_type = "time"` was set; they take a time axis.
+* `draw_gantt()` drew tasks with dates on an axis of numbers from 1970 unless `axis_type = "time"` was set; it draws them on a time axis.
 
-* Line, scatter, and bar charts of durations or logical values, and bar charts of text, a factor, or infinite values, drew nothing. They draw durations and logical values as numbers, and stop with an error that names the column for the others, dates as the values of `y` among them.
+* Line, scatter, and bar charts of a config whose `y` holds durations or logical values drew nothing; they draw them as numbers.
 
 * `draw_scatter()` takes dates and date-times for `x`, as `draw_line()` does.
 
@@ -92,7 +114,7 @@
 
 * `fit` takes `"polynomial"` (`fit_params` `degree`) and `"loess"` (`span`) besides `"glm"`, `"gam"`, and rtemis learners; `fit_per_group = FALSE` fits one curve over every group.
 
-* `draw_line()` and `LineConfig` gain `aggregate` (`"none"`, `"sum"`, `"mean"`, `"median"`), which combines the rows that share an x and group, `stack`, which stacks filled areas and requires `area = TRUE`, and `line_style`, the dash pattern of each line; with `"none"`, two such rows stop the chart with an error. `group` combines with several `y` columns. `points` defaults to `FALSE`, and a value with no neighbor to join keeps its marker. `draw_line()` takes `zoom` as `TRUE` or `FALSE` and `margins` in pixels.
+* `draw_line()` and `LineConfig` gain `aggregate` (`"none"`, `"sum"`, `"mean"`, `"median"`), which combines the rows that share an x and group, `stack`, which stacks filled areas and requires `area = TRUE`, and `line_style`, the dash pattern of each line. `group` combines with several `y` columns. `points` defaults to `FALSE`, and a value with no neighbor to join keeps its marker. `draw_line()` takes `zoom` as `TRUE` or `FALSE` and `margins` in pixels.
 
 * `draw_line()` and `LineConfig` take the fit arguments of `draw_scatter()` and draw each fit dashed in its line's color, with `aggregate = "none"` and `area = FALSE`.
 
@@ -104,7 +126,7 @@
 
 * `draw_add_fit()` accepts named coordinate and bound vectors, such as the columns of a `predict(..., interval = "confidence")` matrix, and drops their names.
 
-* `BarConfig` gains `group`, which splits each value column into one series per group, `aggregate` (`"none"`, `"sum"`, `"mean"`, `"median"`), which combines the rows that share a category and group, and `ylim`, the value axis limits; with `"none"`, two such rows stop the chart with an error. A `BarConfig` with `y` unset counts the rows of each category and group. A factor group or category keeps its level order, and a horizontal bar chart lists its categories top to bottom. `draw_bar()` takes `zoom` as `TRUE` or `FALSE` and `margins` in pixels.
+* `BarConfig` gains `group`, which splits each value column into one series per group, `aggregate` (`"none"`, `"sum"`, `"mean"`, `"median"`), which combines the rows that share a category and group, and `ylim`, the value axis limits. A `BarConfig` with `y` unset counts the rows of each category and group. A factor group or category keeps its level order, and a horizontal bar chart lists its categories top to bottom. `draw_bar()` takes `zoom` as `TRUE` or `FALSE` and `margins` in pixels.
 
 * `draw_histogram()` takes `zoom` as `TRUE` or `FALSE` and `margins` in pixels. The y axis is named after a bar's height unless `ylab` is given: the normalization ("Count", "Percent", ...) or the bin statistic of the column ("Mean X").
 
@@ -112,13 +134,13 @@
 
 * With `height` unset, a Gantt chart takes 20 pixels per task row plus 96, at least 220, and every row is labeled.
 
-* Sankey links default to a source-to-target gradient (`link_color = "gradient"`, `link_opacity = 0.2`) and highlight a node's links on hover; rows with the same source and target are summed; a missing, infinite, or negative value, or a cycle, stops with an error. `SankeyConfig` gains `link_color`, `link_opacity`, `label_font_size`, and the four `margin_*` members.
+* Sankey links default to a source-to-target gradient (`link_color = "gradient"`, `link_opacity = 0.2`) and highlight a node's links on hover; rows with the same source and target are summed. `SankeyConfig` gains `link_color`, `link_opacity`, `label_font_size`, and the four `margin_*` members.
 
 * In `draw_ts()` and `draw_xt()`, shading from `shade_bin` spans each run's first and last observation. `TimeSeriesConfig` gains `min_obs`, the fewest values present a rolling window needs for a summary: by default a majority of the window, and the complete window for `"sum"`.
 
 * `compile()` on a `HeatmapConfig` validates the matrix, masks the triangle, and clusters in R; the color scale derived from the theme follows the light or dark scheme the widget draws in.
 
-* `draw_choropleth()`, `draw_map()`, `MapLibreOption`, and `ChoroplethConfig` gain `aggregate` (`"none"`, `"sum"`, `"mean"`, `"median"`), which combines the rows naming one region; with `"none"`, two such rows stop the map with an error. The classes cover the values of the regions the rows name; legend bounds take three significant digits.
+* `draw_choropleth()`, `draw_map()`, `MapLibreOption`, and `ChoroplethConfig` gain `aggregate` (`"none"`, `"sum"`, `"mean"`, `"median"`), which combines the rows naming one region. The classes cover the values of the regions the rows name; legend bounds take three significant digits.
 
 * A network node outside the hovered node's neighborhood keeps its own color at 30% opacity.
 

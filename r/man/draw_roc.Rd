@@ -66,7 +66,8 @@ multiclass matrices use names, or factor-level order when unnamed.
 Multiclass curves are one-versus-rest. Missing labels/scores are excluded
 separately for each curve and disclosed. Scores must be probabilities in
 \verb{[0, 1]}; direction is fixed, and tied scores enter together. No observations
-are deduplicated, curves smoothed, or vertices downsampled.
+are deduplicated, curves smoothed, or vertices downsampled, and the AUC is
+computed from every vertex.
 }
 \section{Legend placement}{
 

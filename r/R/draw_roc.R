@@ -192,7 +192,8 @@ method(roc_input, class_any) <- function(
 #' Multiclass curves are one-versus-rest. Missing labels/scores are excluded
 #' separately for each curve and disclosed. Scores must be probabilities in
 #' `[0, 1]`; direction is fixed, and tied scores enter together. No observations
-#' are deduplicated, curves smoothed, or vertices downsampled.
+#' are deduplicated, curves smoothed, or vertices downsampled, and the AUC is
+#' computed from every vertex.
 #' @inheritSection ROCConfig Statistical semantics
 #' @section Legend placement:
 #' The shared top/outside layout reserves a horizontal band above the plot.
