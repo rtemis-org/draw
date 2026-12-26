@@ -471,3 +471,33 @@ test_that("rows of one pair are one edge, or stop where they differ", {
   edges[["weight"]] <- NULL
   expect_s3_class(draw_network(edges), "htmlwidget")
 })
+
+test_that("communities take the theme's palette where none is given", {
+  skip_if_no_node()
+  # Two triangles without an edge between them are two communities.
+  edges <- data.frame(
+    source = c("a", "b", "c", "d", "e", "f"),
+    target = c("b", "c", "a", "e", "f", "d")
+  )
+  colors <- c("#112233", "#445566")
+  theme <- theme_light(color = colors)
+  config <- setup_NetworkConfig(color_by_group = TRUE)
+  fills <- function(widget) {
+    path <- tempfile(fileext = ".svg")
+    on.exit(unlink(path), add = TRUE)
+    save_drawing(widget, path)
+    svg <- paste(readLines(path, warn = FALSE), collapse = "\n")
+    vapply(c(colors, "#abcdef"), grepl, logical(1L), svg, fixed = TRUE)
+  }
+  drawn <- draw_network(edges, color_by_group = TRUE, theme = theme)
+  expect_identical(unname(fills(drawn)), c(TRUE, TRUE, FALSE))
+  drawn <- draw(config, data = edges, theme = theme)
+  expect_identical(unname(fills(drawn)), c(TRUE, TRUE, FALSE))
+  drawn <- draw_network(
+    edges,
+    color_by_group = TRUE,
+    palette = "#abcdef",
+    theme = theme
+  )
+  expect_identical(unname(fills(drawn)), c(FALSE, FALSE, TRUE))
+})

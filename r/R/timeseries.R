@@ -20,6 +20,8 @@
 #' @param x2,y2 Optional Character: Secondary time/value bindings. Unset x2 uses x.
 #' @param window Integer `[1, Inf)`: Number of observations per rolling window.
 #' @param roll_fn Character `{"none", "mean", "median", "min", "max", "sum"}`: Summary.
+#'   `draw_ts()` draws a rolling mean by default; a [TimeSeriesConfig], which
+#'   [draw_xt()] uses as well, draws none.
 #' @param align Character `{"center", "left", "right"}`: Window alignment.
 #' @param min_obs Optional Integer `[1, window]`: Fewest values present a window
 #'   needs for a summary; with fewer it is missing. `NULL` requires a majority

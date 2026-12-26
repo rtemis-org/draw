@@ -1696,7 +1696,8 @@ draw_density <- function(
 #'   string naming an algorithm (e.g. `"Sturges"`, `"Scott"`, `"FD"`), or a
 #'   numeric vector of break points. Numeric forms are normalized to `bins` or
 #'   `bin_edges` by the setup function. Bin counts are suggestions to `hist()`.
-#' @param bins Optional Integer `[1, 1000000]`: Suggested bin count.
+#' @param bins Optional Integer `[1, 1000000]`: Suggested bin count. The edges
+#'   are round numbers, so the count can differ from the number given.
 #' @param bin_edges Optional Numeric vector: Finite, strictly increasing edges
 #'   spanning every retained observation. Overrides `breaks`; excludes `bins`.
 #' @param normalization Character: `"count"`, `"probability"`, `"percent"`,

@@ -111,7 +111,8 @@ string naming an algorithm (e.g. \code{"Sturges"}, \code{"Scott"}, \code{"FD"}),
 numeric vector of break points. Numeric forms are normalized to \code{bins} or
 \code{bin_edges} by the setup function. Bin counts are suggestions to \code{hist()}.}
 
-\item{bins}{Optional Integer \verb{[1, 1000000]}: Suggested bin count.}
+\item{bins}{Optional Integer \verb{[1, 1000000]}: Suggested bin count. The edges
+are round numbers, so the count can differ from the number given.}
 
 \item{bin_edges}{Optional Numeric vector: Finite, strictly increasing edges
 spanning every retained observation. Overrides \code{breaks}; excludes \code{bins}.}

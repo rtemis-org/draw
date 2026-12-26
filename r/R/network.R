@@ -202,7 +202,8 @@ S7::method(to_list, GraphModel) <- function(x, ...) {
 #'   smaller communities.
 #' @param blend_edges Logical: Color each edge as the blend of its two endpoint
 #'   node colors instead of by sign.
-#' @param palette Character: Categorical colors for communities.
+#' @param palette Optional Character: Categorical colors for communities. `NULL`
+#'   uses the theme's palette.
 #' @param node_color Character: Single node color used when `color_by_group` is
 #'   `FALSE`.
 #' @param positive_color Character: Edge color for positive-sign edges.
@@ -277,11 +278,10 @@ SigmaOption <- S7::new_class(
     resolution = nonneg_numeric_default(1),
     blend_edges = logical_default(FALSE),
     palette = S7::new_property(
-      S7::class_character,
-      default = quote(as.character(rtemis_colors)),
+      S7::new_union(NULL, S7::class_character),
       validator = function(value) {
-        if (length(value) == 0L) {
-          return("must be a non-empty character vector of colors")
+        if (!is.null(value) && length(value) == 0L) {
+          return("must be a non-empty character vector of colors, or NULL")
         }
         NULL
       }
@@ -324,7 +324,7 @@ S7::method(to_list, SigmaOption) <- function(x, ...) {
       edge_scale = x@edge_scale,
       node_opacity = x@node_opacity,
       edge_opacity = x@edge_opacity,
-      palette = I(as.character(x@palette)),
+      palette = if (!is.null(x@palette)) I(x@palette),
       node_color = unname(as.character(x@node_color)),
       positive_color = unname(as.character(x@positive_color)),
       negative_color = unname(as.character(x@negative_color))
@@ -788,7 +788,7 @@ graph_option <- function(
   color_by_group = FALSE,
   resolution = 1,
   blend_edges = FALSE,
-  palette = palette_colors(rtemis_colors),
+  palette = NULL,
   node_color = rtemis_colors[["teal"]],
   positive_color = NULL,
   negative_color = NULL,
@@ -813,7 +813,7 @@ graph_option <- function(
     color_by_group = color_by_group,
     resolution = resolution,
     blend_edges = blend_edges,
-    palette = as.character(palette),
+    palette = if (!is.null(palette)) as.character(palette),
     node_color = node_color,
     positive_color = positive_color %||% sign[["positive"]],
     negative_color = negative_color %||% sign[["negative"]],
@@ -850,7 +850,8 @@ graph_option <- function(
 #'   smaller communities.
 #' @param blend_edges Logical: Color each edge as the blend of its two endpoint
 #'   node colors instead of by sign.
-#' @param palette Character: Categorical colors for communities.
+#' @param palette Optional Character: Categorical colors for communities. `NULL`
+#'   uses the theme's palette.
 #' @param node_color Character: Single node color used when `color_by_group` is
 #'   `FALSE`.
 #' @param positive_color Optional Character: Edge color for positive-sign
@@ -888,7 +889,7 @@ draw_graph <- function(
   color_by_group = FALSE,
   resolution = 1,
   blend_edges = FALSE,
-  palette = palette_colors(rtemis_colors),
+  palette = NULL,
   node_color = rtemis_colors[["teal"]],
   positive_color = NULL,
   negative_color = NULL,
@@ -988,7 +989,7 @@ draw_network <- function(
   color_by_group = FALSE,
   resolution = 1,
   blend_edges = FALSE,
-  palette = palette_colors(rtemis_colors),
+  palette = NULL,
   node_color = rtemis_colors[["teal"]],
   positive_color = NULL,
   negative_color = NULL,

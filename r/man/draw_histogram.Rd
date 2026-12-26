@@ -94,7 +94,8 @@ colorbar: above left/right legends and vertical colorbars, before the
 first row of top/bottom legends and horizontal colorbars. \code{NULL} draws no
 title. A title does not add a missing legend.}
 
-\item{bins}{Optional Integer \verb{[1, 1000000]}: Suggested bin count.}
+\item{bins}{Optional Integer \verb{[1, 1000000]}: Suggested bin count. The edges
+are round numbers, so the count can differ from the number given.}
 
 \item{bin_edges}{Optional Numeric vector: Finite, strictly increasing edges
 spanning every retained observation. Overrides \code{breaks}; excludes \code{bins}.}

@@ -295,7 +295,7 @@ method(compile, NetworkConfig) <- function(
     color_by_group = config@color_by_group,
     resolution = config@cluster_resolution,
     blend_edges = config@blend_edges,
-    palette = config@palette %||% palette_colors(rtemis_colors),
+    palette = config@palette,
     node_color = config@node_color,
     positive_color = config@positive_color,
     negative_color = config@negative_color,

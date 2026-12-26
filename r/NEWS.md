@@ -66,6 +66,8 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * `draw_network()` prepares a network of 300 nodes and 44,850 edges in 0.4 s in place of 17 s.
 
+* `draw_network()`, `draw_graph()`, and `NetworkConfig` with `color_by_group = TRUE` drew communities in the package's colors under any theme; they take the theme's palette where `palette` is not given.
+
 * `draw_network()` of an edge list with negative weights and no `sign` column drew every edge in gray and grouped nodes of a negative edge together; it draws the edges in the colors of their signs, as it does for a matrix.
 
 * `draw_roc()`, `draw_pr()`, `ROCConfig`, and `PRConfig` with a factor `split` or class column drew the curves in the order of the rows; they draw and color them in the order of the levels.
