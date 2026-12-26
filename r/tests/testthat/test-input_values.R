@@ -114,3 +114,20 @@ test_that("dates beside date-times are placed at their midnight", {
     )
   }
 })
+
+test_that("a time axis holds the wall clock of the times' zone", {
+  clock <- function(x) {
+    text <- format(x, "%Y-%m-%d %H:%M:%OS6")
+    utc <- as.POSIXct(text, tz = "UTC", format = "%Y-%m-%d %H:%M:%OS")
+    round(as.numeric(utc) * 1000)
+  }
+  # Every 37 minutes across both changes of the clock.
+  spring <- as.POSIXct("2024-03-09 12:00", tz = "UTC") + 60 * 37 * 0:200
+  autumn <- as.POSIXct("2024-11-02 12:00", tz = "UTC") + 60 * 37 * 0:200
+  for (zone in c("UTC", "America/New_York", "Asia/Kolkata")) {
+    x <- c(spring, autumn, NA)
+    attr(x, "tzone") <- zone
+    expect_identical(time_axis_ms(x), clock(x))
+    expect_identical(time_axis_ms(as.POSIXlt(x)), clock(x))
+  }
+})

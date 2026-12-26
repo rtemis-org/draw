@@ -691,6 +691,13 @@ time_axis_ms <- function(x) {
     return(as.numeric(x) * 86400000)
   }
   if (inherits(x, "POSIXt")) {
+    # The wall clock is the instant plus the zone's offset from UTC at it.
+    instant <- as.POSIXct(x)
+    offset <- unclass(as.POSIXlt(instant))[["gmtoff"]]
+    if (!is.null(offset) && !anyNA(offset[!is.na(instant)])) {
+      return(round((as.numeric(instant) + offset) * 1000))
+    }
+    # A platform without offsets reads the clock back from its text.
     wall <- format(x, "%Y-%m-%d %H:%M:%OS6")
     utc <- as.POSIXct(wall, tz = "UTC", format = "%Y-%m-%d %H:%M:%OS")
     return(round(as.numeric(utc) * 1000))
