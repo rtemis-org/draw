@@ -174,6 +174,17 @@ method(boxplot_option, class_any) <- function(
   if (is.null(variables) || anyNA(variables) || any(!nzchar(variables))) {
     variables <- paste("Variable", seq_along(x))
   }
+  repeated <- unique(variables[duplicated(variables)])
+  if (length(repeated)) {
+    abort(
+      "`x` must name each column once; '",
+      repeated[[1L]],
+      "' names ",
+      sum(variables == repeated[[1L]]),
+      " of them.",
+      class = c("rtemis_value_error", "rtemis_input_error")
+    )
+  }
   names(x) <- variables
   if (!is.null(labels) && length(labels) != length(x)) {
     abort(

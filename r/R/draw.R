@@ -939,6 +939,17 @@ draw_line <- function(
   if (is.null(names(values))) {
     names(values) <- names %||% paste0("Series ", seq_along(values))
   }
+  repeated <- unique(names(values)[duplicated(names(values))])
+  if (length(repeated)) {
+    abort(
+      "`y` must name each series once; '",
+      repeated[[1L]],
+      "' names ",
+      sum(names(values) == repeated[[1L]]),
+      " of them.",
+      class = c("rtemis_value_error", "rtemis_input_error")
+    )
+  }
   for (name in names(values)) {
     if (length(values[[name]]) != length(x)) {
       abort(

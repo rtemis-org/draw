@@ -74,3 +74,16 @@ test_that("a factor is refused where a map or a network takes numbers", {
     class = "rtemis_type_error"
   )
 })
+
+test_that("two series or columns of one name are refused", {
+  expect_error(
+    draw_line(1:2, list(a = 1:2, a = 3:4)),
+    "`y` must name each series once; 'a' names 2 of them.",
+    fixed = TRUE
+  )
+  expect_error(
+    draw_boxplot(list(a = 1:3, a = 4:6)),
+    "`x` must name each column once; 'a' names 2 of them.",
+    fixed = TRUE
+  )
+})
