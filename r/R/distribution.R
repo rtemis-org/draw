@@ -358,9 +358,12 @@ method(histogram_option, class_any) <- function(
     )
   }
   if (is.null(edges)) {
+    # The rules of Scott and of Freedman and Diaconis read a spread, which one
+    # value does not have; every rule gives one value one bin.
     edges <- graphics::hist(
       values,
-      breaks = config@bins %||% config@breaks,
+      breaks = config@bins %||%
+        if (length(values) > 1L) config@breaks else "Sturges",
       plot = FALSE
     )[["breaks"]]
   }

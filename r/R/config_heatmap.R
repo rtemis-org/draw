@@ -451,7 +451,7 @@ heatmap_data <- function(
     cn <- cn[cols_keep]
   }
   # A computed tree covers the rows (columns) with a value, by data index.
-  cluster <- function(m, cluster_it) {
+  cluster <- function(m, cluster_it, what, names) {
     if (!cluster_it || nrow(m) < 2L) {
       return(NULL)
     }
@@ -460,6 +460,24 @@ heatmap_data <- function(
       return(NULL)
     }
     d <- stats::dist(m[complete, , drop = FALSE], method = config@dist_method)
+    if (!all(is.finite(d))) {
+      pair <- which(!is.finite(as.matrix(d)), arr.ind = TRUE)[1L, ]
+      abort(
+        "Clustering must have a distance between every two ",
+        if (what == "rows") "rows" else "columns",
+        ". The ",
+        config@dist_method,
+        " distance of '",
+        names[complete][[min(pair)]],
+        "' and '",
+        names[complete][[max(pair)]],
+        "' was not a number. Leave one of them out, choose another ",
+        "`dist_method`, or set `cluster_",
+        what,
+        " = FALSE`.",
+        class = c("rtemis_value_error", "rtemis_input_error")
+      )
+    }
     h <- stats::hclust(d, method = config@hclust_method)
     list(
       merge = h[["merge"]],
@@ -481,8 +499,8 @@ heatmap_data <- function(
       leaves = if (!is.null(h[["leaves"]])) I(as.integer(h[["leaves"]]))
     )
   }
-  row_h <- row_h %||% cluster(x, config@cluster_rows)
-  col_h <- col_h %||% cluster(t(x), config@cluster_cols)
+  row_h <- row_h %||% cluster(x, config@cluster_rows, "rows", rn)
+  col_h <- col_h %||% cluster(t(x), config@cluster_cols, "cols", cn)
   # A matrix is written as an array of its rows.
   by_row <- function(m) if (is.null(m)) NULL else unname(as.matrix(m))
   list(

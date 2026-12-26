@@ -543,7 +543,10 @@ method(compile, LineConfig) <- function(
 #' The rows a line chart draws
 #'
 #' With `aggregate` set, one row per x, group, and band level, the `y` columns
-#' summarized as `aggregate` says; otherwise the data as given.
+#' summarized as `aggregate` says; otherwise the rows as given. The `y` columns
+#' are numbers with a value among them. A time axis shows the clock of the
+#' times' zone, so two times that read the same, an hour apart at the end of
+#' daylight saving time, have one place on it, and stop the call.
 #'
 #' @param config [LineConfig].
 #' @param data Optional Data frame: The chart data.
@@ -554,13 +557,69 @@ method(compile, LineConfig) <- function(
 #' @keywords internal
 #' @noRd
 line_rows <- function(config, data) {
-  if (is.null(data) || config@aggregate == "none" || is.null(config@x)) {
+  if (is.null(data) || is.null(config@x)) {
     return(data)
   }
-  aggregate_rows(
-    data,
-    c(config@x, config@group, config@blocks),
-    config@y,
-    config@aggregate
-  )
+  data <- measure_columns(data, config@y)
+  bound <- intersect(config@y, names(data))
+  empty <- vapply(data[bound], function(v) all(is.na(v)), logical(1L))
+  if (length(bound) && all(empty)) {
+    abort(
+      "`y` must hold at least one value to draw. ",
+      if (length(data[[bound[[1L]]]])) {
+        "Every value was missing."
+      } else {
+        "It was empty."
+      },
+      class = c("rtemis_null_input", "rtemis_input_error")
+    )
+  }
+  if (config@aggregate != "none") {
+    data <- aggregate_rows(
+      data,
+      c(config@x, config@group, config@blocks),
+      config@y,
+      config@aggregate
+    )
+  }
+  check_clock_times(data, config@x, config@group)
+  data
 } # /rtemis.draw::line_rows
+
+
+# %% check_clock_times ----
+#' Stop where two times of a line read the same on the clock
+#'
+#' @param data Data frame or Named list: The rows to draw.
+#' @param x Character: Name of the x column.
+#' @param group Optional Character: Name of the group column.
+#'
+#' @return `NULL`, invisibly.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+check_clock_times <- function(data, x, group = NULL) {
+  time <- data[[x]]
+  if (!inherits(time, "POSIXt")) {
+    return(invisible())
+  }
+  keys <- function(at) {
+    if (is.null(group)) at else paste(at, as.character(data[[group]]))
+  }
+  instant <- as.numeric(as.POSIXct(time))
+  clock <- time_axis_ms(time)
+  again <- which(
+    duplicated(keys(clock)) & !duplicated(keys(instant)) & !is.na(instant)
+  )
+  if (length(again)) {
+    abort(
+      "`x` must hold times that read differently on the clock. Two times read ",
+      format(time[[again[[1L]]]], "%Y-%m-%d %H:%M:%S"),
+      ", before and after the change from daylight saving time. Draw them in ",
+      "UTC: `attr(x, \"tzone\") <- \"UTC\"`.",
+      class = c("rtemis_value_error", "rtemis_input_error")
+    )
+  }
+  invisible()
+} # /rtemis.draw::check_clock_times

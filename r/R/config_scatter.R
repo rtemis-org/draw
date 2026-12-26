@@ -437,6 +437,7 @@ setup_ScatterConfig <- function(
 # property the author set is kept. `palette` stays NULL, so each interface
 # applies its own.
 method(resolve, ScatterConfig) <- function(config, data = NULL, ...) {
+  data <- measure_columns(data, config@y)
   keep <- if (!is.null(data) && !is.null(config@x) && !is.null(config@y)) {
     scatter_keep(config, data)
   }
@@ -530,6 +531,7 @@ method(compile, ScatterConfig) <- function(
   for (name in columns) {
     config_column(data, name, if (name %in% config@y) "y" else "x")
   }
+  data <- measure_columns(data, config@y)
   BuildRequest(
     type = "scatter",
     data = tabular_json(

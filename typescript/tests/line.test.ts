@@ -427,4 +427,16 @@ describe("stacked lines", () => {
     ]);
     expect(build([1, null, 4, 1, 1, 1, 1])).not.toHaveProperty("connectNulls");
   });
+
+  it("names a repeated time as text", () => {
+    expect(() =>
+      buildLineOption(
+        {
+          columns: { t: [1793494800000, 1793494800000], y: [1, 2] },
+          types: { t: "time" },
+        },
+        { x: "t", y: "y" },
+      ),
+    ).toThrow("Several rows hold x = 2026-11-01 01:00:00 in line 'y'");
+  });
 });

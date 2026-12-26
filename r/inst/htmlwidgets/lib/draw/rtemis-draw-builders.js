@@ -5213,7 +5213,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const categories = xText ? distinct(xText, levelsOf(data, config.x)) : null;
     const xKey = (row) => (xNum ? xNum[row] : xText?.[row]) ?? null;
     const series = lineSeries(data, config, yColumns, xKey);
-    for (const s of series) requireOneRowPerX(s, xKey, xText !== null);
+    for (const s of series) requireOneRowPerX(s, xKey, xType);
     if (config.stack) {
       if (xNum) alignRows(series, xNum);
       stackOnKnownSums(series, xKey);
@@ -5354,12 +5354,12 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       }));
     });
   }
-  function requireOneRowPerX(line, xKey, category) {
+  function requireOneRowPerX(line, xKey, type) {
     const seen = /* @__PURE__ */ new Set();
     for (const row of line.rows) {
       const key = xKey(row);
       if (seen.has(key)) {
-        const shown = category ? `'${String(key)}'` : String(key);
+        const shown = type === "category" ? `'${String(key)}'` : type === "time" && typeof key === "number" ? new Date(key).toISOString().slice(0, 19).replace("T", " ") : String(key);
         throw new Error(
           `Several rows hold x = ${shown} in line '${line.name}'. Combine them before building, as the \`aggregate\` member says (sum, mean, or median).`
         );

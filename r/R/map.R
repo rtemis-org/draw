@@ -461,6 +461,17 @@ map_from_data_frame <- function(
   }
 
   loc <- as.character(data[[location]])
+  unnamed <- which(is.na(loc) | !nzchar(loc))
+  if (length(unnamed)) {
+    abort(
+      "`location` must name a region in every row. Column '",
+      location,
+      "' was empty in row ",
+      unnamed[[1L]],
+      ".",
+      class = c("rtemis_value_error", "rtemis_input_error")
+    )
+  }
   val <- number_column(data, value, "value")
   tooltip <- tooltip %||% character(0)
 

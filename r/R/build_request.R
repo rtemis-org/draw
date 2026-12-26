@@ -313,6 +313,69 @@ number_column <- function(data, name, member = NULL) {
 } # /rtemis.draw::number_column
 
 
+# %% measure_columns ----
+#' The data with its value columns as numbers
+#'
+#' A bar's length and a point's height are numbers: durations are taken in
+#' their units, and `TRUE` and `FALSE` as 1 and 0. A column of anything else,
+#' dates included, and an infinite value stop the call.
+#'
+#' @param data Data frame or Named list: The chart data.
+#' @param columns Optional Character: Names of the value columns.
+#' @param member Character: The config member that names them.
+#'
+#' @return `data`, with each column of `columns` numeric.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+measure_columns <- function(data, columns, member = "y") {
+  for (name in intersect(columns, names(data))) {
+    x <- vector_columns(list(as_doubles(data[[name]])))[[1L]]
+    if (inherits(x, "difftime") || is.logical(x)) {
+      x <- as.numeric(x)
+    }
+    if (!is.numeric(x)) {
+      abort(
+        "`",
+        member,
+        "` must hold numbers. Column '",
+        name,
+        "' held ",
+        if (is.factor(x)) {
+          "a factor"
+        } else if (is_time_axis(x)) {
+          "dates"
+        } else if (is.character(x)) {
+          "text"
+        } else {
+          paste0("values of class '", class(x)[[1L]], "'")
+        },
+        ". Convert its values to numbers before drawing.",
+        class = c("rtemis_type_error", "rtemis_input_error")
+      )
+    }
+    infinite <- which(is.infinite(x))
+    if (length(infinite)) {
+      abort(
+        "`",
+        member,
+        "` must hold finite or missing values. Column '",
+        name,
+        "' held ",
+        x[[infinite[[1L]]]],
+        " in row ",
+        infinite[[1L]],
+        ".",
+        class = c("rtemis_value_error", "rtemis_input_error")
+      )
+    }
+    data[[name]] <- x
+  }
+  data
+} # /rtemis.draw::measure_columns
+
+
 # %% internal_name ----
 #' Name of an internal column that no column of the user takes
 #'
