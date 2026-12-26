@@ -612,7 +612,7 @@
       "rtemis-draw.js"
     ],
     "md5": [
-      "71ebff7acecb55a22d7d093a9d08cc02"
+      "056e68857884c0184cf8f07b3bd38461"
     ]
   },
   "rtemis-graph-binding-0.6.0": {
@@ -620,7 +620,7 @@
       "rtemis-graph.js"
     ],
     "md5": [
-      "6786aa434d18e1549e0f4ee23c141c98"
+      "bd577d859b3cd255ad98802190f10878"
     ]
   },
   "rtemis-map-binding-0.6.0": {
@@ -628,7 +628,7 @@
       "rtemis-map.js"
     ],
     "md5": [
-      "7e5c2102046eb25b8fe87a6311a8e00a"
+      "53e7c3a7235cf5d78656c2f42dc130d7"
     ]
   },
   "rtemis-diagram-binding-0.6.0": {

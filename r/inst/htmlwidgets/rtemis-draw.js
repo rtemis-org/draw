@@ -197,7 +197,34 @@ function rtemisDrawFactory(el, width, height, bounded = false, onBackground = ()
       return Array.isArray(vm) ? vm : [vm];
     };
 
+    // The message of a chart that failed, in place of the chart.
+    let notice = null;
+    const clearNotice = () => {
+      if (notice) el.removeChild(notice);
+      notice = null;
+    };
+    // Runs one step of the widget. A failure stays in this element: htmlwidgets
+    // renders the widgets of a page in one loop, so an error thrown here would
+    // leave every later widget undrawn. The message holds text of the data and
+    // is written as text.
+    const guarded = (step) => {
+      try {
+        step();
+      } catch (error) {
+        console.error("rtemis-draw:", error);
+        chart?.dispose();
+        chart = null;
+        clearNotice();
+        notice = document.createElement("pre");
+        notice.style.cssText = "margin:0;padding:12px;white-space:pre-wrap;font-size:12px;" +
+          "color:#e45756;";
+        notice.textContent = `Chart error: ${error?.message ?? error}`;
+        el.appendChild(notice);
+      }
+    };
+
     const renderChart = (x) => {
+      clearNotice();
       if (chart) {
         chart.dispose();
         chart = null;
@@ -321,7 +348,8 @@ function rtemisDrawFactory(el, width, height, bounded = false, onBackground = ()
       () => {
         if (!currentPayload?.autoTheme) return;
         if (rtemisDrawIsDarkMode() === renderedDark) return;
-        renderChart(currentPayload);
+        // A chart that waits for its size takes the scheme when it is drawn.
+        if (currentWidth > 0) guarded(() => renderChart(currentPayload));
       },
       () => {
         surface.restore();
@@ -348,96 +376,107 @@ function rtemisDrawFactory(el, width, height, bounded = false, onBackground = ()
       return box.height;
     };
 
+    const render = (x) => {
+      // A build request yields the option and, for a heatmap, the cell
+      // layout the square-cell sizing below reads.
+      if (x.build) rtemisDrawBuild(x, rtemisDrawIsDarkMode());
+
+      // Square-cell heatmaps: enforce the correct height by deriving it
+      // from the actual container width and the heatmap's layout margins.
+      // This overrides whatever height htmlwidgets allocated for the container,
+      // ensuring cells are always square regardless of viewer window dimensions.
+      if (x.squareCells && !hostOwnsHeight) {
+        const newHeight = squareCellHeight(x, currentWidth);
+        el.style.height = `${newHeight}px`;
+        currentHeight = newHeight;
+      }
+
+      const aspectHeight = applyAspect(x, currentWidth);
+      if (aspectHeight !== null) currentHeight = aspectHeight;
+
+      renderChart(x);
+    };
+
+    const refit = (width, height) => {
+      if (currentPayload?.option?.grid3D && chart) {
+        rtemisScatter3D.prepare(currentPayload.option, currentTheme, width, height);
+        chart.resize({width, height});
+        chart.setOption({grid3D:{left:currentPayload.option.grid3D.left,width:currentPayload.option.grid3D.width,height:currentPayload.option.grid3D.height,viewControl:{orthographicSize:currentPayload.option.grid3D.viewControl.orthographicSize,distance:currentPayload.option.grid3D.viewControl.distance,maxDistance:currentPayload.option.grid3D.viewControl.maxDistance}},
+          xAxis3D:currentPayload.option.xAxis3D,yAxis3D:currentPayload.option.yAxis3D,zAxis3D:currentPayload.option.zAxis3D,graphic:currentPayload.option.graphic});
+        rtemisPanels.fitChart(echarts, chart, currentPayload, bounded);
+        return;
+      }
+      if (currentPayload?.a3 && chart) {
+        chart.resize({width, height});
+        rtemisPanels.fitChart(echarts, chart, currentPayload, bounded);
+        currentHeight = chart.getHeight();
+        if (!bounded && currentPayload.a3.autoHeight) el.style.height = `${currentHeight}px`;
+        return;
+      }
+
+      if (currentPayload?.confusion) {
+        if (!bounded) {
+          currentHeight = RtemisDraw.confusionHeight(echarts, currentPayload, currentTheme, width);
+          el.style.height = `${currentHeight}px`;
+        }
+        RtemisDraw.fitConfusion(echarts, currentPayload, currentTheme, width, currentHeight);
+        if (chart) {
+          chart.resize({width, height: currentHeight});
+          chart.setOption(currentPayload.option, true);
+          rtemisPanels.fitChart(echarts, chart, currentPayload, bounded);
+        }
+        return;
+      }
+
+      if (currentPayload?.squareCells) {
+        // Recompute height to keep cells square at the new width
+        const newHeight = hostOwnsHeight ? height : squareCellHeight(currentPayload, width);
+        el.style.height = `${newHeight}px`;
+        currentHeight = newHeight;
+        if (chart) {
+          chart.resize({ width, height: newHeight });
+          rtemisPanels.fitChart(echarts, chart, currentPayload, bounded);
+        }
+        return;
+      }
+
+      // Re-solve the grid box at the new width, then push it onto the live
+      // chart: resizing alone would stretch the grid and break the scale.
+      // `applyAspect` returns null for a payload it does not solve, which
+      // falls through to the plain resize rather than handing ECharts a null
+      // height.
+      const aspectHeight = applyAspect(currentPayload, width);
+      if (aspectHeight !== null) {
+        currentHeight = aspectHeight;
+        if (chart) {
+          chart.resize({ width, height: aspectHeight });
+          chart.setOption({ grid: currentPayload.option.grid });
+          rtemisPanels.fitChart(echarts, chart, currentPayload, bounded);
+        }
+      } else if (chart) {
+        chart.resize({ width, height });
+        rtemisPanels.fitChart(echarts, chart, currentPayload, bounded);
+      }
+    };
+
     return {
+      // An element in a hidden tab or a collapsed section has no width: its
+      // chart is drawn by the resize that follows when it is shown.
       renderValue: (x) => {
         currentPayload = x;
-        // A build request yields the option and, for a heatmap, the cell
-        // layout the square-cell sizing below reads.
-        if (x.build) rtemisDrawBuild(x, rtemisDrawIsDarkMode());
-
-        // Square-cell heatmaps: enforce the correct height by deriving it
-        // from the actual container width and the heatmap's layout margins.
-        // This overrides whatever height htmlwidgets allocated for the container,
-        // ensuring cells are always square regardless of viewer window dimensions.
-        if (x.squareCells && !hostOwnsHeight) {
-          const newHeight = squareCellHeight(x, currentWidth);
-          el.style.height = `${newHeight}px`;
-          currentHeight = newHeight;
-        }
-
-        const aspectHeight = applyAspect(x, currentWidth);
-        if (aspectHeight !== null) currentHeight = aspectHeight;
-
-        renderChart(x);
+        if (currentWidth > 0) guarded(() => render(x));
       },
 
       resize: (width, height) => {
         currentWidth = width;
         currentHeight = height;
-
-        if (currentPayload?.option?.grid3D && chart) {
-          rtemisScatter3D.prepare(currentPayload.option, currentTheme, width, height);
-          chart.resize({width, height});
-          chart.setOption({grid3D:{left:currentPayload.option.grid3D.left,width:currentPayload.option.grid3D.width,height:currentPayload.option.grid3D.height,viewControl:{orthographicSize:currentPayload.option.grid3D.viewControl.orthographicSize,distance:currentPayload.option.grid3D.viewControl.distance,maxDistance:currentPayload.option.grid3D.viewControl.maxDistance}},
-            xAxis3D:currentPayload.option.xAxis3D,yAxis3D:currentPayload.option.yAxis3D,zAxis3D:currentPayload.option.zAxis3D,graphic:currentPayload.option.graphic});
-          rtemisPanels.fitChart(echarts, chart, currentPayload, bounded);
-          return;
-        }
-        if (currentPayload?.a3 && chart) {
-          chart.resize({width, height});
-          rtemisPanels.fitChart(echarts, chart, currentPayload, bounded);
-          currentHeight = chart.getHeight();
-          if (!bounded && currentPayload.a3.autoHeight) el.style.height = `${currentHeight}px`;
-          return;
-        }
-
-        if (currentPayload?.confusion) {
-          if (!bounded) {
-            currentHeight = RtemisDraw.confusionHeight(echarts, currentPayload, currentTheme, width);
-            el.style.height = `${currentHeight}px`;
-          }
-          RtemisDraw.fitConfusion(echarts, currentPayload, currentTheme, width, currentHeight);
-          if (chart) {
-            chart.resize({width, height: currentHeight});
-            chart.setOption(currentPayload.option, true);
-            rtemisPanels.fitChart(echarts, chart, currentPayload, bounded);
-          }
-          return;
-        }
-
-        if (currentPayload?.squareCells) {
-          // Recompute height to keep cells square at the new width
-          const newHeight = hostOwnsHeight ? height : squareCellHeight(currentPayload, width);
-          el.style.height = `${newHeight}px`;
-          currentHeight = newHeight;
-          if (chart) {
-            chart.resize({ width, height: newHeight });
-            rtemisPanels.fitChart(echarts, chart, currentPayload, bounded);
-          }
-          return;
-        }
-
-        // Re-solve the grid box at the new width, then push it onto the live
-        // chart: resizing alone would stretch the grid and break the scale.
-        // `applyAspect` returns null for a payload it does not solve, which
-        // falls through to the plain resize rather than handing ECharts a null
-        // height.
-        const aspectHeight = applyAspect(currentPayload, width);
-        if (aspectHeight !== null) {
-          currentHeight = aspectHeight;
-          if (chart) {
-            chart.resize({ width, height: aspectHeight });
-            chart.setOption({ grid: currentPayload.option.grid });
-            rtemisPanels.fitChart(echarts, chart, currentPayload, bounded);
-          }
-        } else if (chart) {
-          chart.resize({ width, height });
-          rtemisPanels.fitChart(echarts, chart, currentPayload, bounded);
-        }
+        if (!currentPayload || !(width > 0)) return;
+        guarded(() => (chart ? refit(width, height) : render(currentPayload)));
       },
 
       dispose: () => {
         stopWatchingTheme();
+        clearNotice();
         surface.restore();
         if (chart) chart.dispose();
         chart = null;

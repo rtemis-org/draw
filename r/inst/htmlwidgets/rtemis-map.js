@@ -105,6 +105,7 @@ HTMLWidgets.widget({
         map.remove();
         map = null;
       }
+      container.textContent = "";
       legendEl.style.display = "none";
       tooltipEl.style.display = "none";
       titleEl.style.display = "none";
@@ -126,8 +127,10 @@ HTMLWidgets.widget({
         regions = draw.mapFeatures(JSON.parse(geo.topojson), resolution, topojsonFeature);
         joined = draw.joinChoropleth({ ...model, resolution }, regions.ids, s.aggregate);
       } catch (err) {
-        container.textContent = "rtemis-map: " + err.message;
-        throw err;
+        // Thrown on, it would leave the later widgets of the page undrawn.
+        container.textContent = "Map error: " + err.message;
+        console.error("rtemis-map:", err);
+        return;
       }
       const scale = draw.buildChoroplethScale(
         joined.values.values(), s, { scheme: theme.dark ? "dark" : "light" }, chromatic

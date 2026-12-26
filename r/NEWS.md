@@ -6,6 +6,8 @@
 
 * The tooltips of `draw_spectrogram()` and `draw_scatter3d()` write axis titles, column names, and group names as text, so HTML in a name is shown and never run.
 
+* A chart whose data cannot be drawn shows the reason in its place, and the later charts of the page are drawn. A chart in a hidden tab or a collapsed section is drawn when it is shown; a heatmap or a confusion matrix there stopped the page.
+
 * `draw_heatmap()`, `draw_volcano()`, `draw_manhattan()`, `draw_survival()`, `draw_survfit()`, and `draw_boxplot()` with observation points prepare large data 7 to 60 times faster: a heatmap of 500 by 500 cells takes 0.6 s in place of 20 s.
 
 * `draw_scatter()` reads a one-column data frame `x` or `y`, including a data.table or a tibble, as its column, and takes the column name as the default axis title; `true_pred_data()` and `draw_fit()` read a one-column data frame as one variable.

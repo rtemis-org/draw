@@ -191,7 +191,18 @@ HTMLWidgets.widget({
 
     return {
       getRenderer: () => sigma,
-      renderValue: (x) => renderGraph(x),
+      // An error stays in this element: thrown on, it would leave the later
+      // widgets of the page undrawn. Its message is written as text.
+      renderValue: (x) => {
+        try {
+          renderGraph(x);
+        } catch (error) {
+          console.error("rtemis-graph:", error);
+          if (sigma) sigma.kill();
+          sigma = null;
+          surface.textContent = "Network error: " + (error?.message ?? error);
+        }
+      },
       resize: (newWidth, newHeight) => {
         if (sigma) {
           sigma.resize();

@@ -8,7 +8,7 @@ const source = fs.readFileSync(process.argv[2], 'utf8');
 const directory = path.join(path.dirname(process.argv[2]), 'lib/draw');
 const panels = require(path.join(directory, 'panels.js'));
 
-function mount(element) {
+function mount(element, fail = () => {}) {
   const inits = [], resizes = [], options = [], events = [];
   class Surface {
     painter = {getRenderedCanvas() {}};
@@ -32,9 +32,10 @@ function mount(element) {
     document: {body, documentElement: {style: {}}, createElement: () => ({style: {}})},
     window: {MutationObserver: Observer}, MutationObserver: Observer,
     HTMLWidgets: {widget(definition) {context.definition = definition;}},
+    console: {error(...args) {events.push(['error', ...args]);}},
     rtemisA3: {fit() {}},
     rtemisPanels: {...panels, fitAxes() {}, fitHeatmap() {}, positionLegend() {},
-      centerVisualMaps() {}, fitGantt() {}, fitEndpointLabels() {}, fitChart() { events.push('fit'); zr.flush(); return {}; }},
+      centerVisualMaps() {}, fitGantt() {}, fitEndpointLabels() {}, fitChart() { events.push('fit'); fail(); zr.flush(); return {}; }},
     echarts: {registerTheme() {}, init(_, __, size) {inits.push(size); return chart;}},
   };
   vm.createContext(context);
@@ -44,7 +45,10 @@ function mount(element) {
 }
 
 const element = (style, clientWidth) => ({style, clientWidth, parentElement: {style: {}},
-  isConnected: true, children: [], replaceChildren() {}, appendChild() {}, addEventListener() {}});
+  isConnected: true, children: [], replaceChildren() {this.children = [];},
+  appendChild(child) {this.children.push(child);},
+  removeChild(child) {this.children.splice(this.children.indexOf(child), 1);},
+  addEventListener() {}});
 
 // A fixed pixel width inside a full-width htmlwidgets container.
 {
@@ -115,6 +119,40 @@ const aspect = () => ({option: {grid: {left: 60, right: 40, top: 20, bottom: 60}
   const el = element({width: '100%', height: '500px'}, 1100);
   const {context, events} = mount(el);
   context.definition.factory(el, 1100, 500).renderValue({option: {}});
+  assert.deepEqual(events, ['fit', 'paint']);
+}
+
+// A failure stays in its element as text, so the page's loop reaches the next
+// widget, and the next size draws the chart again.
+{
+  const el = element({width: '100%', height: '500px'}, 1100);
+  let failing = true;
+  const {context, inits} = mount(el, () => {
+    if (failing) throw new Error('no room for <b>cells</b>');
+  });
+  const widget = context.definition.factory(el, 1100, 500);
+  widget.renderValue({option: {}});
+  assert.equal(el.children.length, 1);
+  assert.equal(el.children[0].textContent, 'Chart error: no room for <b>cells</b>');
+  assert.equal(widget.getChart(), null);
+  failing = false;
+  widget.resize(1100, 600);
+  assert.equal(el.children.length, 0);
+  assert.equal(inits.length, 2);
+  assert.ok(widget.getChart());
+}
+
+// An element without a width, as in a hidden tab, draws when it is shown.
+{
+  const el = element({width: '100%', height: '500px'}, 0);
+  const {context, inits, events} = mount(el);
+  const widget = context.definition.factory(el, 0, 0);
+  widget.renderValue({option: {}});
+  widget.resize(0, 0);
+  assert.equal(inits.length, 0);
+  el.clientWidth = 900;
+  widget.resize(900, 500);
+  assert.deepEqual([inits.length, inits[0].width, inits[0].height], [1, 900, 500]);
   assert.deepEqual(events, ['fit', 'paint']);
 }
 
