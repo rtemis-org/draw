@@ -314,3 +314,30 @@ test_that("fit_params need a fit and round-trip through JSON", {
   expect_identical(restored@fit_params, list(family = "poisson"))
   expect_equal(compile(restored, mtcars), compile(cfg, mtcars))
 })
+
+test_that("a polynomial fits large x values, such as calendar years", {
+  set.seed(1)
+  year <- 2000:2024
+  y <- (year - 2010)^2 + stats::rnorm(25)
+  fitted <- fit_model_values(
+    data.frame(x = year),
+    y,
+    data.frame(x = year),
+    "polynomial",
+    se = TRUE
+  )
+  reference <- stats::predict(stats::lm(y ~ poly(year, 3)), se.fit = TRUE)
+  expect_equal(fitted[["fitted"]], unname(reference[["fit"]]))
+  expect_equal(fitted[["se"]], unname(reference[["se.fit"]]))
+  expect_s3_class(draw_scatter(year, y, fit = "polynomial"), "htmlwidget")
+})
+
+test_that("a fit finds its group of large numbers", {
+  skip_if_no_node()
+  data <- data.frame(x = 1:6, y = c(1, 3, 2, 5, 4, 6))
+  data[["g"]] <- rep(c(1e5, 2.5), each = 3L)
+  config <- setup_ScatterConfig(x = "x", y = "y", group = "g", fit = "glm")
+  series <- raw_option(draw(config, data = data))[["series"]]
+  names <- vapply(series, function(s) s[["name"]] %||% "", character(1L))
+  expect_true(all(c("100000", "2.5") %in% names))
+})

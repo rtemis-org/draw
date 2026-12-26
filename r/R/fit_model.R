@@ -104,6 +104,18 @@ fit_model_values <- function(x, y, newdata, fit, se, params = NULL) {
       },
       polynomial = {
         degree <- clean_int(params[["degree"]] %||% 3L)
+        # Powers of centered and scaled features: those of a large value, such as
+        # a calendar year, are collinear in double precision. The fitted curve is
+        # the same polynomial.
+        for (term in terms) {
+          center <- mean(data[[term]])
+          scale <- stats::sd(data[[term]])
+          if (!is.finite(scale) || scale == 0) {
+            scale <- 1
+          }
+          data[[term]] <- (data[[term]] - center) / scale
+          newdata[[term]] <- (newdata[[term]] - center) / scale
+        }
         term <- paste0(
           "poly(",
           paste(terms, collapse = ", "),
@@ -276,9 +288,12 @@ fit_curves <- function(config, data, keep = NULL) {
         rows <- rows & as.character(group) == level
       }
       curve <- fit_curve(x[rows], y[rows], config)
-      # The builder labels a group by its JSON text: a logical as true/false.
+      # The builder labels a group by the text of its JSON value: a logical as
+      # true or false, and 100000 as digits, where R writes 1e+05.
       label <- if (!is.null(level) && is.logical(group)) {
         tolower(level)
+      } else if (!is.null(level) && is.numeric(group)) {
+        format(as.numeric(level), digits = 15L, scientific = FALSE)
       } else {
         level
       }

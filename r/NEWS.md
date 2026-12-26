@@ -46,6 +46,8 @@
 
 * `draw_line()` of zeros, or of one point at zero, stopped with an error about `ylim` or `xlim`; it draws them on an axis with room around zero.
 
+* `fit = "polynomial"` stopped where x holds large values, such as calendar years, and any `fit` stopped for groups of numbers from 100,000; both are fitted.
+
 * `draw_heatmap()`, `draw_volcano()`, `draw_manhattan()`, `draw_survival()`, `draw_survfit()`, and `draw_boxplot()` with observation points prepare large data 7 to 60 times faster: a heatmap of 500 by 500 cells takes 0.6 s in place of 20 s.
 
 * `draw_scatter()` reads a one-column data frame `x` or `y`, including a data.table or a tibble, as its column, and takes the column name as the default axis title; `true_pred_data()` and `draw_fit()` read a one-column data frame as one variable.
