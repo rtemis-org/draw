@@ -80,9 +80,20 @@ aggregate_rows <- function(data, keys, values, fn = NULL, count = NULL) {
 #' @noRd
 report_left_out <- function(columns) {
   columns <- drop_nulls(columns)
-  infinite <- vapply(columns, function(v) any(is.infinite(v)), logical(1L))
-  missing <- Filter(any, lapply(columns, function(v) is.na(v) | is.infinite(v)))
-  if (length(missing)) {
+  infinite <- vapply(
+    columns,
+    function(v) {
+      if (is.numeric(v) && !is.object(v)) {
+        largest_size(v) == Inf
+      } else {
+        any(is.infinite(v))
+      }
+    },
+    logical(1L)
+  )
+  columns <- columns[infinite | vapply(columns, anyNA, logical(1L))]
+  if (length(columns)) {
+    missing <- lapply(columns, function(v) is.na(v) | is.infinite(v))
     n <- sum(Reduce(`|`, missing))
     msg(
       "Left out",

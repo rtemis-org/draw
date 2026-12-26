@@ -408,10 +408,29 @@ chart_numbers <- function(x) {
     return(x)
   }
   out <- signif(x, 15L)
-  long <- which(abs(x) >= 1e15 & abs(x) <= 2^53)
-  out[long] <- round(x[long])
+  if (largest_size(x) >= 1e15) {
+    long <- which(abs(x) >= 1e15 & abs(x) <= 2^53)
+    out[long] <- round(x[long])
+  }
   out + 0
 } # /rtemis.draw::chart_numbers
+
+
+# %% largest_size ----
+#' The largest absolute value of a numeric vector
+#'
+#' Reads the two ends of the values, and makes no vector as long as `x`.
+#'
+#' @param x Numeric: Any values.
+#'
+#' @return Numeric: `Inf` where a value is infinite, and 0 without a value.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+largest_size <- function(x) {
+  max(0, x, -min(0, x, na.rm = TRUE), na.rm = TRUE)
+} # /rtemis.draw::largest_size
 
 
 # %% chart_text ----

@@ -369,8 +369,8 @@ measure_columns <- function(data, columns, member = "y") {
         class = c("rtemis_type_error", "rtemis_input_error")
       )
     }
-    infinite <- which(is.infinite(x))
-    if (length(infinite)) {
+    if (largest_size(x) == Inf) {
+      infinite <- which(is.infinite(x))
       abort(
         "`",
         member,
@@ -480,7 +480,7 @@ tabular_json <- function(
   # take jsonlite twice the time, and write 7e-11 as 6.999999999999999e-11. A
   # fit names its group with the digits of the group's column.
   as_json <- function(v, column = v) {
-    long <- is.double(column) && any(abs(column) >= 1e15, na.rm = TRUE)
+    long <- is.double(column) && largest_size(column) >= 1e15
     jsonlite::toJSON(v, na = "null", digits = if (long) JSON_DIGITS else NA)
   }
   as_group <- function(v) {

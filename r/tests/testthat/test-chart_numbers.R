@@ -164,3 +164,11 @@ test_that("blocks of one number are one block", {
   line <- draw_line(1:4, 1:4, blocks = blocks, block_color = colors)
   expect_type(raw_option(line), "list")
 })
+
+test_that("the largest size is that of either end", {
+  expect_identical(largest_size(c(-3, NA, 2)), 3)
+  expect_identical(largest_size(c(1L, 5L)), 5)
+  expect_identical(largest_size(c(NA, NaN, -Inf)), Inf)
+  expect_identical(largest_size(c(NA_real_, NaN)), 0)
+  expect_identical(largest_size(numeric()), 0)
+})
