@@ -16,8 +16,9 @@ import {
 } from "../src/charts/choropleth/config.ts";
 import { type MapResolution, normalizeLocation } from "../src/charts/choropleth/locations.ts";
 
-// rtemis.draw's map scene (map_scene.js) on every key of its tables and on
-// six value sets, written before the package functions replaced it.
+// Region keys and class breaks computed in rtemis.draw, on every key of its
+// tables and on six value sets. A break at the maximum is kept, as the class
+// of the values equal to it.
 const parity = JSON.parse(
   readFileSync(join(__dirname, "fixtures/choropleth/r-parity.json"), "utf8"),
 ) as {
@@ -83,6 +84,19 @@ describe("buildChoroplethScale", () => {
       expect(scale.thresholds.length).toBeLessThan(c.num_classes - 1);
       expect(scale.colors).toHaveLength(scale.thresholds.length + 1);
     }
+  });
+
+  it("gives a value alone at the maximum a class of its own", () => {
+    const scale = buildChoroplethScale(
+      [1, 2, 3, 10, 11, 12, 100],
+      { classification: "jenks", num_classes: 3 },
+      {},
+      chromatic,
+    );
+    expect(scale.thresholds).toEqual([10, 100]);
+    expect(scale.legend.map((e) => e.label)).toEqual(["1 – 10", "10 – 100", "100"]);
+    expect(choroplethColor(scale, 12)).toBe(scale.colors[1]);
+    expect(choroplethColor(scale, 100)).toBe(scale.colors[2]);
   });
 
   it("labels the classes with their bounds to three significant digits", () => {

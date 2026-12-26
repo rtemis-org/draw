@@ -415,8 +415,10 @@ const boundText = (v: number) => String(formatNumber(v));
 /**
  * The classes of a choropleth over the values of its joined regions:
  * `num_classes` (default 5, rounded, within [2, 12]) classes by
- * `classification`, repeated breaks and breaks outside (min, max) dropped,
- * so ties can leave fewer classes; colors sampled from `colormap` (default
+ * `classification`, repeated breaks and breaks outside (min, max] dropped,
+ * so ties can leave fewer classes. A class holds its lower break, so a break
+ * at the maximum is the class of the values equal to it, such as one outlying
+ * region; colors sampled from `colormap` (default
  * `"blues"`), a sequential scheme over [0.12, 0.95], or [0.3, 1] in the dark
  * scheme, a diverging one over [0, 1]; the missing color of the scheme; and
  * one legend entry per class labeled "low – high", bounds in
@@ -454,7 +456,7 @@ export function buildChoroplethScale(
           : quantileBreaks(sorted, classes);
   const thresholds = raw
     .filter((t, i, a) => i === 0 || t > (a[i - 1] as number))
-    .filter((t) => t > min && t < max);
+    .filter((t) => t > min && t <= max);
   const bounds = [min, ...thresholds, max];
   const used = colors.slice(0, thresholds.length + 1);
   return {
@@ -463,10 +465,10 @@ export function buildChoroplethScale(
     missingColor,
     min,
     max,
-    legend: used.map((color, i) => ({
-      color,
-      label: `${boundText(bounds[i] as number)} – ${boundText(bounds[i + 1] as number)}`,
-    })),
+    legend: used.map((color, i) => {
+      const [low, high] = [boundText(bounds[i] as number), boundText(bounds[i + 1] as number)];
+      return { color, label: bounds[i] === bounds[i + 1] ? low : `${low} – ${high}` };
+    }),
   };
 }
 

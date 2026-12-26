@@ -11620,7 +11620,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const max = sorted[sorted.length - 1];
     const method = config.classification ?? "quantile";
     const raw = min === max ? [] : method === "equal" ? equalBreaks(min, max, classes) : method === "jenks" ? jenksBreaks(sorted, classes) : quantileBreaks(sorted, classes);
-    const thresholds = raw.filter((t, i, a) => i === 0 || t > a[i - 1]).filter((t) => t > min && t < max);
+    const thresholds = raw.filter((t, i, a) => i === 0 || t > a[i - 1]).filter((t) => t > min && t <= max);
     const bounds = [min, ...thresholds, max];
     const used = colors.slice(0, thresholds.length + 1);
     return {
@@ -11629,10 +11629,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       missingColor,
       min,
       max,
-      legend: used.map((color, i) => ({
-        color,
-        label: `${boundText(bounds[i])} \u2013 ${boundText(bounds[i + 1])}`
-      }))
+      legend: used.map((color, i) => {
+        const [low, high] = [boundText(bounds[i]), boundText(bounds[i + 1])];
+        return { color, label: bounds[i] === bounds[i + 1] ? low : `${low} \u2013 ${high}` };
+      })
     };
   }
   function choroplethColor(scale, value) {
