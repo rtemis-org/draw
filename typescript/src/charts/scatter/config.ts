@@ -83,7 +83,9 @@ export interface ScatterChartConfig extends MarginMembers, LegendMembers, FitMem
   readonly zoom?: boolean;
   /**
    * Symbol diameter in pixels of points without `size`; with `size`, the
-   * largest value's symbol is five times it across. Default `6`.
+   * largest value's symbol is five times it across. Default `6` without
+   * `size`. With `size`, a config that leaves it out differs from one with `6`:
+   * the largest symbol then follows the plot's width.
    */
   readonly point_size?: number;
   /** Point opacity, `[0, 1]`; unset sets it from the number of points ({@link autoAlpha}). */

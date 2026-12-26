@@ -60,7 +60,9 @@
 #' @param fit_alpha Numeric `[0, 1]`: Opacity of the interval.
 #' @param point_size Numeric `(0, Inf)`: Symbol diameter in pixels of points
 #'   without `size`; with `size`, the largest value's symbol is five times it
-#'   across.
+#'   across. This function always sets it: a config document of another host
+#'   that leaves it out draws the largest symbol of `size` at a twelfth of the
+#'   plot's width, from 10 to 30 pixels.
 #' @param color_title Optional Character: Title of the color scale. `NULL` uses
 #'   the `color` column's name.
 #' @param size_title Optional Character: Title of the size key. `NULL` uses the
