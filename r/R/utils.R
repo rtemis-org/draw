@@ -391,8 +391,13 @@ calc_limits <- function(values, pad = DEFAULT_PAD) {
   rng <- range(values, na.rm = TRUE)
   span <- rng[2] - rng[1]
   if (span == 0) {
-    span <- abs(rng[1]) * 0.1
-  } # handle constant data
+    # One value has no range to pad: a tenth of its size, or 1 at zero, stands
+    # in for it, and an axis needs some room also where `pad` is 0.
+    span <- if (rng[1] == 0) 1 else abs(rng[1]) * 0.1
+    if (pad == 0) {
+      pad <- DEFAULT_PAD
+    }
+  }
   c(rng[1] - pad * span, rng[2] + pad * span)
 }
 
@@ -401,7 +406,8 @@ calc_limits <- function(values, pad = DEFAULT_PAD) {
 #'
 #' For an axis read as magnitudes from zero, such as a filled area's: the range
 #' of `values` and zero, extended by `pad` times that range on each side away
-#' from zero. Zero is an end of the axis when the values do not cross it. The
+#' from zero. Zero is an end of the axis when the values do not cross it, and
+#' values of zero alone take the axis from 0 to 1. The
 #' `@rtemis/draw` builders derive the same limits (`calcLimitsFromZero()`).
 #'
 #' @param values Numeric: Data values. `NA` values are ignored.
@@ -413,6 +419,9 @@ calc_limits <- function(values, pad = DEFAULT_PAD) {
 calc_limits_from_zero <- function(values, pad = DEFAULT_PAD) {
   rng <- range(c(values, 0), na.rm = TRUE)
   span <- rng[2] - rng[1]
+  if (span == 0) {
+    return(c(0, 1))
+  }
   c(
     if (rng[1] == 0) 0 else rng[1] - pad * span,
     if (rng[2] == 0) 0 else rng[2] + pad * span

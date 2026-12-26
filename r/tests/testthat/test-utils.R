@@ -34,6 +34,15 @@ test_that("calc_limits applies symmetric padding to the data range", {
   )
 })
 
+test_that("limits leave room around zero, and with no padding", {
+  expect_equal(calc_limits(c(0, 0, 0)), c(-0.04, 0.04))
+  expect_equal(calc_limits(5, pad = 0), c(4.98, 5.02))
+  expect_equal(calc_limits_from_zero(c(0, 0)), c(0, 1))
+  expect_s3_class(draw_line(1:3, c(0, 0, 0)), "htmlwidget")
+  expect_s3_class(draw_line(0, 5), "htmlwidget")
+  expect_s3_class(draw_line(1:2, c(0, 0), area = TRUE), "htmlwidget")
+})
+
 test_that("calc_limits handles constant data", {
   expect_equal(
     rtemis.draw:::calc_limits(c(5, 5, 5), pad = 0.04),

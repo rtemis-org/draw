@@ -258,6 +258,16 @@ describe("lineAspect", () => {
   });
 });
 
+describe("axis limits", () => {
+  it("leave room around one value, zero included", () => {
+    expect(calcLimits([0, 0, 0])).toEqual([-0.04, 0.04]);
+    expect(calcLimits([5], 0)?.[0]).toBeCloseTo(4.98);
+    expect(calcLimits([null, Number.NaN])).toBeNull();
+    expect(calcLimitsFromZero([0, 0])).toEqual([0, 1]);
+    expect(calcLimitsFromZero([])).toBeNull();
+  });
+});
+
 describe("time values", () => {
   it("reads ISO dates and date-times by their wall clock", () => {
     expect(timeMs("2025-09-07")).toBe(Date.UTC(2025, 8, 7));

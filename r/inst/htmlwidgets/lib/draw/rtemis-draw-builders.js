@@ -1827,7 +1827,7 @@ var RtemisDraw = (() => {
 
   // src/shared/limits.ts
   var DEFAULT_PAD = 0.04;
-  function calcLimits(values, pad = DEFAULT_PAD) {
+  function finiteRange(values) {
     let min = Number.POSITIVE_INFINITY;
     let max = Number.NEGATIVE_INFINITY;
     for (const v of values) {
@@ -1835,16 +1835,26 @@ var RtemisDraw = (() => {
       if (v < min) min = v;
       if (v > max) max = v;
     }
-    if (min > max) return null;
-    const span = max - min === 0 ? Math.abs(min) * 0.1 : max - min;
+    return min > max ? null : [min, max];
+  }
+  function calcLimits(values, pad = DEFAULT_PAD) {
+    const range3 = finiteRange(values);
+    if (!range3) return null;
+    const [min, max] = range3;
+    if (min === max) {
+      const room = (pad || DEFAULT_PAD) * (Math.abs(min) * 0.1 || 1);
+      return [min - room, max + room];
+    }
+    const span = max - min;
     return [min - pad * span, max + pad * span];
   }
   function calcLimitsFromZero(values, pad = DEFAULT_PAD) {
-    const range3 = calcLimits(values, 0);
+    const range3 = finiteRange(values);
     if (!range3) return null;
     const min = Math.min(range3[0], 0);
     const max = Math.max(range3[1], 0);
     const span = max - min;
+    if (span === 0) return [0, 1];
     return [min === 0 ? 0 : min - pad * span, max === 0 ? 0 : max + pad * span];
   }
   function equalAxisLimits(x, y, xlim, ylim, pad, square, equalAxes) {
@@ -2344,7 +2354,7 @@ var RtemisDraw = (() => {
       for (const s of series)
         for (const c of s.cells) for (const v of rangeOf(c) ?? []) visible.push(v);
     }
-    let limits = calcLimits(visible, 0) ?? [0, 1];
+    let limits = finiteRange(visible) ?? [0, 1];
     const comparisons = data.comparisons ?? [];
     if (comparisons.length > 0) {
       const resolved = bracketRecords(comparisons, categories, series, limits);
@@ -2453,10 +2463,11 @@ var RtemisDraw = (() => {
       positions.push(position);
       return [from, to, position, fromSeries, toSeries, c.label];
     });
-    const extended = calcLimits(
-      [...limits, ...positions.map((p) => p - span * 0.04), ...positions.map((p) => p + span * 0.12)],
-      0
-    );
+    const extended = finiteRange([
+      ...limits,
+      ...positions.map((p) => p - span * 0.04),
+      ...positions.map((p) => p + span * 0.12)
+    ]);
     return { records, limits: extended ?? limits };
   }
 
