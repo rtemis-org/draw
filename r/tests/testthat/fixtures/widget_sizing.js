@@ -43,7 +43,8 @@ function mount(element, fail = () => {}) {
   vm.createContext(context);
   vm.runInContext(fs.readFileSync(path.join(directory, 'theme_watch.js'), 'utf8'), context);
   vm.runInContext(source, context);
-  return {context, inits, resizes, events, handlers};
+  vm.runInContext(fs.readFileSync(path.join(directory, 'panel_widget.js'), 'utf8'), context);
+  return {context, inits, resizes, options, events, handlers};
 }
 
 const element = (style, clientWidth) => ({style, clientWidth, parentElement: {style: {}},
@@ -189,6 +190,44 @@ const aspect = () => ({option: {grid: {left: 60, right: 40, top: 20, bottom: 60}
   widget.resize(900, 500);
   assert.deepEqual([inits.length, inits[0].width, inits[0].height], [1, 900, 500]);
   assert.deepEqual(events, ['fit', 'paint']);
+}
+
+// A reset after a resize keeps the grid box of the present width.
+{
+  const el = element({width: '100%', height: '100%'}, 800);
+  const {context, options, handlers} = mount(el);
+  const payload = aspect();
+  payload.option.toolbox = {};
+  const widget = context.definition.factory(el, 800, 600);
+  widget.renderValue(payload);
+  el.clientWidth = 400;
+  widget.resize(400, 300);
+  const box = {...payload.option.grid};
+  assert.ok(box.width <= 300);
+  options.length = 0;
+  handlers.restore();
+  assert.deepEqual({...options.at(-1).grid}, box);
+}
+
+// Panels without a width, or too small for their cells, leave the page to the
+// later widgets, and are drawn at the first size that holds them.
+{
+  const el = element({width: '100%', height: '500px'}, 0);
+  el.clientHeight = 0;
+  const {context, inits, resizes} = mount(el);
+  const widget = context.definition.factory(el, 0, 0);
+  widget.renderValue({panels: [{option: {}}, {option: {}}], layout: {ncol: 2, gap: 12, padding: 0}});
+  widget.resize(0, 0);
+  assert.deepEqual([inits.length, el.children.length], [0, 0]);
+  Object.assign(el, {clientWidth: 5, clientHeight: 400});
+  widget.resize(5, 400);
+  assert.match(el.children[0].textContent, /^Chart error: Increase figure dimensions/);
+  el.clientWidth = 900;
+  widget.resize(900, 400);
+  assert.deepEqual([inits.length, el.children.length], [2, 2]);
+  el.clientWidth = 700;
+  widget.resize(700, 400);
+  assert.deepEqual([inits.length, resizes.length], [2, 2]);
 }
 
 console.log('Widget content box and host height sizing passed');

@@ -96,6 +96,35 @@ function rtemisDrawBuild(x, dark) {
   if (aspect) x.aspect = aspect;
 }
 
+// Runs the steps of a widget. A failure stays in its element: htmlwidgets
+// renders the widgets of a page in one loop, so an error thrown there would
+// leave every later widget undrawn. The message takes the place of the chart,
+// which `discard` removes; it holds text of the data and is written as text.
+function rtemisDrawGuard(el, discard) {
+  let notice = null;
+  const clear = () => {
+    if (notice) el.removeChild(notice);
+    notice = null;
+  };
+  return {
+    clear,
+    run(step) {
+      try {
+        step();
+      } catch (error) {
+        console.error("rtemis-draw:", error);
+        discard();
+        clear();
+        notice = document.createElement("pre");
+        notice.style.cssText = "margin:0;padding:12px;white-space:pre-wrap;font-size:12px;" +
+          "color:#e45756;";
+        notice.textContent = `Chart error: ${error?.message ?? error}`;
+        el.appendChild(notice);
+      }
+    }
+  };
+}
+
 function rtemisDrawFactory(el, width, height, bounded = false, onBackground = () => {}) {
     let currentWidth = width;
     let currentHeight = height;
@@ -199,31 +228,10 @@ function rtemisDrawFactory(el, width, height, bounded = false, onBackground = ()
       return Array.isArray(vm) ? vm : [vm];
     };
 
-    // The message of a chart that failed, in place of the chart.
-    let notice = null;
-    const clearNotice = () => {
-      if (notice) el.removeChild(notice);
-      notice = null;
-    };
-    // Runs one step of the widget. A failure stays in this element: htmlwidgets
-    // renders the widgets of a page in one loop, so an error thrown here would
-    // leave every later widget undrawn. The message holds text of the data and
-    // is written as text.
-    const guarded = (step) => {
-      try {
-        step();
-      } catch (error) {
-        console.error("rtemis-draw:", error);
-        chart?.dispose();
-        chart = null;
-        clearNotice();
-        notice = document.createElement("pre");
-        notice.style.cssText = "margin:0;padding:12px;white-space:pre-wrap;font-size:12px;" +
-          "color:#e45756;";
-        notice.textContent = `Chart error: ${error?.message ?? error}`;
-        el.appendChild(notice);
-      }
-    };
+    const {run: guarded, clear: clearNotice} = rtemisDrawGuard(el, () => {
+      chart?.dispose();
+      chart = null;
+    });
 
     const renderChart = (x) => {
       clearNotice();
@@ -315,7 +323,11 @@ function rtemisDrawFactory(el, width, height, bounded = false, onBackground = ()
       // layout is fitted again.
       if (x.option?.dataZoom || x.option?.toolbox) {
         chart.on("datazoom", () => rtemisPanels.fitEndpointLabels(chart, x));
-        chart.on("restore", () => rtemisPanels.fitChart(echarts, chart, x, bounded));
+        chart.on("restore", () => {
+          // The option before the fit holds the grid box of the first width.
+          if (x.aspect && x.option.grid) chart.setOption({ grid: x.option.grid });
+          rtemisPanels.fitChart(echarts, chart, x, bounded);
+        });
       }
 
       // Double-click resets any dataZoom (e.g. the gantt's inside zoom) back to

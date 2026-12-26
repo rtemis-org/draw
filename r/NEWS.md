@@ -32,7 +32,7 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * The tooltips of `draw_spectrogram()` and `draw_scatter3d()` write axis titles, column names, and group names as text, so HTML in a name is shown and never run.
 
-* A chart whose data cannot be drawn shows the reason in its place, and the later charts of the page are drawn. A chart in a hidden tab or a collapsed section is drawn when it is shown; a heatmap or a confusion matrix there stopped the page.
+* A chart whose data cannot be drawn shows the reason in its place, and the later charts of the page are drawn. A chart or a figure of `draw_panels()` in a hidden tab or a collapsed section is drawn when it is shown; a heatmap, a confusion matrix, or a figure there stopped the page.
 
 * Stacked lines whose series hold different x values drew each value on the value of the same position in the series below; `draw_line(stack = TRUE)` draws it on the value at the same x.
 

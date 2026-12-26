@@ -548,7 +548,7 @@
     "md5": [
       "e9377729ec89d9e9e9bf2c19f178f720",
       "65694ba2d4b88643fbfb93520068eab6",
-      "ca5750ba961ca56c09b06a83ae32205e"
+      "bd3b42a597716dee8489002fc39932be"
     ]
   },
   "rtemis-vector-theme-2.0.0": {
@@ -612,7 +612,7 @@
       "rtemis-draw.js"
     ],
     "md5": [
-      "9d529153c8ab098eb2c5c39a1a2b24b5"
+      "fadf328c1ea8b1aacb7377050ed7efd5"
     ]
   },
   "rtemis-graph-binding-0.6.0": {

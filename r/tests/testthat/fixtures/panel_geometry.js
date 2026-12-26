@@ -12,6 +12,7 @@ const context = {
   document: {createElement() {return {style: {}};}},
   rtemisDrawSurface: () => ({paint() {}, restore() {}}),
   rtemisDrawIsDarkMode: () => false,
+  rtemisDrawGuard: () => ({run(step) {step();}, clear() {}}),
   rtemisPanels: require(path.join(directory, 'panels.js')),
   rtemisDrawFactory(element, width, height, bounded) {
     assert.equal(bounded, true);
