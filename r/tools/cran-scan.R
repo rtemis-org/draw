@@ -4,9 +4,8 @@
 # 2026- EDG rtemis.org
 #
 # Vendored into the repo so `just cran-scan` works for any contributor without
-# an external checkout. Source of truth: the cran-first-submission skill,
-# ~/Skills/developer/cran-first-submission/scripts/cran_scan.R. Change it
-# there and copy it here.
+# an external checkout. Its source is the script cran_scan.R of the skill
+# cran-first-submission: change it there and copy it here.
 #
 # Static scan of an R source package for the issues CRAN's manual review of a
 # new submission raises and `R CMD check --as-cran` does not (or only partly)

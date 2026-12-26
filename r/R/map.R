@@ -102,7 +102,8 @@ S7::method(to_list, MapRow) <- function(x, ...) {
 #' A complete, renderer-agnostic choropleth dataset: a list of [MapRow] objects,
 #' the administrative `resolution` that selects the geometry, the label for the
 #' value column, and the ordered tooltip field names. The R analog of the
-#' `MapModel` TypeScript interface in rtemislive, consumed by the `rtemis-map` htmlwidget.
+#' `MapModel` TypeScript interface in rtemislive,
+#' consumed by the `rtemis-map` htmlwidget.
 #'
 #' Most users build this implicitly through [draw_choropleth()]; the constructor
 #' is exported for power users who assemble rows directly.
