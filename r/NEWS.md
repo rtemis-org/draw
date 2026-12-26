@@ -86,7 +86,7 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * `draw_calibration()` draws a million rows in about a second; it drew nothing within 20 seconds.
 
-* `draw_roc()` and `draw_pr()` draw a million rows in about 3 seconds in place of 15. The line runs through every vertex; above 10,000 vertices, the hover shows one of the vertices that share a place, with its exact values.
+* `draw_roc()` and `draw_pr()` draw a million rows in about 3 seconds; `draw_roc()` took about 20. The line runs through every vertex; above 10,000 vertices, the hover shows one of the vertices that share a place, with its exact values.
 
 * `draw_ts(roll_fn = "median")` computes a window of 1,001 on 20,000 values in 6 ms in place of 2.8 s.
 
