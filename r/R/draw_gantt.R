@@ -43,8 +43,8 @@ gantt_height <- function(rows) {
 #'   appearance for other columns. When `NULL`, all bars share one color.
 #' @param axis_type Character \{"value", "time"\}: Type of the x-axis. Use
 #'   `"value"` for numeric offsets (e.g. milliseconds from start) and `"time"`
-#'   for absolute timestamps; `POSIXct` and `Date` `start` and `end` columns
-#'   are placed and labeled in UTC.
+#'   for absolute timestamps in milliseconds. `POSIXct` and `Date` `start` and
+#'   `end` columns take a time axis with either, placed and labeled in UTC.
 #' @param bar_height Numeric `(0, 1]`: Bar thickness as a fraction of one
 #'   category band.
 #' @param bar_radius Numeric `[0, Inf)`: Bar corner radius in pixels.

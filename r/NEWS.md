@@ -52,6 +52,10 @@
 
 * `draw_ts(roll_fn = "median")` computes a window of 1,001 on 20,000 values in 6 ms in place of 2.8 s.
 
+* `draw_heatmap()` of a matrix of zeros drew the middle of the negative color; it draws the background, the color of zero.
+
+* `draw_gantt()` drew a task that ends before it starts as a bar of one pixel; it stops with an error that names the task. Tasks with dates drew on an axis of numbers from 1970 unless `axis_type = "time"` was set; they take a time axis.
+
 * `draw_heatmap()`, `draw_volcano()`, `draw_manhattan()`, `draw_survival()`, `draw_survfit()`, and `draw_boxplot()` with observation points prepare large data 7 to 60 times faster: a heatmap of 500 by 500 cells takes 0.6 s in place of 20 s.
 
 * `draw_scatter()` reads a one-column data frame `x` or `y`, including a data.table or a tibble, as its column, and takes the column name as the default axis title; `true_pred_data()` and `draw_fit()` read a one-column data frame as one variable.

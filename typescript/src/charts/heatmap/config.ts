@@ -465,7 +465,8 @@ export function fitHeatmap(
  * a color track per annotation column beside the rows or columns; and the
  * color scale. Without `colormap`, the scale runs from the negative sign color
  * through the background at zero to the positive sign color, or from the
- * background to the one sign the values take. Hovering a cell shows its row,
+ * background to the one sign the values take; a matrix of zeros takes the
+ * background. Hovering a cell shows its row,
  * column, value, and note.
  * spec: draw/shared-builders#heatmap
  */
@@ -517,9 +518,11 @@ export function buildHeatmapOption(
     colormap =
       zlim[0] < 0 && zlim[1] > 0
         ? divergingRamp(sign.negative, bg, sign.positive, zlim)
-        : zlim[1] <= 0
-          ? colorRamp([sign.negative, bg], 101)
-          : colorRamp([bg, sign.positive], 101);
+        : zlim[0] === 0 && zlim[1] === 0
+          ? [bg, bg]
+          : zlim[1] <= 0
+            ? colorRamp([sign.negative, bg], 101)
+            : colorRamp([bg, sign.positive], 101);
   }
 
   const labelled = showValues || notes !== null;

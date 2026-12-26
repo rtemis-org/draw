@@ -132,6 +132,12 @@ export function buildGanttOption(
   };
   const starts = bound("start");
   const ends = bound("end");
+  const backward = starts.findIndex((start, i) => (ends[i] as number) < start);
+  if (backward >= 0) {
+    throw new Error(
+      `Each task must end at or after its start; '${labels[backward]}' in row ${backward + 1} ended before it.`,
+    );
+  }
   const tips = config.tooltip
     ? textColumn(data, config.tooltip, "tooltip").map((tip, i) => tip ?? labels[i])
     : labels;
@@ -173,7 +179,11 @@ export function buildGanttOption(
   });
 
   const zoom = config.zoom ?? true;
-  const time = config.axis_type === "time";
+  // Dates have no reading as numbers: their axis is one of times.
+  const time =
+    config.axis_type === "time" ||
+    isTime(data, config.start ?? "start") ||
+    isTime(data, config.end ?? "end");
   const controls = zoom ? xyZoom(true) : null;
   return {
     ...(config.title ? { title: { text: config.title, left: "center" } } : {}),

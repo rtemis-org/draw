@@ -3883,6 +3883,12 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     };
     const starts = bound("start");
     const ends = bound("end");
+    const backward = starts.findIndex((start, i) => ends[i] < start);
+    if (backward >= 0) {
+      throw new Error(
+        `Each task must end at or after its start; '${labels[backward]}' in row ${backward + 1} ended before it.`
+      );
+    }
     const tips = config.tooltip ? textColumn(data, config.tooltip, "tooltip").map((tip, i) => tip ?? labels[i]) : labels;
     const flags = config.border ? column(data.columns, config.border, "border").map((v) => v === true || v === 1 ? 1 : 0) : null;
     const rows = distinct(labels);
@@ -3917,7 +3923,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       };
     });
     const zoom = config.zoom ?? true;
-    const time = config.axis_type === "time";
+    const time = config.axis_type === "time" || isTime(data, config.start ?? "start") || isTime(data, config.end ?? "end");
     const controls = zoom ? xyZoom(true) : null;
     return {
       ...config.title ? { title: { text: config.title, left: "center" } } : {},
@@ -4460,7 +4466,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     } else {
       const sign = appearance.signColors ?? SIGN_COLORS;
       const bg = appearance.background ?? (appearance.dark ? darkThemeTokens() : lightThemeTokens()).bg_color;
-      colormap = zlim[0] < 0 && zlim[1] > 0 ? divergingRamp(sign.negative, bg, sign.positive, zlim) : zlim[1] <= 0 ? colorRamp([sign.negative, bg], 101) : colorRamp([bg, sign.positive], 101);
+      colormap = zlim[0] < 0 && zlim[1] > 0 ? divergingRamp(sign.negative, bg, sign.positive, zlim) : zlim[0] === 0 && zlim[1] === 0 ? [bg, bg] : zlim[1] <= 0 ? colorRamp([sign.negative, bg], 101) : colorRamp([bg, sign.positive], 101);
     }
     const labelled = showValues || notes !== null;
     const cells = [];

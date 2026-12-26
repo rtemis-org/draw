@@ -173,3 +173,23 @@ describe("the Gantt renderer", () => {
     expect(flagged.style).toEqual({ fill: "#123456", stroke: "#E53935", lineWidth: 1.5 });
   });
 });
+
+describe("the time axis of a Gantt chart", () => {
+  const build = (start: number[], end: number[], types?: TabularData["types"]) =>
+    buildGanttOption(
+      { columns: { label: ["a", "b"], start, end }, ...(types ? { types } : {}) },
+      {},
+    );
+
+  it("refuses a task that ends before its start, and draws one without a duration", () => {
+    expect(() => build([1, 5], [3, 2])).toThrow("'b' in row 2 ended before it");
+    expect(seriesOf(build([1, 5], [3, 5]))).toHaveLength(1);
+  });
+
+  it("is one of times where a column holds times", () => {
+    expect(build([1, 5], [3, 6]).xAxis).toMatchObject({ type: "value" });
+    const times = build([1, 5], [3, 6], { start: "time", end: "time" });
+    expect(times.xAxis).toMatchObject({ type: "time" });
+    expect(times.useUTC).toBe(true);
+  });
+});

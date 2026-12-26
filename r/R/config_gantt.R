@@ -23,6 +23,7 @@
 #' @param tooltip Optional Character: Column holding per-bar tooltip text.
 #' @param border Optional Character: Logical column; `TRUE` outlines the bar.
 #' @param axis_type Character \{"value", "time"\}: How the time axis is scaled.
+#'   Columns of dates or date-times take a time axis with either.
 #' @param zoom Logical: Enable Shift+wheel zoom, drag panning, and box-zoom
 #'   controls on both axes.
 #' @param guides Logical: Show guide lines.
@@ -245,6 +246,23 @@ method(compile, GanttConfig) <- function(
       "' and '",
       config@end,
       "' must not contain missing values (NA).",
+      class = c("rtemis_value_error", "rtemis_input_error")
+    )
+  }
+  backward <- which(
+    time_axis_ms(data[[config@end]]) < time_axis_ms(data[[config@start]])
+  )
+  if (length(backward)) {
+    abort(
+      "Each task must end at or after its start. Row ",
+      backward[[1L]],
+      " ('",
+      as.character(data[[config@label]][[backward[[1L]]]]),
+      "') started at ",
+      format(data[[config@start]][[backward[[1L]]]]),
+      " and ended at ",
+      format(data[[config@end]][[backward[[1L]]]]),
+      ".",
       class = c("rtemis_value_error", "rtemis_input_error")
     )
   }
