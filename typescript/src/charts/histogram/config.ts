@@ -1,6 +1,7 @@
 import { tooltipValue } from "../../shared/format.ts";
 import { axisZoom, cartesianGrid, type MarginMembers } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
+import { extent } from "../../shared/limits.ts";
 import { ridgeOption } from "../../shared/ridge.ts";
 import { asArray, type ColumnNames } from "../../shared/source.ts";
 import type { BreaksRule } from "./edges.ts";
@@ -270,7 +271,7 @@ export function buildHistogramOption(
   }
   const widths = edges.slice(1).map((e, i) => e - (edges[i] as number));
   const first = widths[0] as number;
-  const equalWidth = Math.max(...widths.map((w) => Math.abs(w / first - 1))) < 1e-7;
+  const equalWidth = widths.every((w) => Math.abs(w / first - 1) < 1e-7);
   if (
     binStat === "count" &&
     !equalWidth &&
@@ -361,8 +362,7 @@ export function buildHistogramOption(
             heights.reduce((sum, h) => sum + Math.min(h[b] ?? 0, 0), 0),
           ])
       : heights.flat();
-  const low = Math.min(0, ...totals, ...curveHeights);
-  const high = Math.max(0, ...totals, ...curveHeights);
+  const [low, high] = extent([...totals, ...curveHeights], 0, 0);
 
   const palette = asArray(config.palette);
   const colors = palette.length > 0 ? palette : appearance.palette;
@@ -386,10 +386,7 @@ export function buildHistogramOption(
       common,
       series,
       names,
-      x: [
-        Math.min(edges[0] as number, ...curveX),
-        Math.max(edges[edges.length - 1] as number, ...curveX),
-      ],
+      x: extent(curveX, edges[0], edges[edges.length - 1]),
       y: [low, high],
       xlab,
       zoom: config.zoom ?? false,

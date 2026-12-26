@@ -167,6 +167,15 @@ describe("buildScatterOption", () => {
     ).toThrow(/nonnegative/);
   });
 
+  it("sizes and colors more points than a call takes arguments", () => {
+    const n = Array.from({ length: 150_000 }, (_, i) => i);
+    const option = buildScatterOption(
+      { columns: { x: n, y: n } },
+      { x: "x", y: "y", size: "x", color: "y" },
+    );
+    expect(option.visualMap).toMatchObject({ min: 0, max: 149_999 });
+  });
+
   it("rejects color with group, text x, and one colormap color", () => {
     expect(() => buildScatterOption(grouped, { x: "x", y: "y", group: "g", color: "x" })).toThrow(
       /bind one/,

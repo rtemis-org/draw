@@ -76,6 +76,25 @@ export function equalAxisLimits(
   return common ? { xlim: common, ylim: common } : { xlim, ylim };
 }
 
+/**
+ * The lowest and the highest of `values`, from `low` and `high` for none. A
+ * loop: `Math.max(...values)` passes each value as an argument, and above about
+ * 120,000 of them the call exceeds the stack.
+ */
+export function extent(
+  values: Iterable<number>,
+  low = Number.POSITIVE_INFINITY,
+  high = Number.NEGATIVE_INFINITY,
+): [number, number] {
+  let min = low;
+  let max = high;
+  for (const v of values) {
+    if (v < min) min = v;
+    if (v > max) max = v;
+  }
+  return [min, max];
+}
+
 /** A value axis with ticks at multiples of a nice interval. */
 export interface NiceAxis {
   readonly min: number;

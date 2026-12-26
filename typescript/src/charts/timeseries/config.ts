@@ -1,6 +1,7 @@
 import { escapeHtml, tooltipValue } from "../../shared/format.ts";
 import { axisZoom, cartesianGrid } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
+import { extent } from "../../shared/limits.ts";
 import {
   asArray,
   type ColumnNames,
@@ -123,8 +124,8 @@ const SUMMARIES: Record<Exclude<RollFn, "none">, (v: number[]) => number> = {
     const m = s.length >> 1;
     return s.length % 2 ? (s[m] as number) : ((s[m - 1] as number) + (s[m] as number)) / 2;
   },
-  min: (v) => Math.min(...v),
-  max: (v) => Math.max(...v),
+  min: (v) => extent(v)[0],
+  max: (v) => extent(v)[1],
   sum: (v) => v.reduce((a, b) => a + b, 0),
 };
 

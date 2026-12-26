@@ -1843,6 +1843,15 @@ var RtemisDraw = (() => {
     const common = xlim ?? ylim ?? calcLimits([...x ?? [], ...y], pad);
     return common ? { xlim: common, ylim: common } : { xlim, ylim };
   }
+  function extent(values, low = Number.POSITIVE_INFINITY, high = Number.NEGATIVE_INFINITY) {
+    let min = low;
+    let max = high;
+    for (const v of values) {
+      if (v < min) min = v;
+      if (v > max) max = v;
+    }
+    return [min, max];
+  }
   function niceAxis(min, max, fewest = 3, most = 6) {
     let lo = min;
     let hi = max;
@@ -3494,8 +3503,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         common,
         series,
         names,
-        x: [Math.min(...xs), Math.max(...xs)],
-        y: [Math.min(0, ...ys), Math.max(0, ...ys)],
+        x: extent(xs),
+        y: extent(ys, 0, 0),
         xlab,
         zoom: config.zoom ?? false
       });
@@ -4756,7 +4765,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     }
     const widths = edges.slice(1).map((e, i) => e - edges[i]);
     const first = widths[0];
-    const equalWidth = Math.max(...widths.map((w) => Math.abs(w / first - 1))) < 1e-7;
+    const equalWidth = widths.every((w) => Math.abs(w / first - 1) < 1e-7);
     if (binStat === "count" && !equalWidth && normalization !== "density" && normalization !== "count_density") {
       throw new Error('Use `normalization = "density"` or `"count_density"` for unequal-width bins.');
     }
@@ -4819,8 +4828,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       heights.reduce((sum, h) => sum + Math.max(h[b] ?? 0, 0), 0),
       heights.reduce((sum, h) => sum + Math.min(h[b] ?? 0, 0), 0)
     ]) : heights.flat();
-    const low = Math.min(0, ...totals, ...curveHeights);
-    const high = Math.max(0, ...totals, ...curveHeights);
+    const [low, high] = extent([...totals, ...curveHeights], 0, 0);
     const palette = asArray(config.palette);
     const colors = palette.length > 0 ? palette : appearance.palette;
     const xlab = config.xlab || null;
@@ -4840,10 +4848,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         common,
         series,
         names,
-        x: [
-          Math.min(edges[0], ...curveX),
-          Math.max(edges[edges.length - 1], ...curveX)
-        ],
+        x: extent(curveX, edges[0], edges[edges.length - 1]),
         y: [low, high],
         xlab,
         zoom: config.zoom ?? false
@@ -5701,7 +5706,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const blockW = vertical ? Math.max(...parts.map((p) => p.w)) : parts.reduce((sum, p) => sum + p.w, 0) + GAP * (parts.length - 1);
     const blockH = vertical ? parts.reduce((sum, p) => sum + p.h, 0) + GAP * (parts.length - 1) : Math.max(...parts.map((p) => p.h));
     const authored = [option.grid ?? {}].flat()[0] ?? {};
-    const px = (v, extent2, fallback) => typeof v === "number" ? v : typeof v === "string" && v.endsWith("%") ? Number.parseFloat(v) * extent2 / 100 : fallback;
+    const px = (v, extent3, fallback) => typeof v === "number" ? v : typeof v === "string" && v.endsWith("%") ? Number.parseFloat(v) * extent3 / 100 : fallback;
     const side = placement.side;
     const extra = placement.inside ? 0 : (vertical ? blockW : blockH) + GAP;
     const margin = (s) => px(authored[s], s === "left" || s === "right" ? width : height, 36);
@@ -6025,7 +6030,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const fits = config.fit ? fitSeries(data.fits ?? [], series, config) : null;
     const nameOf = (s) => fits?.names.get(s) ?? s.name;
     const alpha = config.point_alpha ?? autoAlpha(drawnX.length);
-    const maxSize = size ? Math.max(0, ...series.flatMap((s) => s.rows.map((r) => size[r] ?? 0))) : 0;
+    const [minSize, largestSize] = extent(
+      size ? series.flatMap((s) => s.rows.map((r) => size[r] ?? 0)) : []
+    );
+    const maxSize = Math.max(0, largestSize);
     const largestSymbol = MAX_SYMBOL_SIZE * (config.point_size ?? DEFAULT_POINT_SIZE) / DEFAULT_POINT_SIZE;
     const symbolSize = (row) => {
       const v = size?.[row] ?? 0;
@@ -6098,10 +6106,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const grid = cartesianGrid(config, Boolean(xName || yName));
     const sizeKey = size && maxSize > 0 ? {
       title: config.size_title ?? config.size,
-      items: sizeKeyValues(
-        Math.min(...series.flatMap((s) => s.rows.map((r) => size[r] ?? 0))),
-        maxSize
-      ).map((value) => ({ value, diameter: largestSymbol * Math.sqrt(value / maxSize) }))
+      items: sizeKeyValues(minSize, maxSize).map((value) => ({
+        value,
+        diameter: largestSymbol * Math.sqrt(value / maxSize)
+      }))
     } : null;
     if ((colorValues || sizeKey) && typeof config.margin_right !== "number") {
       grid.right = Math.max(Number(grid.right ?? 0), KEY_COLUMN_WIDTH);
@@ -6205,8 +6213,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   function colorScale(config, values, pointSeriesCount, top) {
     const finite2 = values.filter((v) => v !== null);
     const diverging = config.color_scale === "diverging";
-    let min = Math.min(...finite2);
-    let max = Math.max(...finite2);
+    let [min, max] = extent(finite2);
     if (diverging) {
       const m = Math.max(Math.abs(min), Math.abs(max)) || 1;
       min = -m;
@@ -6710,10 +6717,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         const next = {};
         const interval = scale?.getConfig?.()?.interval ?? scale?.getInterval?.();
         if (model.axis?.type === "value" && Number.isFinite(interval)) {
-          const extent2 = scale.getExtent();
+          const extent3 = scale.getExtent();
           const onTick = (v) => interval > 0 && Math.abs(v / interval - Math.round(v / interval)) < 1e-6;
-          if (label.showMinLabel === void 0) next.showMinLabel = onTick(extent2[0]);
-          if (label.showMaxLabel === void 0) next.showMaxLabel = onTick(extent2[1]);
+          if (label.showMinLabel === void 0) next.showMinLabel = onTick(extent3[0]);
+          if (label.showMaxLabel === void 0) next.showMaxLabel = onTick(extent3[1]);
           const current = model.get("axisLabel");
           if (Object.keys(next).some((k) => current?.[k] !== next[k])) changed = true;
         }
@@ -6833,8 +6840,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
           const side = model.get("position");
           const level = type === "xAxis" && model.get(["axisLabel", "rotate"]) !== 90;
           const length = categories ? Math.min(box.width, PAIRS_CATEGORY_WIDTH) : box.width;
-          const extent2 = (level ? box.height : length) + gap;
-          room[side] = Math.max(room[side], Math.ceil(extent2));
+          const extent3 = (level ? box.height : length) + gap;
+          room[side] = Math.max(room[side], Math.ceil(extent3));
         }
       });
     }
@@ -6962,7 +6969,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       const model = chart.getModel().getSeriesByIndex(index);
       const data = model.getData();
       const rect = data.getLayout("viewRect");
-      const px = (value, extent2) => typeof value === "string" && value.endsWith("%") ? Number.parseFloat(value) * extent2 / 100 : +value || 0;
+      const px = (value, extent3) => typeof value === "string" && value.endsWith("%") ? Number.parseFloat(value) * extent3 / 100 : +value || 0;
       const base = Math.min(rect.width, rect.height) / 2;
       const radii = Array.isArray(definition.radius) ? definition.radius : [0, definition.radius ?? "75%"];
       const outer = px(radii[1], base);
@@ -10808,8 +10815,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       const m = s.length >> 1;
       return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
     },
-    min: (v) => Math.min(...v),
-    max: (v) => Math.max(...v),
+    min: (v) => extent(v)[0],
+    max: (v) => extent(v)[1],
     sum: (v) => v.reduce((a, b) => a + b, 0)
   };
   function rollingValues(values, config) {
@@ -11996,7 +12003,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       box.applyTransform(group.getComputedTransform());
       return box;
     };
-    const px = (value, extent2, fallback) => typeof value === "number" ? value : typeof value === "string" && value.endsWith("%") ? Number.parseFloat(value) * extent2 / 100 : fallback;
+    const px = (value, extent3, fallback) => typeof value === "number" ? value : typeof value === "string" && value.endsWith("%") ? Number.parseFloat(value) * extent3 / 100 : fallback;
     let header = gap;
     for (const type of ["title", "toolbox"]) {
       chart.getModel().eachComponent(type, (model) => {
@@ -12179,7 +12186,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       box2.applyTransform(group.getComputedTransform());
       return box2;
     };
-    const px = (v, extent2) => typeof v === "string" && v.endsWith("%") ? Number.parseFloat(v) * extent2 / 100 : +v || 0;
+    const px = (v, extent3) => typeof v === "string" && v.endsWith("%") ? Number.parseFloat(v) * extent3 / 100 : +v || 0;
     const grids = (Array.isArray(source.grid) ? source.grid : [source.grid]).map(
       (g) => ({ ...g })
     );
@@ -12430,7 +12437,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const width = typeof style.lineWidth === "number" ? style.lineWidth : 1;
     return !blank(style.stroke) && width > 0;
   }
-  function extent(group, keep = () => true) {
+  function extent2(group, keep = () => true) {
     let x0 = Number.POSITIVE_INFINITY;
     let y0 = Number.POSITIVE_INFINITY;
     let x1 = Number.NEGATIVE_INFINITY;
@@ -12451,7 +12458,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const model = chart.getModel().getComponent(type);
     if (!model || model.get("show") === false) return null;
     const view = chart.getViewOfComponentModel(model);
-    return view ? extent(view.group, keep) : null;
+    return view ? extent2(view.group, keep) : null;
   }
   var isGradient = (el) => {
     const fill = el.style?.fill;
@@ -12470,7 +12477,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     if (!fromGrid && chart.getViewOfSeriesModel) {
       for (const series of model.getSeries?.() ?? []) {
         const view = chart.getViewOfSeriesModel(series);
-        const rect = view ? extent(view.group) : null;
+        const rect = view ? extent2(view.group) : null;
         if (rect) plots.push(rect);
       }
     }
@@ -12481,8 +12488,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       plots,
       plotsFrom: fromGrid ? "grid" : plots.length > 0 ? "series" : "none",
       legend: componentExtent(chart, "legend"),
-      colorScale: scaleView ? extent(scaleView.group) : null,
-      colorScaleBar: scaleView ? extent(scaleView.group, isGradient) : null,
+      colorScale: scaleView ? extent2(scaleView.group) : null,
+      colorScaleBar: scaleView ? extent2(scaleView.group, isGradient) : null,
       title: componentExtent(chart, "title")
     };
   }

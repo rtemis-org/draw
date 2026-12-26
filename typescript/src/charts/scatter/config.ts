@@ -15,7 +15,13 @@ import {
 import { escapeHtml, formatNumber } from "../../shared/format.ts";
 import { cartesianGrid, type MarginMembers, xyZoom } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
-import { type AxisLimits, calcLimits, DEFAULT_PAD, equalAxisLimits } from "../../shared/limits.ts";
+import {
+  type AxisLimits,
+  calcLimits,
+  DEFAULT_PAD,
+  equalAxisLimits,
+  extent,
+} from "../../shared/limits.ts";
 import { PROGRESSIVE } from "../../shared/progressive.ts";
 import {
   asArray,
@@ -249,7 +255,10 @@ export function buildScatterOption(
   const fits = config.fit ? fitSeries(data.fits ?? [], series, config) : null;
   const nameOf = (s: PointSeries) => fits?.names.get(s) ?? s.name;
   const alpha = config.point_alpha ?? autoAlpha(drawnX.length);
-  const maxSize = size ? Math.max(0, ...series.flatMap((s) => s.rows.map((r) => size[r] ?? 0))) : 0;
+  const [minSize, largestSize] = extent(
+    size ? series.flatMap((s) => s.rows.map((r) => size[r] ?? 0)) : [],
+  );
+  const maxSize = Math.max(0, largestSize);
   // `point_size` scales the mapped symbols too: the largest value draws at
   // MAX_SYMBOL_SIZE / DEFAULT_POINT_SIZE (5) times it, 30 pixels at 6.
   const largestSymbol =
@@ -339,10 +348,10 @@ export function buildScatterOption(
     size && maxSize > 0
       ? {
           title: config.size_title ?? (config.size as string),
-          items: sizeKeyValues(
-            Math.min(...series.flatMap((s) => s.rows.map((r) => size[r] ?? 0))),
-            maxSize,
-          ).map((value) => ({ value, diameter: largestSymbol * Math.sqrt(value / maxSize) })),
+          items: sizeKeyValues(minSize, maxSize).map((value) => ({
+            value,
+            diameter: largestSymbol * Math.sqrt(value / maxSize),
+          })),
         }
       : null;
   if ((colorValues || sizeKey) && typeof config.margin_right !== "number") {
@@ -489,8 +498,7 @@ function colorScale(
 ): Record<string, unknown> {
   const finite = values.filter((v): v is number => v !== null);
   const diverging = config.color_scale === "diverging";
-  let min = Math.min(...finite);
-  let max = Math.max(...finite);
+  let [min, max] = extent(finite);
   if (diverging) {
     const m = Math.max(Math.abs(min), Math.abs(max)) || 1;
     min = -m;
