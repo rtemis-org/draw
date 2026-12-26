@@ -283,7 +283,8 @@ vector_columns <- function(data) {
 #' Read a column of numbers
 #'
 #' A factor is an error: its numbers in R are the positions of its levels, so a
-#' factor of "10", "20", and "5" would be drawn as 1, 2, and 3.
+#' factor of "10", "20", and "5" would be drawn as 1, 2, and 3. An infinite
+#' value has no width, color, or size, and stops the call.
 #'
 #' @param data Data frame: The chart data.
 #' @param name Character: The column.
@@ -308,7 +309,21 @@ number_column <- function(data, name, member = NULL) {
       class = c("rtemis_type_error", "rtemis_input_error")
     )
   }
-  as.numeric(x)
+  x <- as.numeric(x)
+  infinite <- which(is.infinite(x))
+  if (length(infinite)) {
+    abort(
+      "Column '",
+      name,
+      "' must hold finite or missing values. Row ",
+      infinite[[1L]],
+      " held ",
+      x[[infinite[[1L]]]],
+      ".",
+      class = c("rtemis_value_error", "rtemis_input_error")
+    )
+  }
+  x
 } # /rtemis.draw::number_column
 
 

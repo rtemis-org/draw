@@ -410,6 +410,20 @@ graph_from_matrix <- function(
       class = c("rtemis_type_error", "rtemis_input_error")
     )
   }
+  infinite <- which(is.infinite(x), arr.ind = TRUE)
+  if (length(infinite)) {
+    abort(
+      "Matrix input to `draw_network()` must hold finite or missing values. ",
+      "Row ",
+      infinite[[1L, 1L]],
+      ", column ",
+      infinite[[1L, 2L]],
+      " held ",
+      x[[infinite[[1L, 1L]], infinite[[1L, 2L]]]],
+      ".",
+      class = c("rtemis_value_error", "rtemis_input_error")
+    )
+  }
 
   n <- nrow(x)
   ids <- rownames(x) %||% colnames(x) %||% as.character(seq_len(n))

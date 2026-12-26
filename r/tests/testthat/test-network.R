@@ -439,3 +439,12 @@ test_that("graph node tables preserve labels, values and isolated nodes", {
   expect_equal(fallback[["label"]], c("A", "isolated", "B"))
   expect_equal(fallback[["value"]], c(1, 0, 1))
 })
+
+test_that("an infinite weight or value stops and names its place", {
+  edges <- data.frame(source = c("a", "b"), target = c("b", "c"))
+  edges[["weight"]] <- c(1, Inf)
+  expect_error(draw_network(edges), "Column 'weight' must hold finite .* Row 2")
+  x <- matrix(0, 3L, 3L)
+  x[2L, 3L] <- -Inf
+  expect_error(draw_network(x), "Row 2, column 3 held -Inf")
+})
