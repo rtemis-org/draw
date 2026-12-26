@@ -14,6 +14,31 @@ export interface MarginMembers {
 export const DEFAULT_MARGIN = 36;
 
 /**
+ * Marks a grid whose config sets no margin, whose side margins a fit narrows
+ * with the surface ({@link sideMargin}). ECharts and JSON leave a symbol out.
+ */
+const DEFAULT_MARGINS = Symbol("default margins");
+
+/** Whether a built option's grid has the default margins of {@link cartesianGrid}. */
+export function hasDefaultMargins(grid: object): boolean {
+  return DEFAULT_MARGINS in grid;
+}
+
+/** The least default margin at the left and the right, on a surface of {@link NARROW_WIDTH}. */
+const LEAST_MARGIN = 8;
+/** Width in pixels up to which the default side margins are {@link LEAST_MARGIN}. */
+const NARROW_WIDTH = 300;
+/** Width in pixels from which the default side margins are {@link DEFAULT_MARGIN}. */
+const FULL_WIDTH = 600;
+
+/** The default margin in pixels at the left and the right of a surface `width` pixels wide. */
+export function sideMargin(width: number): number {
+  const share = (width - NARROW_WIDTH) / (FULL_WIDTH - NARROW_WIDTH);
+  const within = Math.max(0, Math.min(1, share));
+  return Math.round(LEAST_MARGIN + within * (DEFAULT_MARGIN - LEAST_MARGIN));
+}
+
+/**
  * The tick labels of a date axis: its ends, which are data limits rather than
  * ticks, stay unlabeled, and a label that would overlap another is left out.
  * `fitTimeTicks()` first gives the axis the ticks that its width holds.
@@ -46,15 +71,20 @@ type Side = (typeof SIDES)[number];
  * The grid of a cartesian chart. With no margin member set, every side takes
  * {@link DEFAULT_MARGIN}; otherwise only the sides set are fixed. The grid's
  * outer bounds hold the axis labels, and the axis names when an axis has one.
+ * {@link DEFAULT_MARGINS} marks a grid without a margin member.
  */
-export function cartesianGrid(config: MarginMembers, axisNames: boolean): Record<string, unknown> {
+export function cartesianGrid(
+  config: MarginMembers,
+  axisNames: boolean,
+): Record<string | symbol, unknown> {
   const set = SIDES.filter((side) => typeof config[`margin_${side}`] === "number");
-  const grid: Record<string, unknown> = {};
+  const grid: Record<string | symbol, unknown> = {};
   for (const side of SIDES) {
     const value = config[`margin_${side}`];
     if (set.length === 0) grid[side] = DEFAULT_MARGIN;
     else if (typeof value === "number") grid[side] = value;
   }
+  if (set.length === 0) grid[DEFAULT_MARGINS] = true;
   grid.outerBoundsMode = "same";
   grid.outerBoundsContain = axisNames ? "all" : "axisLabel";
   return grid;

@@ -79,3 +79,50 @@ export function fitTimeTicks(
   });
   if (changed) chart.setOption({ xAxis: axes });
 }
+
+/** Gap in pixels between two tick labels of a numeric axis. */
+const LABEL_SPACE = 4;
+/** ECharts' `splitNumber` of a value axis. */
+const VALUE_SPLIT_NUMBER = 5;
+
+/** Whether two neighboring tick labels of a horizontal axis stand closer than {@link LABEL_SPACE}. */
+function isCrowded(chart: EChartsInstance, model: EChartsInstance): boolean {
+  const spans: [number, number][] = [];
+  chart.getViewOfComponentModel(model)?.group.traverse((el: EChartsInstance) => {
+    if (el.type !== "text" || el.ignore || !String(el.anid).startsWith("label_")) return;
+    const box = el.getBoundingRect().clone();
+    box.applyTransform(el.getComputedTransform());
+    spans.push([box.x, box.x + box.width]);
+  });
+  spans.sort((a, b) => a[0] - b[0]);
+  return spans.some(([left], i) => i > 0 && left - (spans[i - 1]?.[1] ?? left) < LABEL_SPACE);
+}
+
+/**
+ * Gives a horizontal value axis fewer ticks where its labels touch, down to
+ * one interval, unless the option sets the ticks itself. ECharts takes
+ * `splitNumber` as a target, so each number is drawn and measured, from its
+ * default of five in every pass.
+ */
+export function fitValueTicks(
+  chart: EChartsInstance,
+  context: { readonly option?: OptionRecord | null },
+): void {
+  const source = context?.option as LooseOption | null | undefined;
+  if (typeof chart?.getModel !== "function" || !source) return;
+  const axis = source.xAxis as LooseOption | undefined;
+  if (!axis || Array.isArray(axis) || axis.type !== "value" || axis.show === false) return;
+  const label = axis.axisLabel ?? {};
+  const isSet = [axis.splitNumber, axis.interval, label.customValues, label.rotate];
+  if (isSet.some((v) => v !== undefined && v !== null)) return;
+  const model = () => chart.getModel().getComponent("xAxis");
+  const split = (splitNumber: number) => {
+    if (model().get("splitNumber") === splitNumber) return;
+    chart.setOption({ xAxis: { splitNumber } });
+    fitEndpointLabels(chart, context);
+  };
+  for (let n = VALUE_SPLIT_NUMBER; n >= 1; n--) {
+    split(n);
+    if (!isCrowded(chart, model())) return;
+  }
+}

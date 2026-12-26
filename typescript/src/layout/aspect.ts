@@ -50,6 +50,24 @@ export function fitAspectBox(
 }
 
 /**
+ * The option's plotting grid at the hint's margins, without a size: what a
+ * drawn chart takes before a legend or a key reserves its space and
+ * `fitAspectAxes()` solves the box again.
+ */
+export function aspectGrid(option: OptionRecord, aspect: AspectHint): LooseOption {
+  const grid = [option.grid ?? {}].flat()[0] as LooseOption;
+  return {
+    ...grid,
+    left: aspect.leftPx,
+    right: aspect.rightPx,
+    top: aspect.topPx,
+    bottom: aspect.botPx,
+    width: null,
+    height: null,
+  };
+}
+
+/**
  * Constrains a drawn chart's plotting area to the aspect ratio within the
  * rectangle ECharts laid out, centered, and fixes it there.
  */

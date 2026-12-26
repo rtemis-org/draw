@@ -60,6 +60,12 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * The labels of a date axis overlapped in a narrow chart; the axis takes the ticks that its width holds, such as each quarter with the year.
 
+* The labels of a numeric horizontal axis touched in a narrow chart; the axis takes fewer ticks there.
+
+* A chart that `draw()` makes from a config without margins takes narrower side margins below 600 pixels, 8 pixels in place of 36 at 300 pixels and below.
+
+* A square scatter chart with `color` or `size` drew the labels of its horizontal axis outside the chart.
+
 * `draw_scatter()` with `color`, `size`, and `legend_position = "top"` or `"bottom"` cut off the keys at the edges of a narrow chart; the size key stands below the color scale where a row of both is too wide.
 
 * `draw_spectrogram()` of a signal places each window at the time of its center, with the first sample at 0 seconds; it placed a window at its start, so an event appeared about half a window early. It draws the last whole window, which it left out for some lengths of the signal.

@@ -5,6 +5,7 @@ import {
   sizeKeyElement,
   sizeKeyValues,
 } from "../../layout/keys.ts";
+import { MAX_SYMBOL_SIZE, type SymbolScale, symbolSizer } from "../../layout/symbols.ts";
 import {
   FIT_MEMBERS,
   type FitCurve,
@@ -52,7 +53,9 @@ export interface ScatterChartConfig extends MarginMembers, LegendMembers, FitMem
   readonly group?: string | null;
   /**
    * Nonnegative numeric column that sets each symbol's area in proportion to
-   * its value, the largest value at five times `point_size` across.
+   * its value, the largest value at five times `point_size` across. Without a
+   * `point_size`, a fit draws the largest value at a twelfth of the plot's
+   * width, from 10 to 30 pixels.
    */
   readonly size?: string | null;
   /** Numeric column mapped to a continuous color scale; excludes `group`. */
@@ -164,9 +167,6 @@ type MissingMember = Exclude<
 const _everyMember: MissingMember extends never ? true : never = true;
 void _everyMember;
 
-/** Diameter in pixels of the symbol of the largest `size` value at the default `point_size`. */
-export const MAX_SYMBOL_SIZE = 30;
-
 /** Default symbol diameter in pixels of points without `size`. */
 export const DEFAULT_POINT_SIZE = 6;
 
@@ -260,13 +260,18 @@ export function buildScatterOption(
   );
   const maxSize = Math.max(0, largestSize);
   // `point_size` scales the mapped symbols too: the largest value draws at
-  // MAX_SYMBOL_SIZE / DEFAULT_POINT_SIZE (5) times it, 30 pixels at 6.
+  // MAX_SYMBOL_SIZE / DEFAULT_POINT_SIZE (5) times it, 30 pixels at 6. Without
+  // it, a fit sets the largest diameter by the plot's width.
   const largestSymbol =
     (MAX_SYMBOL_SIZE * (config.point_size ?? DEFAULT_POINT_SIZE)) / DEFAULT_POINT_SIZE;
   const symbolSize = (row: number) => {
     const v = size?.[row] ?? 0;
     return maxSize > 0 ? largestSymbol * Math.sqrt(v / maxSize) : 0;
   };
+  const symbols: SymbolScale | null =
+    size && maxSize > 0 && typeof config.point_size !== "number"
+      ? { dimension: colorValues ? 3 : 2, maximum: maxSize }
+      : null;
   const points: Record<string, unknown>[] = series.map((s) => {
     const y = ys.get(s.y) ?? [];
     const values = s.rows.map((row) => {
@@ -278,10 +283,10 @@ export function buildScatterOption(
         ...(colorValues ? [colorValues[row]] : []),
         ...(size ? [size[row]] : []),
       ];
-      if (!size && !hover) return value;
+      if ((!size || symbols) && !hover) return value;
       return {
         value,
-        ...(size ? { symbolSize: symbolSize(row) } : {}),
+        ...(size && !symbols ? { symbolSize: symbolSize(row) } : {}),
         ...(hover ? { name: String(hover[row]) } : {}),
       };
     });
@@ -290,7 +295,11 @@ export function buildScatterOption(
       type: "scatter",
       ...(name === null ? {} : { name }),
       data: values,
-      ...(size ? {} : { symbolSize: config.point_size ?? DEFAULT_POINT_SIZE }),
+      ...(symbols
+        ? { symbolSize: symbolSizer(symbols, MAX_SYMBOL_SIZE) }
+        : size
+          ? {}
+          : { symbolSize: config.point_size ?? DEFAULT_POINT_SIZE }),
       itemStyle: { ...(colorValues ? {} : { color: s.color }), opacity: alpha },
     };
   });
@@ -352,6 +361,7 @@ export function buildScatterOption(
             value,
             diameter: largestSymbol * Math.sqrt(value / maxSize),
           })),
+          ...(symbols ? { symbols } : {}),
         }
       : null;
   if ((colorValues || sizeKey) && typeof config.margin_right !== "number") {

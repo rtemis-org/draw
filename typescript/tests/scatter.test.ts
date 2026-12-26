@@ -137,9 +137,12 @@ describe("buildScatterOption", () => {
       { columns: { x: [1, 2, 3], y: [1, 2, 3], n: [1, 4, 16], c: [-2, 0, 1] } },
       { x: "x", y: "y", size: "n", color: "c", color_scale: "diverging" },
     );
-    const data = seriesOf(option)[0]?.data as { value: number[]; symbolSize: number }[];
-    expect(data.map((d) => d.symbolSize)).toEqual([7.5, 15, 30]);
-    // `point_size` scales the mapped symbols, keeping areas proportional.
+    const data = seriesOf(option)[0]?.data as number[][];
+    const { symbolSize } = seriesOf(option)[0] as unknown as {
+      symbolSize: (value: number[]) => number;
+    };
+    expect(data.map((value) => symbolSize(value))).toEqual([7.5, 15, 30]);
+    // `point_size` sets the symbols' diameters, keeping areas proportional.
     const doubled = buildScatterOption(
       { columns: { x: [1, 2, 3], y: [1, 2, 3], n: [1, 4, 16] } },
       { x: "x", y: "y", size: "n", point_size: 12 },
@@ -147,7 +150,7 @@ describe("buildScatterOption", () => {
     expect(
       ((seriesOf(doubled)[0]?.data ?? []) as { symbolSize: number }[]).map((d) => d.symbolSize),
     ).toEqual([15, 30, 60]);
-    expect(data[0]?.value).toEqual([1, 1, -2, 1]);
+    expect(data[0]).toEqual([1, 1, -2, 1]);
     expect(option.visualMap).toMatchObject({
       dimension: 2,
       min: -2,

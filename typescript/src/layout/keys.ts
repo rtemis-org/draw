@@ -8,6 +8,7 @@
  */
 import { formatNumber } from "../shared/format.ts";
 import { DEFAULT_MARGIN } from "../shared/layout.ts";
+import type { SymbolScale } from "./symbols.ts";
 
 /** The id of the size key's `graphic` group. */
 export const SIZE_KEY_ID = "rtemis-size-key";
@@ -84,6 +85,8 @@ export function withoutKeyColumn(option: Record<string, unknown>): Record<string
 export interface SizeKeySpec {
   readonly title: string;
   readonly items: readonly { readonly value: number; readonly diameter: number }[];
+  /** How the series read their symbols' diameters, where a fit sets the largest one. */
+  readonly symbols?: SymbolScale;
 }
 
 /** The orientation of a key: stacked down a side, or in a row along the top or bottom. */
@@ -256,6 +259,17 @@ interface ECharts {
 /** The id of the color scale's title. */
 export const COLOR_KEY_TITLE_ID = "rtemis-color-key-title";
 
+/** What the size key of a built option shows; undefined without one. */
+export function sizeKeyOf(option: Record<string, unknown>): SizeKeySpec | undefined {
+  const graphics = [option.graphic ?? []]
+    .flat()
+    .flatMap((g) => (g as { elements?: unknown[] }).elements ?? [g]) as Record<string, unknown>[];
+  const info = graphics.find((g) => g.id === SIZE_KEY_ID)?.info as
+    | { sizeKey?: SizeKeySpec }
+    | undefined;
+  return info?.sizeKey;
+}
+
 /** The side each chart's keys took space on, so a later pass can return it. */
 const reserved = new WeakMap<object, KeyPlacement["side"]>();
 
@@ -265,12 +279,15 @@ export interface KeyContext {
   readonly option: Record<string, unknown>;
   /** Where the keys go; unset, right of the plot. */
   readonly placement?: KeyPlacement;
+  /** The drawn symbols' diameters over those of the size key's specification; unset, 1. */
+  readonly symbolShare?: number;
   /** Gap in pixels between each key's title and its first symbol; unset, {@link KEY_TITLE_GAP}. */
   readonly titleGap?: number;
   /**
    * Called after the grid gives up the keys' space and before the keys are
    * placed, for a host that refits the plot in the narrowed area (a fixed
-   * aspect box).
+   * aspect box). The whole authored grid is set before each call, so the refit
+   * starts from its margins and bounds.
    */
   readonly afterReserve?: () => void;
 }
@@ -379,11 +396,12 @@ export function fitKeys(echarts: ECharts, chart: Chart, context: KeyContext): Ke
   const placement = context.placement ?? { side: "right", inside: false };
   const vertical = placement.side === "left" || placement.side === "right";
   const orient: KeyOrient = vertical ? "vertical" : "horizontal";
-  const graphics = [option.graphic ?? []]
-    .flat()
-    .flatMap((g) => (g as { elements?: unknown[] }).elements ?? [g]) as Record<string, unknown>[];
-  const sizeSpec = (graphics.find((g) => g.id === SIZE_KEY_ID)?.info as { sizeKey?: SizeKeySpec })
-    ?.sizeKey;
+  const built = sizeKeyOf(option);
+  const share = context.symbolShare ?? 1;
+  const sizeSpec = built && {
+    ...built,
+    items: built.items.map((i) => ({ ...i, diameter: i.diameter * share })),
+  };
   const scaleOption = [option.visualMap ?? []].flat()[0] as Record<string, unknown> | undefined;
   const scaleModel = chart.getModel().getComponent("visualMap");
   const hasScale = Boolean(scaleOption && scaleModel && scaleModel.get("show") !== false);
@@ -519,7 +537,8 @@ export function fitKeys(echarts: ECharts, chart: Chart, context: KeyContext): Ke
     px(authored[s], s === "left" || s === "right" ? width : height, DEFAULT_MARGIN);
   // A side an earlier pass reserved returns to its authored margin.
   const before = reserved.get(chart);
-  const grid: Record<string, unknown> = {};
+  const refit = context.afterReserve;
+  const grid: Record<string, unknown> = refit ? { ...authored } : {};
   // The builder's static column leaves with the keys, unless a legend took its place.
   if (staticColumn(chart.getOption())) grid.right = margin("right");
   if (before && before !== side) grid[before] = margin(before);
@@ -530,7 +549,7 @@ export function fitKeys(echarts: ECharts, chart: Chart, context: KeyContext): Ke
   if (Object.keys(grid).length > 0) chart.setOption({ grid });
   if (placement.inside) reserved.delete(chart);
   else reserved.set(chart, side);
-  context.afterReserve?.();
+  refit?.();
   const box = (type: string): Rect | null => {
     const model = chart.getModel().getComponent(type);
     const view = model && chart.getViewOfComponentModel(model);
@@ -551,8 +570,8 @@ export function fitKeys(echarts: ECharts, chart: Chart, context: KeyContext): Ke
         : axis.y + axis.height + GAP / 2 + blockH - (height - GAP);
     if (deficit > 0) {
       reservedExtra += deficit;
-      chart.setOption({ grid: { [side]: margin(side) + reservedExtra } });
-      context.afterReserve?.();
+      chart.setOption({ grid: { ...(refit ? grid : {}), [side]: margin(side) + reservedExtra } });
+      refit?.();
     }
   }
   const gridModel = chart.getModel().getComponent("grid") as unknown as
@@ -647,9 +666,10 @@ export function fitKeys(echarts: ECharts, chart: Chart, context: KeyContext): Ke
 
 /**
  * The keys' drawn state: the color scale's, the size key's, and the
- * legend's placement and the grid margins, with the chart's size. A host compares it after a render
- * with the state `fitKeys()` left, and fits again only when another
- * `setOption()` or a resize changed it.
+ * legend's placement and the grid margins, to a thousandth of a pixel, with
+ * the chart's size. A host compares it after a render with the state
+ * `fitKeys()` left, and fits again only when another `setOption()` or a resize
+ * changed it.
  */
 export function keyState(chart: Chart): string {
   const option = chart.getOption() as Record<string, unknown>;
@@ -664,14 +684,18 @@ export function keyState(chart: Chart): string {
   const keys = graphics
     .filter((g) => g?.id === SIZE_KEY_ID || g?.id === COLOR_KEY_TITLE_ID)
     .map((g) => [g.id, ...pick(g, ["left", "top", "right", "invisible"])]);
-  return JSON.stringify([
+  const state = [
     chart.getWidth(),
     chart.getHeight(),
     pick(scale, ["left", "top", "orient", "align", "text"]),
     pick(grid, ["left", "right", "top", "bottom"]),
     pick(first(option.legend), ["left", "right", "top", "bottom"]),
     keys,
-  ]);
+  ];
+  // A repeated pass can differ in the last bit of a position.
+  return JSON.stringify(state, (_, value) =>
+    typeof value === "number" ? Math.round(value * 1000) / 1000 : value,
+  );
 }
 
 /**

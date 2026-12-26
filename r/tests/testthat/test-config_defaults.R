@@ -1,6 +1,8 @@
 # test-config_defaults.R
 # A member left out of a config takes the default of the R class in the
 # @rtemis/draw builder too, so a config document draws one chart in every host.
+# `point_size` of a scatter chart with `size` is the exception: left out, the
+# largest symbol follows the width of the plot.
 
 test_that("the builders apply the defaults of the config classes", {
   skip_if_no_node()
@@ -91,5 +93,5 @@ test_that("the builders apply the defaults of the config classes", {
   )
   out <- jsonlite::fromJSON(out)
   expect_length(out[["types"]], length(widgets))
-  expect_identical(as.character(out[["differ"]]), character())
+  expect_identical(as.character(out[["differ"]]), "scatter: point_size")
 })

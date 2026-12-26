@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { a3SurfaceHints, buildA3Option } from "../src/charts/a3/config.ts";
 import { buildBarOption } from "../src/charts/bar/config.ts";
 import { buildLineOption } from "../src/charts/line/config.ts";
-import { buildScatterOption } from "../src/charts/scatter/config.ts";
+import { buildScatterOption, scatterAspect } from "../src/charts/scatter/config.ts";
 import { buildTimeSeriesOption } from "../src/charts/timeseries/config.ts";
 import { FIT_EVENTS, fit as fitChart, fitState } from "../src/layout/fit.ts";
 import { COLOR_KEY_TITLE_ID, SIZE_KEY_ID } from "../src/layout/keys.ts";
@@ -146,17 +146,27 @@ function drawnBox(chart: any, component: any) {
   return box;
 }
 
-/** The options of the color scale's title and of the size key. */
+interface KeyElement {
+  readonly left: number;
+  readonly top: number;
+  readonly shape: { readonly r: number };
+}
+
+/** The options of the color scale's title, of the size key, and of the key's first circle. */
 // biome-ignore lint/suspicious/noExplicitAny: ECharts is untyped here.
-function keyElements(chart: any): Record<"color" | "size", { left: number; top: number }> {
+function keyElements(chart: any): Record<"color" | "size" | "circle", KeyElement> {
   const { elements } = chart.getOption().graphic[0];
   const find = (id: string) => elements.find((e: { id: string }) => e.id === id);
-  return { color: find(COLOR_KEY_TITLE_ID), size: find(SIZE_KEY_ID) };
+  return {
+    color: find(COLOR_KEY_TITLE_ID),
+    size: find(SIZE_KEY_ID),
+    circle: find(`${SIZE_KEY_ID}-circle-0`),
+  };
 }
 
 /** The drawn labels of the x axis from left to right, each with its extent. */
 // biome-ignore lint/suspicious/noExplicitAny: ECharts is untyped here.
-function dateLabels(chart: any): { text: string; left: number; right: number }[] {
+function tickLabels(chart: any): { text: string; left: number; right: number }[] {
   const labels: { text: string; left: number; right: number }[] = [];
   const axis = chart.getModel().getComponent("xAxis");
   // biome-ignore lint/suspicious/noExplicitAny: ECharts is untyped here.
@@ -249,17 +259,169 @@ describe.skipIf(!echarts)("a narrow chart", () => {
         { type, option, members: members("top") },
       ]) {
         fitChart(echarts, chart, context);
-        const labels = dateLabels(chart);
+        const labels = tickLabels(chart);
         expect(labels.length).toBeGreaterThan(1);
         expect(labels.map((l) => l.text)).toContain("2026");
         for (const [i, label] of labels.entries()) {
           if (i > 0) expect(label.left).toBeGreaterThan(labels[i - 1]?.right ?? 0);
         }
       }
-      chart.resize({ width: 900 });
+      chart.resize({ width: 900, height: 640 });
       fitChart(echarts, chart, { type, option });
       expect(chart.getOption().xAxis[0].splitNumber).toBe(6);
       chart.dispose();
+    }
+  });
+
+  const ages = Array.from({ length: 60 }, (_, i) => i);
+  const aged = {
+    columns: {
+      age: ages,
+      crp: ages.map((i) => 10 + ((i * 37) % 51)),
+      bmi: ages.map((i) => 18 + ((i * 7) % 20)),
+      count: ages.map((i) => i * 50_000),
+    },
+  };
+  // biome-ignore lint/suspicious/noExplicitAny: ECharts is untyped here.
+  const area = (chart: any) =>
+    chart.getModel().getComponent("grid").coordinateSystem.getRect() as {
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+    };
+
+  it("narrows the default side margins with the surface, and keeps a margin that is set", () => {
+    const option = buildScatterOption(aged, { x: "age", y: "crp" }, { animation: false });
+    const context = { type: "scatter", option, members: members("top") };
+    const chart = narrow(option);
+    const margins = () => {
+      const { left, right, top, bottom } = chart.getOption().grid[0];
+      return [left, right, top, bottom];
+    };
+    for (const [width, side] of [
+      [290, 8],
+      [480, 25],
+      [900, 36],
+      [290, 8],
+    ] as const) {
+      chart.resize({ width, height: 640 });
+      fitChart(echarts, chart, context);
+      expect(margins()).toEqual([side, side, 36, 36]);
+    }
+    chart.dispose();
+    const set = buildScatterOption(aged, { x: "age", y: "crp", margin_left: 36 });
+    const kept = narrow(set);
+    fitChart(echarts, kept, { ...context, option: set });
+    expect(kept.getOption().grid[0].left).toBe(36);
+    kept.dispose();
+  });
+
+  it("keeps the axis labels of a square chart with keys on the surface at every width", () => {
+    const option = buildScatterOption(
+      aged,
+      { x: "age", y: "crp", color: "bmi", square: true },
+      { animation: false },
+    );
+    const aspect = scatterAspect(option, { square: true });
+    const context = { type: "scatter", option, hints: { aspect }, members: members("top") };
+    const chart = narrow(option);
+    const sizes = [290, 480, 900, 290].map((width) => {
+      chart.resize({ width, height: 640 });
+      const { state } = fitChart(echarts, chart, context);
+      expect(fitChart(echarts, chart, context).state).toBe(state);
+      const box = drawnBox(chart, chart.getModel().getComponent("xAxis"));
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+      expect(box.y + box.height).toBeLessThanOrEqual(640);
+      expect(area(chart).width).toBeCloseTo(area(chart).height, 6);
+      return area(chart).width;
+    });
+    expect(sizes[1]).toBeGreaterThan(sizes[0] as number);
+    expect(sizes[3]).toBe(sizes[0]);
+    chart.dispose();
+  });
+
+  it("gives the largest symbol of `size` a twelfth of the plot's width, up to 30 pixels", () => {
+    const option = buildScatterOption(
+      aged,
+      { x: "age", y: "crp", size: "bmi" },
+      { animation: false },
+    );
+    for (const position of ["top", "right"]) {
+      const chart = narrow(option);
+      const context = { type: "scatter", option, members: members(position) };
+      const diameters = [290, 480, 900, 290].map((width) => {
+        chart.resize({ width, height: 640 });
+        const { state } = fitChart(echarts, chart, context);
+        expect(fitChart(echarts, chart, context).state).toBe(state);
+        const data = chart.getModel().getSeriesByIndex(0).getData();
+        const drawn = Math.max(...ages.map((i) => data.getItemVisual(i, "symbolSize")));
+        // The key at the drawn diameters leaves the plot slightly wider.
+        expect(drawn).toBeLessThanOrEqual(Math.min(30, Math.round(area(chart).width / 12)));
+        expect(drawn).toBeGreaterThanOrEqual(Math.min(30, area(chart).width / 12 - 2));
+        // The size key's largest value is 35, the column's 37.
+        expect(2 * keyElements(chart).circle.shape.r).toBeCloseTo(drawn * Math.sqrt(35 / 37), 6);
+        return drawn;
+      });
+      expect(diameters[0]).toBeLessThanOrEqual(20);
+      expect(diameters[2]).toBe(30);
+      expect(diameters[3]).toBe(diameters[0]);
+      chart.dispose();
+    }
+  });
+
+  it("sizes the symbols of a series that the legend hides", () => {
+    const grouped = { columns: { ...aged.columns, arm: ages.map((i) => (i % 2 ? "a" : "b")) } };
+    const option = buildScatterOption(grouped, { x: "age", y: "crp", size: "bmi", group: "arm" });
+    const chart = narrow(option);
+    const context = { type: "scatter", option, members: members("top") };
+    chart.dispatchAction({ type: "legendUnSelect", name: "a" });
+    fitChart(echarts, chart, context);
+    const sizes = chart
+      .getOption()
+      .series.map((s: { symbolSize: { largest: number } }) => s.symbolSize.largest);
+    expect(new Set(sizes).size).toBe(1);
+    expect(sizes[0]).toBeLessThan(30);
+    chart.dispose();
+  });
+
+  it("draws the symbols of `size` at the diameters that `point_size` sets", () => {
+    const option = buildScatterOption(aged, { x: "age", y: "crp", size: "bmi", point_size: 6 });
+    const chart = narrow(option);
+    fitChart(echarts, chart, { type: "scatter", option, members: members("top") });
+    const data = chart.getModel().getSeriesByIndex(0).getData();
+    expect(Math.max(...ages.map((i) => data.getItemVisual(i, "symbolSize")))).toBe(30);
+    chart.dispose();
+  });
+
+  it("leaves a gap between the labels of a numeric axis", () => {
+    for (const x of ["age", "count"]) {
+      for (const width of [180, 230, 290]) {
+        const option = buildScatterOption(aged, { x, y: "crp", size: "bmi" });
+        const chart = narrow(option, width);
+        const context = { type: "scatter", option, members: members("right") };
+        fitChart(echarts, chart, context);
+        const drawn = tickLabels(chart);
+        for (const [i, { left }] of drawn.entries()) {
+          if (i > 0) expect(left - (drawn[i - 1]?.right ?? 0)).toBeGreaterThanOrEqual(4);
+        }
+        chart.resize({ width: 900, height: 640 });
+        fitChart(echarts, chart, context);
+        expect(chart.getOption().xAxis[0].splitNumber).toBe(5);
+        chart.dispose();
+      }
+    }
+  });
+
+  it("leaves nothing to move for a second pass", () => {
+    for (const width of [290, 480, 900]) {
+      for (const position of ["top", "right", "bottom", "left"]) {
+        const chart = narrow(keyed, width);
+        const context = { type: "scatter", option: keyed, members: members(position) };
+        const { state } = fitChart(echarts, chart, context);
+        expect(fitChart(echarts, chart, context).state).toBe(state);
+        chart.dispose();
+      }
     }
   });
 

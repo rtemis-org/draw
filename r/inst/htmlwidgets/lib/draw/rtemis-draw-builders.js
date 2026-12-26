@@ -1520,6 +1520,18 @@ var RtemisDraw = (() => {
 
   // src/shared/layout.ts
   var DEFAULT_MARGIN = 36;
+  var DEFAULT_MARGINS = Symbol("default margins");
+  function hasDefaultMargins(grid) {
+    return DEFAULT_MARGINS in grid;
+  }
+  var LEAST_MARGIN = 8;
+  var NARROW_WIDTH = 300;
+  var FULL_WIDTH = 600;
+  function sideMargin(width) {
+    const share = (width - NARROW_WIDTH) / (FULL_WIDTH - NARROW_WIDTH);
+    const within = Math.max(0, Math.min(1, share));
+    return Math.round(LEAST_MARGIN + within * (DEFAULT_MARGIN - LEAST_MARGIN));
+  }
   var TIME_AXIS_LABEL = Object.freeze({
     showMinLabel: false,
     showMaxLabel: false,
@@ -1538,6 +1550,7 @@ var RtemisDraw = (() => {
       if (set.length === 0) grid[side] = DEFAULT_MARGIN;
       else if (typeof value === "number") grid[side] = value;
     }
+    if (set.length === 0) grid[DEFAULT_MARGINS] = true;
     grid.outerBoundsMode = "same";
     grid.outerBoundsContain = axisNames ? "all" : "axisLabel";
     return grid;
@@ -5668,6 +5681,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     };
   }
   var COLOR_KEY_TITLE_ID = "rtemis-color-key-title";
+  function sizeKeyOf(option) {
+    const graphics = [option.graphic ?? []].flat().flatMap((g) => g.elements ?? [g]);
+    const info = graphics.find((g) => g.id === SIZE_KEY_ID)?.info;
+    return info?.sizeKey;
+  }
   var reserved = /* @__PURE__ */ new WeakMap();
   function keyPlacement(legendPosition, legendPlacement, hasLegend) {
     const position = legendPosition ?? "right";
@@ -5721,8 +5739,12 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const placement = context.placement ?? { side: "right", inside: false };
     const vertical = placement.side === "left" || placement.side === "right";
     const orient = vertical ? "vertical" : "horizontal";
-    const graphics = [option.graphic ?? []].flat().flatMap((g) => g.elements ?? [g]);
-    const sizeSpec = graphics.find((g) => g.id === SIZE_KEY_ID)?.info?.sizeKey;
+    const built = sizeKeyOf(option);
+    const share = context.symbolShare ?? 1;
+    const sizeSpec = built && {
+      ...built,
+      items: built.items.map((i) => ({ ...i, diameter: i.diameter * share }))
+    };
     const scaleOption = [option.visualMap ?? []].flat()[0];
     const scaleModel = chart.getModel().getComponent("visualMap");
     const hasScale = Boolean(scaleOption && scaleModel && scaleModel.get("show") !== false);
@@ -5827,7 +5849,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const extra = placement.inside ? 0 : (vertical ? blockW : blockH) + GAP;
     const margin = (s) => px(authored[s], s === "left" || s === "right" ? width : height, DEFAULT_MARGIN);
     const before = reserved.get(chart);
-    const grid = {};
+    const refit = context.afterReserve;
+    const grid = refit ? { ...authored } : {};
     if (staticColumn(chart.getOption())) grid.right = margin("right");
     if (before && before !== side) grid[before] = margin(before);
     if (!placement.inside) {
@@ -5836,7 +5859,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     if (Object.keys(grid).length > 0) chart.setOption({ grid });
     if (placement.inside) reserved.delete(chart);
     else reserved.set(chart, side);
-    context.afterReserve?.();
+    refit?.();
     const box = (type) => {
       const model = chart.getModel().getComponent(type);
       const view = model && chart.getViewOfComponentModel(model);
@@ -5851,8 +5874,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       const deficit = !axis ? 0 : side === "left" ? GAP + blockW + GAP / 2 - axis.x : axis.y + axis.height + GAP / 2 + blockH - (height - GAP);
       if (deficit > 0) {
         reservedExtra += deficit;
-        chart.setOption({ grid: { [side]: margin(side) + reservedExtra } });
-        context.afterReserve?.();
+        chart.setOption({ grid: { ...refit ? grid : {}, [side]: margin(side) + reservedExtra } });
+        refit?.();
       }
     }
     const gridModel = chart.getModel().getComponent("grid");
@@ -5931,14 +5954,18 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const grid = first(option.grid);
     const graphics = [option.graphic ?? []].flat().flatMap((g) => g.elements ?? []);
     const keys = graphics.filter((g) => g?.id === SIZE_KEY_ID || g?.id === COLOR_KEY_TITLE_ID).map((g) => [g.id, ...pick(g, ["left", "top", "right", "invisible"])]);
-    return JSON.stringify([
+    const state = [
       chart.getWidth(),
       chart.getHeight(),
       pick(scale, ["left", "top", "orient", "align", "text"]),
       pick(grid, ["left", "right", "top", "bottom"]),
       pick(first(option.legend), ["left", "right", "top", "bottom"]),
       keys
-    ]);
+    ];
+    return JSON.stringify(
+      state,
+      (_, value) => typeof value === "number" ? Math.round(value * 1e3) / 1e3 : value
+    );
   }
   function fitLegend(chart, context) {
     const authored = [context.option.legend ?? []].flat()[0] ?? null;
@@ -6030,6 +6057,39 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     return true;
   }
 
+  // src/layout/symbols.ts
+  var MAX_SYMBOL_SIZE = 30;
+  var LEAST_LARGEST_SYMBOL = 10;
+  var LARGEST_SYMBOL_SHARE = 1 / 12;
+  function largestSymbolAt(width) {
+    const share = Math.round(width * LARGEST_SYMBOL_SHARE);
+    return Math.max(LEAST_LARGEST_SYMBOL, Math.min(MAX_SYMBOL_SIZE, share));
+  }
+  function symbolSizer(scale, largest) {
+    const diameter = (value) => {
+      const v = Number(value[scale.dimension]);
+      return largest * Math.sqrt(v / scale.maximum);
+    };
+    return Object.assign(diameter, { largest });
+  }
+  function fitSymbolsAndKeys(echarts, chart, context) {
+    const reserve = fitKeys(echarts, chart, context);
+    const scale = sizeKeyOf(context.option)?.symbols;
+    const plot = chart.getModel().getComponent("grid")?.coordinateSystem?.getRect();
+    if (!scale || !plot) return reserve;
+    const largest = largestSymbolAt(plot.width);
+    const series = [];
+    let changed = false;
+    chart.getModel().eachRawSeries((model) => {
+      const drawn = model.get("symbolSize")?.largest;
+      const isStale = model.subType === "scatter" && drawn !== largest;
+      series[model.componentIndex] = isStale ? { symbolSize: symbolSizer(scale, largest) } : {};
+      changed || (changed = isStale);
+    });
+    if (changed) chart.setOption({ series });
+    return largest === MAX_SYMBOL_SIZE ? reserve : fitKeys(echarts, chart, { ...context, symbolShare: largest / MAX_SYMBOL_SIZE });
+  }
+
   // src/charts/scatter/renderers.ts
   var RUG = "rtemis.rug.v1";
   var RUG_LENGTH = 6;
@@ -6090,7 +6150,6 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     "legend_title",
     ...FIT_MEMBERS
   ]);
-  var MAX_SYMBOL_SIZE = 30;
   var DEFAULT_POINT_SIZE = 6;
   function autoAlpha(n) {
     return Math.min(0.9, Math.max(0.15, 0.9 - 0.15 * Math.log10(Math.max(n, 1))));
@@ -6156,6 +6215,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       const v = size?.[row] ?? 0;
       return maxSize > 0 ? largestSymbol * Math.sqrt(v / maxSize) : 0;
     };
+    const symbols = size && maxSize > 0 && typeof config.point_size !== "number" ? { dimension: colorValues ? 3 : 2, maximum: maxSize } : null;
     const points = series.map((s) => {
       const y = ys.get(s.y) ?? [];
       const values = s.rows.map((row) => {
@@ -6165,10 +6225,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
           ...colorValues ? [colorValues[row]] : [],
           ...size ? [size[row]] : []
         ];
-        if (!size && !hover) return value;
+        if ((!size || symbols) && !hover) return value;
         return {
           value,
-          ...size ? { symbolSize: symbolSize(row) } : {},
+          ...size && !symbols ? { symbolSize: symbolSize(row) } : {},
           ...hover ? { name: String(hover[row]) } : {}
         };
       });
@@ -6177,7 +6237,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         type: "scatter",
         ...name === null ? {} : { name },
         data: values,
-        ...size ? {} : { symbolSize: config.point_size ?? DEFAULT_POINT_SIZE },
+        ...symbols ? { symbolSize: symbolSizer(symbols, MAX_SYMBOL_SIZE) } : size ? {} : { symbolSize: config.point_size ?? DEFAULT_POINT_SIZE },
         itemStyle: { ...colorValues ? {} : { color: s.color }, opacity: alpha }
       };
     });
@@ -6226,7 +6286,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       items: sizeKeyValues(minSize, maxSize).map((value) => ({
         value,
         diameter: largestSymbol * Math.sqrt(value / maxSize)
-      }))
+      })),
+      ...symbols ? { symbols } : {}
     } : null;
     if ((colorValues || sizeKey) && typeof config.margin_right !== "number") {
       reserveKeyColumn(grid);
@@ -6867,6 +6928,38 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       axes[model.componentIndex] = next;
     });
     if (changed) chart.setOption({ xAxis: axes });
+  }
+  var LABEL_SPACE = 4;
+  var VALUE_SPLIT_NUMBER = 5;
+  function isCrowded(chart, model) {
+    const spans = [];
+    chart.getViewOfComponentModel(model)?.group.traverse((el) => {
+      if (el.type !== "text" || el.ignore || !String(el.anid).startsWith("label_")) return;
+      const box = el.getBoundingRect().clone();
+      box.applyTransform(el.getComputedTransform());
+      spans.push([box.x, box.x + box.width]);
+    });
+    spans.sort((a, b) => a[0] - b[0]);
+    return spans.some(([left], i) => i > 0 && left - (spans[i - 1]?.[1] ?? left) < LABEL_SPACE);
+  }
+  function fitValueTicks(chart, context) {
+    const source = context?.option;
+    if (typeof chart?.getModel !== "function" || !source) return;
+    const axis = source.xAxis;
+    if (!axis || Array.isArray(axis) || axis.type !== "value" || axis.show === false) return;
+    const label = axis.axisLabel ?? {};
+    const isSet = [axis.splitNumber, axis.interval, label.customValues, label.rotate];
+    if (isSet.some((v) => v !== void 0 && v !== null)) return;
+    const model = () => chart.getModel().getComponent("xAxis");
+    const split = (splitNumber) => {
+      if (model().get("splitNumber") === splitNumber) return;
+      chart.setOption({ xAxis: { splitNumber } });
+      fitEndpointLabels(chart, context);
+    };
+    for (let n = VALUE_SPLIT_NUMBER; n >= 1; n--) {
+      split(n);
+      if (!isCrowded(chart, model())) return;
+    }
   }
 
   // src/charts/pairs/fit.ts
@@ -12060,6 +12153,18 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     box.left = a.leftPx + (width - a.leftPx - a.rightPx - box.width) / 2;
     box.top = a.topPx + (height - a.topPx - a.botPx - box.height) / 2;
   }
+  function aspectGrid(option, aspect) {
+    const grid = [option.grid ?? {}].flat()[0];
+    return {
+      ...grid,
+      left: aspect.leftPx,
+      right: aspect.rightPx,
+      top: aspect.topPx,
+      bottom: aspect.botPx,
+      width: null,
+      height: null
+    };
+  }
   function fitAspectAxes(chart, aspect) {
     const rect = chart.getModel().getComponent("grid").coordinateSystem.getRect();
     const width = Math.min(rect.width, rect.height / aspect.ratio);
@@ -12216,19 +12321,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       ...g
     })) : [];
     const aspect = context.aspect;
-    if (aspect) {
-      grids = [
-        {
-          ...grids[0],
-          left: aspect.leftPx,
-          right: aspect.rightPx,
-          top: aspect.topPx,
-          bottom: aspect.botPx,
-          width: null,
-          height: null
-        }
-      ];
-    }
+    if (aspect) grids = [aspectGrid(source, aspect)];
     const series = Array.isArray(source.series) ? source.series : [source.series];
     const isGantt = series.some((s) => s?.renderItem === "rtemis.gantt.v1");
     if (isGantt) {
@@ -12362,6 +12455,28 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       top += row.height + 6;
     }
     chart.setOption({ legend: updates });
+  }
+
+  // src/layout/margins.ts
+  function fitSideMargins(chart, option) {
+    const grids = [option.grid ?? []].flat();
+    const [grid] = grids;
+    if (grids.length !== 1 || !(grid && hasDefaultMargins(grid))) return option;
+    const margin = sideMargin(chart.getWidth());
+    const sides = Object.fromEntries(
+      ["left", "right"].filter((side) => grid[side] === DEFAULT_MARGIN).map((side) => [side, margin])
+    );
+    const drawn = chart.getModel().getComponent("grid");
+    if (drawn && Object.keys(sides).some((side) => drawn.get(side) !== margin)) {
+      chart.setOption({ grid: sides });
+    }
+    return { ...option, grid: { ...grid, ...sides } };
+  }
+  function narrowedAspect(aspect, option, width) {
+    const [grid] = [option.grid ?? []].flat();
+    if (!(grid && hasDefaultMargins(grid))) return aspect;
+    const margin = (set) => set === DEFAULT_MARGIN || set === grid.staticKeys?.right ? sideMargin(width) : set;
+    return { ...aspect, leftPx: margin(aspect.leftPx), rightPx: margin(aspect.rightPx) };
   }
 
   // src/layout/scales.ts
@@ -12521,8 +12636,27 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   function fit(echarts, chart, context) {
     return holdSeries(chart, () => layOut(echarts, chart, context));
   }
+  var MAX_PASSES = 3;
   function layOut(echarts, chart, context) {
-    if (context.members) return fitWithMembers(echarts, chart, context, context.members);
+    const instance = chart;
+    const { members, option } = context;
+    let height;
+    for (let pass = 0; pass < MAX_PASSES; pass++) {
+      if (members) height = fitWithMembers(echarts, chart, context, members);
+      else fitWithoutMembers(echarts, chart, context);
+      const placed = plotArea(instance);
+      fitTimeTicks(instance, { option });
+      if (members) fitValueTicks(instance, { option });
+      if (plotArea(instance) === placed) break;
+    }
+    if (members) fitEndpointLabels(instance, { option });
+    return { state: fitState(chart), ...height === void 0 ? {} : { height } };
+  }
+  function plotArea(chart) {
+    const rect = chart.getModel?.().getComponent("grid")?.coordinateSystem?.getRect();
+    return rect ? [rect.x, rect.y, rect.width, rect.height].map(Math.round).join(" ") : "";
+  }
+  function fitWithoutMembers(echarts, chart, context) {
     const { option, type } = context;
     const a3 = context.hints?.a3;
     if (a3) {
@@ -12531,7 +12665,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       const heatmap = context.hints?.heatmap;
       if (heatmap) fitHeatmap(chart, option, heatmap);
       if (type === "scatter") {
-        fitKeys(echarts, chart, {
+        fitSymbolsAndKeys(echarts, chart, {
           option,
           ...context.placement ? { placement: context.placement } : {}
         });
@@ -12540,14 +12674,12 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       }
       fitLegend(chart, { option });
       if (type === "pairs") fitPairs(echarts, chart, { option });
-      fitTimeTicks(chart, { option });
     }
-    return { state: fitState(chart) };
   }
   function fitWithMembers(echarts, chart, context, members) {
     const instance = chart;
     const { type } = context;
-    const option = withoutKeyColumn(context.option);
+    const option = fitSideMargins(instance, withoutKeyColumn(context.option));
     const hints = context.hints ?? {};
     const bounded = context.bounded ?? true;
     fitGantt(echarts, instance, { option, legendPosition: members.position ?? null });
@@ -12556,7 +12688,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       fitA3(instance, { option, hints: hints.a3, bounded });
       if (!bounded && hints.a3.autoHeight) height = instance.getHeight();
     }
-    if (hints.aspect) fitAspectAxes(instance, hints.aspect);
+    const aspect = hints.aspect && narrowedAspect(hints.aspect, option, instance.getWidth());
+    if (aspect) {
+      instance.setOption({ grid: aspectGrid(option, aspect) });
+      fitAspectAxes(instance, aspect);
+    }
     if (hints.heatmap?.squareCells) fitSquareCells(instance, option, hints.heatmap);
     fitSankey(echarts, instance, { option });
     fitEndpointLabels(instance, { option });
@@ -12569,7 +12705,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       title: members.title ?? null,
       titleAbove: members.titleAbove ?? false,
       target: members.target ?? null,
-      aspect: hints.aspect ?? null
+      aspect: aspect ?? null
     });
     if (type === "pairs") fitPairs(echarts, instance, { option });
     fitPieLabels(echarts, instance, { option });
@@ -12578,9 +12714,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       instance.getModel().eachComponent("legend", (model) => {
         if (model.get("show") && model.getData().length) hasLegend = true;
       });
-      const aspect = hints.aspect;
-      fitKeys(echarts, chart, {
-        option,
+      fitSymbolsAndKeys(echarts, chart, {
+        option: aspect ? { ...option, grid: aspectGrid(option, aspect) } : option,
         placement: keyPlacement(members.position, members.placement, hasLegend),
         ...aspect ? { afterReserve: () => fitAspectAxes(instance, aspect) } : {}
       });
@@ -12595,9 +12730,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     } else {
       centerColorScales(instance, { option });
     }
-    fitTimeTicks(instance, { option });
-    fitEndpointLabels(instance, { option });
-    return { state: fitState(chart), ...height === void 0 ? {} : { height } };
+    return height;
   }
   function fitSquareCells(chart, option, hints) {
     if (!hints.squareCells) return;

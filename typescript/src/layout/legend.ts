@@ -11,7 +11,7 @@
  * (coord/cartesian/GridModel.ts).
  */
 import type { AspectHint } from "../charts/line/config.ts";
-import { fitAspectAxes } from "./aspect.ts";
+import { aspectGrid, fitAspectAxes } from "./aspect.ts";
 import type { EChartsInstance, EChartsModule, LooseOption, OptionRecord } from "./instance.ts";
 
 /** The id of the legend title's graphic element. */
@@ -197,19 +197,7 @@ export function layoutLegend(
       }))
     : [];
   const aspect = context.aspect;
-  if (aspect) {
-    grids = [
-      {
-        ...grids[0],
-        left: aspect.leftPx,
-        right: aspect.rightPx,
-        top: aspect.topPx,
-        bottom: aspect.botPx,
-        width: null,
-        height: null,
-      },
-    ];
-  }
+  if (aspect) grids = [aspectGrid(source, aspect)];
   const series: LooseOption[] = Array.isArray(source.series) ? source.series : [source.series];
   const isGantt = series.some((s) => s?.renderItem === "rtemis.gantt.v1");
   if (isGantt) {
