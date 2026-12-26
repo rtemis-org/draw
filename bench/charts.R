@@ -8,7 +8,7 @@
 #
 # Run on a quiet computer, with the package to measure on the library path:
 #   Rscript bench/charts.R <output directory> [pattern of case names]
-#   node bench/charts.mjs <output directory> [path to a Chrome or Chromium binary]
+#   node bench/charts.mjs <output directory> [another output directory ...]
 #
 # Writes `<output directory>/r.csv`, one row per case:
 #   draw_s      the draw_*() call: the checks, the statistics, the data as JSON
@@ -91,7 +91,7 @@ network_edges <- function(n) {
 }
 tasks <- function(n) {
   data.frame(
-    name = paste("Task", seq_len(n)),
+    label = paste("Task", seq_len(n)),
     start = seq_len(n),
     end = seq_len(n) + 5
   )
@@ -103,7 +103,21 @@ hierarchy <- function(k) {
     value = seq_len(k * k)
   )
 }
-
+flows <- function(n) {
+  pairs <- expand.grid(source = seq_len(n), target = seq_len(n))
+  data.frame(
+    source = paste("From", pairs[["source"]]),
+    target = paste("To", pairs[["target"]]),
+    value = seq_len(n * n)
+  )
+}
+sequence_of <- function(n) {
+  set.seed(2026)
+  paste(
+    sample(strsplit("ACDEFGHIKLMNPQRSTVWY", "")[[1L]], n, TRUE),
+    collapse = ""
+  )
+}
 
 # %% cases ----
 # A case is a function that returns a call: the data is made outside the
@@ -124,7 +138,7 @@ add <- function(name, sizes, prepare, draw) {
 
 add(
   "scatter",
-  c(1e3, 1e4, 1e5, 1e6),
+  c(3e3, 1e5, 1e6),
   points,
   function(d) draw_scatter(d[["x"]], d[["y"]])
 )
@@ -302,6 +316,42 @@ add(
   function(n) list(v = seq_len(n), l = paste("Class", seq_len(n))),
   function(d) draw_pie(d[["v"]], d[["l"]])
 )
+add(
+  "funnel",
+  c(5, 50),
+  function(n) list(v = seq_len(n), l = paste("Class", seq_len(n))),
+  function(d) draw_funnel(d[["v"]], d[["l"]])
+)
+add(
+  "radar",
+  c(1e3, 1e5),
+  function(n) data.frame(matrix(abs(normal(n * 5)), n), g = groups(n)),
+  function(d) {
+    draw_radar(d, indicators = names(d)[1:5], group = "g", aggregate = "mean")
+  }
+)
+add("sankey", c(5, 30), flows, function(d) draw_sankey(d))
+add(
+  "confusion",
+  c(1e3, 1e5),
+  function(n) {
+    set.seed(2026)
+    list(
+      y = factor(sample(sprintf("Class %02d", 1:10), n, TRUE)),
+      p = factor(sample(sprintf("Class %02d", 1:10), n, TRUE))
+    )
+  },
+  function(d) draw_confusion(d[["y"]], d[["p"]])
+)
+add(
+  "choropleth",
+  3,
+  function(n) {
+    data.frame(id = c("USA", "CAN", "MEX")[seq_len(n)], value = seq_len(n))
+  },
+  function(d) draw_choropleth(d, location = "id", value = "value")
+)
+add("protein", c(100, 2000), sequence_of, function(d) draw_protein(d))
 
 
 # %% measure ----

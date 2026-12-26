@@ -5,11 +5,15 @@
 // Times the pages `bench/charts.R` wrote, in a headless Chrome with its own
 // data directory, which this script starts and removes.
 //
-//   node bench/charts.mjs <directory of charts.R> [Chrome binary] [--runs=3]
-//     [--only=pattern] [--limit=60] [--png=directory]
+//   node bench/charts.mjs <directory of charts.R> [another directory ...]
+//     [--chrome=binary] [--runs=3] [--only=pattern] [--limit=60] [--png=directory]
 //
-// Prints one line per case and writes `browser.csv` into the directory. Times
-// are in milliseconds, the median of the runs:
+// With several directories, such as the pages of two versions of the package,
+// the runs of a case alternate between them, in the reverse order every second
+// run, so what else the computer does falls on each alike.
+//
+// Prints one line per case and directory, and writes `browser.csv` into each
+// directory. Times are in milliseconds, the median of the runs:
 //   build    the @rtemis/draw builder, with the parse of the data
 //   fit      the layout after the first setOption
 //   drawn    from the start of the widget's render to its last frame
@@ -30,7 +34,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const flags = Object.fromEntries(
@@ -39,14 +43,16 @@ const flags = Object.fromEntries(
     return m ? [[m[1], m[2]]] : [];
   }),
 );
-const [directory, given] = process.argv.slice(2).filter((a) => !a.startsWith("--"));
-if (!directory) throw new Error("Name the directory that bench/charts.R wrote.");
-const dir = resolve(directory);
+const dirs = process.argv
+  .slice(2)
+  .filter((a) => !a.startsWith("--"))
+  .map((a) => resolve(a));
+if (dirs.length === 0) throw new Error("Name the directory that bench/charts.R wrote.");
 const runs = Number(flags.runs ?? 3);
 const limit = Number(flags.limit ?? 60) * 1000;
 const only = new RegExp(flags.only ?? ".");
 const binary =
-  given ??
+  flags.chrome ??
   [
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
     "/usr/bin/google-chrome",
@@ -176,7 +182,7 @@ function rendererMemory() {
 const drawn = (state) => state != null && state.end !== null && state.now - state.end > 400;
 
 // %% one page ----
-async function measure(file) {
+async function measure(dir, file) {
   const { targetId } = await send("Target.createTarget", { url: "about:blank" });
   const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
   const page = (method, params) => send(method, params, sessionId);
@@ -227,8 +233,9 @@ async function measure(file) {
       row.rss_mb = Math.max(memory, rendererMemory());
       if (flags.png) {
         const { data: image } = await page("Page.captureScreenshot", { format: "png" });
-        mkdirSync(flags.png, { recursive: true });
-        writeFileSync(join(flags.png, file.replace(".html", ".png")), image, "base64");
+        const images = join(flags.png, basename(dir));
+        mkdirSync(images, { recursive: true });
+        writeFileSync(join(images, file.replace(".html", ".png")), image, "base64");
       }
     }
     return row;
@@ -244,31 +251,39 @@ const median = (values) => {
   return v.length === 0 ? null : v[Math.floor((v.length - 1) / 2)];
 };
 const keys = ["build", "fit", "drawn", "blocked", "page", "heap_mb", "rss_mb"];
-const order = existsSync(join(dir, "r.csv"))
-  ? readFileSync(join(dir, "r.csv"), "utf8")
+const [first] = dirs;
+const order = existsSync(join(first, "r.csv"))
+  ? readFileSync(join(first, "r.csv"), "utf8")
       .split("\n")
       .slice(1)
       .map((line) => `${line.split(",")[0].replaceAll('"', "")}.html`)
   : [];
-const files = readdirSync(dir)
+const files = readdirSync(first)
   .filter((f) => f.endsWith(".html") && only.test(f))
   .sort((a, b) => order.indexOf(a) - order.indexOf(b));
-const lines = [["case", ...keys, "error"].join(",")];
-console.log(["case".padEnd(28), ...keys.map((k) => k.padStart(9))].join(""));
-if (files.length > 0) await measure(files[0]);
+const tables = new Map(dirs.map((dir) => [dir, [["case", ...keys, "error"].join(",")]]));
+const heads = ["case".padEnd(28), "directory".padEnd(12), ...keys.map((k) => k.padStart(9))];
+console.log(heads.join(""));
+if (files.length > 0) await measure(first, files[0]);
 for (const file of files) {
-  const rows = [];
+  const rows = new Map(dirs.map((dir) => [dir, []]));
   for (let i = 0; i < runs; i++) {
-    rows.push(await measure(file));
-    // A case past the limit, or slow, is measured once.
-    if (rows[0].error || rows[0].page > 5000) break;
+    for (const dir of i % 2 === 0 ? dirs : dirs.toReversed()) {
+      const got = rows.get(dir);
+      // A case past the limit, or slow, is measured once in its directory.
+      if (got.length > 0 && (got[0].error || got[0].page > 5000)) continue;
+      got.push(await measure(dir, file));
+    }
   }
-  const row = Object.fromEntries(keys.map((k) => [k, median(rows.map((r) => r[k]))]));
-  const error = rows.map((r) => r.error).find(Boolean) ?? "";
   const name = file.replace(".html", "");
   const cell = (v) => (v === null ? "-" : v < 10 ? v.toFixed(1) : v.toFixed(0));
-  console.log([name.padEnd(28), ...keys.map((k) => cell(row[k]).padStart(9)), " ", error].join(""));
-  lines.push([name, ...keys.map((k) => row[k] ?? ""), JSON.stringify(error)].join(","));
+  for (const [dir, got] of rows) {
+    const row = Object.fromEntries(keys.map((k) => [k, median(got.map((r) => r[k]))]));
+    const error = got.map((r) => r.error).find(Boolean) ?? "";
+    const label = [name.padEnd(28), basename(dir).slice(0, 11).padEnd(12)];
+    console.log([...label, ...keys.map((k) => cell(row[k]).padStart(9)), " ", error].join(""));
+    tables.get(dir).push([name, ...keys.map((k) => row[k] ?? ""), JSON.stringify(error)].join(","));
+  }
 }
-writeFileSync(join(dir, "browser.csv"), `${lines.join("\n")}\n`);
+for (const [dir, lines] of tables) writeFileSync(join(dir, "browser.csv"), `${lines.join("\n")}\n`);
 process.exit(0);
