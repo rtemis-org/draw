@@ -285,6 +285,25 @@ number_column <- function(data, name, member = NULL) {
 } # /rtemis.draw::number_column
 
 
+# %% internal_name ----
+#' Name of an internal column that no column of the user takes
+#'
+#' @param name Character: The wanted name, such as `".x"`.
+#' @param taken Character: Names of the user's series or columns.
+#'
+#' @return Character: `name`, with dots added in front until it is free.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+internal_name <- function(name, taken) {
+  while (name %in% taken) {
+    name <- paste0(".", name)
+  }
+  name
+} # /rtemis.draw::internal_name
+
+
 # %% tabular_json ----
 #' A tabular chart's data, as @rtemis/draw's tabular builders take it
 #'

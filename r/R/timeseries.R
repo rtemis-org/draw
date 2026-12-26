@@ -280,40 +280,55 @@ timeseries_table <- function(
     out
   }
   missing_like <- function(v, n) rep(v[NA_integer_], n)
+  # The columns that hold the roles beside the user's series.
+  own <- vapply(
+    c(
+      x = ".x",
+      x2 = ".x2",
+      group = ".group",
+      zt = ".zt",
+      shade_bin = ".shade_bin"
+    ),
+    internal_name,
+    character(1L),
+    taken = c(names(y), names(y2))
+  )
 
   if (is.list(x)) {
     for (i in seq_along(y)) {
       check_pairs(x[[i]], y[[i]])
     }
     sizes <- lengths(y)
+    y_column <- internal_name(".y", names(y2))
+    series <- internal_name(".series", names(y2))
     data <- data.frame(
-      .x = stack_times(x),
-      .y = unlist(y, use.names = FALSE),
-      .series = factor(rep(names(y), sizes), levels = names(y)),
-      check.names = FALSE
+      stack_times(x),
+      unlist(y, use.names = FALSE),
+      factor(rep(names(y), sizes), levels = names(y))
     )
-    bindings <- list(x = ".x", y = ".y", group = ".series")
+    names(data) <- c(own[["x"]], y_column, series)
+    bindings <- list(x = own[["x"]], y = y_column, group = series)
   } else {
     for (v in y) {
       check_pairs(x, v)
     }
-    data <- data.frame(.x = x, check.names = FALSE)
+    data <- stats::setNames(data.frame(x), own[["x"]])
     for (name in names(y)) {
       data[[name]] <- y[[name]]
     }
-    bindings <- list(x = ".x", y = names(y))
+    bindings <- list(x = own[["x"]], y = names(y))
     if (!is.null(group)) {
       group <- group_values(group, length(y[[1L]]))
-      data[[".group"]] <- group
-      bindings[["group"]] <- ".group"
+      data[[own[["group"]]]] <- group
+      bindings[["group"]] <- own[["group"]]
     }
     if (!is.null(zt)) {
-      data[[".zt"]] <- zt
-      bindings[["zt"]] <- ".zt"
+      data[[own[["zt"]]]] <- zt
+      bindings[["zt"]] <- own[["zt"]]
     }
     if (!is.null(shade_bin)) {
-      data[[".shade_bin"]] <- shade_bin
-      bindings[["shade_bin"]] <- ".shade_bin"
+      data[[own[["shade_bin"]]]] <- shade_bin
+      bindings[["shade_bin"]] <- own[["shade_bin"]]
     }
   }
   if (is.null(y2)) {
@@ -345,11 +360,11 @@ timeseries_table <- function(
       check.names = FALSE
     )
     data <- rbind(data, extra)
-    data[[".x2"]] <- stack_times(list(missing_like(tx2, n1), tx2))
+    data[[own[["x2"]]]] <- stack_times(list(missing_like(tx2, n1), tx2))
     for (name in names(y2)) {
       data[[name]] <- c(rep(NA_real_, n1), y2[[name]])
     }
-    bindings[["x2"]] <- ".x2"
+    bindings[["x2"]] <- own[["x2"]]
   }
   bindings[["y2"]] <- names(y2)
   list(data = data, bindings = bindings)

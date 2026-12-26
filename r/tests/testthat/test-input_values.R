@@ -87,3 +87,13 @@ test_that("two series or columns of one name are refused", {
     fixed = TRUE
   )
 })
+
+test_that("a series takes any name, an internal column's included", {
+  line <- draw_line(c(1, 2), list(.x = c(5, 6), .group = c(7, 8)))
+  expect_match(request_json(line), '".x":[5,6]', fixed = TRUE)
+  expect_match(request_json(line), '"..x":[1,2]', fixed = TRUE)
+  bar <- draw_bar(data.frame(.category = c(5, 6), row.names = c("a", "b")))
+  expect_match(request_json(bar), '".category":[5,6]', fixed = TRUE)
+  xt <- draw_xt(c(1, 2), list(.x = c(5, 6)))
+  expect_match(request_json(xt), '".x":[5,6]', fixed = TRUE)
+})

@@ -975,9 +975,16 @@ draw_line <- function(
   if (!is.null(block_color)) {
     block_color[is.na(block_color)] <- "transparent"
   }
-  data <- c(list(.x = x), values)
+  # The columns that hold `x`, `group`, and `blocks` beside the user's series.
+  own <- vapply(
+    c(x = ".x", group = ".group", blocks = ".blocks"),
+    internal_name,
+    character(1L),
+    taken = names(values)
+  )
+  data <- c(stats::setNames(list(x), own[["x"]]), values)
   if (!is.null(group)) {
-    data[[".group"]] <- group_values(group, length(x))
+    data[[own[["group"]]]] <- group_values(group, length(x))
   }
   if (!is.null(blocks)) {
     if (length(blocks) != length(x)) {
@@ -996,7 +1003,7 @@ draw_line <- function(
         class = c("rtemis_value_error", "rtemis_input_error")
       )
     }
-    data[[".blocks"]] <- blocks
+    data[[own[["blocks"]]]] <- blocks
     if (!is.null(names(block_color))) {
       block_color <- block_colors_by_level(blocks, block_color)
     }
@@ -1009,11 +1016,11 @@ draw_line <- function(
   validate_axis_lim(xlim, "xlim")
   validate_axis_lim(ylim, "ylim")
   config <- setup_LineConfig(
-    x = ".x",
+    x = own[["x"]],
     y = names(values),
-    group = if (!is.null(group)) ".group",
+    group = if (!is.null(group)) own[["group"]],
     aggregate = aggregate,
-    blocks = if (!is.null(blocks)) ".blocks",
+    blocks = if (!is.null(blocks)) own[["blocks"]],
     smooth = smooth,
     area = area,
     points = points,
@@ -1419,12 +1426,13 @@ draw_bar <- function(
   } else {
     list(.value = input[["y"]])
   }
-  data <- c(list(.category = input[["x"]]), values)
+  category <- internal_name(".category", names(values))
+  data <- c(stats::setNames(list(input[["x"]]), category), values)
   if (!is.list(input[["y"]]) && length(palette) > 1L) {
     palette <- rep_len(palette, length(input[["x"]]))[input[["index"]]]
   }
   config <- setup_BarConfig(
-    x = ".category",
+    x = category,
     y = names(values),
     stack = stack,
     horizontal = horizontal,
