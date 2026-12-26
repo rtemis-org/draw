@@ -53,6 +53,12 @@ describe("missing categories", () => {
     expect(distinct([null, "b", "null", null], ["null"])).toEqual(["null", "b"]);
   });
 
+  it("are apart from numbers, which are text at 15 digits", () => {
+    const x = [0.3, 0.1 + 0.2, 2 ** 53, 1e15 + 1, null, Number.NaN];
+    const text = ["0.3", "0.3", "9007199254740992", "1000000000000001", null, null];
+    expect(textColumn({ columns: { x } }, "x", "x")).toEqual(text);
+  });
+
   it("belong to no bar", () => {
     const counts = buildBarOption({ columns: missing }, { x: "g" });
     expect((counts.xAxis as { data: unknown }).data).toEqual(["a", "null", "NA"]);

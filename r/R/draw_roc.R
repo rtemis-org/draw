@@ -109,7 +109,7 @@ method(roc_probabilities, class_any) <- function(
     }
   }
   list(
-    y = as.character(x),
+    y = chart_text(x),
     levels = classes,
     classes = selected,
     prob = p[, classes, drop = FALSE]

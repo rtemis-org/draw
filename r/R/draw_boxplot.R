@@ -210,7 +210,7 @@ method(boxplot_option, class_any) <- function(
     if (is.null(level)) {
       seq_along(x[[variable]])
     } else {
-      which(!is.na(group) & as.character(group) == level)
+      which(!is.na(group) & chart_text(group) == level)
     }
   }
   # `order` sorts the categories by their values pooled across series.
@@ -246,7 +246,7 @@ method(boxplot_option, class_any) <- function(
       ids <- if (is.null(observation)) {
         as.character(rows)
       } else {
-        as.character(observation[rows])
+        chart_text(observation[rows])
       }
       if (paired && anyDuplicated(ids[at])) {
         abort(

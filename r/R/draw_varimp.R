@@ -54,7 +54,7 @@ method(varimp_data, class_data.frame) <- function(x) {
   for (key in keys) {
     value <- x[[key]]
     if (is.factor(value) || (key == "fold" && is.numeric(value))) {
-      value <- as.character(value)
+      value <- chart_text(value)
     }
     if (
       !is.character(value) ||

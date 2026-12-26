@@ -52,7 +52,7 @@ method(significance_data, SignificanceConfig) <- function(config, data) {
     labels <- paste("Outcome", seq_along(p))
   }
   if (is.factor(labels)) {
-    labels <- as.character(labels)
+    labels <- chart_text(labels)
   }
   if (
     !is.character(labels) ||
@@ -194,7 +194,7 @@ method(significance_request, SignificanceConfig) <- function(
     p_adjusted = I(d[["p_adjusted"]])
   )
   if (!is.null(config@group)) {
-    document[["group"]] <- I(as.character(d[["display_group"]]))
+    document[["group"]] <- I(chart_text(d[["display_group"]]))
     document[["groups"]] <- I(group_levels(d[["display_group"]][d[["keep"]]]))
   }
   sign <- theme_sign_colors(theme)

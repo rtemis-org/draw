@@ -24,7 +24,10 @@ test_that("a 64-bit integer is read as its number", {
 })
 
 test_that("a message says where a 64-bit integer loses a digit", {
-  expect_message(value <- as_doubles(int64(1L, 2^21)), "2\\^53")
+  expect_message(
+    value <- as_doubles(int64(1L, 2^21)),
+    "2\\^53 are drawn at 15 significant digits"
+  )
   expect_identical(value, 2^53)
 })
 

@@ -1047,7 +1047,8 @@ draw_line <- function(
       data = tabular_json(
         data,
         names(data),
-        fits = fit_curves(config, as.data.frame(data, check.names = FALSE))
+        fits = fit_curves(config, as.data.frame(data, check.names = FALSE)),
+        group = config@group
       ),
       config = config_members(config),
       appearance = list()
@@ -1130,7 +1131,7 @@ block_colors_by_level <- function(blocks, block_color) {
   levels <- if (is.factor(blocks)) {
     levels(droplevels(blocks))
   } else {
-    as.character(sort(unique(blocks[!is.na(blocks)])))
+    chart_text(sort(unique(chart_numbers(blocks[!is.na(blocks)]))))
   }
   missing <- setdiff(levels, names(block_color))
   if (length(missing) > 0L) {
@@ -1234,10 +1235,10 @@ build_block_mark_area <- function(x, blocks, block_color, block_opacity) {
   levels_vec <- if (is.factor(blocks)) {
     levels(droplevels(blocks))
   } else {
-    sort(unique(blocks[!is.na(blocks)]))
+    sort(unique(chart_numbers(blocks[!is.na(blocks)])))
   }
   k <- length(levels_vec)
-  as_key <- function(v) as.character(v)
+  as_key <- function(v) chart_text(v)
   level_keys <- as_key(levels_vec)
 
   # Resolve color-per-level lookup.
@@ -2171,7 +2172,7 @@ method(bar_input, class_any) <- function(x, y = NULL, order = "input") {
     }
   }
   category_list <- is.list(x)
-  x <- as.character(x)
+  x <- chart_text(x)
   values <- if (is.list(y)) y else list(y)
   if (
     !length(x) ||
@@ -2263,6 +2264,6 @@ method(pie_input, class_any) <- function(values, labels = NULL) {
   }
   list(
     values = unname(values),
-    labels = if (is.factor(labels)) labels else as.character(labels)
+    labels = if (is.factor(labels)) labels else chart_text(labels)
   )
 }

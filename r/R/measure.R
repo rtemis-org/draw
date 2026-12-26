@@ -42,7 +42,7 @@ aggregate_rows <- function(data, keys, values, fn = NULL, count = NULL) {
       }
     )
   }
-  columns <- lapply(keys, function(k) chart_numbers(data[[k]]))
+  columns <- lapply(keys, function(k) chart_numbers(as_doubles(data[[k]])))
   at <- lapply(columns, function(v) match(v, v))
   key <- do.call(paste, at)
   first <- !duplicated(key)

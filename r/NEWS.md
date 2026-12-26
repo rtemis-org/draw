@@ -44,7 +44,7 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * `draw_spectrogram()` of a matrix whose frequencies fall, such as a wavelet transform, drew high frequencies at the bottom; it draws frequencies and times from low to high in any order of the rows and columns.
 
-* Charts drew `integer64` values, which `data.table::fread()` and database drivers return, as numbers near zero; they draw the integers, with a message where one is beyond 2^53 and loses a digit.
+* Charts drew `integer64` values, which `data.table::fread()` and database drivers return, as numbers near zero; they draw the integers, with a message where one is beyond 2^53 and has 15 significant digits.
 
 * `draw_line()`, `draw_bar()`, and `draw_xt()` with a series named `.x`, `.category`, or another name of an internal column drew the wrong values or no series; they draw a series of any name.
 
@@ -60,7 +60,7 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * Charts with a column named `toString`, `valueOf`, or another member of a JavaScript object stopped in the browser; they draw it as any other column.
 
-* A row with a missing category drew a bar, a Sankey node, or a radar series named "null", counted with the text "NA" where the data held it. Bar and radar charts leave such a row out, as line charts and scatterplots do. For bar, radar, line, and scatter charts, and for `draw_fit()`, a message gives the number of rows and the column without a value.
+* A row with a missing category drew a bar, a Sankey node, or a radar series named "null", counted with the text "NA" where the data held it. Bar and radar charts leave such a row out, as line charts and scatterplots do. For bar, radar, line, and scatter charts, for `draw_scatter3d()`, and for `draw_fit()`, a message gives the number of rows and the column without a value.
 
 * Charts of a column made by `scale()`, a matrix of one column, drew axes without a line or bars; they draw its values.
 

@@ -115,7 +115,7 @@ method(group_levels, class_factor) <- function(group) {
   levels(droplevels(group[!is.na(group)]))
 }
 method(group_levels, class_any) <- function(group) {
-  unique(as.character(group[!is.na(group)]))
+  unique(chart_text(group[!is.na(group)]))
 }
 
 # -- List utilities --------------------------------------------------------------
@@ -290,9 +290,10 @@ map_enum_default <- function(choices, default) {
 }
 
 #' Property that accepts a number or NULL
+#' @param finite Logical: If TRUE, an infinite number is refused.
 #' @keywords internal
 #' @noRd
-numeric_or_null_property <- function(default = NULL) {
+numeric_or_null_property <- function(default = NULL, finite = FALSE) {
   S7::new_property(
     class = S7::class_any,
     default = default,
@@ -301,7 +302,10 @@ numeric_or_null_property <- function(default = NULL) {
         return(NULL)
       }
       if (!is.numeric(value) || length(value) != 1L) {
-        "must be a single number or NULL"
+        return("must be a single number or NULL")
+      }
+      if (finite && is.infinite(value)) {
+        return(paste0("must be finite or missing, not ", value))
       }
     }
   )
@@ -410,6 +414,51 @@ chart_numbers <- function(x) {
 } # /rtemis.draw::chart_numbers
 
 
+# %% chart_text ----
+#' A vector as the text that names its values in a chart
+#'
+#' A number is written as JavaScript writes the number of `chart_numbers()`,
+#' so a name is the same wherever it is written: 1e5 is "100000", an ID of 16
+#' digits has each of them, and 1e-7 is "1e-7". Numbers that differ in a chart
+#' have different names; `as.character()` writes 1e15 + 1 and 1e15 + 2 alike.
+#'
+#' @param x Vector or factor: Any type; other than doubles, as
+#'   `as.character()` writes it.
+#'
+#' @return Character: One element per value, `NA` where missing.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+chart_text <- function(x) {
+  if (!is.double(x) || is.object(x)) {
+    return(as.character(x))
+  }
+  x <- chart_numbers(as.vector(x))
+  size <- abs(x)
+  out <- sub("e-0", "e-", sprintf("%.15g", x), fixed = TRUE)
+  exact <- which(size >= 1e15 & size <= 2^53)
+  out[exact] <- sprintf("%.0f", x[exact])
+  # JavaScript writes an exponent below 1e-6 and from 1e21 on.
+  padded <- which((size > 2^53 & size < 1e21) | (size >= 1e-6 & size < 1e-4))
+  if (length(padded)) {
+    parts <- strsplit(sprintf("%.14e", size[padded]), "e", fixed = TRUE)
+    digits <- sub(".", "", vapply(parts, `[[`, "", 1L), fixed = TRUE)
+    power <- as.integer(vapply(parts, `[[`, "", 2L))
+    out[padded] <- paste0(
+      ifelse(x[padded] < 0, "-", ""),
+      ifelse(
+        power > 0L,
+        paste0(digits, strrep("0", pmax(0L, power - 14L))),
+        paste0("0.", strrep("0", pmax(0L, -power - 1L)), sub("0+$", "", digits))
+      )
+    )
+  }
+  out[is.na(x)] <- NA_character_
+  out
+} # /rtemis.draw::chart_text
+
+
 # %% group_keys ----
 #' The groups of a chart as its builder tells them apart
 #'
@@ -434,7 +483,7 @@ group_keys <- function(group, keep) {
   } else if (is.numeric(group)) {
     chart_numbers(group)
   } else {
-    as.character(group)
+    chart_text(group)
   }
   levels <- if (is.factor(group)) {
     group_levels(group[keep])

@@ -122,3 +122,45 @@ test_that("stacked lines stand on x values that differ by rounding", {
   })
   expect_identical(unlist(drawn), rep(length(x), 2L))
 })
+
+test_that("R names a number as the builder does", {
+  skip_if_no_node()
+  x <- unique(chart_numbers(many_numbers()))
+  x <- c(x[seq(1L, length(x), 20L)], 1e5, 1e15 + 1, 2^53, 1e-7, 1.5e-5, 1e21)
+  x <- unique(c(x, 12e20, -7e18))
+  bars <- raw_option(draw_bar(x, seq_along(x)))
+  expect_identical(chart_text(x), unlist(bars[["xAxis"]][["data"]]))
+  expect_identical(chart_text(c(1L, NA)), c("1", NA))
+  expect_identical(chart_text(factor("a")), "a")
+})
+
+test_that("two IDs of 16 digits stay two names, and 1e5 is one", {
+  skip_if_no_node()
+  id <- 17e14 + 1:2
+  named <- c("1700000000000001", "1700000000000002")
+  pie <- raw_option(draw_pie(c(10, 20), labels = id))
+  drawn <- vapply(pie[["series"]][[1L]][["data"]], `[[`, "", "name")
+  expect_identical(drawn, named)
+  expect_identical(group_levels(rep(id, 2L)), named)
+  edges <- data.frame(source = c(1e5, 2e5), target = c(2e5, 3e5))
+  nodes <- data.frame(id = 1:3 * 100000L, label = c("A", "B", "C"))
+  graph <- graph_from_edge_list(edges, nodes)
+  expect_identical(graph[["nodes"]][["label"]], c("A", "B", "C"))
+  pairs <- confusion_input(id, rev(id), classes = id)
+  expect_true(all(named %in% unlist(pairs)))
+})
+
+test_that("a column's long whole numbers leave the digits of the others", {
+  data <- data.frame(x = c(7e-11, 1), y = c(6e17, 1), g = 17e14 + 1:2)
+  json <- tabular_json(data, c("x", "y", "g"), group = "g")
+  expect_match(json, "7e-11", fixed = TRUE)
+  expect_match(json, "[1700000000000001,1700000000000002]", fixed = TRUE)
+})
+
+test_that("blocks of one number are one block", {
+  skip_if_no_node()
+  blocks <- c(0.3, 0.1 + 0.2, 0.5, 0.5)
+  colors <- c("0.3" = "#ff0000", "0.5" = "#0000ff")
+  line <- draw_line(1:4, 1:4, blocks = blocks, block_color = colors)
+  expect_type(raw_option(line), "list")
+})

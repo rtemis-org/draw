@@ -136,7 +136,7 @@ method(true_pred_data, list(class_any, class_any)) <- function(
     }
     out <- data.frame(true = a, predicted = b)
     if (!is.null(sample)) {
-      out[["sample"]] <- if (is.factor(sample)) sample else as.character(sample)
+      out[["sample"]] <- if (is.factor(sample)) sample else chart_text(sample)
     }
     out
   })

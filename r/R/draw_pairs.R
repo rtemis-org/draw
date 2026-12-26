@@ -375,7 +375,7 @@ pairs_request <- function(x, group, config) {
   grouped <- !is.null(group)
   rows <- if (grouped) {
     names <- as.character(group_levels(group))
-    label <- as.character(group)
+    label <- chart_text(group)
     stats::setNames(
       lapply(names, function(name) which(label == name)),
       names
@@ -401,7 +401,7 @@ pairs_request <- function(x, group, config) {
     key <- config@group %||% "group"
     key <- utils::tail(make.unique(c(names(x), key)), 1L)
     config@group <- key
-    columns[[key]] <- I(as.character(group))
+    columns[[key]] <- I(chart_text(group))
     levels[[key]] <- I(names(rows))
   }
   data <- list(

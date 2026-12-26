@@ -153,7 +153,7 @@ method(calibration_data, CalibrationConfig) <- function(config, data) {
     )
   }
   labels <- group_levels(group)
-  group <- as.character(group)
+  group <- chart_text(group)
   lapply(labels, function(label) {
     index <- which(group == label)
     keep <- !is.na(observed[index]) & !is.na(probability[index])

@@ -6,6 +6,7 @@
  */
 
 import { ddSci } from "./format.ts";
+import { categoryText } from "./source.ts";
 
 /**
  * The fit members of a config. `fit`, `fit_params`, `fit_per_group`, `se`,
@@ -155,7 +156,7 @@ export function fitSeries(
     const target = targets.find(
       (t) =>
         (!multiY || t.y === curve.y) &&
-        (pooled || t.group === null || (group !== null && String(group) === t.group)),
+        (pooled || t.group === null || (group !== null && categoryText(group) === t.group)),
     );
     if (!target) {
       throw new Error(

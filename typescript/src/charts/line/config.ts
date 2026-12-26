@@ -40,7 +40,9 @@ export interface LineChartConfig extends MarginMembers, LegendMembers, FitMember
   readonly type?: "line";
   /**
    * Column along the horizontal axis. A numeric column gets a value axis, a
-   * time column a time axis, and any other a category axis.
+   * time column a time axis, and any other a category axis. Numbers of a value
+   * axis are drawn as given: a host whose x values are computed rounds them, so
+   * that stacked lines meet at one x.
    */
   readonly x?: string | null;
   /** Columns to plot, one line each. */

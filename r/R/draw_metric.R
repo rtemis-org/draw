@@ -32,7 +32,7 @@ method(metric_data, class_data.frame) <- function(data, metric = NULL) {
         class = c("rtemis_value_error", "rtemis_input_error")
       )
     }
-    data[[column]] <- as.character(values)
+    data[[column]] <- chart_text(values)
   }
   measures <- unique(data[["metric"]])
   if (is.null(metric) && length(measures) != 1L) {

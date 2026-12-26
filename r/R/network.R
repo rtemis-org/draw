@@ -667,8 +667,8 @@ graph_from_edge_list <- function(edges, nodes = NULL, directed = FALSE) {
   # Resolve source/target columns by name, falling back to position.
   src <- if ("source" %in% names(edges)) edges[["source"]] else edges[[1L]]
   tgt <- if ("target" %in% names(edges)) edges[["target"]] else edges[[2L]]
-  src <- as.character(src)
-  tgt <- as.character(tgt)
+  src <- chart_text(src)
+  tgt <- chart_text(tgt)
   wgt <- if ("weight" %in% names(edges)) number_column(edges, "weight")
   sgn <- if ("sign" %in% names(edges)) {
     number_column(edges, "sign")
@@ -739,7 +739,7 @@ graph_from_edge_list <- function(edges, nodes = NULL, directed = FALSE) {
   } else {
     names(nodes)[1L]
   }
-  node_ids <- as.character(nodes[[id_col]])
+  node_ids <- chart_text(nodes[[id_col]])
   check_node_ids(node_ids, paste0("Column '", id_col, "' of `nodes`"))
   # The nodes that only an edge names follow those of the table.
   added <- setdiff(edge_ids, node_ids)
@@ -753,12 +753,12 @@ graph_from_edge_list <- function(edges, nodes = NULL, directed = FALSE) {
   }
   label <- ids
   if ("label" %in% names(nodes)) {
-    label[own] <- as.character(nodes[["label"]])
+    label[own] <- chart_text(nodes[["label"]])
   }
   node_table <- data.frame(id = ids, label = label, value = value)
   if ("group" %in% names(nodes)) {
     node_table[["group"]] <- c(
-      as.character(nodes[["group"]]),
+      chart_text(nodes[["group"]]),
       rep(NA_character_, length(added))
     )
   }

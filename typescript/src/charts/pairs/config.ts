@@ -6,6 +6,7 @@ import { progressive } from "../../shared/progressive.ts";
 import {
   asArray,
   type ColumnNames,
+  categoryText,
   column,
   distinct,
   levelsOf,
@@ -222,12 +223,12 @@ export function buildPairsOption(
     if (!categories) return cells.map((v) => numberOrNull(v));
     const index = new Map(categories.map((level, j) => [level, j]));
     return cells.map((v) =>
-      v === null || v === undefined ? null : (index.get(String(v)) ?? null),
+      v === null || v === undefined ? null : (index.get(categoryText(v)) ?? null),
     );
   });
   const rowGroups = config.group
     ? column(data.columns, config.group, "group").map((v) =>
-        v === null || v === undefined ? null : String(v),
+        v === null || v === undefined ? null : categoryText(v),
       )
     : null;
   const groups = rowGroups

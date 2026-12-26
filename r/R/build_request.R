@@ -196,7 +196,7 @@ config_members <- function(config) {
 #' and arrow return, holds its integers in the bits of doubles: without bit64
 #' loaded, R reads 10 as 4.9e-323. The bits are decoded here, so the value is
 #' the integer, or the nearest double above 2^53, where a double holds not
-#' every integer; a message then says so.
+#' every integer and a chart 15 digits; a message then says so.
 #'
 #' @param x Any: A vector, or a list or data frame whose elements are converted.
 #'
@@ -225,8 +225,8 @@ as_doubles <- function(x) {
     missing <- high == -2^63 & low == 0
     if (any(value[!missing] - high[!missing] != low[!missing])) {
       msg(
-        "64-bit integers beyond 2^53 are drawn at the nearest number",
-        "that a double holds."
+        "64-bit integers beyond 2^53 are drawn at 15 significant digits,",
+        "so two that differ after them share one place."
       )
     }
     value[missing] <- NA_real_
@@ -432,6 +432,8 @@ internal_name <- function(name, taken) {
 #' @param surfaces Optional List: Surfaces, each a list of `name`, the grid
 #'   coordinates `x` and `y`, and the matrix `z` with one row per `x`, written
 #'   as `surfaces`, `z` as an array of rows.
+#' @param group Optional Character: Column of the groups that `fits` and
+#'   `surfaces` name.
 #'
 #' @return Character: JSON text.
 #'
@@ -443,7 +445,8 @@ tabular_json <- function(
   columns,
   frequency = NULL,
   fits = NULL,
-  surfaces = NULL
+  surfaces = NULL,
+  group = NULL
 ) {
   columns <- unique(c(columns, frequency))
   data <- vector_columns(data)
@@ -473,18 +476,22 @@ tabular_json <- function(
   as_object <- function(x) {
     if (length(x)) x else stats::setNames(list(), character(0))
   }
-  # jsonlite writes 15 digits twice as fast as 16, which only longer whole
-  # numbers need. One count serves the whole document, so a group reads the
-  # same in its rows and in its fit.
-  long <- vapply(
-    values,
-    function(v) is.double(v) && any(abs(v) >= 1e15, na.rm = TRUE),
-    logical(1L)
-  )
+  # A column takes 16 digits only where it holds a longer whole number: they
+  # take jsonlite twice the time, and write 7e-11 as 6.999999999999999e-11. A
+  # fit names its group with the digits of the group's column.
+  as_json <- function(v, column = v) {
+    long <- is.double(column) && any(abs(column) >= 1e15, na.rm = TRUE)
+    jsonlite::toJSON(v, na = "null", digits = if (long) JSON_DIGITS else NA)
+  }
+  as_group <- function(v) {
+    if (!is.null(v)) {
+      as_json(jsonlite::unbox(v), if (!is.null(group)) values[[group]] else v)
+    }
+  }
   as.character(jsonlite::toJSON(
     c(
       list(
-        columns = values,
+        columns = lapply(values, as_json),
         levels = as_object(levels),
         types = as_object(stats::setNames(
           lapply(times, function(name) jsonlite::unbox("time")),
@@ -492,12 +499,12 @@ tabular_json <- function(
         )),
         frequency = if (!is.null(frequency)) jsonlite::unbox(frequency)
       ),
-      if (!is.null(fits)) list(fits = lapply(fits, fit_json)),
+      if (!is.null(fits)) list(fits = lapply(fits, fit_json, as_group)),
       if (!is.null(surfaces)) {
         list(
           surfaces = lapply(surfaces, function(surface) {
             list(
-              name = jsonlite::unbox(surface[["name"]]),
+              name = as_group(surface[["name"]]),
               x = surface[["x"]],
               y = surface[["y"]],
               z = surface[["z"]]
@@ -509,7 +516,8 @@ tabular_json <- function(
     auto_unbox = FALSE,
     na = "null",
     null = "null",
-    digits = if (any(long)) JSON_DIGITS else NA
+    digits = NA,
+    json_verbatim = TRUE
   ))
 }
 
@@ -518,6 +526,7 @@ tabular_json <- function(
 #' One fitted curve as the builders take it
 #'
 #' @param curve Named list: A curve from `fit_curves()`.
+#' @param as_group Function: Writes a group as the JSON of its column does.
 #'
 #' @return Named list for `jsonlite::toJSON(auto_unbox = FALSE)`: the column
 #'   and group as scalars, the coordinates as arrays.
@@ -525,10 +534,10 @@ tabular_json <- function(
 #' @author EDG
 #' @keywords internal
 #' @noRd
-fit_json <- function(curve) {
+fit_json <- function(curve, as_group) {
   list(
     y = jsonlite::unbox(curve[["y"]]),
-    group = if (!is.null(curve[["group"]])) jsonlite::unbox(curve[["group"]]),
+    group = as_group(curve[["group"]]),
     x = curve[["x"]],
     fitted = curve[["fitted"]],
     lower = curve[["lower"]],

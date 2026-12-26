@@ -79,13 +79,39 @@ export function timeLabel(ms: number): string {
 const isMissing = (v: unknown) => v === null || v === undefined || Number.isNaN(v);
 
 /**
- * The values of a column as text; a time column's as {@link timeLabel}. A
- * missing value is `null`, apart from the text "NA" or "null" of a category.
+ * A number as a chart compares it: at 15 significant digits, so that 0.3 and
+ * 0.1 + 0.2 are one category, and a whole number up to 2^53 as it is.
+ */
+export function chartNumber(v: number): number {
+  return isWhole(v) || !Number.isFinite(v) ? v : Number(v.toPrecision(15));
+}
+
+/** Whether a number is whole and at most 2^53, so that a double holds it exactly. */
+export const isWhole = (v: number) => Number.isInteger(v) && Math.abs(v) <= 2 ** 53;
+
+/** The text that names a category: a number's by {@link chartNumber}. */
+export const categoryText = (v: unknown) => String(typeof v === "number" ? chartNumber(v) : v);
+
+/**
+ * The values of a column as text; a number's by {@link chartNumber}, and a time
+ * column's as {@link timeLabel}. A missing value is `null`, apart from the text
+ * "NA" or "null" of a category.
  */
 export function textColumn(data: TabularData, name: string, member: string): (string | null)[] {
   const time = isTime(data, name);
+  // Fractional numbers repeat in a column of categories, and rounding one costs
+  // more than finding it.
+  const known = new Map<number, string>();
   return column(data.columns, name, member).map((v) => {
     if (isMissing(v)) return null;
+    if (typeof v === "number" && !time && !isWhole(v)) {
+      let text = known.get(v);
+      if (text === undefined) {
+        text = categoryText(v);
+        known.set(v, text);
+      }
+      return text;
+    }
     const ms = time ? timeMs(v) : null;
     return ms === null ? String(v) : timeLabel(ms);
   });

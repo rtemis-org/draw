@@ -89,7 +89,7 @@ method(distribution_samples, class_any) <- function(
           )
         }
         result[[name]] <- values[which(
-          !is.na(group) & as.character(group) == level & !is.na(values)
+          !is.na(group) & chart_text(group) == level & !is.na(values)
         )]
       }
     }

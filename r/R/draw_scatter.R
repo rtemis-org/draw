@@ -358,7 +358,7 @@ scatter_request <- function(
       y = input[["y"]],
       # A logical group is labeled as R prints it: TRUE or FALSE.
       group = if (is.logical(input[["group"]])) {
-        as.character(input[["group"]])
+        chart_text(input[["group"]])
       } else {
         input[["group"]]
       },
@@ -413,7 +413,12 @@ scatter_request <- function(
   data <- as.data.frame(data, stringsAsFactors = FALSE)
   BuildRequest(
     type = "scatter",
-    data = tabular_json(data, names(data), fits = fit_curves(config, data)),
+    data = tabular_json(
+      data,
+      names(data),
+      fits = fit_curves(config, data),
+      group = config@group
+    ),
     config = config_members(config),
     appearance = list()
   )

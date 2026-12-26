@@ -244,6 +244,7 @@ method(compile, Scatter3DConfig) <- function(
   z <- config_column(data, config@z, "z")
   group <- config_column(data, config@group, "group")
   input <- scatter3d_input(x, y, z, group, config@mode)
+  report_left_out(list(x = x, y = y, z = z, group = group))
   surfaces <- NULL
   if (!is.null(config@fit)) {
     keep <- input[["keep"]]
@@ -253,7 +254,7 @@ method(compile, Scatter3DConfig) <- function(
         x[index],
         y[index],
         z[index],
-        as.character(g),
+        chart_text(g),
         config
       )
       surface[["name"]] <- g
@@ -265,7 +266,8 @@ method(compile, Scatter3DConfig) <- function(
     data = tabular_json(
       data,
       unique(c(config@x, config@y, config@z, config@group)),
-      surfaces = surfaces
+      surfaces = surfaces,
+      group = config@group
     ),
     config = config_members(config),
     appearance = list()

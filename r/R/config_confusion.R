@@ -208,7 +208,7 @@ method(resolve, ConfusionConfig) <- function(config, data = NULL, ...) {
   }
   reference <- config_column(data, config@reference, "reference")
   predicted <- config_column(data, config@predicted, "predicted")
-  labels <- unique(c(as.character(reference), as.character(predicted)))
+  labels <- unique(c(chart_text(reference), chart_text(predicted)))
   labels <- labels[!is.na(labels)]
   if (!length(labels) && is.null(config@classes)) {
     abort(

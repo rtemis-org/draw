@@ -534,7 +534,12 @@ method(compile, LineConfig) <- function(
   report_line_omissions(config, data, rows)
   BuildRequest(
     type = "line",
-    data = tabular_json(rows, columns, fits = fit_curves(config, rows)),
+    data = tabular_json(
+      rows,
+      columns,
+      fits = fit_curves(config, rows),
+      group = config@group
+    ),
     config = config_members(config),
     appearance = list()
   )
@@ -614,17 +619,19 @@ report_line_omissions <- function(config, data, rows) {
   if (!config@stack) {
     return(invisible())
   }
-  x <- chart_numbers(config_column(rows, config@x, "x"))
+  # Points stand where the axis has them: times by their milliseconds.
+  x <- config_column(rows, config@x, "x")
+  x <- if (is_time_axis(x)) time_axis_ms(x) else chart_numbers(x)
   x[is.infinite(x)] <- NA
   group <- config_column(rows, config@group, "group") %||%
     rep(TRUE, length(x))
   groups <- group_keys(group, !is.na(x) & !is.na(group))
+  of <- split(seq_along(x), match(groups[["key"]], unlist(groups[["levels"]])))
   base <- unique(x)
   n <- 0L
-  for (level in groups[["levels"]]) {
+  for (own in of) {
     for (y in config@y) {
-      drawn <- groups[["key"]] == level & !is.na(x) & !is.na(rows[[y]])
-      at <- x[which(drawn)]
+      at <- x[own[!is.na(x[own]) & !is.na(rows[[y]][own])]]
       n <- n + sum(!at %in% base)
       base <- base[base %in% at]
     }
@@ -642,7 +649,7 @@ report_line_omissions <- function(config, data, rows) {
 
 
 # %% check_clock_times ----
-#' Stop where two times of a line read the same on the clock
+#' Stop where two times of a line or a bar chart read the same on the clock
 #'
 #' Two times read the same an hour apart, at the end of daylight saving time,
 #' or within one millisecond, which a time axis does not resolve.
@@ -662,7 +669,7 @@ check_clock_times <- function(data, x, group = NULL) {
     return(invisible())
   }
   keys <- function(at) {
-    if (is.null(group)) at else paste(at, as.character(data[[group]]))
+    if (is.null(group)) at else paste(at, chart_text(data[[group]]))
   }
   instant <- as.numeric(as.POSIXct(time))
   clock <- time_axis_ms(time)

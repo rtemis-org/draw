@@ -4,6 +4,7 @@ import { type NiceAxis, niceAxis } from "../../shared/limits.ts";
 import {
   asArray,
   type ColumnNames,
+  categoryText,
   column,
   distinct,
   levelsOf,
@@ -243,7 +244,7 @@ export function buildScatter3DOption(
   const group = xs.map((_, i) => {
     if (!rawGroup) return OBSERVATIONS;
     const g = rawGroup[i];
-    return isMissing(g) ? null : String(g);
+    return isMissing(g) ? null : categoryText(g);
   });
   const keep = xs.map(
     (x, i) => x !== null && ys[i] !== null && zs[i] !== null && group[i] !== null,
@@ -300,7 +301,7 @@ export function buildScatter3DOption(
   if (series.length === 0) {
     throw new Error("A 3D path needs at least two consecutive complete observations in a group.");
   }
-  const surfaces = (data.surfaces ?? []).map((s) => ({ ...s, name: String(s.name) }));
+  const surfaces = (data.surfaces ?? []).map((s) => ({ ...s, name: categoryText(s.name) }));
   // A surface named after a group shares its entry; any other adds one.
   const legendNames = [...new Set([...groups, ...surfaces.map((surface) => surface.name)])];
   for (const surface of surfaces) series.push(surfaceSeries(surface, config.fit_alpha ?? 0.35));

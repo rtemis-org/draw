@@ -53,18 +53,14 @@ method(confusion_input, class_any) <- function(x, y = NULL, classes = NULL) {
         class = c("rtemis_dim_error", "rtemis_input_error")
       )
     }
-    labels <- classes %||%
-      unique(c(
-        levels(values[[1L]]),
-        levels(values[[2L]]),
-        as.character(values[[1L]]),
-        as.character(values[[2L]])
-      ))
+    text <- lapply(values[1:2], chart_text)
+    labels <- if (is.null(classes)) {
+      unique(c(levels(values[[1L]]), levels(values[[2L]]), unlist(text)))
+    } else {
+      chart_text(classes)
+    }
     labels <- labels[!is.na(labels)]
-    observed <- unique(c(
-      as.character(values[[1L]]),
-      as.character(values[[2L]])
-    ))
+    observed <- unique(unlist(text))
     if (
       !length(labels) ||
         any(!nzchar(labels)) ||
@@ -79,14 +75,14 @@ method(confusion_input, class_any) <- function(x, y = NULL, classes = NULL) {
     # Missing pairs remain frequency records with missing labels. They are
     # excluded from rates by the compiler, not silently lost in this adapter.
     counts <- table(
-      factor(values[[1L]], levels = labels),
-      factor(values[[2L]], levels = labels),
+      factor(text[[1L]], levels = labels),
+      factor(text[[2L]], levels = labels),
       useNA = "ifany"
     )
     out <- as.data.frame(counts, stringsAsFactors = FALSE)
     names(out) <- c("reference", "predicted", "n")
-    out[["reference"]] <- as.character(out[["reference"]])
-    out[["predicted"]] <- as.character(out[["predicted"]])
+    out[["reference"]] <- chart_text(out[["reference"]])
+    out[["predicted"]] <- chart_text(out[["predicted"]])
     return(out)
   }
   if (is.data.frame(x)) {
@@ -194,8 +190,8 @@ method(confusion_data, ConfusionConfig) <- function(config, data) {
       )
     }
   }
-  reference <- as.character(reference)
-  predicted <- as.character(predicted)
+  reference <- chart_text(reference)
+  predicted <- chart_text(predicted)
   if (
     !is.numeric(n) ||
       is.complex(n) ||
@@ -217,7 +213,7 @@ method(confusion_data, ConfusionConfig) <- function(config, data) {
     panel <- rep("Confusion matrix", length(n))
   }
   if (is.factor(panel)) {
-    panel <- as.character(panel)
+    panel <- chart_text(panel)
   }
   if (
     !is.character(panel) ||

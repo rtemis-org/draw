@@ -457,7 +457,7 @@ map_from_data_frame <- function(
     )
   }
 
-  loc <- as.character(data[[location]])
+  loc <- chart_text(data[[location]])
   unnamed <- which(is.na(loc) | !nzchar(loc))
   if (length(unnamed)) {
     abort(

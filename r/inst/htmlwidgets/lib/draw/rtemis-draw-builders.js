@@ -1639,10 +1639,24 @@ var RtemisDraw = (() => {
     return `${iso.slice(0, 10)} ${iso.slice(11, ms % 1e3 === 0 ? 19 : 23)}`;
   }
   var isMissing = (v) => v === null || v === void 0 || Number.isNaN(v);
+  function chartNumber(v) {
+    return isWhole(v) || !Number.isFinite(v) ? v : Number(v.toPrecision(15));
+  }
+  var isWhole = (v) => Number.isInteger(v) && Math.abs(v) <= 2 ** 53;
+  var categoryText = (v) => String(typeof v === "number" ? chartNumber(v) : v);
   function textColumn(data, name, member) {
     const time = isTime(data, name);
+    const known = /* @__PURE__ */ new Map();
     return column(data.columns, name, member).map((v) => {
       if (isMissing(v)) return null;
+      if (typeof v === "number" && !time && !isWhole(v)) {
+        let text = known.get(v);
+        if (text === void 0) {
+          text = categoryText(v);
+          known.set(v, text);
+        }
+        return text;
+      }
       const ms = time ? timeMs(v) : null;
       return ms === null ? String(v) : timeLabel(ms);
     });
@@ -5103,7 +5117,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       if (curve.x.length === 0) return;
       const group = curve.group ?? null;
       const target = targets.find(
-        (t) => (!multiY || t.y === curve.y) && (pooled || t.group === null || group !== null && String(group) === t.group)
+        (t) => (!multiY || t.y === curve.y) && (pooled || t.group === null || group !== null && categoryText(group) === t.group)
       );
       if (!target) {
         throw new Error(
@@ -6397,11 +6411,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       if (!categories) return cells.map((v) => numberOrNull(v));
       const index = new Map(categories.map((level, j) => [level, j]));
       return cells.map(
-        (v) => v === null || v === void 0 ? null : index.get(String(v)) ?? null
+        (v) => v === null || v === void 0 ? null : index.get(categoryText(v)) ?? null
       );
     });
     const rowGroups = config.group ? column(data.columns, config.group, "group").map(
-      (v) => v === null || v === void 0 ? null : String(v)
+      (v) => v === null || v === void 0 ? null : categoryText(v)
     ) : null;
     const groups = rowGroups ? distinct(
       rowGroups.filter((v) => v !== null),
@@ -7452,7 +7466,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const group = xs.map((_, i) => {
       if (!rawGroup) return OBSERVATIONS;
       const g = rawGroup[i];
-      return isMissing2(g) ? null : String(g);
+      return isMissing2(g) ? null : categoryText(g);
     });
     const keep = xs.map(
       (x, i) => x !== null && ys[i] !== null && zs[i] !== null && group[i] !== null
@@ -7507,7 +7521,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     if (series.length === 0) {
       throw new Error("A 3D path needs at least two consecutive complete observations in a group.");
     }
-    const surfaces = (data.surfaces ?? []).map((s) => ({ ...s, name: String(s.name) }));
+    const surfaces = (data.surfaces ?? []).map((s) => ({ ...s, name: categoryText(s.name) }));
     const legendNames = [.../* @__PURE__ */ new Set([...groups, ...surfaces.map((surface) => surface.name)])];
     for (const surface of surfaces) series.push(surfaceSeries(surface, config.fit_alpha ?? 0.35));
     const finite2 = (v) => typeof v === "number" && Number.isFinite(v);

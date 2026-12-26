@@ -515,3 +515,12 @@ test_that("rows without a place and stacked points without a base are reported",
     paste("Left out", lost, "points of stacked lines")
   )
 })
+
+test_that("stacked lines at times of one millisecond keep every point", {
+  start <- as.POSIXct("2025-01-01", tz = "UTC")
+  x <- c(start, start + 1, start + 2e-4, start + 1 + 2e-4)
+  expect_no_message(
+    draw_line(x, 1:4, group = c("a", "a", "b", "b"), stack = TRUE, area = TRUE),
+    message = "Left out"
+  )
+})

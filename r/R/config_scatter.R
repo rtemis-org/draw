@@ -545,7 +545,8 @@ method(compile, ScatterConfig) <- function(
     data = tabular_json(
       data,
       columns,
-      fits = fit_curves(config, data, keep = scatter_keep(config, data))
+      fits = fit_curves(config, data, keep = scatter_keep(config, data)),
+      group = config@group
     ),
     config = config_members(config),
     appearance = list()
