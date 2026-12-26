@@ -10871,15 +10871,37 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   ]);
   var SUMMARIES = {
     mean: (v) => v.reduce((a, b) => a + b, 0) / v.length,
-    median: (v) => {
-      const s = [...v].sort((a, b) => a - b);
-      const m = s.length >> 1;
-      return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
-    },
     min: (v) => extent(v)[0],
     max: (v) => extent(v)[1],
     sum: (v) => v.reduce((a, b) => a + b, 0)
   };
+  function positionOf(sorted, v) {
+    let low = 0;
+    let high = sorted.length;
+    while (low < high) {
+      const mid = low + high >> 1;
+      if (sorted[mid] < v) low = mid + 1;
+      else high = mid;
+    }
+    return low;
+  }
+  function rollingMedian(values, width, offset, required) {
+    const sorted = [];
+    const enter = (k) => {
+      const v = values[k];
+      if (typeof v === "number") sorted.splice(positionOf(sorted, v), 0, v);
+    };
+    for (let k = 0; k < width - 1 - offset; k++) enter(k);
+    return values.map((_, i) => {
+      enter(i - offset + width - 1);
+      const gone = values[i - offset - 1];
+      if (typeof gone === "number") sorted.splice(positionOf(sorted, gone), 1);
+      const n = sorted.length;
+      if (n < required) return null;
+      const m = n >> 1;
+      return n % 2 ? sorted[m] : (sorted[m - 1] + sorted[m]) / 2;
+    });
+  }
   function rollingValues(values, config) {
     const fn = config.roll_fn ?? "none";
     if (fn === "none") return values.map(() => null);
@@ -10887,6 +10909,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const required = config.min_obs ?? (fn === "sum" ? width : Math.floor(width / 2) + 1);
     const align = config.align ?? "center";
     const offset = align === "right" ? width - 1 : align === "left" ? 0 : Math.floor((width - 1) / 2);
+    if (fn === "median") return rollingMedian(values, width, offset, required);
     return values.map((_, i) => {
       const start = Math.max(i - offset, 0);
       const end = Math.min(i - offset + width - 1, values.length - 1);

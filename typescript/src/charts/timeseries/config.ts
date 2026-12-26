@@ -118,17 +118,52 @@ export type RollingMembers = Pick<
   "window" | "roll_fn" | "align" | "min_obs"
 >;
 
-const SUMMARIES: Record<Exclude<RollFn, "none">, (v: number[]) => number> = {
+const SUMMARIES: Record<Exclude<RollFn, "none" | "median">, (v: number[]) => number> = {
   mean: (v) => v.reduce((a, b) => a + b, 0) / v.length,
-  median: (v) => {
-    const s = [...v].sort((a, b) => a - b);
-    const m = s.length >> 1;
-    return s.length % 2 ? (s[m] as number) : ((s[m - 1] as number) + (s[m] as number)) / 2;
-  },
   min: (v) => extent(v)[0],
   max: (v) => extent(v)[1],
   sum: (v) => v.reduce((a, b) => a + b, 0),
 };
+
+/** The first position of ascending `sorted` whose value is at least `v`. */
+function positionOf(sorted: readonly number[], v: number): number {
+  let low = 0;
+  let high = sorted.length;
+  while (low < high) {
+    const mid = (low + high) >> 1;
+    if ((sorted[mid] as number) < v) low = mid + 1;
+    else high = mid;
+  }
+  return low;
+}
+
+/**
+ * The rolling median: the window's values stay sorted while it moves, one value
+ * entering and one leaving at each position, where sorting each window anew
+ * takes seconds for long windows.
+ */
+function rollingMedian(
+  values: readonly (number | null)[],
+  width: number,
+  offset: number,
+  required: number,
+): (number | null)[] {
+  const sorted: number[] = [];
+  const enter = (k: number) => {
+    const v = values[k];
+    if (typeof v === "number") sorted.splice(positionOf(sorted, v), 0, v);
+  };
+  for (let k = 0; k < width - 1 - offset; k++) enter(k);
+  return values.map((_, i) => {
+    enter(i - offset + width - 1);
+    const gone = values[i - offset - 1];
+    if (typeof gone === "number") sorted.splice(positionOf(sorted, gone), 1);
+    const n = sorted.length;
+    if (n < required) return null;
+    const m = n >> 1;
+    return n % 2 ? (sorted[m] as number) : ((sorted[m - 1] as number) + (sorted[m] as number)) / 2;
+  });
+}
 
 /**
  * The rolling summary of `values` in their order: at each position, the
@@ -149,6 +184,7 @@ export function rollingValues(
   const required = config.min_obs ?? (fn === "sum" ? width : Math.floor(width / 2) + 1);
   const align = config.align ?? "center";
   const offset = align === "right" ? width - 1 : align === "left" ? 0 : Math.floor((width - 1) / 2);
+  if (fn === "median") return rollingMedian(values, width, offset, required);
   return values.map((_, i) => {
     const start = Math.max(i - offset, 0);
     const end = Math.min(i - offset + width - 1, values.length - 1);
