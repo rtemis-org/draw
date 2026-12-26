@@ -1527,10 +1527,17 @@ var RtemisDraw = (() => {
   var LEAST_MARGIN = 8;
   var NARROW_WIDTH = 300;
   var FULL_WIDTH = 600;
-  function sideMargin(width) {
-    const share = (width - NARROW_WIDTH) / (FULL_WIDTH - NARROW_WIDTH);
-    const within = Math.max(0, Math.min(1, share));
+  var SHORT_HEIGHT = 150;
+  var FULL_HEIGHT = 300;
+  function marginBetween(extent3, from, to) {
+    const within = Math.max(0, Math.min(1, (extent3 - from) / (to - from)));
     return Math.round(LEAST_MARGIN + within * (DEFAULT_MARGIN - LEAST_MARGIN));
+  }
+  function sideMargin(width) {
+    return marginBetween(width, NARROW_WIDTH, FULL_WIDTH);
+  }
+  function endMargin(height) {
+    return marginBetween(height, SHORT_HEIGHT, FULL_HEIGHT);
   }
   var TIME_AXIS_LABEL = Object.freeze({
     showMinLabel: false,
@@ -7133,36 +7140,41 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     });
     if (changed) chart.setOption({ xAxis: axes });
   }
-  var LABEL_SPACE2 = 4;
+  var LABEL_SPACE2 = { xAxis: 4, yAxis: 2 };
   var VALUE_SPLIT_NUMBER = 5;
-  function isCrowded(chart, model) {
+  function isCrowded(chart, model, kind) {
     const spans = [];
     chart.getViewOfComponentModel(model)?.group.traverse((el) => {
-      if (el.type !== "text" || el.ignore || !String(el.anid).startsWith("label_")) return;
+      if (el.type !== "text" || !String(el.anid).startsWith("label_")) return;
       const box = el.getBoundingRect().clone();
       box.applyTransform(el.getComputedTransform());
-      spans.push([box.x, box.x + box.width]);
+      const [start, length] = kind === "xAxis" ? [box.x, box.width] : [box.y, box.height];
+      spans.push({ start, end: start + length, isShown: !el.ignore });
     });
-    spans.sort((a, b) => a[0] - b[0]);
-    return spans.some(([left], i) => i > 0 && left - (spans[i - 1]?.[1] ?? left) < LABEL_SPACE2);
+    spans.sort((a, b) => a.start - b.start);
+    if (kind === "yAxis" && spans.slice(1, -1).some((span) => !span.isShown)) return true;
+    const shown = spans.filter((span) => span.isShown);
+    return shown.some(
+      ({ start }, i) => i > 0 && start - (shown[i - 1]?.end ?? start) < LABEL_SPACE2[kind]
+    );
   }
   function fitValueTicks(chart, context) {
     const source = context?.option;
     if (typeof chart?.getModel !== "function" || !source) return;
-    const axis = source.xAxis;
-    if (!axis || Array.isArray(axis) || axis.type !== "value" || axis.show === false) return;
-    const label = axis.axisLabel ?? {};
-    const isSet = [axis.splitNumber, axis.interval, label.customValues, label.rotate];
-    if (isSet.some((v) => v !== void 0 && v !== null)) return;
-    const model = () => chart.getModel().getComponent("xAxis");
-    const split = (splitNumber) => {
-      if (model().get("splitNumber") === splitNumber) return;
-      chart.setOption({ xAxis: { splitNumber } });
-      fitEndpointLabels(chart, context);
-    };
-    for (let n = VALUE_SPLIT_NUMBER; n >= 1; n--) {
-      split(n);
-      if (!isCrowded(chart, model())) return;
+    for (const kind of ["xAxis", "yAxis"]) {
+      const axis = source[kind];
+      if (!axis || Array.isArray(axis) || axis.type !== "value" || axis.show === false) continue;
+      const label = axis.axisLabel ?? {};
+      const isSet = [axis.splitNumber, axis.interval, label.customValues, label.rotate];
+      if (isSet.some((v) => v !== void 0 && v !== null)) continue;
+      const model = () => chart.getModel().getComponent(kind);
+      for (let n = VALUE_SPLIT_NUMBER; n >= 1; n--) {
+        if (model().get("splitNumber") !== n) {
+          chart.setOption({ [kind]: { splitNumber: n } });
+          fitEndpointLabels(chart, context);
+        }
+        if (!isCrowded(chart, model(), kind)) break;
+      }
     }
   }
 
@@ -12662,19 +12674,25 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
 
   // src/layout/margins.ts
-  function fitSideMargins(chart, option) {
+  function fitMargins(chart, option) {
     const grids = [option.grid ?? []].flat();
     const [grid] = grids;
     if (grids.length !== 1 || !(grid && hasDefaultMargins(grid))) return option;
-    const margin = sideMargin(chart.getWidth());
-    const sides = Object.fromEntries(
-      ["left", "right"].filter((side) => grid[side] === DEFAULT_MARGIN).map((side) => [side, margin])
+    const [side, end] = [sideMargin(chart.getWidth()), endMargin(chart.getHeight())];
+    const margins = { left: side, right: side, bottom: end };
+    if (!hasHeader(option)) margins.top = end;
+    const fitted = Object.fromEntries(
+      Object.entries(margins).filter(([name]) => grid[name] === DEFAULT_MARGIN)
     );
     const drawn = chart.getModel().getComponent("grid");
-    if (drawn && Object.keys(sides).some((side) => drawn.get(side) !== margin)) {
-      chart.setOption({ grid: sides });
+    if (drawn && Object.entries(fitted).some(([name, margin]) => drawn.get(name) !== margin)) {
+      chart.setOption({ grid: fitted });
     }
-    return { ...option, grid: { ...grid, ...sides } };
+    return { ...option, grid: { ...grid, ...fitted } };
+  }
+  function hasHeader(option) {
+    const titles = [option.title ?? []].flat();
+    return option.toolbox != null || titles.some((title) => title?.text || title?.subtext);
   }
   function narrowedAspect(aspect, option, width) {
     const [grid] = [option.grid ?? []].flat();
@@ -12884,7 +12902,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   function fitWithMembers(echarts, chart, context, members) {
     const instance = chart;
     const { type } = context;
-    const option = fitSideMargins(instance, withoutKeyColumn(context.option));
+    const option = fitMargins(instance, withoutKeyColumn(context.option));
     const hints = context.hints ?? {};
     const bounded = context.bounded ?? true;
     fitGantt(echarts, instance, { option, legendPosition: members.position ?? null });

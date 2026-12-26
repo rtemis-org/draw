@@ -84,26 +84,39 @@ export function fitTimeTicks(
 }
 
 /** Gap in pixels between two tick labels of a numeric axis. */
-const LABEL_SPACE = 4;
+const LABEL_SPACE = { xAxis: 4, yAxis: 2 };
 /** ECharts' `splitNumber` of a value axis. */
 const VALUE_SPLIT_NUMBER = 5;
 
-/** Whether two neighboring tick labels of a horizontal axis stand closer than {@link LABEL_SPACE}. */
-function isCrowded(chart: EChartsInstance, model: EChartsInstance): boolean {
-  const spans: [number, number][] = [];
+/**
+ * Whether two neighboring tick labels of `model`, an axis of the kind `kind`,
+ * stand closer than {@link LABEL_SPACE}. A vertical axis is also crowded where
+ * ECharts leaves out a label between others, as it does beside an end label.
+ */
+function isCrowded(
+  chart: EChartsInstance,
+  model: EChartsInstance,
+  kind: "xAxis" | "yAxis",
+): boolean {
+  const spans: { start: number; end: number; isShown: boolean }[] = [];
   chart.getViewOfComponentModel(model)?.group.traverse((el: EChartsInstance) => {
-    if (el.type !== "text" || el.ignore || !String(el.anid).startsWith("label_")) return;
+    if (el.type !== "text" || !String(el.anid).startsWith("label_")) return;
     const box = el.getBoundingRect().clone();
     box.applyTransform(el.getComputedTransform());
-    spans.push([box.x, box.x + box.width]);
+    const [start, length] = kind === "xAxis" ? [box.x, box.width] : [box.y, box.height];
+    spans.push({ start, end: start + length, isShown: !el.ignore });
   });
-  spans.sort((a, b) => a[0] - b[0]);
-  return spans.some(([left], i) => i > 0 && left - (spans[i - 1]?.[1] ?? left) < LABEL_SPACE);
+  spans.sort((a, b) => a.start - b.start);
+  if (kind === "yAxis" && spans.slice(1, -1).some((span) => !span.isShown)) return true;
+  const shown = spans.filter((span) => span.isShown);
+  return shown.some(
+    ({ start }, i) => i > 0 && start - (shown[i - 1]?.end ?? start) < LABEL_SPACE[kind],
+  );
 }
 
 /**
- * Gives a horizontal value axis fewer ticks where its labels touch, down to
- * one interval, unless the option sets the ticks itself. ECharts takes
+ * Gives the value axes fewer ticks where their labels touch, down to one
+ * interval, unless the option sets the ticks itself. ECharts takes
  * `splitNumber` as a target, so each number is drawn and measured, from its
  * default of five in every pass.
  */
@@ -113,19 +126,19 @@ export function fitValueTicks(
 ): void {
   const source = context?.option as LooseOption | null | undefined;
   if (typeof chart?.getModel !== "function" || !source) return;
-  const axis = source.xAxis as LooseOption | undefined;
-  if (!axis || Array.isArray(axis) || axis.type !== "value" || axis.show === false) return;
-  const label = axis.axisLabel ?? {};
-  const isSet = [axis.splitNumber, axis.interval, label.customValues, label.rotate];
-  if (isSet.some((v) => v !== undefined && v !== null)) return;
-  const model = () => chart.getModel().getComponent("xAxis");
-  const split = (splitNumber: number) => {
-    if (model().get("splitNumber") === splitNumber) return;
-    chart.setOption({ xAxis: { splitNumber } });
-    fitEndpointLabels(chart, context);
-  };
-  for (let n = VALUE_SPLIT_NUMBER; n >= 1; n--) {
-    split(n);
-    if (!isCrowded(chart, model())) return;
+  for (const kind of ["xAxis", "yAxis"] as const) {
+    const axis = source[kind] as LooseOption | undefined;
+    if (!axis || Array.isArray(axis) || axis.type !== "value" || axis.show === false) continue;
+    const label = axis.axisLabel ?? {};
+    const isSet = [axis.splitNumber, axis.interval, label.customValues, label.rotate];
+    if (isSet.some((v) => v !== undefined && v !== null)) continue;
+    const model = () => chart.getModel().getComponent(kind);
+    for (let n = VALUE_SPLIT_NUMBER; n >= 1; n--) {
+      if (model().get("splitNumber") !== n) {
+        chart.setOption({ [kind]: { splitNumber: n } });
+        fitEndpointLabels(chart, context);
+      }
+      if (!isCrowded(chart, model(), kind)) break;
+    }
   }
 }

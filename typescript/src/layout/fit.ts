@@ -27,7 +27,7 @@ import {
   withoutKeyColumn,
 } from "./keys.ts";
 import { layoutLegend } from "./legend.ts";
-import { fitSideMargins, narrowedAspect } from "./margins.ts";
+import { fitMargins, narrowedAspect } from "./margins.ts";
 import { centerColorScales, layoutColorScale } from "./scales.ts";
 import { fitSymbolsAndKeys } from "./symbols.ts";
 
@@ -105,7 +105,7 @@ export const FIT_EVENTS = Object.freeze([
 const OWN_LAYOUT = new Set(["a3"]);
 
 /**
- * Fits a drawn chart to its surface. With legend members: the side margins
+ * Fits a drawn chart to its surface. With legend members: the margins
  * that the config leaves unset, the Gantt chart's labels and legend, an A3
  * diagram's rail and glyph scale, the fixed-aspect box, square heatmap cells,
  * Sankey labels, the categorical legend at the members' position, the cells of
@@ -189,7 +189,7 @@ function fitWithMembers(
   // biome-ignore lint/suspicious/noExplicitAny: the steps read ECharts' untyped model API.
   const instance = chart as any;
   const { type } = context;
-  const option = fitSideMargins(instance, withoutKeyColumn(context.option));
+  const option = fitMargins(instance, withoutKeyColumn(context.option));
   const hints = context.hints ?? {};
   const bounded = context.bounded ?? true;
   fitGantt(echarts, instance, { option, legendPosition: members.position ?? null });

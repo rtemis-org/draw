@@ -317,6 +317,67 @@ describe.skipIf(!echarts)("a narrow chart", () => {
     kept.dispose();
   });
 
+  it("narrows the default margins above and below with the surface, but not below a title", () => {
+    for (const [title, tops] of [
+      [null, [8, 23, 36, 8]],
+      ["CRP by age", [36, 36, 36, 36]],
+    ] as const) {
+      const option = buildScatterOption(aged, { x: "age", y: "crp", title }, { animation: false });
+      const chart = narrow(option);
+      const ends = [130, 230, 640, 130].map((height) => {
+        chart.resize({ width: 290, height });
+        fitChart(echarts, chart, { type: "scatter", option, members: members("top") });
+        const { top, bottom } = chart.getOption().grid[0];
+        return [top, bottom];
+      });
+      expect(ends).toEqual(tops.map((top, i) => [top, [8, 23, 36, 8][i]]));
+      chart.dispose();
+    }
+  });
+
+  it("gives a short y axis the ticks that its height holds, and labels each of them", () => {
+    const option = buildScatterOption(aged, { x: "age", y: "crp" }, { animation: false });
+    const context = { type: "scatter", option, members: members("top") };
+    const chart = narrow(option);
+    // biome-ignore lint/suspicious/noExplicitAny: ECharts is untyped here.
+    const labels = (): any[] => {
+      // biome-ignore lint/suspicious/noExplicitAny: ECharts is untyped here.
+      const found: any[] = [];
+      const model = chart.getModel().getComponent("yAxis");
+      // biome-ignore lint/suspicious/noExplicitAny: ECharts is untyped here.
+      chart.getViewOfComponentModel(model).group.traverse((el: any) => {
+        if (el.type !== "text" || el.ignore || !String(el.anid).startsWith("label_")) return;
+        const box = el.getBoundingRect().clone();
+        box.applyTransform(el.getComputedTransform());
+        found.push({ top: box.y, bottom: box.y + box.height, value: Number(el.style.text) });
+      });
+      return found.sort((a, b) => a.top - b.top);
+    };
+    const counts = [90, 130, 200, 640, 90].map((height) => {
+      chart.resize({ width: 290, height });
+      const { state } = fitChart(echarts, chart, context);
+      const shown = labels();
+      const steps = new Set(shown.slice(1).map((l, i) => shown[i].value - l.value));
+      expect(steps.size).toBeLessThanOrEqual(1);
+      for (const [i, label] of shown.entries()) {
+        if (i > 0) expect(label.top).toBeGreaterThanOrEqual(shown[i - 1].bottom + 2);
+      }
+      expect(fitChart(echarts, chart, context).state).toBe(state);
+      return shown.length;
+    });
+    expect(counts[0]).toBeGreaterThan(0);
+    expect(counts[0]).toBeLessThan(counts[3] as number);
+    expect(counts[4]).toBe(counts[0]);
+    chart.dispose();
+    const set = buildScatterOption(aged, { x: "age", y: "crp" }, { animation: false });
+    // biome-ignore lint/suspicious/noExplicitAny: the option's axis is untyped here.
+    (set.yAxis as any).splitNumber = 9;
+    const kept = narrow(set);
+    fitChart(echarts, kept, { ...context, option: set });
+    expect(kept.getOption().yAxis[0].splitNumber).toBe(9);
+    kept.dispose();
+  });
+
   it("keeps the axis labels of a square chart with keys on the surface at every width", () => {
     const option = buildScatterOption(
       aged,

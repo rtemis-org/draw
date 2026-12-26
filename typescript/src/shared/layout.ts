@@ -14,8 +14,8 @@ export interface MarginMembers {
 export const DEFAULT_MARGIN = 36;
 
 /**
- * Marks a grid whose config sets no margin, whose side margins a fit narrows
- * with the surface ({@link sideMargin}). ECharts and JSON leave a symbol out.
+ * Marks a grid whose config sets no margin, whose margins a fit narrows with
+ * the surface ({@link sideMargin}, {@link endMargin}). ECharts and JSON leave a symbol out.
  */
 const DEFAULT_MARGINS = Symbol("default margins");
 
@@ -24,18 +24,32 @@ export function hasDefaultMargins(grid: object): boolean {
   return DEFAULT_MARGINS in grid;
 }
 
-/** The least default margin at the left and the right, on a surface of {@link NARROW_WIDTH}. */
+/** The least default margin, on a surface of {@link NARROW_WIDTH} or {@link SHORT_HEIGHT}. */
 const LEAST_MARGIN = 8;
 /** Width in pixels up to which the default side margins are {@link LEAST_MARGIN}. */
 const NARROW_WIDTH = 300;
 /** Width in pixels from which the default side margins are {@link DEFAULT_MARGIN}. */
 const FULL_WIDTH = 600;
 
+/** Height in pixels up to which the default margins above and below are {@link LEAST_MARGIN}. */
+const SHORT_HEIGHT = 150;
+/** Height in pixels from which the default margins above and below are {@link DEFAULT_MARGIN}. */
+const FULL_HEIGHT = 300;
+
+/** The default margin of an extent, which grows from the least one at `from` to the full one at `to`. */
+function marginBetween(extent: number, from: number, to: number): number {
+  const within = Math.max(0, Math.min(1, (extent - from) / (to - from)));
+  return Math.round(LEAST_MARGIN + within * (DEFAULT_MARGIN - LEAST_MARGIN));
+}
+
 /** The default margin in pixels at the left and the right of a surface `width` pixels wide. */
 export function sideMargin(width: number): number {
-  const share = (width - NARROW_WIDTH) / (FULL_WIDTH - NARROW_WIDTH);
-  const within = Math.max(0, Math.min(1, share));
-  return Math.round(LEAST_MARGIN + within * (DEFAULT_MARGIN - LEAST_MARGIN));
+  return marginBetween(width, NARROW_WIDTH, FULL_WIDTH);
+}
+
+/** The default margin in pixels above and below the plot of a surface `height` pixels high. */
+export function endMargin(height: number): number {
+  return marginBetween(height, SHORT_HEIGHT, FULL_HEIGHT);
 }
 
 /**

@@ -1,31 +1,39 @@
 /**
- * The side margins of a chart whose config sets none: they narrow with the
- * surface, so a pane keeps its width for the plot. A margin that the config
+ * The margins of a chart whose config sets none: they narrow with the
+ * surface, so a pane keeps its space for the plot. A margin that the config
  * sets stays as it is.
  */
 import type { AspectHint } from "../charts/line/config.ts";
-import { DEFAULT_MARGIN, hasDefaultMargins, sideMargin } from "../shared/layout.ts";
+import { DEFAULT_MARGIN, endMargin, hasDefaultMargins, sideMargin } from "../shared/layout.ts";
 import type { EChartsInstance, LooseOption, OptionRecord } from "./instance.ts";
 
 /**
- * Gives the grid of `option` the default side margins of the surface's width,
- * on the chart and in the returned option, from which the later steps reserve
- * the space of the legend and the keys. A side that holds a zoom slider keeps
- * the builder's margin.
+ * Gives the grid of `option` the default margins of the surface's size, on the
+ * chart and in the returned option, from which the later steps reserve the
+ * space of the legend and the keys. A side that holds a zoom slider keeps the
+ * builder's margin, and so does the top below a title or a toolbox.
  */
-export function fitSideMargins(chart: EChartsInstance, option: OptionRecord): OptionRecord {
+export function fitMargins(chart: EChartsInstance, option: OptionRecord): OptionRecord {
   const grids = [option.grid ?? []].flat() as LooseOption[];
   const [grid] = grids;
   if (grids.length !== 1 || !(grid && hasDefaultMargins(grid))) return option;
-  const margin = sideMargin(chart.getWidth());
-  const sides = Object.fromEntries(
-    ["left", "right"].filter((side) => grid[side] === DEFAULT_MARGIN).map((side) => [side, margin]),
+  const [side, end] = [sideMargin(chart.getWidth()), endMargin(chart.getHeight())];
+  const margins: Record<string, number> = { left: side, right: side, bottom: end };
+  if (!hasHeader(option)) margins.top = end;
+  const fitted = Object.fromEntries(
+    Object.entries(margins).filter(([name]) => grid[name] === DEFAULT_MARGIN),
   );
   const drawn = chart.getModel().getComponent("grid");
-  if (drawn && Object.keys(sides).some((side) => drawn.get(side) !== margin)) {
-    chart.setOption({ grid: sides });
+  if (drawn && Object.entries(fitted).some(([name, margin]) => drawn.get(name) !== margin)) {
+    chart.setOption({ grid: fitted });
   }
-  return { ...option, grid: { ...grid, ...sides } };
+  return { ...option, grid: { ...grid, ...fitted } };
+}
+
+/** Whether a title or a toolbox stands above the plot. */
+function hasHeader(option: OptionRecord): boolean {
+  const titles = [option.title ?? []].flat() as LooseOption[];
+  return option.toolbox != null || titles.some((title) => title?.text || title?.subtext);
 }
 
 /**

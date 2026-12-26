@@ -68,9 +68,9 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * The labels of a date axis overlapped in a narrow chart; the axis takes the ticks that its width holds, such as each quarter with the year.
 
-* The labels of a numeric horizontal axis touched in a narrow chart; the axis takes fewer ticks there.
+* The labels of a numeric axis touched in a narrow or a short chart; the axis takes fewer ticks there.
 
-* A chart that `draw()` makes from a config without margins takes narrower side margins below 600 pixels, 8 pixels in place of 36 at 300 pixels and below.
+* A chart that `draw()` makes from a config without margins takes narrower side margins below 600 pixels, 8 pixels in place of 36 at 300 pixels and below. Below a height of 300 pixels it takes narrower margins above and below, 8 pixels at 150 pixels and below, and keeps the margin under a title.
 
 * A square scatter chart with `color` or `size` drew the labels of its horizontal axis outside the chart.
 
