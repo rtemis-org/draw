@@ -2509,6 +2509,38 @@ var RtemisDraw = (() => {
     return [at(n4), at((n + 1) / 2), at(n + 1 - n4)];
   }
 
+  // src/shared/thin.ts
+  var THIN_FROM = 1e4;
+  var RESOLUTION = 1 / 1e4;
+  var PLACE = 1 / 4e3;
+  function curveVertices(x, y) {
+    if (x.length <= THIN_FROM) return x.map((_, i) => i);
+    const kept = [0];
+    let last = 0;
+    for (let i = 1; i < x.length - 1; i++) {
+      const across = Math.abs(x[i] - x[last]);
+      const up = Math.abs(y[i] - y[last]);
+      if (across > RESOLUTION || up > RESOLUTION) {
+        kept.push(i);
+        last = i;
+      }
+    }
+    kept.push(x.length - 1);
+    return kept;
+  }
+  function rugTicks(values, opacity) {
+    const all = values.map((_, i) => i);
+    if (values.length <= THIN_FROM || !(opacity > 0)) return all;
+    const most = opacity >= 1 ? 1 : Math.ceil(Math.log(1e-3) / Math.log(1 - opacity));
+    const held = /* @__PURE__ */ new Map();
+    return all.filter((i) => {
+      const place = Math.round(values[i] / PLACE);
+      const count = held.get(place) ?? 0;
+      held.set(place, count + 1);
+      return count < most;
+    });
+  }
+
   // src/charts/calibration/config.ts
   var CALIBRATION_CHART_CONFIG_MEMBERS = Object.freeze([
     "type",
@@ -2618,15 +2650,19 @@ var RtemisDraw = (() => {
       });
       if (config.rug ?? true) {
         const size = config.rug_size ?? 8;
+        const opacity = config.rug_opacity ?? 0.3;
         series.push({
           name: labels[i],
-          data: g.probability.map((p) => [p, 0, fmt(p)]),
+          data: rugTicks(g.probability, opacity).map((row) => {
+            const p = g.probability[row];
+            return [p, 0, fmt(p)];
+          }),
           z: 2,
           clip: false,
           symbol: "rect",
           symbolSize: [1, size],
           symbolOffset: [0, -size / 2],
-          itemStyle: { ...c ? { color: c } : {}, opacity: config.rug_opacity ?? 0.3 },
+          itemStyle: { ...c ? { color: c } : {}, opacity },
           type: "scatter",
           dimensions: ["probability", "baseline", { name: "Probability", type: "ordinal" }],
           encode: { x: 0, y: 1, tooltip: [2] }
@@ -2634,6 +2670,7 @@ var RtemisDraw = (() => {
       }
     });
     return {
+      ...PROGRESSIVE,
       ...config.title ? { title: { text: config.title, left: "center" } } : {},
       legend: {
         show: config.legend ?? true,
@@ -3275,16 +3312,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       series.push({
         type: "line",
         name: labels[c.group],
-        data: c.x.map((x, j) => [
-          x,
-          c.y[j],
-          c.summary,
-          c.fold,
-          c.omitted ?? 0,
-          fmt(x),
-          fmt(c.y[j]),
-          fmt(c.summary)
-        ]),
+        data: curveVertices(c.x, c.y).map((j) => {
+          const [x, y] = [c.x[j], c.y[j]];
+          return [x, y, c.summary, c.fold, c.omitted ?? 0, fmt(x), fmt(y), fmt(c.summary)];
+        }),
         smooth: false,
         step: kind.step,
         // Transparent points are the hover targets of the point tooltip; only

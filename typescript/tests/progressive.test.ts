@@ -35,6 +35,7 @@ const cases: Partial<Record<ChartType, { data: unknown; config: unknown }>> = {
   },
   heatmap: firstParity("heatmap"),
   spectrogram: firstParity("spectrogram"),
+  calibration: firstParity("calibration"),
   boxplot: corpus("boxplot-grouped"),
   survival: {
     data: { curves: [{ name: "A", time: [0, 1], survival: [1, 0.5], n_censor: [0, 1] }] },

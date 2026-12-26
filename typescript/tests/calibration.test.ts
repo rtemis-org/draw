@@ -59,7 +59,15 @@ describe("buildCalibrationOption", () => {
         (want as Record<string, unknown>)[axis] = rest;
       }
       const expected = title.text ? { ...want, title: { text: title.text, left: "center" } } : want;
-      expect(rounded(buildCalibrationOption(c.data, c.config))).toEqual(rounded(expected));
+      // The builder also states how ECharts draws a long rug, which R left at
+      // ECharts' defaults; progressive.test.ts checks it.
+      const {
+        progressive: _progressive,
+        progressiveThreshold: _threshold,
+        progressiveChunkMode: _mode,
+        ...built
+      } = buildCalibrationOption(c.data, c.config);
+      expect(rounded(built)).toEqual(rounded(expected));
     });
   }
 

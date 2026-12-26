@@ -1,6 +1,7 @@
 import { ddSci } from "../../shared/format.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { asArray, type ColumnNames } from "../../shared/source.ts";
+import { curveVertices } from "../../shared/thin.ts";
 import { SIGN_COLORS } from "../../theme/tokens.ts";
 import type { AspectHint } from "../line/config.ts";
 
@@ -300,16 +301,10 @@ function buildCurveOption(
     series.push({
       type: "line",
       name: labels[c.group],
-      data: c.x.map((x, j) => [
-        x,
-        c.y[j],
-        c.summary,
-        c.fold,
-        c.omitted ?? 0,
-        fmt(x),
-        fmt(c.y[j] as number),
-        fmt(c.summary),
-      ]),
+      data: curveVertices(c.x, c.y).map((j) => {
+        const [x, y] = [c.x[j] as number, c.y[j] as number];
+        return [x, y, c.summary, c.fold, c.omitted ?? 0, fmt(x), fmt(y), fmt(c.summary)];
+      }),
       smooth: false,
       step: kind.step,
       // Transparent points are the hover targets of the point tooltip; only
