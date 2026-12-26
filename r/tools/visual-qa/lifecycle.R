@@ -33,7 +33,7 @@ plots <- list(
 )
 plots$panels <- draw_panels(list(plots$line, draw_bar(letters[1:4], 1:4)))
 themes <- lapply(list(theme_light(), theme_dark()), function(theme) {
-  theme@text_style@font_family <- "Unavailable QA Font, serif"
+  theme@font_family <- "Unavailable QA Font, serif"
   to_list(theme)
 })
 b <- chromote::ChromoteSession$new(width = 900, height = 650)
