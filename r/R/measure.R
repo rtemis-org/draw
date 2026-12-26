@@ -70,6 +70,35 @@ aggregate_rows <- function(data, keys, values, fn = NULL, count = NULL) {
 } # /rtemis.draw::aggregate_rows
 
 
+# %% report_left_out ----
+#' Report the rows a chart leaves out for a missing category or position
+#'
+#' @param data Data frame: The chart data.
+#' @param columns Named list: The column of each config member that places a
+#'   row, such as `x` and `group`; `NULL` for one that is unset.
+#'
+#' @return `NULL`, invisibly.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+report_left_out <- function(data, columns) {
+  missing <- lapply(drop_nulls(columns), function(name) is.na(data[[name]]))
+  missing <- Filter(any, missing)
+  if (length(missing)) {
+    n <- sum(Reduce(`|`, missing))
+    msg(
+      "Left out",
+      n,
+      ngettext(n, "row", "rows"),
+      "without a value of",
+      paste0(paste0("`", names(missing), "`", collapse = " or "), ".")
+    )
+  }
+  invisible()
+} # /rtemis.draw::report_left_out
+
+
 # %% value_label ----
 #' Label for a chart's value axis
 #'

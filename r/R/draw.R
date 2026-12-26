@@ -1036,6 +1036,7 @@ draw_line <- function(
   # so the request carries only the limits it derives; the axes are named only
   # when `xlab` or `ylab` is given.
   data <- line_rows(config, data)
+  report_line_omissions(config, data)
   resolved <- resolve(config, data = data)
   config@xlim <- resolved@xlim
   config@ylim <- resolved@ylim

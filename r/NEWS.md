@@ -34,7 +34,7 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * A chart whose data cannot be drawn shows the reason in its place, and the later charts of the page are drawn. A chart or a figure of `draw_panels()` in a hidden tab or a collapsed section is drawn when it is shown; a heatmap, a confusion matrix, or a figure there stopped the page.
 
-* Stacked lines whose series hold different x values drew each value on the value of the same position in the series below; `draw_line(stack = TRUE)` draws it on the value at the same x.
+* Stacked lines whose series hold different x values drew each value on the value of the same position in the series below; `draw_line(stack = TRUE)` draws it on the value at the same x. A point where a line below has no value has no place on the stack; it is left out, and a message gives the number of such points.
 
 * Scatter charts with `size` or `color`, histograms, density charts, and time series of more than about 120,000 values drew nothing and stopped with an error; they draw every value.
 
@@ -54,7 +54,7 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * Charts with a column named `toString`, `valueOf`, or another member of a JavaScript object stopped in the browser; they draw it as any other column.
 
-* A row with a missing category drew a bar, a Sankey node, or a radar series named "null", counted with the text "NA" where the data held it. Bar and radar charts leave such a row out, as line charts and scatterplots do.
+* A row with a missing category drew a bar, a Sankey node, or a radar series named "null", counted with the text "NA" where the data held it. Bar and radar charts leave such a row out, as line charts and scatterplots do. For bar, radar, and line charts, a message gives the number of rows and the column without a value.
 
 * Charts of a column made by `scale()`, a matrix of one column, drew axes without a line or bars; they draw its values.
 

@@ -332,6 +332,7 @@ method(compile, BarConfig) <- function(config, data = NULL, theme = NULL, ...) {
     config_column(data, name, if (name %in% config@y) "y" else "x")
   }
   data <- measure_columns(data, config@y)
+  report_left_out(data, list(x = config@x, group = config@group))
   # With `y` unset each bar counts rows; they are counted here, and the
   # builder sums the counts as row frequencies.
   frequency <- NULL

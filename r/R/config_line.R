@@ -529,6 +529,7 @@ method(compile, LineConfig) <- function(
     config_column(data, name, if (name %in% config@y) "y" else "x")
   }
   rows <- line_rows(config, data)
+  report_line_omissions(config, rows)
   BuildRequest(
     type = "line",
     data = tabular_json(rows, columns, fits = fit_curves(config, rows)),
@@ -584,6 +585,55 @@ line_rows <- function(config, data) {
   check_clock_times(data, config@x, config@group)
   data
 } # /rtemis.draw::line_rows
+
+
+# %% report_line_omissions ----
+#' Report the rows and stacked points a line chart leaves out
+#'
+#' A row without an x or a group has no place. A stacked line stands on the sum
+#' of the lines below it, in the order of the groups and then of the `y`
+#' columns, and has no point where one of them has none.
+#'
+#' @param config [LineConfig].
+#' @param data Data frame: The rows of `line_rows()`.
+#'
+#' @return `NULL`, invisibly.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+report_line_omissions <- function(config, data) {
+  report_left_out(data, list(x = config@x, group = config@group))
+  if (!config@stack) {
+    return(invisible())
+  }
+  x <- data[[config@x]]
+  group <- if (is.null(config@group)) {
+    rep(TRUE, length(x))
+  } else {
+    data[[config@group]]
+  }
+  groups <- group_keys(group, !is.na(x) & !is.na(group))
+  base <- unique(x)
+  n <- 0L
+  for (level in groups[["levels"]]) {
+    for (y in config@y) {
+      rows <- groups[["key"]] == level & !is.na(x) & !is.na(data[[y]])
+      at <- x[which(rows)]
+      n <- n + sum(!at %in% base)
+      base <- base[base %in% at]
+    }
+  }
+  if (n) {
+    msg(
+      "Left out",
+      n,
+      ngettext(n, "point", "points"),
+      "of stacked lines where a line below has no value."
+    )
+  }
+  invisible()
+} # /rtemis.draw::report_line_omissions
 
 
 # %% check_clock_times ----

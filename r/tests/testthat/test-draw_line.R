@@ -424,3 +424,56 @@ test_that("stack requires area, and a line has no point where a line below has n
   expect_true(is.na(opt$series[[2]]$data[[2]]$value[[2]]))
   expect_identical(opt$yAxis$min, 0L)
 })
+
+test_that("rows without a place and stacked points without a base are reported", {
+  skip_if_no_node()
+  data <- data.frame(x = c("a", "b", NA), g = c("p", NA, NA), y = 1:3)
+  for (setup in list(setup_BarConfig, setup_LineConfig)) {
+    config <- setup(x = "x", y = "y", group = "g")
+    expect_message(
+      compile(config, data = data),
+      "Left out 2 rows without a value of `x` or `group`"
+    )
+  }
+  expect_message(
+    draw_line(c(1, 2, NA), 1:3),
+    "Left out 1 row without a value of `x`"
+  )
+  radar <- data.frame(g = c("p", NA), u = 1:2, v = 3:4)
+  expect_message(
+    compile(
+      setup_RadarConfig(indicators = c("u", "v"), group = "g"),
+      data = radar
+    ),
+    "Left out 1 row without a value of `group`"
+  )
+  expect_no_message(compile(
+    setup_BarConfig(x = "x", y = "y", group = "g"),
+    data = data[1L, ]
+  ))
+
+  # The count is that of the points the builder leaves out.
+  set.seed(1L)
+  data <- expand.grid(x = 1:9, g = factor(c("a", "b", "c"), c("c", "a", "b")))
+  data[["u"]] <- ifelse(runif(27L) < 0.2, NA, 1)
+  data[["v"]] <- ifelse(runif(27L) < 0.2, NA, 1)
+  data <- data[runif(27L) > 0.1, ]
+  config <- setup_LineConfig(
+    x = "x",
+    y = c("u", "v"),
+    group = "g",
+    stack = TRUE,
+    area = TRUE,
+    points = TRUE
+  )
+  shown <- testthat::capture_messages(request <- compile(config, data = data))
+  drawn <- lapply(node_option(request)[["series"]], function(s) {
+    vapply(s[["data"]], function(point) point[[2L]], numeric(1L))
+  })
+  lost <- sum(!is.na(data[c("u", "v")])) - sum(!is.na(unlist(drawn)))
+  expect_gt(lost, 0L)
+  expect_match(
+    paste(shown, collapse = ""),
+    paste("Left out", lost, "points of stacked lines")
+  )
+})
