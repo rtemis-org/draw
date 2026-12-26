@@ -589,6 +589,9 @@ line_rows <- function(config, data) {
 # %% check_clock_times ----
 #' Stop where two times of a line read the same on the clock
 #'
+#' Two times read the same an hour apart, at the end of daylight saving time,
+#' or within one millisecond, which a time axis does not resolve.
+#'
 #' @param data Data frame or Named list: The rows to draw.
 #' @param x Character: Name of the x column.
 #' @param group Optional Character: Name of the group column.
@@ -612,6 +615,17 @@ check_clock_times <- function(data, x, group = NULL) {
     duplicated(keys(clock)) & !duplicated(keys(instant)) & !is.na(instant)
   )
   if (length(again)) {
+    first <- match(keys(clock)[[again[[1L]]]], keys(clock))
+    if (abs(instant[[again[[1L]]]] - instant[[first]]) < 1) {
+      abort(
+        "`x` must hold times at least 1 ms apart, the resolution of a time ",
+        "axis. Two times fall in the millisecond ",
+        format(time[[again[[1L]]]], "%Y-%m-%d %H:%M:%OS3"),
+        ". Draw the time as a number, such as the seconds since the first: ",
+        "`as.numeric(x) - as.numeric(x[1])`.",
+        class = c("rtemis_value_error", "rtemis_input_error")
+      )
+    }
     abort(
       "`x` must hold times that read differently on the clock. Two times read ",
       format(time[[again[[1L]]]], "%Y-%m-%d %H:%M:%S"),

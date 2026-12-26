@@ -141,3 +141,12 @@ test_that("a map row without a location is named", {
     )
   }
 })
+
+test_that("times within one millisecond name the resolution of the axis", {
+  start <- as.POSIXct("2024-01-01", tz = "UTC")
+  expect_error(
+    draw_line(start + (0:9) * 1e-4, 1:10),
+    "at least 1 ms apart.*2024-01-01 00:00:00.000"
+  )
+  expect_s3_class(draw_line(start + (0:9) / 500, 1:10), "htmlwidget")
+})
