@@ -69,3 +69,38 @@ test_that("ROC configs validate settings and preserve portable bindings", {
     data = data.frame(fpr = c(0, 1), tpr = c(0, 1))
   )[["x"]][["aspect"]])
 })
+
+test_that("factor splits and classes give the order of the curves", {
+  splits <- c("Training", "Validation", "Test")
+  keys <- expand.grid(class = c("b", "a"), split = rev(splits))
+  keys[] <- lapply(keys, as.character)
+  at <- rep(seq_len(nrow(keys)), each = 3L)
+  data <- data.frame(
+    keys[at, ],
+    fpr = c(0, 0.2, 1),
+    tpr = c(0, 0.8, 1),
+    recall = c(0, 0.5, 1),
+    precision = c(1, 0.8, 0.5)
+  )
+  curves <- function(setup, data) {
+    drawn <- draw(setup(split = "split", class_label = "class"), data = data)
+    groups <- jsonlite::fromJSON(drawn[["x"]][["build"]][["data"]])[["groups"]]
+    paste(groups[["split"]], groups[["class"]])
+  }
+  for (setup in list(setup_ROCConfig, setup_PRConfig)) {
+    expect_identical(
+      curves(setup, data),
+      paste(rep(rev(splits), each = 2L), c("b", "a"))
+    )
+    ordered <- transform(data, split = factor(split, splits))
+    expect_identical(
+      curves(setup, ordered),
+      paste(rep(splits, each = 2L), c("b", "a"))
+    )
+    ordered[["class"]] <- factor(ordered[["class"]])
+    expect_identical(
+      curves(setup, ordered),
+      paste(rep(splits, each = 2L), c("a", "b"))
+    )
+  }
+})

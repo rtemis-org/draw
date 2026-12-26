@@ -241,6 +241,20 @@ curve_data <- function(config, data, x, y, summary = NULL, reference = NULL) {
     class = cls[selected],
     stringsAsFactors = FALSE
   ))
+  # Factor columns give the order of the curves, their colors, and their line
+  # types; text is taken in order of appearance.
+  bound <- list(
+    split = config_column(data, config@split, "split"),
+    class = config_column(data, config@class_label, "class")
+  )
+  if (is.factor(bound[["split"]]) || is.factor(bound[["class"]])) {
+    place <- lapply(names(bound), function(name) {
+      label <- keys[[name]]
+      column <- bound[[name]]
+      match(label, if (is.factor(column)) levels(column) else unique(label))
+    })
+    keys <- keys[do.call(order, place), , drop = FALSE]
+  }
   curves <- groups <- list()
   undefined <- max_omitted <- 0L
   for (g in seq_len(nrow(keys))) {
