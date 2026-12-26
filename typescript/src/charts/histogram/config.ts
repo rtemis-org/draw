@@ -1,10 +1,5 @@
 import { escapeHtml, formatNumber, tooltipValue } from "../../shared/format.ts";
-import {
-  axisZoom,
-  cartesianGrid,
-  type MarginMembers,
-  TIME_AXIS_LABEL,
-} from "../../shared/layout.ts";
+import { axisZoom, cartesianGrid, type MarginMembers } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { extent } from "../../shared/limits.ts";
 import { ridgeOption } from "../../shared/ridge.ts";
@@ -448,7 +443,18 @@ export function buildHistogramOption(
     ...(appearance.animation === undefined ? {} : { animation: appearance.animation }),
   };
 
-  const timeAxis = { type: "time", axisLabel: { ...TIME_AXIS_LABEL } };
+  // The edges are the ticks, and `fitBinTicks()` labels those that the width
+  // holds. A week's first day alone would not say its month.
+  const timeAxis = {
+    type: "time",
+    axisTick: { customValues: [...edges] },
+    axisLabel: {
+      customValues: [...edges],
+      showMinLabel: true,
+      hideOverlap: true,
+      formatter: { day: "{MMM} {d}" },
+    },
+  };
   if (ridge && samples.length > 1) {
     const curveX = series
       .filter((s) => s.type === "line")

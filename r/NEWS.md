@@ -40,6 +40,8 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * `draw_histogram()` without `breaks` takes bins of a round width, 1, 2, or 5 times a power of ten, at most 20 of them, and of whole width for integers. `breaks = "Sturges"` gives the rule of an earlier version.
 
+* The tick labels of a histogram stand on the edges of its bins, where bins of width 2 had labels at 5 and 15. Bins of unequal width and bins around whole numbers, such as 0.5 to 1.5, keep round labels.
+
 * Scatter, pairs, significance, survival, heatmap, spectrogram, and boxplot charts draw up to 10,000 points, cells, or marks of a series in one step, and longer series in data order in steps of a quarter of the longest, up to 50,000, so a chart of many points appears sooner.
 
 * A drawing lays out its legend, axes, and color scale before it draws its series and paints, so a chart of 100,000 points in groups appears in about half the time.

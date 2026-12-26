@@ -4,9 +4,11 @@
  * labeled 4.553 or 8.521968997863846, so an end carries a label only when it
  * falls on a tick, unless the option sets `showMinLabel` or `showMaxLabel`
  * itself. The tick interval depends on the axis length in pixels, so this
- * runs after every layout change and zoom.
+ * runs after every layout change and zoom. A histogram's ticks, which stand on
+ * the edges of its bins, are set first.
  */
 import { GANTT_BAR } from "../charts/gantt/renderers.ts";
+import { fitBinTicks } from "../charts/histogram/fit.ts";
 import type { EChartsInstance, LooseOption, OptionRecord } from "./instance.ts";
 
 export function fitEndpointLabels(
@@ -16,6 +18,7 @@ export function fitEndpointLabels(
   const source = context?.option as LooseOption | null | undefined;
   // A chart stub without models, as some hosts' tests pass, has nothing to fit.
   if (typeof chart?.getModel !== "function" || !source) return;
+  fitBinTicks(chart, context);
   const update: LooseOption = {};
   for (const type of ["xAxis", "yAxis"]) {
     const defined: LooseOption[] = ([] as LooseOption[]).concat(source[type] ?? []);

@@ -9,6 +9,7 @@
 import { type A3FitHints, fitA3 } from "../charts/a3/fit.ts";
 import { fitGantt } from "../charts/gantt/fit.ts";
 import { fitHeatmap, type HeatmapHints } from "../charts/heatmap/config.ts";
+import { fitBinTicks } from "../charts/histogram/fit.ts";
 import type { AspectHint } from "../charts/line/config.ts";
 import { fitPairs } from "../charts/pairs/fit.ts";
 import { fitPieLabels } from "../charts/pie/fit.ts";
@@ -112,7 +113,8 @@ const OWN_LAYOUT = new Set(["a3"]);
  * scale, and the ticks and end labels of value axes. Without them: square
  * heatmap cells, the scatter chart's keys at `placement` or any other chart's
  * vertical color scale, and the legend row aligned with the plot area. Both
- * give a date axis the ticks that its width holds, and the symbols of a scatter
+ * give a date axis the ticks that its width holds, a histogram's axis ticks on
+ * the edges of its bins, and the symbols of a scatter
  * chart's `size` a largest diameter by the plot's width, unless `point_size` is
  * set. Call after `setOption` and after a resize, outside ECharts' own render
  * pass. Without members, an A3 diagram's hints run the A3 fit and nothing else.
@@ -139,6 +141,7 @@ function layOut(echarts: FitECharts, chart: FitChart, context: FitContext): FitR
     else fitWithoutMembers(echarts, chart, context);
     const placed = plotArea(instance);
     fitTimeTicks(instance, { option });
+    fitBinTicks(instance, { option });
     if (members) fitValueTicks(instance, { option });
     if (plotArea(instance) === placed) break;
   }

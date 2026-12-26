@@ -4996,7 +4996,16 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       ...colors && colors.length > 0 ? { color: [...colors] } : {},
       ...appearance.animation === void 0 ? {} : { animation: appearance.animation }
     };
-    const timeAxis = { type: "time", axisLabel: { ...TIME_AXIS_LABEL } };
+    const timeAxis = {
+      type: "time",
+      axisTick: { customValues: [...edges] },
+      axisLabel: {
+        customValues: [...edges],
+        showMinLabel: true,
+        hideOverlap: true,
+        formatter: { day: "{MMM} {d}" }
+      }
+    };
     if (ridge && samples2.length > 1) {
       const curveX = series.filter((s) => s.type === "line").flatMap((s) => s.data.map((d) => d[0]));
       return ridgeOption({
@@ -6259,7 +6268,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       );
     }
     const time = isTime(data, config.x);
-    const xValues = time ? column(data.columns, config.x, "x").map(timeMs) : numberColumn(data, config.x, "x");
+    const xValues2 = time ? column(data.columns, config.x, "x").map(timeMs) : numberColumn(data, config.x, "x");
     if (config.equal_axes && time) {
       throw new Error("`equal_axes` compares the two axes' scales, which needs a numeric x.");
     }
@@ -6274,14 +6283,14 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const hover = config.hover ? column(data.columns, config.hover, "hover") : null;
     const memberPalette = asArray(config.palette);
     const palette = memberPalette.length > 0 ? memberPalette : appearance.palette ?? RTEMIS_PALETTE;
-    const series = pointSeries(data, config, yColumns, xValues, ys, [size, colorValues], palette).map(
+    const series = pointSeries(data, config, yColumns, xValues2, ys, [size, colorValues], palette).map(
       (s) => colorValues ? { ...s, color: SIGN_COLORS.neutral } : s
     );
     if (series.every((s) => s.rows.length === 0)) {
       throw new Error("A scatter chart needs at least one row with every bound column set.");
     }
     const pad = config.pad ?? DEFAULT_PAD;
-    const drawnX = series.flatMap((s) => s.rows.map((row) => xValues[row]));
+    const drawnX = series.flatMap((s) => s.rows.map((row) => xValues2[row]));
     const drawnY = series.flatMap((s) => s.rows.map((row) => ys.get(s.y)?.[row] ?? null));
     const limits = equalAxisLimits(
       drawnX,
@@ -6311,7 +6320,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       const y = ys.get(s.y) ?? [];
       const values = s.rows.map((row) => {
         const value = [
-          xValues[row],
+          xValues2[row],
           y[row],
           ...colorValues ? [colorValues[row]] : [],
           ...size ? [size[row]] : []
@@ -6342,7 +6351,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         silent: true,
         clip: true,
         itemStyle: { color: s.color },
-        data: s.rows.map((row) => [xValues[row], y[row]]),
+        data: s.rows.map((row) => [xValues2[row], y[row]]),
         encode: { x: 0, y: 1 }
       };
     }) : [];
@@ -6969,10 +6978,114 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     ].join("<br/>");
   }
 
+  // src/charts/histogram/fit.ts
+  var LABEL_SPACE = 8;
+  var UNITS = [
+    { start: "-01-01T00:00:00.000Z", sample: "0000" },
+    { start: "-01T00:00:00.000Z", sample: "MMM" },
+    { start: "T00:00:00.000Z", sample: "MMM 00" },
+    { start: ":00.000Z", sample: "00:00" },
+    { start: ".000Z", sample: "00:00:00" },
+    { start: "Z", sample: "00:00:00 000" }
+  ];
+  function labeledEdges(edges, position, width) {
+    const units = edges.map((edge) => {
+      const iso = new Date(edge).toISOString();
+      return UNITS.findIndex(({ start }) => iso.endsWith(start));
+    });
+    const placed = [];
+    UNITS.forEach(({ sample }, unit) => {
+      if (!units.includes(unit)) return;
+      const half = width(sample) / 2;
+      edges.forEach((edge, i) => {
+        if (units[i] !== unit) return;
+        const at = position(edge);
+        if (placed.every((p) => Math.abs(p.at - at) >= p.half + half + LABEL_SPACE)) {
+          placed.push({ edge, at, half });
+        }
+      });
+    });
+    return placed.map((p) => p.edge).sort((a, b) => a - b);
+  }
+  function roundInterval(span, splitNumber) {
+    const raw = span / splitNumber;
+    const power = 10 ** Math.floor(Math.log10(raw));
+    const f = raw / power;
+    return (f < 1.5 ? 1 : f < 2.5 ? 2 : f < 4 ? 3 : f < 7 ? 5 : 10) * power;
+  }
+  var MOST_INTERVALS = 1.5;
+  function edgeInterval(edges, span, splitNumber) {
+    const first = edges[0];
+    const width = Number(((edges.at(-1) - first) / (edges.length - 1)).toPrecision(12));
+    const isMultiple = (value) => Math.abs(value / width - Math.round(value / width)) < 1e-6 * Math.max(1, Math.abs(value / width));
+    const isRegular = edges.every((edge, i) => Math.abs(edge - first - i * width) < 1e-6 * width);
+    if (!isRegular || !isMultiple(first) || !(span >= width)) return null;
+    const natural = roundInterval(span, splitNumber);
+    if (natural > width / 2 && isMultiple(natural)) return Number(natural.toPrecision(12));
+    for (let power = 1; ; power *= 10) {
+      for (const step of [1, 2, 5]) {
+        const interval = Number((width * step * power).toPrecision(12));
+        if (span / interval <= splitNumber * MOST_INTERVALS) return interval;
+      }
+    }
+  }
+  function xValues(series) {
+    const data = series.data ?? [];
+    return series.renderItem === HISTOGRAM ? [...data.map((d) => d[0]), data.at(-1)?.[1]] : data.map((d) => d[0]);
+  }
+  function fitBinTicks(chart, context) {
+    const source = context?.option;
+    if (typeof chart?.getModel !== "function" || !source) return;
+    const series = [].concat(source.series ?? []);
+    if (!series.some((s) => s?.renderItem === HISTOGRAM)) return;
+    const defined = [].concat(source.xAxis ?? []);
+    const axes = [];
+    let changed = false;
+    chart.getModel().eachComponent("xAxis", (model) => {
+      const index = model.componentIndex;
+      const own = series.filter((s) => (s.xAxisIndex ?? 0) === index);
+      const bars = own.find((s) => s.renderItem === HISTOGRAM);
+      const { axis } = model;
+      const set = defined[index] ?? {};
+      axes[index] = {};
+      if (!bars || !axis) return;
+      const edges = xValues(bars);
+      const [low, high] = axis.scale.getExtent();
+      if (axis.type === "time") {
+        if (!set.axisTick?.customValues) return;
+        const visible = edges.filter((edge) => edge >= low && edge <= high);
+        const label = model.getModel("axisLabel");
+        const labeled = labeledEdges(
+          visible,
+          (edge) => axis.dataToCoord(edge),
+          (text) => label.getTextRect(text).width
+        );
+        const values = labeled.length ? labeled : null;
+        if (String(label.get("customValues") ?? null) === String(values)) return;
+        changed = true;
+        axes[index] = {
+          axisLabel: { customValues: values, showMinLabel: values !== null },
+          axisTick: { customValues: values && edges }
+        };
+      } else if (axis.type === "value") {
+        const ticks = [set.interval, set.minInterval, set.maxInterval, set.axisLabel?.customValues];
+        if (ticks.some((v) => v !== void 0 && v !== null)) return;
+        const [least, most] = extent(own.flatMap(xValues));
+        const span = Math.min(high, most) - Math.max(low, least);
+        const interval = edgeInterval(edges, span, model.get("splitNumber") ?? 5);
+        if ((model.get("minInterval") ?? null) === interval) return;
+        changed = true;
+        axes[index] = { minInterval: interval, maxInterval: interval };
+      }
+    });
+    if (changed) chart.setOption({ xAxis: axes });
+  }
+
   // src/layout/axes.ts
   function fitEndpointLabels(chart, context) {
     const source = context?.option;
     if (typeof chart?.getModel !== "function" || !source) return;
+    fitBinTicks(chart, context);
     const update = {};
     for (const type of ["xAxis", "yAxis"]) {
       const defined = [].concat(source[type] ?? []);
@@ -7020,7 +7133,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     });
     if (changed) chart.setOption({ xAxis: axes });
   }
-  var LABEL_SPACE = 4;
+  var LABEL_SPACE2 = 4;
   var VALUE_SPLIT_NUMBER = 5;
   function isCrowded(chart, model) {
     const spans = [];
@@ -7031,7 +7144,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       spans.push([box.x, box.x + box.width]);
     });
     spans.sort((a, b) => a[0] - b[0]);
-    return spans.some(([left], i) => i > 0 && left - (spans[i - 1]?.[1] ?? left) < LABEL_SPACE);
+    return spans.some(([left], i) => i > 0 && left - (spans[i - 1]?.[1] ?? left) < LABEL_SPACE2);
   }
   function fitValueTicks(chart, context) {
     const source = context?.option;
@@ -12737,6 +12850,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       else fitWithoutMembers(echarts, chart, context);
       const placed = plotArea(instance);
       fitTimeTicks(instance, { option });
+      fitBinTicks(instance, { option });
       if (members) fitValueTicks(instance, { option });
       if (plotArea(instance) === placed) break;
     }
