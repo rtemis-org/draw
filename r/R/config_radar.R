@@ -170,8 +170,7 @@ method(compile, RadarConfig) <- function(
   for (indicator in config@indicators) {
     config_column(data, indicator, "indicators")
   }
-  config_column(data, config@group, "group")
-  report_left_out(data, list(group = config@group))
+  report_left_out(list(group = config_column(data, config@group, "group")))
   BuildRequest(
     type = "radar",
     data = tabular_json(data, c(config@indicators, config@group)),

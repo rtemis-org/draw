@@ -532,6 +532,14 @@ method(compile, ScatterConfig) <- function(
     config_column(data, name, if (name %in% config@y) "y" else "x")
   }
   data <- measure_columns(data, config@y)
+  report_left_out(list(
+    x = data[[config@x]],
+    # A row with a value in one of several `y` columns is drawn.
+    y = Reduce(function(a, b) ifelse(is.na(a), b, a), data[config@y]),
+    group = config_column(data, config@group, "group"),
+    size = config_column(data, config@size, "size"),
+    color = config_column(data, config@color, "color")
+  ))
   BuildRequest(
     type = "scatter",
     data = tabular_json(

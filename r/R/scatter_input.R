@@ -108,6 +108,9 @@ method(scatter_input, class_any) <- function(
       class = c("rtemis_null_input", "rtemis_input_error")
     )
   }
+  report_left_out(
+    list(x = x, y = y, group = group, size = size, color = color)
+  )
   list(
     x = x[keep],
     y = y[keep],

@@ -439,6 +439,17 @@ test_that("rows without a place and stacked points without a base are reported",
     draw_line(c(1, 2, NA), 1:3),
     "Left out 1 row without a value of `x`"
   )
+  points <- data.frame(x = c(1, NA, 3, 4), y = c(1, 2, NA, 4), z = 1:4)
+  left_out <- "Left out 2 rows without a value of `x` or `y`"
+  expect_message(draw_scatter(points[["x"]], points[["y"]]), left_out)
+  config <- setup_ScatterConfig(x = "x", y = "y")
+  expect_message(compile(config, data = points), left_out)
+  # With two `y` columns, the row of the one that is missing is drawn.
+  config <- setup_ScatterConfig(x = "x", y = c("y", "z"))
+  expect_message(
+    compile(config, data = points),
+    "Left out 1 row without a value of `x`"
+  )
   radar <- data.frame(g = c("p", NA), u = 1:2, v = 3:4)
   expect_message(
     compile(

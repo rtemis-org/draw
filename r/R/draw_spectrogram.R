@@ -501,7 +501,9 @@ spectrogram_request <- function(
 #'   STFT output, e.g. from [signal::specgram()]\code{$S}) is also accepted.
 #'   A vector triggers STFT computation via [signal::specgram()]; `sample_rate`
 #'   is required. Each column is one window at the time of its center, from
-#'   the window of the first sample, at 0 seconds, to the last whole one.
+#'   the window of the first sample, at 0 seconds, to the last whole one. The
+#'   center is the mean time of the window's samples, half a sample before the
+#'   `n_fft / 2` that some programs use.
 #' @param sample_rate Optional Numeric `(0, Inf)`: Sampling frequency in Hz.
 #'   Required when `x` is a raw signal vector.
 #' @param time Optional Numeric: Time axis values in seconds, length `ncol(x)`.

@@ -72,20 +72,18 @@ aggregate_rows <- function(data, keys, values, fn = NULL, count = NULL) {
 
 
 # %% report_left_out ----
-#' Report the rows a chart leaves out for a missing category or position
+#' Report the rows a chart leaves out for a missing value
 #'
-#' @param data Data frame: The chart data.
-#' @param columns Named list: The column of each config member that places a
-#'   row, such as `x` and `group`; `NULL` for one that is unset.
+#' @param columns Named list: The values of each argument that places a row,
+#'   such as `x` and `group`; `NULL` for one that is unset.
 #'
 #' @return `NULL`, invisibly.
 #'
 #' @author EDG
 #' @keywords internal
 #' @noRd
-report_left_out <- function(data, columns) {
-  missing <- lapply(drop_nulls(columns), function(name) is.na(data[[name]]))
-  missing <- Filter(any, missing)
+report_left_out <- function(columns) {
+  missing <- Filter(any, lapply(drop_nulls(columns), is.na))
   if (length(missing)) {
     n <- sum(Reduce(`|`, missing))
     msg(

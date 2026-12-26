@@ -604,7 +604,10 @@ line_rows <- function(config, data) {
 #' @keywords internal
 #' @noRd
 report_line_omissions <- function(config, data) {
-  report_left_out(data, list(x = config@x, group = config@group))
+  report_left_out(list(
+    x = data[[config@x]],
+    group = config_column(data, config@group, "group")
+  ))
   if (!config@stack) {
     return(invisible())
   }
