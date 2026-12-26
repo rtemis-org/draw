@@ -306,9 +306,13 @@ spectrogram_data <- function(
         "or ensure values are non-negative before dB conversion."
       )
     }
-    eps <- .Machine[["double.eps"]]
+    # The floor is relative to the peak, so the picture is that of the signal
+    # in any unit. Silence has no peak and takes the floor of a double.
+    if (!any(spec > 0, na.rm = TRUE)) {
+      spec[!is.na(spec) & spec == 0] <- .Machine[["double.eps"]]
+    }
     # 10*log10 for power, 20*log10 for amplitude - see @param power docs.
-    spec <- if (power) 10 * log10(spec + eps) else 20 * log10(spec + eps)
+    spec <- if (power) 10 * log10(spec) else 20 * log10(spec)
     peak <- max(spec, na.rm = TRUE)
     spec <- pmax(spec, peak - db_range)
   }

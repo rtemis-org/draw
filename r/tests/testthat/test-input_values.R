@@ -131,3 +131,20 @@ test_that("a time axis holds the wall clock of the times' zone", {
     expect_identical(time_axis_ms(as.POSIXlt(x)), clock(x))
   }
 })
+
+test_that("a spectrogram in decibels is the same in any unit", {
+  power <- matrix(c(1, 0.1, 0.01, 1e-9), 2L)
+  decibels <- function(scale) {
+    spectrogram_data(
+      power * scale,
+      time = 1:2,
+      frequency = 1:2,
+      db = TRUE,
+      db_range = 60
+    )
+  }
+  expect_equal(
+    diff(range(decibels(1)[["values"]])),
+    diff(range(decibels(1e-18)[["values"]]))
+  )
+})

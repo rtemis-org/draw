@@ -28,6 +28,8 @@
 
 * `draw_ts()`, `draw_xt()`, and `draw_line()` prepare date-times about 60 times faster: 300,000 of them take 0.06 s in place of 4 s.
 
+* `draw_spectrogram(db = TRUE)` of a signal in a small unit, such as volts of an EEG, drew its quieter parts at one level about 13 dB below the peak; it draws the full `db_range` in any unit.
+
 * `draw_heatmap()`, `draw_volcano()`, `draw_manhattan()`, `draw_survival()`, `draw_survfit()`, and `draw_boxplot()` with observation points prepare large data 7 to 60 times faster: a heatmap of 500 by 500 cells takes 0.6 s in place of 20 s.
 
 * `draw_scatter()` reads a one-column data frame `x` or `y`, including a data.table or a tibble, as its column, and takes the column name as the default axis title; `true_pred_data()` and `draw_fit()` read a one-column data frame as one variable.
