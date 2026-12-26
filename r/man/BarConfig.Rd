@@ -78,7 +78,9 @@ into one series per group, over the distinct categories.}
 
 \item{aggregate}{Character \{"none", "sum", "mean", "median"\}: How the \code{y}
 values of rows sharing a category and group combine into one bar.
-\code{"none"} draws one bar per row; the other values require \code{y}.}
+\code{"none"} draws one bar per row; the other values require \code{y}. Missing
+values are left out of each summary, and a bar without a value is not
+drawn.}
 
 \item{order}{Character \verb{\{"input", "increasing", "decreasing"\}}: Order categories
 by their total across series, retaining ties and placing missing totals last.}

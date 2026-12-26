@@ -10,7 +10,8 @@
 #'
 #' One row per distinct combination of the key columns, in order of first
 #' appearance, with each value column summarized by `fn`. Missing values are
-#' left out of each summary. Factor key columns keep their levels, and a missing
+#' left out of each summary, and a combination without a value has none, its sum
+#' included: a sum of 0 would read as a measured zero. Factor key columns keep their levels, and a missing
 #' key is a key of its own, apart from the text "NA". Numbers that agree in
 #' 15 significant digits, such as 0.3 and 0.1 + 0.2, are one key.
 #'
@@ -32,7 +33,7 @@ aggregate_rows <- function(data, keys, values, fn = NULL, count = NULL) {
   summary <- if (length(values) > 0L) {
     switch(
       fn,
-      sum = function(v) sum(v, na.rm = TRUE),
+      sum = function(v) if (all(is.na(v))) NA_real_ else sum(v, na.rm = TRUE),
       mean = function(v) {
         if (all(is.na(v))) NA_real_ else mean(v, na.rm = TRUE)
       },

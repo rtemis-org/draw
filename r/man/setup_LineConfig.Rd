@@ -62,7 +62,8 @@ each \code{y} column into one line per level; cannot be combined with
 \item{aggregate}{Character \{"none", "sum", "mean", "median"\}: How the \code{y}
 values of rows sharing an x and group combine into one point. A line
 joins one value per x, so with \code{"none"} two such rows are an error.
-Missing values are left out of each summary.}
+Missing values are left out of each summary, and a point without a value
+is not drawn.}
 
 \item{blocks}{Optional Character: Column whose contiguous runs shade vertical
 background bands.}

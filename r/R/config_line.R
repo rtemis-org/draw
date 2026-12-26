@@ -25,7 +25,8 @@
 #' @param aggregate Character \{"none", "sum", "mean", "median"\}: How the `y`
 #'   values of rows sharing an x and group combine into one point. A line
 #'   joins one value per x, so with `"none"` two such rows are an error.
-#'   Missing values are left out of each summary.
+#'   Missing values are left out of each summary, and a point without a value
+#'   is not drawn.
 #' @param blocks Optional Character: Column whose contiguous runs shade vertical
 #'   background bands.
 #' @param smooth Logical: Draw smoothed lines.

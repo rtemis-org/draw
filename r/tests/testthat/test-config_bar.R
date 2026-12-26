@@ -360,7 +360,8 @@ test_that("aggregate combines rows that share a category and group", {
       columns[["v"]],
       switch(
         fn,
-        sum = c(4, 0, 5),
+        # Missing values alone have no sum: 0 would read as a measured zero.
+        sum = c(4, NA, 5),
         mean = c(2, NA, 5),
         median = c(2, NA, 5)
       ),

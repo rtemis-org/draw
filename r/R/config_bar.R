@@ -28,7 +28,9 @@
 #'   into one series per group, over the distinct categories.
 #' @param aggregate Character \{"none", "sum", "mean", "median"\}: How the `y`
 #'   values of rows sharing a category and group combine into one bar.
-#'   `"none"` draws one bar per row; the other values require `y`.
+#'   `"none"` draws one bar per row; the other values require `y`. Missing
+#'   values are left out of each summary, and a bar without a value is not
+#'   drawn.
 #' @param order Character `{"input", "increasing", "decreasing"}`: Order categories
 #'   by their total across series, retaining ties and placing missing totals last.
 #' @param stack Logical: If TRUE, stack the series instead of grouping them.

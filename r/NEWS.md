@@ -52,6 +52,8 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * `draw_spectrogram()` of a signal places each window at the time of its center, with the first sample at 0 seconds; it placed a window at its start, so an event appeared about half a window early. It draws the last whole window, which it left out for some lengths of the signal.
 
+* `aggregate = "sum"` of a `BarConfig`, a `LineConfig`, or `draw_line()` drew 0 where every value is missing; it draws nothing there, as `"mean"` and `"median"` do.
+
 * `draw_spectrogram(db = TRUE)` of a signal in a small unit, such as volts of an EEG, drew its quieter parts at one level about 13 dB below the peak; it draws the full `db_range` in any unit.
 
 * Charts with a column named `toString`, `valueOf`, or another member of a JavaScript object stopped in the browser; they draw it as any other column.
