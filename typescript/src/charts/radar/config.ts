@@ -5,6 +5,7 @@ import {
   type ColumnNames,
   column,
   distinct,
+  levelsOf,
   type TabularData,
   textColumn,
 } from "../../shared/source.ts";
@@ -98,7 +99,7 @@ export function radarSeries(data: TabularData, config: RadarChartConfig): RadarS
   const groupName = config.group;
   const groups = groupName ? textColumn(data, groupName, "group") : null;
   const names = groups
-    ? distinct(groups, data.levels?.[groupName as string])
+    ? distinct(groups, levelsOf(data, groupName as string))
     : n > 0
       ? [RADAR_ALL_ROWS]
       : [];

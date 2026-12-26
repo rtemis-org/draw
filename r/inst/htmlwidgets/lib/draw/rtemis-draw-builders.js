@@ -1611,7 +1611,10 @@ var RtemisDraw = (() => {
 
   // src/shared/source.ts
   function isTime(data, name) {
-    return data.types?.[name] === "time";
+    return Boolean(data.types && Object.hasOwn(data.types, name) && data.types[name] === "time");
+  }
+  function levelsOf(data, name) {
+    return data.levels && Object.hasOwn(data.levels, name) ? data.levels[name] : void 0;
   }
   var ISO_TIME = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?)?/;
   function timeMs(value) {
@@ -1651,7 +1654,7 @@ var RtemisDraw = (() => {
     return [...ordered, ...[...seen].filter((v) => !known.has(v))];
   }
   function column(source, name, member) {
-    const values = source[name];
+    const values = Object.hasOwn(source, name) ? source[name] : void 0;
     if (values === void 0) {
       throw new Error(`Column '${name}' (config member '${member}') is not in the data.`);
     }
@@ -1712,8 +1715,8 @@ var RtemisDraw = (() => {
     let categories;
     let series;
     if (groupValues || counting) {
-      categories = distinct(xs, data.levels?.[config.x]);
-      const groups = groupValues ? distinct(groupValues, data.levels?.[config.group]) : [null];
+      categories = distinct(xs, levelsOf(data, config.x));
+      const groups = groupValues ? distinct(groupValues, levelsOf(data, config.group)) : [null];
       const at = new Map(categories.map((c, i) => [c, i]));
       series = groups.flatMap(
         (g) => measures.map((y) => {
@@ -3662,7 +3665,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       }
       sums.set(label, (sums.get(label) ?? 0) + v);
     });
-    const names = distinct([...sums.keys()], data.levels?.[labelName]);
+    const names = distinct([...sums.keys()], levelsOf(data, labelName));
     const slices = names.map((name) => ({ name, value: sums.get(name) }));
     if (!slices.some((s) => s.value > 0)) {
       throw new Error(`${chart} needs a positive total; column '${valueName}' sums to 0.`);
@@ -3833,7 +3836,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const rows = distinct(labels);
     const rowOf = new Map(rows.map((r, i) => [r, i]));
     const groups = config.group ? textColumn(data, config.group, "group") : null;
-    const levels = groups ? distinct(groups, data.levels?.[config.group]) : [""];
+    const levels = groups ? distinct(groups, levelsOf(data, config.group)) : [""];
     const palette = asArray(config.palette);
     const colors = palette.length > 0 ? palette : appearance.palette ?? [];
     const payload = {
@@ -5149,7 +5152,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const rawX = column(data.columns, config.x, "x");
     const xNum = xType === "category" ? null : rawX.map(xType === "time" ? timeMs : numberOrNull);
     const xText = xType === "category" ? textColumn(data, config.x, "x") : null;
-    const categories = xText ? distinct(xText, data.levels?.[config.x]) : null;
+    const categories = xText ? distinct(xText, levelsOf(data, config.x)) : null;
     const xKey = (row) => (xNum ? xNum[row] : xText?.[row]) ?? null;
     const series = lineSeries(data, config, yColumns, xKey);
     for (const s of series) requireOneRowPerX(s, xKey, xText !== null);
@@ -5283,7 +5286,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const labels = textColumn(data, config.group, "group");
     const missing = (v) => v === null || v === void 0 || Number.isNaN(v);
     const present3 = labels.filter((_, row) => !missing(raw[row]));
-    const groups = distinct(present3, data.levels?.[config.group]);
+    const groups = distinct(present3, levelsOf(data, config.group));
     const multiY = yColumns.length > 1;
     return groups.flatMap((g) => {
       const rows = allRows.filter((row) => !missing(raw[row]) && labels[row] === g);
@@ -5372,7 +5375,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const missing = (v) => v === null || v === void 0 || Number.isNaN(v);
     const keys = raw.map((v) => missing(v) ? null : String(v));
     const present3 = new Set(keys.filter((k) => k !== null));
-    const declared = data.levels?.[blocks];
+    const declared = levelsOf(data, blocks);
     const levels = declared ? declared.filter((level) => present3.has(level)) : sortedLevels(raw.filter((v) => !missing(v)));
     if (colors.length !== levels.length) {
       throw new Error(
@@ -6177,7 +6180,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const labels = textColumn(data, config.group, "group");
     const missing = (v) => v === null || v === void 0 || Number.isNaN(v);
     const present3 = labels.filter((_, row) => !missing(raw[row]));
-    const groups = distinct(present3, data.levels?.[config.group]);
+    const groups = distinct(present3, levelsOf(data, config.group));
     const multiY = yColumns.length > 1;
     return groups.flatMap((g, gi) => {
       const rows = all.filter((row) => !missing(raw[row]) && labels[row] === g);
@@ -6315,7 +6318,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     }
     const mirror = config.upper_panel === "mirror";
     const columns = variables.map((name) => column(data.columns, name, "variables"));
-    const levels = variables.map((name) => data.levels?.[name] ?? null);
+    const levels = variables.map((name) => levelsOf(data, name) ?? null);
     const values = columns.map((cells, i) => {
       const categories = levels[i];
       if (!categories) return cells.map((v) => numberOrNull(v));
@@ -6329,7 +6332,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     ) : null;
     const groups = rowGroups ? distinct(
       rowGroups.filter((v) => v !== null),
-      data.levels?.[config.group]
+      levelsOf(data, config.group)
     ) : null;
     const names = groups ?? [ALL_ROWS];
     const rowsOf = names.map(
@@ -7024,7 +7027,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const n = columns[0]?.length ?? 0;
     const groupName = config.group;
     const groups = groupName ? textColumn(data, groupName, "group") : null;
-    const names = groups ? distinct(groups, data.levels?.[groupName]) : n > 0 ? [RADAR_ALL_ROWS] : [];
+    const names = groups ? distinct(groups, levelsOf(data, groupName)) : n > 0 ? [RADAR_ALL_ROWS] : [];
     const rowsOf = new Map(names.map((name) => [name, []]));
     for (let i = 0; i < n; i++) rowsOf.get(groups ? groups[i] : RADAR_ALL_ROWS)?.push(i);
     const aggregate = config.aggregate ?? "none";
@@ -7382,7 +7385,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       throw new Error("A 3D scatter chart needs at least one complete observation.");
     const groups = distinct(
       group.filter((g, i) => keep[i] === true && g !== null),
-      config.group ? data.levels?.[config.group] : void 0
+      config.group ? levelsOf(data, config.group) : void 0
     );
     const mode = config.mode ?? "points";
     const opacity = config.opacity ?? (mode === "lines" ? 1 : autoAlpha(complete));
@@ -10215,7 +10218,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     }
     const finish = (node, depth, path) => {
       const level = levels[depth];
-      const names = distinct([...node.children.keys()], data.levels?.[level]);
+      const names = distinct([...node.children.keys()], levelsOf(data, level));
       return names.map((name) => {
         const child = node.children.get(name);
         const at = [...path, name];
@@ -10908,7 +10911,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       const present3 = (i) => raw[i] !== null && raw[i] !== void 0;
       const levels = distinct(
         groups.filter((_, i) => present3(i)),
-        data.levels?.[config.group]
+        levelsOf(data, config.group)
       );
       return parts.flatMap((b) => {
         const ys = numbers(b.name, b.member);

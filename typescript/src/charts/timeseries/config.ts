@@ -8,6 +8,7 @@ import {
   column,
   distinct,
   isTime,
+  levelsOf,
   type TabularData,
   textColumn,
   timeMs,
@@ -254,7 +255,7 @@ function samples(
     const present = (i: number) => raw[i] !== null && raw[i] !== undefined;
     const levels = distinct(
       groups.filter((_, i) => present(i)),
-      data.levels?.[config.group],
+      levelsOf(data, config.group),
     );
     return parts.flatMap((b) => {
       const ys = numbers(b.name, b.member);

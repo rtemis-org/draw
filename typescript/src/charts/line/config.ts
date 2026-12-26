@@ -21,6 +21,7 @@ import {
   column,
   distinct,
   isTime,
+  levelsOf,
   numberOrNull,
   type TabularData,
   textColumn,
@@ -227,7 +228,7 @@ export function buildLineOption(
   const rawX = column(data.columns, config.x, "x");
   const xNum = xType === "category" ? null : rawX.map(xType === "time" ? timeMs : numberOrNull);
   const xText = xType === "category" ? textColumn(data, config.x, "x") : null;
-  const categories = xText ? distinct(xText, data.levels?.[config.x]) : null;
+  const categories = xText ? distinct(xText, levelsOf(data, config.x)) : null;
   const xKey = (row: number) => (xNum ? xNum[row] : xText?.[row]) ?? null;
   const series = lineSeries(data, config, yColumns, xKey);
   for (const s of series) requireOneRowPerX(s, xKey, xText !== null);
@@ -401,7 +402,7 @@ function lineSeries(
   const labels = textColumn(data, config.group, "group");
   const missing = (v: unknown) => v === null || v === undefined || Number.isNaN(v);
   const present = labels.filter((_, row) => !missing(raw[row]));
-  const groups = distinct(present, data.levels?.[config.group]);
+  const groups = distinct(present, levelsOf(data, config.group));
   const multiY = yColumns.length > 1;
   return groups.flatMap((g) => {
     const rows = allRows.filter((row) => !missing(raw[row]) && labels[row] === g);
@@ -542,7 +543,7 @@ function blockMarkArea(
   const missing = (v: unknown) => v === null || v === undefined || Number.isNaN(v);
   const keys = raw.map((v) => (missing(v) ? null : String(v)));
   const present = new Set(keys.filter((k): k is string => k !== null));
-  const declared = data.levels?.[blocks];
+  const declared = levelsOf(data, blocks);
   const levels = declared
     ? declared.filter((level) => present.has(level))
     : sortedLevels(raw.filter((v) => !missing(v)));

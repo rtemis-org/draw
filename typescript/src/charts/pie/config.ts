@@ -5,6 +5,7 @@ import {
   type ColumnNames,
   column,
   distinct,
+  levelsOf,
   type TabularData,
   textColumn,
 } from "../../shared/source.ts";
@@ -132,7 +133,7 @@ export function labeledSums(
     }
     sums.set(label, (sums.get(label) ?? 0) + v);
   });
-  const names = distinct([...sums.keys()], data.levels?.[labelName]);
+  const names = distinct([...sums.keys()], levelsOf(data, labelName));
   const slices = names.map((name) => ({ name, value: sums.get(name) as number }));
   if (!slices.some((s) => s.value > 0)) {
     throw new Error(`${chart} needs a positive total; column '${valueName}' sums to 0.`);

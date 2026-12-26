@@ -8,6 +8,7 @@ import {
   type ColumnNames,
   column,
   distinct,
+  levelsOf,
   numberOrNull,
   type TabularData,
 } from "../../shared/source.ts";
@@ -217,7 +218,7 @@ export function buildPairsOption(
   }
   const mirror = config.upper_panel === "mirror";
   const columns = variables.map((name) => column(data.columns, name, "variables"));
-  const levels = variables.map((name) => data.levels?.[name] ?? null);
+  const levels = variables.map((name) => levelsOf(data, name) ?? null);
   // A categorical variable's values are the indices of its categories.
   const values = columns.map((cells, i) => {
     const categories = levels[i];
@@ -235,7 +236,7 @@ export function buildPairsOption(
   const groups = rowGroups
     ? distinct(
         rowGroups.filter((v) => v !== null),
-        data.levels?.[config.group as string],
+        levelsOf(data, config.group as string),
       )
     : null;
   const names = groups ?? [ALL_ROWS];

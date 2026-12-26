@@ -6,6 +6,7 @@ import {
   type ColumnNames,
   column,
   distinct,
+  levelsOf,
   type TabularData,
 } from "../../shared/source.ts";
 import { autoAlpha } from "../scatter/config.ts";
@@ -251,7 +252,7 @@ export function buildScatter3DOption(
     throw new Error("A 3D scatter chart needs at least one complete observation.");
   const groups = distinct(
     group.filter((g, i): g is string => keep[i] === true && g !== null),
-    config.group ? data.levels?.[config.group] : undefined,
+    config.group ? levelsOf(data, config.group) : undefined,
   );
   const mode = config.mode ?? "points";
   const opacity = config.opacity ?? (mode === "lines" ? 1 : autoAlpha(complete));

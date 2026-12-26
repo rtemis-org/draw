@@ -6,6 +6,7 @@ import {
   type ColumnNames,
   column,
   distinct,
+  levelsOf,
   numberOrNull,
   type TabularData,
   textColumn,
@@ -137,9 +138,9 @@ export function buildBarOption(
   let categories: string[];
   let series: BarSeries[];
   if (groupValues || counting) {
-    categories = distinct(xs, data.levels?.[config.x]);
+    categories = distinct(xs, levelsOf(data, config.x));
     const groups = groupValues
-      ? distinct(groupValues, data.levels?.[config.group as string])
+      ? distinct(groupValues, levelsOf(data, config.group as string))
       : [null];
     const at = new Map(categories.map((c, i) => [c, i]));
     series = groups.flatMap((g) =>

@@ -1,4 +1,11 @@
-import { type ColumnNames, column, distinct, type TabularData, textColumn } from "./source.ts";
+import {
+  type ColumnNames,
+  column,
+  distinct,
+  levelsOf,
+  type TabularData,
+  textColumn,
+} from "./source.ts";
 
 /**
  * One node of a tree: a leaf carries its value, an inner node its children,
@@ -94,7 +101,7 @@ export function hierarchyFromTable(
   }
   const finish = (node: Building, depth: number, path: readonly string[]): HierarchyNode[] => {
     const level = levels[depth] as string;
-    const names = distinct([...node.children.keys()], data.levels?.[level]);
+    const names = distinct([...node.children.keys()], levelsOf(data, level));
     return names.map((name) => {
       const child = node.children.get(name) as Building;
       const at = [...path, name];

@@ -29,6 +29,7 @@ import {
   column,
   distinct,
   isTime,
+  levelsOf,
   numberOrNull,
   type TabularData,
   textColumn,
@@ -445,7 +446,7 @@ function pointSeries(
   const labels = textColumn(data, config.group, "group");
   const missing = (v: unknown) => v === null || v === undefined || Number.isNaN(v);
   const present = labels.filter((_, row) => !missing(raw[row]));
-  const groups = distinct(present, data.levels?.[config.group]);
+  const groups = distinct(present, levelsOf(data, config.group));
   const multiY = yColumns.length > 1;
   return groups.flatMap((g, gi) => {
     const rows = all.filter((row) => !missing(raw[row]) && labels[row] === g);

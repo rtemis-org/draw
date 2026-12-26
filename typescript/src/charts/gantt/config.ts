@@ -6,6 +6,7 @@ import {
   column,
   distinct,
   isTime,
+  levelsOf,
   type TabularData,
   textColumn,
   timeMs,
@@ -138,7 +139,7 @@ export function buildGanttOption(
   const rows = distinct(labels);
   const rowOf = new Map(rows.map((r, i) => [r, i]));
   const groups = config.group ? textColumn(data, config.group, "group") : null;
-  const levels = groups ? distinct(groups, data.levels?.[config.group as string]) : [""];
+  const levels = groups ? distinct(groups, levelsOf(data, config.group as string)) : [""];
 
   const palette = asArray(config.palette);
   const colors = palette.length > 0 ? palette : (appearance.palette ?? []);

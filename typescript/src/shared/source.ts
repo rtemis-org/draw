@@ -31,7 +31,16 @@ export type ColumnType = "time";
 
 /** Whether the data declares a column as a time. */
 export function isTime(data: TabularData, name: string): boolean {
-  return data.types?.[name] === "time";
+  return Boolean(data.types && Object.hasOwn(data.types, name) && data.types[name] === "time");
+}
+
+/**
+ * The level order of a column, or `undefined` for a column without one. Only
+ * the object's own names are read: a column named "toString" would otherwise
+ * find the method that every object inherits.
+ */
+export function levelsOf(data: TabularData, name: string): readonly string[] | undefined {
+  return data.levels && Object.hasOwn(data.levels, name) ? data.levels[name] : undefined;
 }
 
 const ISO_TIME = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?)?/;
@@ -95,7 +104,7 @@ export type ColumnNames = string | readonly string[];
  * member. A typed array is copied, so mapping it to text keeps the text.
  */
 export function column(source: ColumnarSource, name: string, member: string): readonly unknown[] {
-  const values = source[name];
+  const values = Object.hasOwn(source, name) ? source[name] : undefined;
   if (values === undefined) {
     throw new Error(`Column '${name}' (config member '${member}') is not in the data.`);
   }
