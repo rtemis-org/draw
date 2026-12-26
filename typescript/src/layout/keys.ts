@@ -7,6 +7,7 @@
  * host asks for.
  */
 import { formatNumber } from "../shared/format.ts";
+import { DEFAULT_MARGIN } from "../shared/layout.ts";
 
 /** The id of the size key's `graphic` group. */
 export const SIZE_KEY_ID = "rtemis-size-key";
@@ -46,6 +47,38 @@ const CIRCLE_COLOR = "#808080";
 export const COLOR_SCALE_LENGTH = 140;
 /** Width in pixels the builder reserves right of the plot for the keys. */
 export const KEY_COLUMN_WIDTH = 100;
+
+/**
+ * Widens the grid's right margin to {@link KEY_COLUMN_WIDTH} for the keys'
+ * static column. `staticKeys` keeps the margin set and the one it widens, for
+ * `fitKeys()`, which reserves the measured space from the latter.
+ */
+export function reserveKeyColumn(grid: Record<string, unknown>): void {
+  const authored = typeof grid.right === "number" ? grid.right : DEFAULT_MARGIN;
+  grid.right = Math.max(authored, KEY_COLUMN_WIDTH);
+  grid.staticKeys = { right: grid.right, authored };
+}
+
+/** The static column's margin and the one it widens, where the option still holds the former. */
+function staticColumn(
+  option: Record<string, unknown>,
+): { readonly right: number; readonly authored: number } | null {
+  const grid = ([option.grid ?? {}].flat()[0] ?? {}) as Record<string, unknown>;
+  const keys = grid.staticKeys as { right: number; authored: number } | undefined;
+  return keys && grid.right === keys.right ? keys : null;
+}
+
+/**
+ * The option with the right margin that {@link reserveKeyColumn} widened back
+ * at its authored value, from which a fit reserves measured space. An option
+ * whose margin a host has set since is returned as it is.
+ */
+export function withoutKeyColumn(option: Record<string, unknown>): Record<string, unknown> {
+  const column = staticColumn(option);
+  if (!column) return option;
+  const [first, ...rest] = [option.grid].flat() as Record<string, unknown>[];
+  return { ...option, grid: [{ ...first, right: column.authored }, ...rest] };
+}
 
 /** What the size key shows: its title, and each reference value with its symbol diameter. */
 export interface SizeKeySpec {
@@ -336,12 +369,13 @@ function sizeKeyBox(
  * a side, or in a row on the top or bottom, outside the plot (the grid gives
  * up the space) or inside it, aligned to the plot area. Both keys read alike:
  * a bold title above, the symbols on the left or top, the labels beside or
- * below them, in the chart's font and the scale's label color. Each pass
+ * below them, in the chart's font and the scale's label color. A row wider
+ * than the chart puts the size key below the color scale. Each pass
  * starts from the authored grid margin on the keys' side, so repeated resizes
  * do not accumulate. Returns the space taken, `null` without keys.
  */
 export function fitKeys(echarts: ECharts, chart: Chart, context: KeyContext): KeyReserve | null {
-  const option = context.option;
+  const option = withoutKeyColumn(context.option);
   const placement = context.placement ?? { side: "right", inside: false };
   const vertical = placement.side === "left" || placement.side === "right";
   const orient: KeyOrient = vertical ? "vertical" : "horizontal";
@@ -464,12 +498,12 @@ export function fitKeys(echarts: ECharts, chart: Chart, context: KeyContext): Ke
     }
   }
   if (parts.length === 0) return null;
-  const blockW = vertical
-    ? Math.max(...parts.map((p) => p.w))
-    : parts.reduce((sum, p) => sum + p.w, 0) + GAP * (parts.length - 1);
-  const blockH = vertical
-    ? parts.reduce((sum, p) => sum + p.h, 0) + GAP * (parts.length - 1)
-    : Math.max(...parts.map((p) => p.h));
+  const along = (key: "w" | "h") =>
+    parts.reduce((sum, p) => sum + p[key], 0) + GAP * (parts.length - 1);
+  // A row wider than the chart puts the size key below the color scale.
+  const stacked = vertical || along("w") > width - GAP;
+  const blockW = stacked ? Math.max(...parts.map((p) => p.w)) : along("w");
+  const blockH = stacked ? along("h") : Math.max(...parts.map((p) => p.h));
 
   // Reserve the space on the keys' side from the authored margin.
   const authored = ([option.grid ?? {}].flat()[0] ?? {}) as Record<string, unknown>;
@@ -482,10 +516,12 @@ export function fitKeys(echarts: ECharts, chart: Chart, context: KeyContext): Ke
   const side = placement.side;
   const extra = placement.inside ? 0 : (vertical ? blockW : blockH) + GAP;
   const margin = (s: KeyPlacement["side"]) =>
-    px(authored[s], s === "left" || s === "right" ? width : height, 36);
+    px(authored[s], s === "left" || s === "right" ? width : height, DEFAULT_MARGIN);
   // A side an earlier pass reserved returns to its authored margin.
   const before = reserved.get(chart);
   const grid: Record<string, unknown> = {};
+  // The builder's static column leaves with the keys, unless a legend took its place.
+  if (staticColumn(chart.getOption())) grid.right = margin("right");
   if (before && before !== side) grid[before] = margin(before);
   if (!placement.inside) {
     // An explicit size from an earlier fit would override the margin.
@@ -565,14 +601,15 @@ export function fitKeys(echarts: ECharts, chart: Chart, context: KeyContext): Ke
       if (title) y = Math.max(y, title.y + title.height + GAP / 2);
     }
   }
-  x = Math.max(0, x);
+  // Centered on the plot, a block wider than it can reach past the chart.
+  x = Math.max(0, Math.min(x, width - blockW - GAP / 2));
   y = Math.max(0, y);
 
   let offset = 0;
   const elements: Record<string, unknown>[] = [];
   for (const part of parts) {
-    const left = vertical ? x : x + offset;
-    const top = vertical ? y + offset : y;
+    const left = stacked ? x : x + offset;
+    const top = stacked ? y + offset : y;
     if (part.kind === "scale") {
       // The scale's drawing starts off its layout corner (handles, end text).
       chart.setOption({
@@ -602,7 +639,7 @@ export function fitKeys(echarts: ECharts, chart: Chart, context: KeyContext): Ke
         sizeKeyElement(sizeSpec, orient, { left, top }, text, sized.labels, columns ?? undefined),
       );
     }
-    offset += (vertical ? part.h : part.w) + GAP;
+    offset += (stacked ? part.h : part.w) + GAP;
   }
   if (elements.length > 0) chart.setOption({ graphic: { elements } });
   return { side, extra: reservedExtra };

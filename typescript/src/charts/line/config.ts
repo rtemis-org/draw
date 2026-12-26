@@ -6,7 +6,12 @@ import {
   fitSeries,
 } from "../../shared/fit.ts";
 import { tooltipValue } from "../../shared/format.ts";
-import { axisZoom, cartesianGrid, type MarginMembers } from "../../shared/layout.ts";
+import {
+  axisZoom,
+  cartesianGrid,
+  type MarginMembers,
+  TIME_AXIS_LABEL,
+} from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import {
   type AxisLimits,
@@ -320,7 +325,7 @@ export function buildLineOption(
     ...(xType === "value" ? { scale: true } : {}),
     ...(xLim ? { min: xLim[0], max: xLim[1] } : {}),
     ...(xType === "category" ? {} : { splitLine: NO_CORNER_LINES }),
-    ...(xType === "time" ? { axisLabel: { showMinLabel: false, showMaxLabel: false } } : {}),
+    ...(xType === "time" ? { axisLabel: { ...TIME_AXIS_LABEL } } : {}),
     ...(yLim ? { axisLine: zeroAxisLine(yLim) } : {}),
   };
   const yAxis: Record<string, unknown> = {

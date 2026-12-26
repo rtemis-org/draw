@@ -58,6 +58,10 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * `draw_ts()`, `draw_xt()`, and `draw_line()` prepare date-times about 60 times faster: 300,000 of them take 0.06 s in place of 4 s.
 
+* The labels of a date axis overlapped in a narrow chart; the axis takes the ticks that its width holds, such as each quarter with the year.
+
+* `draw_scatter()` with `color`, `size`, and `legend_position = "top"` or `"bottom"` cut off the keys at the edges of a narrow chart; the size key stands below the color scale where a row of both is too wide.
+
 * `draw_spectrogram()` of a signal places each window at the time of its center, with the first sample at 0 seconds; it placed a window at its start, so an event appeared about half a window early. It draws the last whole window, which it left out for some lengths of the signal.
 
 * `aggregate = "sum"` of a `BarConfig`, a `LineConfig`, or `draw_line()` drew 0 where every value is missing; it draws nothing there, as `"mean"` and `"median"` do.

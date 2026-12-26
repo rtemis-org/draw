@@ -14,7 +14,7 @@ import { fitPairs } from "../charts/pairs/fit.ts";
 import { fitPieLabels } from "../charts/pie/fit.ts";
 import { fitSankey } from "../charts/sankey/fit.ts";
 import { fitAspectAxes } from "./aspect.ts";
-import { fitEndpointLabels } from "./axes.ts";
+import { fitEndpointLabels, fitTimeTicks } from "./axes.ts";
 import { holdSeries } from "./hold.ts";
 import {
   fitKeys,
@@ -23,6 +23,7 @@ import {
   keyPlacement,
   keyState,
   placeColorScale,
+  withoutKeyColumn,
 } from "./keys.ts";
 import { layoutLegend } from "./legend.ts";
 import { centerColorScales, layoutColorScale } from "./scales.ts";
@@ -107,7 +108,8 @@ const OWN_LAYOUT = new Set(["a3"]);
  * members' position, the cells of a pairs chart, edge-aligned pie labels, the scatter chart's keys or the
  * color scale, and value axis end labels. Without them: square heatmap
  * cells, the scatter chart's keys at `placement` or any other chart's
- * vertical color scale, and the legend row aligned with the plot area. Call
+ * vertical color scale, and the legend row aligned with the plot area. Both
+ * give a date axis the ticks that its width holds. Call
  * after `setOption` and after a resize, outside ECharts' own render pass.
  * Without members, an A3 diagram's hints run the A3 fit and nothing else.
  */
@@ -135,6 +137,7 @@ function layOut(echarts: FitECharts, chart: FitChart, context: FitContext): FitR
     }
     fitLegend(chart, { option });
     if (type === "pairs") fitPairs(echarts, chart, { option });
+    fitTimeTicks(chart, { option });
   }
   return { state: fitState(chart) };
 }
@@ -147,7 +150,8 @@ function fitWithMembers(
 ): FitResult {
   // biome-ignore lint/suspicious/noExplicitAny: the steps read ECharts' untyped model API.
   const instance = chart as any;
-  const { option, type } = context;
+  const { type } = context;
+  const option = withoutKeyColumn(context.option);
   const hints = context.hints ?? {};
   const bounded = context.bounded ?? true;
   fitGantt(echarts, instance, { option, legendPosition: members.position ?? null });
@@ -198,6 +202,7 @@ function fitWithMembers(
   } else {
     centerColorScales(instance, { option });
   }
+  fitTimeTicks(instance, { option });
   fitEndpointLabels(instance, { option });
   return { state: fitState(chart), ...(height === undefined ? {} : { height }) };
 }

@@ -1520,6 +1520,11 @@ var RtemisDraw = (() => {
 
   // src/shared/layout.ts
   var DEFAULT_MARGIN = 36;
+  var TIME_AXIS_LABEL = Object.freeze({
+    showMinLabel: false,
+    showMaxLabel: false,
+    hideOverlap: true
+  });
   var AXIS_LABEL_INSET_EM = 0.09;
   function axisLabelInset(fontSize) {
     return fontSize * AXIS_LABEL_INSET_EM;
@@ -5317,7 +5322,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       ...xType === "value" ? { scale: true } : {},
       ...xLim ? { min: xLim[0], max: xLim[1] } : {},
       ...xType === "category" ? {} : { splitLine: NO_CORNER_LINES },
-      ...xType === "time" ? { axisLabel: { showMinLabel: false, showMaxLabel: false } } : {},
+      ...xType === "time" ? { axisLabel: { ...TIME_AXIS_LABEL } } : {},
       ...yLim ? { axisLine: zeroAxisLine(yLim) } : {}
     };
     const yAxis = {
@@ -5563,6 +5568,22 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   var CIRCLE_COLOR = "#808080";
   var COLOR_SCALE_LENGTH = 140;
   var KEY_COLUMN_WIDTH = 100;
+  function reserveKeyColumn(grid) {
+    const authored = typeof grid.right === "number" ? grid.right : DEFAULT_MARGIN;
+    grid.right = Math.max(authored, KEY_COLUMN_WIDTH);
+    grid.staticKeys = { right: grid.right, authored };
+  }
+  function staticColumn(option) {
+    const grid = [option.grid ?? {}].flat()[0] ?? {};
+    const keys = grid.staticKeys;
+    return keys && grid.right === keys.right ? keys : null;
+  }
+  function withoutKeyColumn(option) {
+    const column2 = staticColumn(option);
+    if (!column2) return option;
+    const [first, ...rest] = [option.grid].flat();
+    return { ...option, grid: [{ ...first, right: column2.authored }, ...rest] };
+  }
   function sizeKeyValues(min, max) {
     if (!(max > 0)) return [];
     const lo = Math.max(0, min);
@@ -5696,7 +5717,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     return { w: Math.max(title, row), h: lead + largest, labels };
   }
   function fitKeys(echarts, chart, context) {
-    const option = context.option;
+    const option = withoutKeyColumn(context.option);
     const placement = context.placement ?? { side: "right", inside: false };
     const vertical = placement.side === "left" || placement.side === "right";
     const orient = vertical ? "vertical" : "horizontal";
@@ -5796,15 +5817,18 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       }
     }
     if (parts.length === 0) return null;
-    const blockW = vertical ? Math.max(...parts.map((p) => p.w)) : parts.reduce((sum, p) => sum + p.w, 0) + GAP * (parts.length - 1);
-    const blockH = vertical ? parts.reduce((sum, p) => sum + p.h, 0) + GAP * (parts.length - 1) : Math.max(...parts.map((p) => p.h));
+    const along = (key) => parts.reduce((sum, p) => sum + p[key], 0) + GAP * (parts.length - 1);
+    const stacked = vertical || along("w") > width - GAP;
+    const blockW = stacked ? Math.max(...parts.map((p) => p.w)) : along("w");
+    const blockH = stacked ? along("h") : Math.max(...parts.map((p) => p.h));
     const authored = [option.grid ?? {}].flat()[0] ?? {};
     const px = (v, extent3, fallback) => typeof v === "number" ? v : typeof v === "string" && v.endsWith("%") ? Number.parseFloat(v) * extent3 / 100 : fallback;
     const side = placement.side;
     const extra = placement.inside ? 0 : (vertical ? blockW : blockH) + GAP;
-    const margin = (s) => px(authored[s], s === "left" || s === "right" ? width : height, 36);
+    const margin = (s) => px(authored[s], s === "left" || s === "right" ? width : height, DEFAULT_MARGIN);
     const before = reserved.get(chart);
     const grid = {};
+    if (staticColumn(chart.getOption())) grid.right = margin("right");
     if (before && before !== side) grid[before] = margin(before);
     if (!placement.inside) {
       Object.assign(grid, { [side]: margin(side) + extra, width: null, height: null });
@@ -5859,13 +5883,13 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         if (title) y = Math.max(y, title.y + title.height + GAP / 2);
       }
     }
-    x = Math.max(0, x);
+    x = Math.max(0, Math.min(x, width - blockW - GAP / 2));
     y = Math.max(0, y);
     let offset = 0;
     const elements = [];
     for (const part of parts) {
-      const left = vertical ? x : x + offset;
-      const top = vertical ? y + offset : y;
+      const left = stacked ? x : x + offset;
+      const top = stacked ? y + offset : y;
       if (part.kind === "scale") {
         chart.setOption({
           visualMap: {
@@ -5894,7 +5918,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
           sizeKeyElement(sizeSpec, orient, { left, top }, text, sized.labels, columns ?? void 0)
         );
       }
-      offset += (vertical ? part.h : part.w) + GAP;
+      offset += (stacked ? part.h : part.w) + GAP;
     }
     if (elements.length > 0) chart.setOption({ graphic: { elements } });
     return { side, extra: reservedExtra };
@@ -6185,7 +6209,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       ...time ? {} : { scale: true },
       ...xLim ? { min: xLim[0], max: xLim[1] } : {},
       splitLine: NO_CORNER_LINES2,
-      ...time ? { axisLabel: { showMinLabel: false, showMaxLabel: false } } : {},
+      ...time ? { axisLabel: { ...TIME_AXIS_LABEL } } : {},
       ...yLim ? { axisLine: zeroAxisLine2(yLim) } : {}
     };
     const yAxis = {
@@ -6205,7 +6229,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       }))
     } : null;
     if ((colorValues || sizeKey) && typeof config.margin_right !== "number") {
-      grid.right = Math.max(Number(grid.right ?? 0), KEY_COLUMN_WIDTH);
+      reserveKeyColumn(grid);
     }
     const keysTop = typeof grid.top === "number" ? grid.top : 36;
     const zoom = config.zoom ? xyZoom(!(config.square || config.equal_axes)) : null;
@@ -6820,6 +6844,29 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       if (changed) update[type] = axes;
     }
     if (Object.keys(update).length) chart.setOption(update);
+  }
+  var TIME_INTERVAL_WIDTH = 60;
+  var TIME_SPLIT_NUMBER = 6;
+  function fitTimeTicks(chart, context) {
+    const source = context?.option;
+    if (typeof chart?.getModel !== "function" || !source) return;
+    const series = [].concat(source.series ?? []);
+    if (series.some((s) => s?.renderItem === GANTT_BAR)) return;
+    const defined = [].concat(source.xAxis ?? []);
+    const axes = [];
+    let changed = false;
+    chart.getModel().eachComponent("xAxis", (model) => {
+      const { axis } = model;
+      const next = {};
+      if (axis?.type === "time" && defined[model.componentIndex]?.splitNumber === void 0) {
+        const [start, end] = axis.getExtent();
+        const fitting = Math.floor(Math.abs(end - start) / TIME_INTERVAL_WIDTH);
+        next.splitNumber = Math.max(1, Math.min(TIME_SPLIT_NUMBER, fitting));
+        if (model.get("splitNumber") !== next.splitNumber) changed = true;
+      }
+      axes[model.componentIndex] = next;
+    });
+    if (changed) chart.setOption({ xAxis: axes });
   }
 
   // src/charts/pairs/fit.ts
@@ -11091,6 +11138,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const xAxis = {
       type: time ? "time" : "value",
       scale: true,
+      ...time ? { axisLabel: { ...TIME_AXIS_LABEL } } : {},
       ...config.xlab ? { name: config.xlab } : {}
     };
     if (config.zt || config.shade_bin) {
@@ -12492,12 +12540,14 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       }
       fitLegend(chart, { option });
       if (type === "pairs") fitPairs(echarts, chart, { option });
+      fitTimeTicks(chart, { option });
     }
     return { state: fitState(chart) };
   }
   function fitWithMembers(echarts, chart, context, members) {
     const instance = chart;
-    const { option, type } = context;
+    const { type } = context;
+    const option = withoutKeyColumn(context.option);
     const hints = context.hints ?? {};
     const bounded = context.bounded ?? true;
     fitGantt(echarts, instance, { option, legendPosition: members.position ?? null });
@@ -12545,6 +12595,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     } else {
       centerColorScales(instance, { option });
     }
+    fitTimeTicks(instance, { option });
     fitEndpointLabels(instance, { option });
     return { state: fitState(chart), ...height === void 0 ? {} : { height } };
   }

@@ -1,6 +1,6 @@
 import {
   COLOR_SCALE_LENGTH,
-  KEY_COLUMN_WIDTH,
+  reserveKeyColumn,
   type SizeKeySpec,
   sizeKeyElement,
   sizeKeyValues,
@@ -13,7 +13,7 @@ import {
   fitSeries,
 } from "../../shared/fit.ts";
 import { escapeHtml, formatNumber } from "../../shared/format.ts";
-import { cartesianGrid, type MarginMembers, xyZoom } from "../../shared/layout.ts";
+import { cartesianGrid, type MarginMembers, TIME_AXIS_LABEL, xyZoom } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import {
   type AxisLimits,
@@ -329,7 +329,7 @@ export function buildScatterOption(
     ...(time ? {} : { scale: true }),
     ...(xLim ? { min: xLim[0], max: xLim[1] } : {}),
     splitLine: NO_CORNER_LINES,
-    ...(time ? { axisLabel: { showMinLabel: false, showMaxLabel: false } } : {}),
+    ...(time ? { axisLabel: { ...TIME_AXIS_LABEL } } : {}),
     ...(yLim ? { axisLine: zeroAxisLine(yLim) } : {}),
   };
   const yAxis: Record<string, unknown> = {
@@ -355,7 +355,7 @@ export function buildScatterOption(
         }
       : null;
   if ((colorValues || sizeKey) && typeof config.margin_right !== "number") {
-    grid.right = Math.max(Number(grid.right ?? 0), KEY_COLUMN_WIDTH);
+    reserveKeyColumn(grid);
   }
   const keysTop = typeof grid.top === "number" ? grid.top : 36;
   const zoom = config.zoom ? xyZoom(!(config.square || config.equal_axes)) : null;

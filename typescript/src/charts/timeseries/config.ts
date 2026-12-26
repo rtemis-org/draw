@@ -1,5 +1,5 @@
 import { escapeHtml, tooltipValue } from "../../shared/format.ts";
-import { axisZoom, cartesianGrid } from "../../shared/layout.ts";
+import { axisZoom, cartesianGrid, TIME_AXIS_LABEL } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { extent } from "../../shared/limits.ts";
 import {
@@ -378,6 +378,7 @@ export function buildTimeSeriesOption(
   const xAxis: Record<string, unknown> = {
     type: time ? "time" : "value",
     scale: true,
+    ...(time ? { axisLabel: { ...TIME_AXIS_LABEL } } : {}),
     ...(config.xlab ? { name: config.xlab } : {}),
   };
   if (config.zt || config.shade_bin) {

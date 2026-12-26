@@ -36,7 +36,11 @@
     "bottom": 36,
     "left": 36,
     "outerBoundsMode": "same",
-    "outerBoundsContain": "axisLabel"
+    "outerBoundsContain": "axisLabel",
+    "staticKeys": {
+      "right": 100,
+      "authored": 36
+    }
   },
   "visualMap": {
     "type": "continuous",

@@ -14,6 +14,17 @@ export interface MarginMembers {
 export const DEFAULT_MARGIN = 36;
 
 /**
+ * The tick labels of a date axis: its ends, which are data limits rather than
+ * ticks, stay unlabeled, and a label that would overlap another is left out.
+ * `fitTimeTicks()` first gives the axis the ticks that its width holds.
+ */
+export const TIME_AXIS_LABEL = Object.freeze({
+  showMinLabel: false,
+  showMaxLabel: false,
+  hideOverlap: true,
+});
+
+/**
  * The glyphs of a horizontal axis's tick labels start this many em inside
  * their text box, so they read that much farther from the plot than their
  * label margin.
