@@ -251,14 +251,13 @@ method(boxplot_option, class_any) <- function(
         outliers = which(summary[["outlier"]]),
         integer()
       )
+      # A data frame is written as one JSON object per row.
       observations <- function(k) {
-        lapply(k, function(i) {
-          list(
-            value = jsonlite::unbox(values[[at[[i]]]]),
-            id = jsonlite::unbox(ids[[at[[i]]]]),
-            index = jsonlite::unbox(rows[[at[[i]]]])
-          )
-        })
+        data.frame(
+          value = values[at[k]],
+          id = ids[at[k]],
+          index = rows[at[k]]
+        )
       }
       cell <- list(
         variable = jsonlite::unbox(variable),

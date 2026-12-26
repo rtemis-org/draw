@@ -189,15 +189,14 @@ method(significance_request, SignificanceConfig) <- function(
       "tests in family"
     )
   }
-  na_null <- function(x) lapply(x, function(v) if (is.na(v)) NULL else v)
   document <- list(
     label = I(d[["label"]]),
-    estimate = na_null(d[["estimate"]]),
-    p_value = na_null(d[["p_value"]]),
-    p_adjusted = na_null(d[["p_adjusted"]])
+    estimate = I(d[["estimate"]]),
+    p_value = I(d[["p_value"]]),
+    p_adjusted = I(d[["p_adjusted"]])
   )
   if (!is.null(config@group)) {
-    document[["group"]] <- na_null(as.character(d[["display_group"]]))
+    document[["group"]] <- I(as.character(d[["display_group"]]))
     document[["groups"]] <- I(group_levels(d[["display_group"]][d[["keep"]]]))
   }
   sign <- theme_sign_colors(theme)
@@ -206,6 +205,7 @@ method(significance_request, SignificanceConfig) <- function(
     data = as.character(jsonlite::toJSON(
       document,
       auto_unbox = TRUE,
+      na = "null",
       null = "null",
       digits = NA
     )),

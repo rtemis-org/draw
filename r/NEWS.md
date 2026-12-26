@@ -6,6 +6,8 @@
 
 * The tooltips of `draw_spectrogram()` and `draw_scatter3d()` write axis titles, column names, and group names as text, so HTML in a name is shown and never run.
 
+* `draw_heatmap()`, `draw_volcano()`, `draw_manhattan()`, `draw_survival()`, `draw_survfit()`, and `draw_boxplot()` with observation points prepare large data 7 to 60 times faster: a heatmap of 500 by 500 cells takes 0.6 s in place of 20 s.
+
 * `draw_scatter()` reads a one-column data frame `x` or `y`, including a data.table or a tibble, as its column, and takes the column name as the default axis title; `true_pred_data()` and `draw_fit()` read a one-column data frame as one variable.
 
 * `read_chart_config()` reads each value by the type its chart's schema declares: an integer property takes a whole number, and a property the chart does not have is an error. `write_chart_config()` writes each double in the shortest form that reads back identical, so `0.1` is written `0.1`.

@@ -472,30 +472,23 @@ heatmap_data <- function(
     if (is.null(h)) {
       return(NULL)
     }
-    # Lists keep one-element vectors as JSON arrays.
+    merge <- h[["merge"]]
+    # `I()` keeps one-element vectors as JSON arrays.
     list(
-      merge = lapply(seq_len(nrow(h[["merge"]])), function(i) {
-        as.list(as.integer(h[["merge"]][i, ]))
-      }),
-      height = as.list(as.numeric(h[["height"]])),
-      order = as.list(as.integer(h[["order"]])),
-      leaves = if (!is.null(h[["leaves"]])) as.list(as.integer(h[["leaves"]]))
+      merge = matrix(as.integer(merge), nrow(merge)),
+      height = I(as.numeric(h[["height"]])),
+      order = I(as.integer(h[["order"]])),
+      leaves = if (!is.null(h[["leaves"]])) I(as.integer(h[["leaves"]]))
     )
   }
   row_h <- row_h %||% cluster(x, config@cluster_rows)
   col_h <- col_h %||% cluster(t(x), config@cluster_cols)
-  by_row <- function(m) {
-    if (is.null(m)) {
-      return(NULL)
-    }
-    lapply(seq_len(nrow(m)), function(i) as.list(unname(m[i, ])))
-  }
+  # A matrix is written as an array of its rows.
+  by_row <- function(m) if (is.null(m)) NULL else unname(as.matrix(m))
   list(
-    values = lapply(seq_len(nrow(x)), function(i) {
-      lapply(unname(x[i, ]), function(v) if (is.na(v)) NULL else v)
-    }),
-    row_names = as.list(rn),
-    col_names = as.list(cn),
+    values = by_row(x),
+    row_names = I(rn),
+    col_names = I(cn),
     row_tree = tree_json(row_h),
     col_tree = tree_json(col_h),
     cell_notes = by_row(notes),
