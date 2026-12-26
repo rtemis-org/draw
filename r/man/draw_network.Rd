@@ -36,14 +36,18 @@ draw_network(
 \arguments{
 \item{x}{Numeric matrix or data.frame: A square weight / adjacency matrix, or
 an edge-list data frame with \code{source} / \code{target} columns (and optional
-\code{weight}, \code{sign}). For a matrix, dimnames supply node ids and \verb{[i, j]} is
-the edge weight (zero / \code{NA} entries produce no edge); the absolute value
-drives thickness and the sign drives color. For an edge list, \code{source} and
-\code{target} name the endpoints (the first two columns if those names are
-absent), with optional \code{weight} and \code{sign} columns. Without \code{sign}, an edge
-list with a negative weight takes the signs of its weights. Rows of one
-pair of nodes, in either order in an undirected graph, are one edge where
-their weights and signs agree, and stop the call where they differ.}
+\code{weight}, \code{sign}). For a matrix, dimnames supply node ids, the same for
+rows and columns, and \verb{[i, j]} is the edge weight (zero / \code{NA} entries
+produce no edge); the absolute value drives thickness and the sign drives
+color. An undirected graph takes an edge from either triangle, and stops
+the call where both hold one with different weights. For an edge list,
+\code{source} and \code{target} name the endpoints (the first two columns if those
+names are absent), with optional \code{weight} and \code{sign} columns. Without
+\code{sign}, an edge list with a negative weight takes the signs of its weights.
+Rows of one pair of nodes, in either order in an undirected graph, are one
+edge where their weights and signs agree, and stop the call where they
+differ. Weights agree within 1e-9 of the largest, the rounding of a
+computed matrix; two different whole numbers differ.}
 
 \item{nodes}{Optional Data frame: Node attributes (\code{id}/\code{name}, \code{label},
 \code{value}, \code{group}). Used only with edge-list input; ignored for matrix

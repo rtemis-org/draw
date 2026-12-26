@@ -11807,7 +11807,12 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       return seed / 4294967296;
     };
   }
-  var absWeight = (e) => Math.abs(e.weight ?? 1);
+  var weightOf = (e) => e.weight === void 0 || Number.isNaN(e.weight) ? null : e.weight;
+  var absWeight = (e) => Math.abs(weightOf(e) ?? 1);
+  function sameWeight(a, b, largest) {
+    if (a === null || b === null || a === b) return a === b;
+    return !(isWhole(a) && isWhole(b)) && Math.abs(a - b) <= 1e-9 * largest;
+  }
   function buildNetworkGraph(model, config, libraries) {
     const { Graph, louvain, forceAtlas2, circlepack, random } = libraries;
     const rng = seededRandom(config.seed ?? 1);
@@ -11828,6 +11833,16 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     });
     const kept = [];
     const pairs = /* @__PURE__ */ new Map();
+    let largest = 0;
+    for (const e of model.edges) {
+      const weight = Math.abs(weightOf(e) ?? 0);
+      if (weight === Infinity) {
+        throw new Error(
+          `The weight of an edge must be finite or missing. The edge from '${e.source}' to '${e.target}' held ${e.weight}.`
+        );
+      }
+      largest = Math.max(largest, weight);
+    }
     for (const e of model.edges) {
       if (!graph.hasNode(e.source) || !graph.hasNode(e.target)) continue;
       const pair = JSON.stringify(
@@ -11835,8 +11850,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       );
       const drawn = pairs.get(pair);
       if (drawn) {
-        const same = (name) => (drawn[name]?.toPrecision(15) ?? null) === (e[name]?.toPrecision(15) ?? null);
-        if (same("weight") && same("sign")) continue;
+        const weight = weightOf(e);
+        const unsigned = weight !== null && Math.abs(weight) <= 1e-9 * largest;
+        if (sameWeight(weightOf(drawn), weight, largest) && (unsigned || (drawn.sign ?? null) === (e.sign ?? null))) {
+          continue;
+        }
         throw new Error(
           `Each pair of nodes must have one edge. Two edges join '${e.source}' and '${e.target}' with different weights or signs. Combine them before building.`
         );

@@ -1,4 +1,4 @@
-import { asArray, type ColumnNames } from "../../shared/source.ts";
+import { asArray, type ColumnNames, isWhole } from "../../shared/source.ts";
 import { RTEMIS_PALETTE, SIGN_COLORS } from "../../theme/tokens.ts";
 
 /** A network layout: ForceAtlas2, a ring ordered by community, nested community circles, or random. */
@@ -187,15 +187,30 @@ function seededRandom(start: number): () => number {
   };
 }
 
-const absWeight = (e: GraphEdge) => Math.abs(e.weight ?? 1);
+/** The weight of an edge, or `null` where it has none. */
+const weightOf = (e: GraphEdge) =>
+  e.weight === undefined || Number.isNaN(e.weight) ? null : e.weight;
+
+const absWeight = (e: GraphEdge) => Math.abs(weightOf(e) ?? 1);
+
+/**
+ * Whether two weights of one pair of nodes are the same: they differ by at most
+ * 1e-9 of the largest weight of the network, the rounding of a computed matrix,
+ * or, for two whole numbers up to 2^53, they are equal.
+ */
+function sameWeight(a: number | null, b: number | null, largest: number): boolean {
+  if (a === null || b === null || a === b) return a === b;
+  return !(isWhole(a) && isWhole(b)) && Math.abs(a - b) <= 1e-9 * largest;
+}
 
 /**
  * The Graphology graph of a network, laid out: nodes in model order with
  * their label, value, and normalized value; one edge of each node pair, in
  * model order, keyed by its index, skipping an edge whose node is missing,
  * with its absolute weight over the largest among the edges kept. Edges of one
- * pair are one edge where their weights and signs agree, and an error where
- * they differ;
+ * pair are one edge where their weights ({@link sameWeight}) and signs agree,
+ * and an error where they differ; a weight too small to show has no sign. An
+ * infinite weight is an error;
  * Louvain communities at `cluster_resolution`, with edges of
  * negative sign weighted 0; and node positions from `layout`, ForceAtlas2
  * running 200 iterations from random starting positions. One generator,
@@ -227,6 +242,16 @@ export function buildNetworkGraph<G extends NetworkGraph>(
   });
   const kept: GraphEdge[] = [];
   const pairs = new Map<string, GraphEdge>();
+  let largest = 0;
+  for (const e of model.edges) {
+    const weight = Math.abs(weightOf(e) ?? 0);
+    if (weight === Infinity) {
+      throw new Error(
+        `The weight of an edge must be finite or missing. The edge from '${e.source}' to '${e.target}' held ${e.weight}.`,
+      );
+    }
+    largest = Math.max(largest, weight);
+  }
   for (const e of model.edges) {
     if (!graph.hasNode(e.source) || !graph.hasNode(e.target)) continue;
     const pair = JSON.stringify(
@@ -234,11 +259,14 @@ export function buildNetworkGraph<G extends NetworkGraph>(
     );
     const drawn = pairs.get(pair);
     if (drawn) {
-      // Weights that differ by rounding, as those of a symmetric matrix computed
-      // in floating point do, are one weight.
-      const same = (name: "weight" | "sign") =>
-        (drawn[name]?.toPrecision(15) ?? null) === (e[name]?.toPrecision(15) ?? null);
-      if (same("weight") && same("sign")) continue;
+      const weight = weightOf(e);
+      const unsigned = weight !== null && Math.abs(weight) <= 1e-9 * largest;
+      if (
+        sameWeight(weightOf(drawn), weight, largest) &&
+        (unsigned || (drawn.sign ?? null) === (e.sign ?? null))
+      ) {
+        continue;
+      }
       throw new Error(
         `Each pair of nodes must have one edge. Two edges join '${e.source}' and '${e.target}' with different weights or signs. Combine them before building.`,
       );

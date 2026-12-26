@@ -447,13 +447,79 @@ test_that("an infinite weight or value stops and names its place", {
   x <- matrix(0, 3L, 3L)
   x[2L, 3L] <- -Inf
   expect_error(draw_network(x), "Row 2, column 3 held -Inf")
-  # An entry that is no edge is not read: the diagonal of inverse distances,
-  # and the lower triangle of an undirected network.
+  # An entry that is no edge is not read: the diagonal of inverse distances.
   near <- 1 / as.matrix(stats::dist(1:4))
-  near[3L, 1L] <- Inf
   expect_identical(nrow(graph_from_matrix(near)[["edges"]]), 6L)
-  expect_error(graph_from_matrix(near, directed = TRUE), "Row 3, column 1")
   expect_error(graph_from_matrix(near, self_loops = TRUE), "Row 1, column 1")
+  near[3L, 1L] <- Inf
+  expect_error(graph_from_matrix(near), "Row 3, column 1 held Inf")
+  expect_error(GraphEdge("a", "b", weight = Inf), "finite or missing, not Inf")
+  expect_error(GraphNode("a", value = -Inf), "finite or missing, not -Inf")
+})
+
+test_that("an undirected matrix is read whole", {
+  lower <- matrix(c(0, 1, 1, 0, 0, 1, 0, 0, 0), 3L)
+  out <- graph_from_matrix(lower)
+  expect_identical(out[["edges"]][["source"]], c("1", "1", "2"))
+  expect_equal(out[["nodes"]][["value"]], c(2, 2, 2))
+  # Rounding beside a zero is no edge, and an absent entry is.
+  lower[2L, 1L] <- 1e-17
+  expect_identical(nrow(graph_from_matrix(lower)[["edges"]]), 2L)
+  lower[1L, 3L] <- NA
+  expect_identical(nrow(graph_from_matrix(lower)[["edges"]]), 2L)
+  two <- matrix(c(0, 0.9, 0.5, 0), 2L)
+  expect_error(
+    draw_network(two),
+    "symmetric. Row 1, column 2 held 0.5, and row 2, column 1 held 0.9"
+  )
+  expect_identical(nrow(graph_from_matrix(two, directed = TRUE)$edges), 2L)
+  # Counts are equal or two.
+  counts <- matrix(c(0, 1, 1e12, 2, 0, 0, 1e12, 0, 0), 3L)
+  expect_error(graph_from_matrix(counts), "Row 1, column 2 held 2")
+})
+
+test_that("the rounding of a computed matrix leaves it symmetric", {
+  set.seed(3)
+  scaled <- function(m) -m / sqrt(outer(diag(m), diag(m)))
+  x <- matrix(rnorm(4000), 200L) %*% matrix(rnorm(400), 20L)
+  affinity <- abs(cor(matrix(rnorm(2000), 100L)))
+  root <- diag(1 / sqrt(rowSums(affinity)))
+  computed <- list(
+    scaled(solve(cov(x))),
+    scaled(solve(cov(mtcars))),
+    cov2cor(solve(cor(mtcars))),
+    root %*% affinity %*% root
+  )
+  for (m in computed) {
+    n <- nrow(m)
+    dimnames(m) <- NULL
+    expect_identical(nrow(graph_from_matrix(m)$edges), as.integer(choose(n, 2)))
+    m[2L, 1L] <- m[2L, 1L] + 1e-6 * max(abs(m))
+    expect_error(graph_from_matrix(m), "must be symmetric")
+  }
+})
+
+test_that("the rows and columns of a matrix name the same nodes", {
+  expect_error(
+    draw_network(cor(mtcars[1:4], mtcars[5:8])),
+    "Row 1 is 'mpg' and column 1 is 'drat'.*draw_heatmap"
+  )
+  m <- matrix(c(0, 1, 1, 0), 2L, dimnames = list(NULL, c("a", "b")))
+  expect_identical(graph_from_matrix(m)[["nodes"]][["id"]], c("a", "b"))
+})
+
+test_that("a threshold keeps a weight equal to it but for rounding", {
+  m <- matrix(c(0, 0.7 - 0.4, 0.7 - 0.4, 0), 2L)
+  expect_identical(nrow(graph_from_matrix(m, threshold = 0.3)$edges), 1L)
+})
+
+test_that("a self-loop of an edge list counts once in the degree", {
+  edges <- data.frame(
+    source = c("a", "a"),
+    target = c("a", "b"),
+    weight = c(2, 1)
+  )
+  expect_equal(graph_from_edge_list(edges)[["nodes"]][["value"]], c(3, 1))
 })
 
 test_that("rows of one pair are one edge, or stop where they differ", {
@@ -473,9 +539,12 @@ test_that("rows of one pair are one edge, or stop where they differ", {
     "Rows 1 and 2 join 'b' and 'a' with different"
   )
   expect_s3_class(draw_network(edges, directed = TRUE), "htmlwidget")
-  # Weights that differ by rounding are one weight.
-  edges[["weight"]] <- c(0.3, 0.1 + 0.2, 1)
+  # Weights that differ by rounding are one weight, and whole numbers are one
+  # only where they are equal.
+  edges[["weight"]] <- c(0.3, 0.3 + 1e-12, 1)
   expect_identical(nrow(graph_from_edge_list(edges)[["edges"]]), 2L)
+  edges[["weight"]] <- c(1e15 + 1, 1e15 + 2, 1)
+  expect_error(graph_from_edge_list(edges), "Rows 1 and 2")
   edges[["weight"]] <- c(2, NA, 1)
   expect_error(draw_network(edges), "Rows 1 and 2")
   edges[["weight"]] <- NULL

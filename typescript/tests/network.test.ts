@@ -112,6 +112,18 @@ describe("buildNetworkGraph", () => {
         { ...back, weight: 0.1 + 0.2 },
       ]),
     ).toBe(1);
+    const pair = (a: number, b: number) =>
+      build([
+        { ...edge, weight: a },
+        { ...back, weight: b },
+        { source: "a", target: "a", weight: 1 },
+      ]);
+    expect(pair(0.2, 0.2 + 1e-10)).toBe(2);
+    expect(() => pair(0.2, 0.2 + 1e-6)).toThrow("different weights");
+    // Whole numbers are the same only where they are equal.
+    expect(() => pair(1e15 + 1, 1e15 + 2)).toThrow("different weights");
+    expect(pair(Number.NaN, Number.NaN)).toBe(2);
+    expect(() => pair(1, Number.POSITIVE_INFINITY)).toThrow("must be finite or missing");
     expect(() => build([edge, { ...back, weight: null }])).toThrow("different weights");
     expect(() => build([edge, { ...back, weight: 3 }])).toThrow("Two edges join 'b' and 'a'");
     expect(() => build([edge, { ...edge, sign: -1 }], true)).toThrow("different weights or signs");

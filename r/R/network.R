@@ -37,7 +37,7 @@ GraphNode <- S7::new_class(
   properties = list(
     id = prop_string(),
     label = prop_string(nullable = TRUE),
-    value = numeric_or_null_property(),
+    value = numeric_or_null_property(finite = TRUE),
     group = prop_string(nullable = TRUE)
   )
 )
@@ -71,7 +71,7 @@ GraphEdge <- S7::new_class(
   properties = list(
     source = prop_string(),
     target = prop_string(),
-    weight = numeric_or_null_property(),
+    weight = numeric_or_null_property(finite = TRUE),
     sign = S7::new_property(
       class = S7::class_any,
       default = NULL,
@@ -379,9 +379,9 @@ S7::method(draw, SigmaOption) <- function(
 #' directly.
 #'
 #' @param x Numeric matrix \[square\]: Weight / adjacency matrix.
-#' @param directed Logical: When `FALSE` (default) only the upper triangle is
-#'   read and one undirected edge is emitted per pair; when `TRUE` every
-#'   off-diagonal entry becomes a directed edge.
+#' @param directed Logical: When `FALSE` (default) one undirected edge is emitted
+#'   per pair, by `upper_edges()`; when `TRUE` every off-diagonal entry becomes a
+#'   directed edge.
 #' @param self_loops Logical: Whether to keep the diagonal (self-edges).
 #' @param threshold Optional Numeric \[0, Inf): Drop edges whose absolute weight
 #'   is below this value. `NULL` keeps every non-zero edge.
@@ -412,12 +412,49 @@ graph_from_matrix <- function(
   }
 
   n <- nrow(x)
-  ids <- rownames(x) %||% colnames(x) %||% as.character(seq_len(n))
-  ids <- as.character(ids)
+  rows <- rownames(x) %||% colnames(x) %||% as.character(seq_len(n))
+  columns <- colnames(x) %||% rows
+  odd <- which(rows != columns)
+  if (length(odd)) {
+    abort(
+      "The rows and the columns of a matrix must name the same nodes in the ",
+      "same order. Row ",
+      odd[[1L]],
+      " is '",
+      rows[[odd[[1L]]]],
+      "' and column ",
+      odd[[1L]],
+      " is '",
+      columns[[odd[[1L]]]],
+      "'. Draw a table of two sets of variables with `draw_heatmap()`.",
+      class = c("rtemis_value_error", "rtemis_input_error")
+    )
+  }
+  ids <- rows
   check_node_ids(ids, "The matrix's dimension names")
+  # An infinite entry that is no edge, such as the diagonal of 1 / distance,
+  # is not read.
+  infinite <- which(is.infinite(x) & (self_loops | row(x) != col(x)))
+  if (length(infinite)) {
+    at <- infinite[[1L]]
+    abort(
+      "The edge weights of a matrix must be finite or missing. ",
+      "Row ",
+      row(x)[[at]],
+      ", column ",
+      col(x)[[at]],
+      " held ",
+      x[[at]],
+      ".",
+      class = c("rtemis_value_error", "rtemis_input_error")
+    )
+  }
+  if (!directed) {
+    x <- upper_edges(x)
+  }
 
   # Entries by row, as the transpose holds them by column. Undirected reads the
-  # upper triangle and the diagonal.
+  # upper triangle, which holds the edges of both, and the diagonal.
   w <- t(x)
   keep <- !is.na(w) & w != 0
   if (!directed) {
@@ -427,29 +464,12 @@ graph_from_matrix <- function(
     keep <- keep & row(w) != col(w)
   }
   if (!is.null(threshold)) {
-    keep <- keep & abs(w) >= threshold
+    keep <- keep & chart_numbers(abs(w)) >= chart_numbers(threshold)
   }
   at <- which(keep)
   from <- col(w)[at]
   to <- row(w)[at]
   weight <- abs(w[at])
-  # An infinite entry that is no edge, such as the diagonal of 1 / distance,
-  # is not read.
-  infinite <- which(is.infinite(weight))
-  if (length(infinite)) {
-    i <- infinite[[1L]]
-    abort(
-      "The edge weights of a matrix must be finite or missing. ",
-      "Row ",
-      from[[i]],
-      ", column ",
-      to[[i]],
-      " held ",
-      w[at][[i]],
-      ".",
-      class = c("rtemis_value_error", "rtemis_input_error")
-    )
-  }
 
   # The weighted degree is the default node `value`, which drives node size when
   # `scale_by_degree` is on. A self-loop counts once.
@@ -475,13 +495,102 @@ graph_from_matrix <- function(
 } # /rtemis.draw::graph_from_matrix
 
 
+# %% same_weights ----
+#' Whether two weights of one pair of nodes are the same
+#'
+#' The rounding of a computed matrix, such as one of partial correlations, is
+#' relative to its largest entry, so weights are the same where they differ by at
+#' most 1e-9 of the largest, which no edge's width shows. Two whole numbers, such
+#' as counts, are the same only where they are equal.
+#'
+#' @param a,b Numeric: The weights, pair by pair.
+#' @param largest Numeric: The largest absolute weight of the graph.
+#'
+#' @return Logical: One value per pair; two missing weights are the same.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+same_weights <- function(a, b, largest) {
+  whole <- function(v) v == round(v) & abs(v) <= 2^53
+  near <- abs(as.numeric(a) - b) <= 1e-9 * largest & !(whole(a) & whole(b))
+  ifelse(is.na(a) | is.na(b), is.na(a) & is.na(b), a == b | near)
+} # /rtemis.draw::same_weights
+
+
+# %% largest_weight ----
+#' The largest finite absolute weight
+#'
+#' @param weight Numeric: Weights.
+#'
+#' @return Numeric: 0 without a finite weight.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+largest_weight <- function(weight) {
+  max(0, abs(weight[is.finite(weight)]))
+} # /rtemis.draw::largest_weight
+
+
+# %% upper_edges ----
+#' A matrix of an undirected graph with every edge in its upper triangle
+#'
+#' An edge that one triangle alone holds is taken from there; an entry of the
+#' lower triangle that `same_weights()` holds for 0 is rounding and no edge. Two
+#' entries of one pair are one edge where `same_weights()` says so, and stop the
+#' call where they differ.
+#'
+#' @param x Numeric matrix \[square\]: Weights, 0 or `NA` for no edge.
+#'
+#' @return Numeric matrix.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+upper_edges <- function(x) {
+  back <- t(x)
+  upper <- row(x) < col(x)
+  edge <- !is.na(x) & x != 0
+  pairs <- which(upper & edge & t(edge))
+  odd <- pairs[!same_weights(x[pairs], back[pairs], largest_weight(x))]
+  if (length(odd)) {
+    i <- row(x)[[odd[[1L]]]]
+    j <- col(x)[[odd[[1L]]]]
+    abort(
+      "The matrix of an undirected network must be symmetric. Row ",
+      i,
+      ", column ",
+      j,
+      " held ",
+      x[[i, j]],
+      ", and row ",
+      j,
+      ", column ",
+      i,
+      " held ",
+      x[[j, i]],
+      ". Set `directed = TRUE`, or combine the two, such as by ",
+      "`(x + t(x)) / 2`.",
+      class = c("rtemis_value_error", "rtemis_input_error")
+    )
+  }
+  lower_only <- which(upper & !edge & t(edge))
+  lower_only <- lower_only[
+    !same_weights(0, back[lower_only], largest_weight(x))
+  ]
+  x[lower_only] <- back[lower_only]
+  x
+} # /rtemis.draw::upper_edges
+
+
 # %% edge_rows ----
 #' The rows of an edge list that hold an edge of their own
 #'
 #' An edge joins one pair of nodes, in either order in an undirected graph. Rows
-#' that repeat an edge with its weight, as the chart holds numbers
-#' (`chart_numbers()`), and its sign are that edge; rows of one pair
-#' that differ in either stop the call, since the chart draws one edge.
+#' that repeat an edge with its weight (`same_weights()`) and its sign are that
+#' edge; rows of one pair that differ in either stop the call, since the chart
+#' draws one edge. A weight too small to show has no sign.
 #'
 #' @param source,target Character: The nodes of each row.
 #' @param weight,sign Optional Numeric: The attributes of each row.
@@ -502,11 +611,22 @@ edge_rows <- function(source, target, weight, sign, directed) {
     paste(pmin(from, to), pmax(from, to))
   }
   first <- match(pair, pair)
-  differs <- function(v) {
-    v <- chart_numbers(v)
-    if (is.null(v)) FALSE else match(v, v) != match(v, v)[first]
+  again <- which(first != seq_along(first))
+  one <- first[again]
+  odd <- rep(FALSE, length(again))
+  if (!is.null(weight)) {
+    largest <- largest_weight(weight)
+    odd <- !same_weights(weight[again], weight[one], largest)
   }
-  odd <- which(differs(weight) | differs(sign))
+  if (!is.null(sign)) {
+    shown <- if (is.null(weight)) {
+      TRUE
+    } else {
+      is.na(weight[again]) | abs(weight[again]) > 1e-9 * largest
+    }
+    odd <- odd | (shown & match(sign[again], sign) != match(sign[one], sign))
+  }
+  odd <- again[odd]
   if (length(odd)) {
     abort(
       "Each pair of nodes must have one edge. Rows ",
@@ -712,13 +832,14 @@ graph_from_edge_list <- function(edges, nodes = NULL, directed = FALSE) {
   edge_table[["sign"]] <- sgn
 
   # Weighted degree per node: each edge adds its absolute weight to both of its
-  # nodes, and an edge without a weight adds 1.
+  # nodes, a self-loop once to its one, and an edge without a weight adds 1.
   edge_ids <- unique(c(src, tgt))
   weights <- if (is.null(wgt)) rep(1, length(src)) else abs(wgt)
   weights[is.na(weights)] <- 1
+  other <- src != tgt
   degree <- sum_by(
-    rep(weights, 2L),
-    match(c(src, tgt), edge_ids),
+    c(weights, weights[other]),
+    match(c(src, tgt[other]), edge_ids),
     length(edge_ids)
   )
 
@@ -947,14 +1068,18 @@ draw_graph <- function(
 #'
 #' @param x Numeric matrix or data.frame: A square weight / adjacency matrix, or
 #'   an edge-list data frame with `source` / `target` columns (and optional
-#'   `weight`, `sign`). For a matrix, dimnames supply node ids and `[i, j]` is
-#'   the edge weight (zero / `NA` entries produce no edge); the absolute value
-#'   drives thickness and the sign drives color. For an edge list, `source` and
-#'   `target` name the endpoints (the first two columns if those names are
-#'   absent), with optional `weight` and `sign` columns. Without `sign`, an edge
-#'   list with a negative weight takes the signs of its weights. Rows of one
-#'   pair of nodes, in either order in an undirected graph, are one edge where
-#'   their weights and signs agree, and stop the call where they differ.
+#'   `weight`, `sign`). For a matrix, dimnames supply node ids, the same for
+#'   rows and columns, and `[i, j]` is the edge weight (zero / `NA` entries
+#'   produce no edge); the absolute value drives thickness and the sign drives
+#'   color. An undirected graph takes an edge from either triangle, and stops
+#'   the call where both hold one with different weights. For an edge list,
+#'   `source` and `target` name the endpoints (the first two columns if those
+#'   names are absent), with optional `weight` and `sign` columns. Without
+#'   `sign`, an edge list with a negative weight takes the signs of its weights.
+#'   Rows of one pair of nodes, in either order in an undirected graph, are one
+#'   edge where their weights and signs agree, and stop the call where they
+#'   differ. Weights agree within 1e-9 of the largest, the rounding of a
+#'   computed matrix; two different whole numbers differ.
 #' @param nodes Optional Data frame: Node attributes (`id`/`name`, `label`,
 #'   `value`, `group`). Used only with edge-list input; ignored for matrix
 #'   input.

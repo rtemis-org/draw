@@ -8,7 +8,7 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * **A factor as `value` of `draw_choropleth()` or as `weight` of `draw_network()`.** Convert it with `as.numeric(as.character(value))`; the chart drew the positions of the levels.
 
-* **An infinite value in `y` of a line, bar, or scatter chart (also where `ylim` is set), in `value` of `draw_choropleth()`, or in a weight or `value` of `draw_network()`.** Set it to `NA`: `y[is.infinite(y)] <- NA`.
+* **An infinite value in `y` of a line, bar, or scatter chart (also where `ylim` is set), in `value` of `draw_choropleth()`, or in a weight or `value` of `draw_network()`, `GraphEdge()`, or `GraphNode()`.** Set it to `NA`: `y[is.infinite(y)] <- NA`.
 
 * **Dates as `y` of a line, scatter, or bar chart.** Give the dates as `x`, or draw a number, such as the days since the first date: `as.numeric(y - min(y))`.
 
@@ -16,7 +16,13 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * **Two nodes of one name in `draw_network()`,** in `nodes` or in the names of a matrix. Keep one row for each node: `nodes[!duplicated(nodes$id), , drop = FALSE]`; give a matrix unique names: `dimnames(x) <- rep(list(make.unique(rownames(x))), 2)`.
 
-* **Two rows of one pair of nodes in `draw_network()` with different weights or signs.** Combine them first. In an undirected network, `b` to `a` is the pair of `a` to `b`: `ends <- edges[c("source", "target")]; edges[c("source", "target")] <- list(do.call(pmin, ends), do.call(pmax, ends)); edges <- aggregate(weight ~ source + target, edges, sum)`. The chart drew the first weight. `draw_graph()` shows the error in place of the chart. Rows of one weight and sign, equal but for rounding, are one edge, which counts once in the `value` of its nodes.
+* **Two rows of one pair of nodes in `draw_network()` with different weights or signs.** Combine them first. In an undirected network, `b` to `a` is the pair of `a` to `b`: `ends <- edges[c("source", "target")]; edges[c("source", "target")] <- list(do.call(pmin, ends), do.call(pmax, ends)); edges <- aggregate(weight ~ source + target, edges, sum)`. The chart drew the first weight. `draw_graph()` shows the error in place of the chart. Rows of one weight and sign are one edge, which counts once in the `value` of its nodes. Two weights are one where they differ by at most 1e-9 of the largest weight, the rounding of a computed matrix; two different whole numbers always differ.
+
+* **A matrix in `draw_network()` whose two triangles hold different weights for one pair of nodes,** unless `directed = TRUE`. Set `directed = TRUE`, or combine the two: `(x + t(x)) / 2`. The chart drew the upper triangle. An edge that the lower triangle alone holds is drawn.
+
+* **A matrix in `draw_network()` whose rows and columns have different names,** such as the correlations between two sets of variables. Draw it with `draw_heatmap()`. The chart gave the columns the names of the rows.
+
+* **Two times of a bar chart with `y` that read the same on the clock,** an hour apart at the end of daylight saving time. Draw them in UTC: `attr(x, "tzone") <- "UTC"`.
 
 * **Two rows of one category and group in a `BarConfig`, of one x and group in `draw_line()` or a `LineConfig`, or of one region in `draw_choropleth()`.** Say how to combine them: `aggregate = "mean"`, `"median"`, or `"sum"`.
 
@@ -94,7 +100,9 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * Errors name the cause and the row or column for a line over the end of daylight saving time, a clustering without a distance between two rows, a map row without a location, and `y` without a value. `draw_histogram()` draws one value with `breaks = "Scott"` or `"FD"`.
 
-* Whole numbers of 16 digits, such as IDs and times in microseconds, lost their last digit; charts draw and show every whole number up to 2^53. Other numbers have 15 significant digits, so 0.3 and `0.1 + 0.2` are one x and one group.
+* `draw_network()` keeps an edge whose weight equals `threshold` but for rounding, and counts a self-loop of an edge list once in the `value` of its node, as it does for a matrix.
+
+* Whole numbers of 16 digits, such as IDs and times in microseconds, lost their last digit; charts draw, name, and group by every whole number up to 2^53. A number that names a category, a node, or a group is written in full, so 1e5 is "100000", where it was "1e+05". Other numbers have 15 significant digits, so 0.3 and `0.1 + 0.2` are one x and one group.
 
 * `draw_heatmap()`, `draw_volcano()`, `draw_manhattan()`, `draw_survival()`, `draw_survfit()`, and `draw_boxplot()` with observation points prepare large data 7 to 60 times faster: a heatmap of 500 by 500 cells takes 0.6 s in place of 20 s.
 
