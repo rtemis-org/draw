@@ -3,7 +3,7 @@
 # 2026- EDG rtemis.org
 
 # The network graph's config, compiling to a Sigma option whose `config` member
-# @rtemis/draw's network functions read (spec: draw/shared-builders#network).
+# @rtemis/draw's network functions read.
 #
 # The binding is the shape none of the other charts has: **the bound data is the
 # adjacency matrix itself**, not columns within a table. So this config has no
@@ -295,7 +295,7 @@ method(compile, NetworkConfig) <- function(
     color_by_group = config@color_by_group,
     resolution = config@cluster_resolution,
     blend_edges = config@blend_edges,
-    palette = config@palette %||% palette_colors(rtemis_colors),
+    palette = config@palette,
     node_color = config@node_color,
     positive_color = config@positive_color,
     negative_color = config@negative_color,

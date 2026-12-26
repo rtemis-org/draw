@@ -225,7 +225,7 @@ method(resolve, Scatter3DConfig) <- function(config, data = NULL, ...) {
 method(render_meta, Scatter3DConfig) <- function(config, option) {
   legend_meta("top", "outside")
 }
-# The request for the 3D scatter builder (spec: draw/shared-builders#scatter3d).
+# The request for the 3D scatter builder.
 # R checks the coordinates and fits the surfaces; the builder draws them.
 method(compile, Scatter3DConfig) <- function(
   config,
@@ -244,12 +244,21 @@ method(compile, Scatter3DConfig) <- function(
   z <- config_column(data, config@z, "z")
   group <- config_column(data, config@group, "group")
   input <- scatter3d_input(x, y, z, group, config@mode)
+  report_left_out(list(x = x, y = y, z = z, group = group))
   surfaces <- NULL
   if (!is.null(config@fit)) {
     keep <- input[["keep"]]
     surfaces <- lapply(input[["groups"]], function(g) {
       index <- keep & !is.na(input[["group"]]) & input[["group"]] == g
-      fit_surface(x[index], y[index], z[index], g, config)
+      surface <- fit_surface(
+        x[index],
+        y[index],
+        z[index],
+        chart_text(g),
+        config
+      )
+      surface[["name"]] <- g
+      surface
     })
   }
   BuildRequest(
@@ -257,7 +266,8 @@ method(compile, Scatter3DConfig) <- function(
     data = tabular_json(
       data,
       unique(c(config@x, config@y, config@z, config@group)),
-      surfaces = surfaces
+      surfaces = surfaces,
+      group = config@group
     ),
     config = config_members(config),
     appearance = list()
@@ -332,8 +342,9 @@ method(scatter3d_input, class_any) <- function(x, y, z, group, mode) {
       class = c("rtemis_null_input", "rtemis_input_error")
     )
   }
-  groups <- group_levels(group[keep])
-  group <- as.character(group)
+  groups <- group_keys(group, keep)
+  group <- groups[["key"]]
+  groups <- groups[["levels"]]
   for (v in values) {
     limits <- range(v[keep])
     if (!is.finite(diff(limits))) {
@@ -447,6 +458,9 @@ draw_scatter3d <- function(
     y <- x[, 2L]
     x <- x[, 1L]
   }
+  x <- as_doubles(x)
+  y <- as_doubles(y)
+  z <- as_doubles(z)
   group <- group_values(group, length(x))
   scatter3d_input(x, y, z, group, config@mode)
   config <- config_derive(

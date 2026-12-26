@@ -4,7 +4,7 @@
 
 # The scatter chart's config, the setup function that builds it, and its
 # compile method, which returns the build request the @rtemis/draw scatter
-# builder draws. spec: draw/shared-builders#scatter
+# builder draws.
 
 # %% ScatterConfig ----
 #' Scatter Chart Configuration
@@ -60,7 +60,9 @@
 #' @param fit_alpha Numeric `[0, 1]`: Opacity of the interval.
 #' @param point_size Numeric `(0, Inf)`: Symbol diameter in pixels of points
 #'   without `size`; with `size`, the largest value's symbol is five times it
-#'   across.
+#'   across. This function always sets it: a config document of another host
+#'   that leaves it out draws the largest symbol of `size` at a twelfth of the
+#'   plot's width, from 10 to 30 pixels.
 #' @param color_title Optional Character: Title of the color scale. `NULL` uses
 #'   the `color` column's name.
 #' @param size_title Optional Character: Title of the size key. `NULL` uses the
@@ -437,6 +439,7 @@ setup_ScatterConfig <- function(
 # property the author set is kept. `palette` stays NULL, so each interface
 # applies its own.
 method(resolve, ScatterConfig) <- function(config, data = NULL, ...) {
+  data <- measure_columns(data, config@y)
   keep <- if (!is.null(data) && !is.null(config@x) && !is.null(config@y)) {
     scatter_keep(config, data)
   }
@@ -530,12 +533,22 @@ method(compile, ScatterConfig) <- function(
   for (name in columns) {
     config_column(data, name, if (name %in% config@y) "y" else "x")
   }
+  data <- measure_columns(data, config@y)
+  report_left_out(list(
+    x = data[[config@x]],
+    # A row with a value in one of several `y` columns is drawn.
+    y = Reduce(function(a, b) ifelse(is.na(a), b, a), data[config@y]),
+    group = config_column(data, config@group, "group"),
+    size = config_column(data, config@size, "size"),
+    color = config_column(data, config@color, "color")
+  ))
   BuildRequest(
     type = "scatter",
     data = tabular_json(
       data,
       columns,
-      fits = fit_curves(config, data, keep = scatter_keep(config, data))
+      fits = fit_curves(config, data, keep = scatter_keep(config, data)),
+      group = config@group
     ),
     config = config_members(config),
     appearance = list()

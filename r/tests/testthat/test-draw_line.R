@@ -424,3 +424,103 @@ test_that("stack requires area, and a line has no point where a line below has n
   expect_true(is.na(opt$series[[2]]$data[[2]]$value[[2]]))
   expect_identical(opt$yAxis$min, 0L)
 })
+
+test_that("rows without a place and stacked points without a base are reported", {
+  skip_if_no_node()
+  data <- data.frame(x = c("a", "b", NA), g = c("p", NA, NA), y = 1:3)
+  for (setup in list(setup_BarConfig, setup_LineConfig)) {
+    config <- setup(x = "x", y = "y", group = "g")
+    expect_message(
+      compile(config, data = data),
+      "Left out 2 rows without a value of `x` or `group`"
+    )
+  }
+  expect_message(
+    draw_line(c(1, 2, NA), 1:3),
+    "Left out 1 row without a value of `x`"
+  )
+  # The rows are counted as given, and not as `aggregate` combines them.
+  expect_message(
+    draw_line(c(1, NA, NA, NA, NA), 1:5, aggregate = "mean"),
+    "Left out 4 rows without a value of `x`"
+  )
+  points <- data.frame(x = c(1, NA, 3, 4), y = c(1, 2, NA, 4), z = 1:4)
+  left_out <- "Left out 2 rows without a value of `x` or `y`"
+  expect_message(draw_scatter(points[["x"]], points[["y"]]), left_out)
+  config <- setup_ScatterConfig(x = "x", y = "y")
+  expect_message(compile(config, data = points), left_out)
+  # With two `y` columns, the row of the one that is missing is drawn.
+  config <- setup_ScatterConfig(x = "x", y = c("y", "z"))
+  expect_message(
+    compile(config, data = points),
+    "Left out 1 row without a value of `x`"
+  )
+  points[["s"]] <- c(Inf, 1, 1, NA)
+  for (role in c("size", "color")) {
+    config <- do.call(
+      setup_ScatterConfig,
+      stats::setNames(
+        list("z", "z", "s"),
+        c("x", "y", role)
+      )
+    )
+    expect_message(
+      compile(config, data = points),
+      paste0("Left out 2 rows without a finite value of `", role, "`")
+    )
+  }
+  expect_message(
+    draw_scatter(list(a = c(1, 2, NA)), list(a = 1:3)),
+    "Left out 1 row without a value of `x`"
+  )
+  expect_message(
+    draw_fit(c(1, 2, 3, NA), c(1, NA, 3, 4), fit = NULL),
+    "Left out 2 rows without a value of `x` or `y`"
+  )
+  radar <- data.frame(g = c("p", NA), u = 1:2, v = 3:4)
+  expect_message(
+    compile(
+      setup_RadarConfig(indicators = c("u", "v"), group = "g"),
+      data = radar
+    ),
+    "Left out 1 row without a value of `group`"
+  )
+  expect_no_message(compile(
+    setup_BarConfig(x = "x", y = "y", group = "g"),
+    data = data[1L, ]
+  ))
+
+  # The count is that of the points the builder leaves out.
+  set.seed(1L)
+  data <- expand.grid(x = 1:9, g = factor(c("a", "b", "c"), c("c", "a", "b")))
+  data[["u"]] <- ifelse(runif(27L) < 0.2, NA, 1)
+  data[["v"]] <- ifelse(runif(27L) < 0.2, NA, 1)
+  data <- data[runif(27L) > 0.1, ]
+  config <- setup_LineConfig(
+    x = "x",
+    y = c("u", "v"),
+    group = "g",
+    stack = TRUE,
+    area = TRUE,
+    points = TRUE
+  )
+  shown <- testthat::capture_messages(request <- compile(config, data = data))
+  drawn <- lapply(node_option(request)[["series"]], function(s) {
+    vapply(s[["data"]], function(point) point[[2L]], numeric(1L))
+  })
+  lost <- sum(!is.na(data[c("u", "v")])) - sum(!is.na(unlist(drawn)))
+  expect_gt(lost, 0L)
+  expect_match(
+    paste(shown, collapse = ""),
+    paste("Left out", lost, "points of stacked lines")
+  )
+})
+
+test_that("stacked lines at times of one millisecond keep every point", {
+  start <- as.POSIXct("2025-01-01", tz = "UTC")
+  x <- c(start, start + 1, start + 2e-4, start + 1 + 2e-4)
+  expect_no_message(
+    draw_line(x, 1:4, group = c("a", "a", "b", "b"), stack = TRUE, area = TRUE),
+    message = "Left out"
+  )
+})

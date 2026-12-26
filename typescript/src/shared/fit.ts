@@ -2,10 +2,11 @@
  * Fitted curves drawn over the points of a scatter chart and the lines of a
  * line chart. The host fits each model and hands the builder the curves; the
  * builder draws them in the color and under the legend entry of the series
- * each belongs to. spec: draw/shared-builders#fits
+ * each belongs to.
  */
 
 import { ddSci } from "./format.ts";
+import { categoryText } from "./source.ts";
 
 /**
  * The fit members of a config. `fit`, `fit_params`, `fit_per_group`, `se`,
@@ -57,8 +58,12 @@ export const FIT_MEMBERS = Object.freeze([
 export interface FitCurve {
   /** The `y` column fitted; unset with one `y` column. */
   readonly y?: string | null;
-  /** The group level fitted; unset without a group and for a pooled fit. */
-  readonly group?: string | null;
+  /**
+   * The group fitted, as its column holds it: a number and a logical are
+   * matched by the text the chart gives them. Unset without a group and for a
+   * pooled fit.
+   */
+  readonly group?: string | number | boolean | null;
   /** Evaluation points, increasing. */
   readonly x: readonly number[];
   /** Fitted values at `x`. */
@@ -147,14 +152,15 @@ export function fitSeries(
   curves.forEach((curve, at) => {
     checkCurve(curve, at);
     if (curve.x.length === 0) return;
+    const group = curve.group ?? null;
     const target = targets.find(
       (t) =>
         (!multiY || t.y === curve.y) &&
-        (pooled || (curve.group ?? null) === t.group || t.group === null),
+        (pooled || t.group === null || (group !== null && categoryText(group) === t.group)),
     );
     if (!target) {
       throw new Error(
-        `fits[${at}] (y = ${String(curve.y ?? null)}, group = ${String(curve.group ?? null)}) matches no series of the chart.`,
+        `fits[${at}] (y = ${String(curve.y ?? null)}, group = ${String(group)}) matches no series of the chart.`,
       );
     }
     const owned = !pooled || targets.every((t) => t.group === null);

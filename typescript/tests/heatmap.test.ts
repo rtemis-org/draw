@@ -213,7 +213,7 @@ describe("cells", () => {
       value: [0, 0, 0.5951],
       data: { note: "<b>", label: { formatter: "0.60" } },
     });
-    expect(tip).toBe("1 × 1: 0.60<br>&#60;b&#62;");
+    expect(tip).toBe("1 × 1: 0.60<br>&lt;b&gt;");
   });
 });
 
@@ -261,5 +261,28 @@ describe("heatmapMargins and fitHeatmap", () => {
       },
     );
     expect(update).toBeNull();
+  });
+});
+
+describe("a matrix of zeros", () => {
+  it("takes the background color, as zero does beside other values", () => {
+    const build = (values: number[][]) =>
+      buildHeatmapOption(
+        { values, row_names: ["a", "b"], col_names: ["u", "v"] },
+        {},
+        { background: "#FFFFFF" },
+      ) as any;
+    const colors = (values: number[][]) => build(values).visualMap.inRange.color as string[];
+    const zeros = colors([
+      [0, 0],
+      [0, 0],
+    ]);
+    expect(new Set(zeros.map((c) => c.toUpperCase()))).toEqual(new Set(["#FFFFFF"]));
+    expect(
+      colors([
+        [0, 1],
+        [0, 0],
+      ])[0]?.toUpperCase(),
+    ).toBe("#FFFFFF");
   });
 });

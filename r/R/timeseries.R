@@ -20,6 +20,8 @@
 #' @param x2,y2 Optional Character: Secondary time/value bindings. Unset x2 uses x.
 #' @param window Integer `[1, Inf)`: Number of observations per rolling window.
 #' @param roll_fn Character `{"none", "mean", "median", "min", "max", "sum"}`: Summary.
+#'   `draw_ts()` draws a rolling mean by default; a [TimeSeriesConfig], which
+#'   [draw_xt()] uses as well, draws none.
 #' @param align Character `{"center", "left", "right"}`: Window alignment.
 #' @param min_obs Optional Integer `[1, window]`: Fewest values present a window
 #'   needs for a summary; with fewer it is missing. `NULL` requires a majority
@@ -273,6 +275,21 @@ timeseries_table <- function(
   }
   # A column of a time type keeps its type when stacked.
   stack_times <- function(parts) {
+    # `c()` takes the class of its first part, and a date has no time of day:
+    # beside date-times, a date stands for its midnight in their time zone.
+    # All are held as the clock reads, in UTC, since a zone that changes its
+    # clock at midnight has days without one.
+    dates <- vapply(parts, inherits, logical(1L), what = "Date")
+    if (any(dates) && !all(dates)) {
+      zone <- attr(as.POSIXct(parts[!dates][[1L]]), "tzone")[1L] %||% ""
+      parts <- lapply(parts, function(part) {
+        if (!inherits(part, "Date")) {
+          part <- as.POSIXct(part)
+          attr(part, "tzone") <- zone
+        }
+        as.POSIXct(time_axis_ms(part) / 1000, tz = "UTC")
+      })
+    }
     out <- do.call(c, unname(parts))
     if (inherits(parts[[1L]], "POSIXct")) {
       attr(out, "tzone") <- attr(parts[[1L]], "tzone")
@@ -280,40 +297,55 @@ timeseries_table <- function(
     out
   }
   missing_like <- function(v, n) rep(v[NA_integer_], n)
+  # The columns that hold the roles beside the user's series.
+  own <- vapply(
+    c(
+      x = ".x",
+      x2 = ".x2",
+      group = ".group",
+      zt = ".zt",
+      shade_bin = ".shade_bin"
+    ),
+    internal_name,
+    character(1L),
+    taken = c(names(y), names(y2))
+  )
 
   if (is.list(x)) {
     for (i in seq_along(y)) {
       check_pairs(x[[i]], y[[i]])
     }
     sizes <- lengths(y)
+    y_column <- internal_name(".y", names(y2))
+    series <- internal_name(".series", names(y2))
     data <- data.frame(
-      .x = stack_times(x),
-      .y = unlist(y, use.names = FALSE),
-      .series = factor(rep(names(y), sizes), levels = names(y)),
-      check.names = FALSE
+      stack_times(x),
+      unlist(y, use.names = FALSE),
+      factor(rep(names(y), sizes), levels = names(y))
     )
-    bindings <- list(x = ".x", y = ".y", group = ".series")
+    names(data) <- c(own[["x"]], y_column, series)
+    bindings <- list(x = own[["x"]], y = y_column, group = series)
   } else {
     for (v in y) {
       check_pairs(x, v)
     }
-    data <- data.frame(.x = x, check.names = FALSE)
+    data <- stats::setNames(data.frame(x), own[["x"]])
     for (name in names(y)) {
       data[[name]] <- y[[name]]
     }
-    bindings <- list(x = ".x", y = names(y))
+    bindings <- list(x = own[["x"]], y = names(y))
     if (!is.null(group)) {
       group <- group_values(group, length(y[[1L]]))
-      data[[".group"]] <- group
-      bindings[["group"]] <- ".group"
+      data[[own[["group"]]]] <- group
+      bindings[["group"]] <- own[["group"]]
     }
     if (!is.null(zt)) {
-      data[[".zt"]] <- zt
-      bindings[["zt"]] <- ".zt"
+      data[[own[["zt"]]]] <- zt
+      bindings[["zt"]] <- own[["zt"]]
     }
     if (!is.null(shade_bin)) {
-      data[[".shade_bin"]] <- shade_bin
-      bindings[["shade_bin"]] <- ".shade_bin"
+      data[[own[["shade_bin"]]]] <- shade_bin
+      bindings[["shade_bin"]] <- own[["shade_bin"]]
     }
   }
   if (is.null(y2)) {
@@ -345,11 +377,11 @@ timeseries_table <- function(
       check.names = FALSE
     )
     data <- rbind(data, extra)
-    data[[".x2"]] <- stack_times(list(missing_like(tx2, n1), tx2))
+    data[[own[["x2"]]]] <- stack_times(list(missing_like(tx2, n1), tx2))
     for (name in names(y2)) {
       data[[name]] <- c(rep(NA_real_, n1), y2[[name]])
     }
-    bindings[["x2"]] <- ".x2"
+    bindings[["x2"]] <- own[["x2"]]
   }
   bindings[["y2"]] <- names(y2)
   list(data = data, bindings = bindings)
@@ -419,7 +451,6 @@ method(resolve, TimeSeriesConfig) <- function(config, data = NULL, ...) {
 # The option is built in JavaScript by @rtemis/draw, so compiling a time
 # series config gives the request the widget and SVG export pass to
 # `RtemisDraw.builders.timeseries`: the bound columns and the config.
-# spec: draw/shared-builders#time-series
 method(compile, TimeSeriesConfig) <- function(
   config,
   data = NULL,
@@ -455,6 +486,8 @@ draw_ts <- function(
   element_id = NULL,
   filename = NULL
 ) {
+  x <- as_doubles(x)
+  time <- as_doubles(time)
   config <- setup_TimeSeriesConfig(
     window = window,
     roll_fn = roll_fn,
@@ -513,6 +546,8 @@ draw_xt <- function(
   element_id = NULL,
   filename = NULL
 ) {
+  x <- as_doubles(x)
+  y <- as_doubles(y)
   if (!is.null(shade_bin) && length(shade_interval)) {
     abort(
       "Supply shade_bin or shade_interval, not both.",

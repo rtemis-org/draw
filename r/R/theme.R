@@ -7,7 +7,6 @@
 # tokens to each backend's theme in the browser and in Node: `themeObject()` for
 # ECharts, `networkTheme()`, `choroplethTheme()`, and `diagramTheme()` for the
 # Sigma.js, MapLibre, and Pele widgets. R holds no projection.
-# spec: draw/chart-appearance#the-theme
 
 # The arguments `Theme()` accepted before the token document, for one release.
 THEME_LEGACY_ARGS <- c(

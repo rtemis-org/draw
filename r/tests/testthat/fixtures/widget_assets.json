@@ -189,6 +189,14 @@
       "2f05461b2a2e13ee2df23a3d59d2b5ec"
     ]
   },
+  "rtemis-map-deps-1.0.1": {
+    "scripts": [
+      "rtemis-map-deps.js"
+    ],
+    "md5": [
+      "0373a31bbe423a0728a2971b7c9e326e"
+    ]
+  },
   "rtemis-map-scene-1.0.0": {
     "scripts": [
       "map_scene.js"
@@ -332,7 +340,7 @@
       "theme_watch.js"
     ],
     "md5": [
-      "cb88e7763d4869f0a911fc2efd43215f"
+      "b8614d9cc768586f7603e4562d61bbf5"
     ]
   },
   "rtemis-draw-renderers-1.4.0": {
@@ -546,9 +554,9 @@
       "panel_widget.js"
     ],
     "md5": [
-      "64c34ffc217d908a105ac3892bac3240",
-      "be28b58a666017f58b6a8e23dcf7ad7a",
-      "ca5750ba961ca56c09b06a83ae32205e"
+      "e9377729ec89d9e9e9bf2c19f178f720",
+      "65694ba2d4b88643fbfb93520068eab6",
+      "bd3b42a597716dee8489002fc39932be"
     ]
   },
   "rtemis-vector-theme-2.0.0": {
@@ -564,7 +572,7 @@
       "diagram_theme.js"
     ],
     "md5": [
-      "545da2aecd14ef80c132fab17596f15d"
+      "1b808ec38a176b99151ddb0453b9a05e"
     ]
   },
   "rtemis-draw-builders-0.10.1": {
@@ -604,7 +612,23 @@
       "rtemis-draw-builders.js"
     ],
     "md5": [
-      "d0cf989f49cdb042ddc6c3128913bc03"
+      "e41fdd42fb8340c34edc4e43fa760f05"
+    ]
+  },
+  "rtemis-draw-builders-0.13.1": {
+    "scripts": [
+      "rtemis-draw-builders.js"
+    ],
+    "md5": [
+      "c49588dba4add8047692a8150ac9c257"
+    ]
+  },
+  "rtemis-draw-builders-0.14.0": {
+    "scripts": [
+      "rtemis-draw-builders.js"
+    ],
+    "md5": [
+      "3978120520ed1311bd6b0e0d0735c232"
     ]
   },
   "rtemis-draw-binding-0.6.0": {
@@ -612,7 +636,7 @@
       "rtemis-draw.js"
     ],
     "md5": [
-      "7cd46634145a8d8bba172c73609ec03f"
+      "fadf328c1ea8b1aacb7377050ed7efd5"
     ]
   },
   "rtemis-graph-binding-0.6.0": {
@@ -620,7 +644,7 @@
       "rtemis-graph.js"
     ],
     "md5": [
-      "6786aa434d18e1549e0f4ee23c141c98"
+      "0f3a91420b1cfc8570c015f4c9565b47"
     ]
   },
   "rtemis-map-binding-0.6.0": {
@@ -628,7 +652,7 @@
       "rtemis-map.js"
     ],
     "md5": [
-      "7e5c2102046eb25b8fe87a6311a8e00a"
+      "83f638ea6adf346c58cc70126bc9f777"
     ]
   },
   "rtemis-diagram-binding-0.6.0": {
@@ -636,7 +660,7 @@
       "rtemis-diagram.js"
     ],
     "md5": [
-      "85009109cd16fea3ec1a071a8918d053"
+      "9cd7371a8dcae5fe582418022323a619"
     ]
   }
 }

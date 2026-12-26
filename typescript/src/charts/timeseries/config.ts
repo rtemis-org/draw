@@ -1,12 +1,14 @@
-import { tooltipValue } from "../../shared/format.ts";
-import { axisZoom, cartesianGrid } from "../../shared/layout.ts";
+import { escapeHtml, tooltipValue } from "../../shared/format.ts";
+import { axisZoom, cartesianGrid, TIME_AXIS_LABEL } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
+import { extent } from "../../shared/limits.ts";
 import {
   asArray,
   type ColumnNames,
   column,
   distinct,
   isTime,
+  levelsOf,
   type TabularData,
   textColumn,
   timeMs,
@@ -27,7 +29,6 @@ export type RollFn = "none" | "mean" | "median" | "min" | "max" | "sum";
  * An instance of the `chart/timeseries/v1` schema, written by rtemis.draw's
  * `TimeSeriesConfig` class. Every member is optional. `x`, `y`, `group`,
  * `x2`, `y2`, `zt`, and `shade_bin` name columns.
- * spec: draw/shared-builders#time-series
  */
 export interface TimeSeriesChartConfig extends LegendMembers {
   readonly type?: "timeseries";
@@ -116,17 +117,52 @@ export type RollingMembers = Pick<
   "window" | "roll_fn" | "align" | "min_obs"
 >;
 
-const SUMMARIES: Record<Exclude<RollFn, "none">, (v: number[]) => number> = {
+const SUMMARIES: Record<Exclude<RollFn, "none" | "median">, (v: number[]) => number> = {
   mean: (v) => v.reduce((a, b) => a + b, 0) / v.length,
-  median: (v) => {
-    const s = [...v].sort((a, b) => a - b);
-    const m = s.length >> 1;
-    return s.length % 2 ? (s[m] as number) : ((s[m - 1] as number) + (s[m] as number)) / 2;
-  },
-  min: (v) => Math.min(...v),
-  max: (v) => Math.max(...v),
+  min: (v) => extent(v)[0],
+  max: (v) => extent(v)[1],
   sum: (v) => v.reduce((a, b) => a + b, 0),
 };
+
+/** The first position of ascending `sorted` whose value is at least `v`. */
+function positionOf(sorted: readonly number[], v: number): number {
+  let low = 0;
+  let high = sorted.length;
+  while (low < high) {
+    const mid = (low + high) >> 1;
+    if ((sorted[mid] as number) < v) low = mid + 1;
+    else high = mid;
+  }
+  return low;
+}
+
+/**
+ * The rolling median: the window's values stay sorted while it moves, one value
+ * entering and one leaving at each position, where sorting each window anew
+ * takes seconds for long windows.
+ */
+function rollingMedian(
+  values: readonly (number | null)[],
+  width: number,
+  offset: number,
+  required: number,
+): (number | null)[] {
+  const sorted: number[] = [];
+  const enter = (k: number) => {
+    const v = values[k];
+    if (typeof v === "number") sorted.splice(positionOf(sorted, v), 0, v);
+  };
+  for (let k = 0; k < width - 1 - offset; k++) enter(k);
+  return values.map((_, i) => {
+    enter(i - offset + width - 1);
+    const gone = values[i - offset - 1];
+    if (typeof gone === "number") sorted.splice(positionOf(sorted, gone), 1);
+    const n = sorted.length;
+    if (n < required) return null;
+    const m = n >> 1;
+    return n % 2 ? (sorted[m] as number) : ((sorted[m - 1] as number) + (sorted[m] as number)) / 2;
+  });
+}
 
 /**
  * The rolling summary of `values` in their order: at each position, the
@@ -147,6 +183,7 @@ export function rollingValues(
   const required = config.min_obs ?? (fn === "sum" ? width : Math.floor(width / 2) + 1);
   const align = config.align ?? "center";
   const offset = align === "right" ? width - 1 : align === "left" ? 0 : Math.floor((width - 1) / 2);
+  if (fn === "median") return rollingMedian(values, width, offset, required);
   return values.map((_, i) => {
     const start = Math.max(i - offset, 0);
     const end = Math.min(i - offset + width - 1, values.length - 1);
@@ -249,12 +286,7 @@ function samples(
       return parts.map((b) => sample(b.label, axis, xs, numbers(b.name, b.member), () => true));
     }
     const groups = textColumn(data, config.group, "group");
-    const raw = column(data.columns, config.group, "group");
-    const present = (i: number) => raw[i] !== null && raw[i] !== undefined;
-    const levels = distinct(
-      groups.filter((_, i) => present(i)),
-      data.levels?.[config.group],
-    );
+    const levels = distinct(groups, levelsOf(data, config.group));
     return parts.flatMap((b) => {
       const ys = numbers(b.name, b.member);
       return levels.map((level) =>
@@ -263,7 +295,7 @@ function samples(
           axis,
           xs,
           ys,
-          (i) => present(i) && groups[i] === level,
+          (i) => groups[i] === level,
         ),
       );
     });
@@ -292,7 +324,6 @@ function sortedRows(xs: readonly (number | null)[]): number[] {
  * (`zt`) replace the time axis labels at their own times, every
  * `show_zt_every`-th and every phase zero; `shade_bin` shades each run of
  * ones. The time axis is a time axis, in UTC, when `x` is a time column.
- * spec: draw/shared-builders#time-series
  */
 export function buildTimeSeriesOption(
   data: TabularData,
@@ -347,6 +378,7 @@ export function buildTimeSeriesOption(
   const xAxis: Record<string, unknown> = {
     type: time ? "time" : "value",
     scale: true,
+    ...(time ? { axisLabel: { ...TIME_AXIS_LABEL } } : {}),
     ...(config.xlab ? { name: config.xlab } : {}),
   };
   if (config.zt || config.shade_bin) {
@@ -468,8 +500,6 @@ interface TooltipParam {
   readonly marker?: string;
   readonly axisValueLabel?: string;
 }
-
-const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /**
  * The axis tooltip of a time series chart: the time, then one row per series

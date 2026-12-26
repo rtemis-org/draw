@@ -1,5 +1,5 @@
 # The scatter chart and the fits shared with the line chart, built by the
-# @rtemis/draw scatter and line builders. spec: draw/shared-builders#scatter
+# @rtemis/draw scatter and line builders.
 
 scatter_data <- function(request) jsonlite::fromJSON(request@data)
 

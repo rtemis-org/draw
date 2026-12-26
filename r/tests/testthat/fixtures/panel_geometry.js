@@ -12,6 +12,7 @@ const context = {
   document: {createElement() {return {style: {}};}},
   rtemisDrawSurface: () => ({paint() {}, restore() {}}),
   rtemisDrawIsDarkMode: () => false,
+  rtemisDrawGuard: () => ({run(step) {step();}, clear() {}}),
   rtemisPanels: require(path.join(directory, 'panels.js')),
   rtemisDrawFactory(element, width, height, bounded) {
     assert.equal(bounded, true);
@@ -20,6 +21,7 @@ const context = {
     return {renderValue() {}, dispose() {}, resize(w,h) {state.width=w;state.height=h;}};
   }
 };
+context.AbortController = AbortController;
 vm.createContext(context);
 vm.runInContext(fs.readFileSync(path.join(directory, 'panel_widget.js'), 'utf8'), context);
 const figure = context.rtemisPanelFactory(host, 1450, 1000);

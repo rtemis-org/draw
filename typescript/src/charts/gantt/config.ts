@@ -4,8 +4,10 @@ import {
   asArray,
   type ColumnNames,
   column,
+  completeText,
   distinct,
   isTime,
+  levelsOf,
   type TabularData,
   textColumn,
   timeMs,
@@ -16,7 +18,6 @@ import { GANTT_BAR, type GanttPayload } from "./renderers.ts";
  * An instance of the `chart/gantt/v1` schema, written by rtemis.draw's
  * `GanttConfig` class. Every member is optional. `label`, `start`, `end`,
  * `group`, `tooltip`, and `border` name columns of the task table.
- * spec: draw/shared-builders#gantt
  */
 export interface GanttChartConfig extends LegendMembers {
   readonly type?: "gantt";
@@ -105,7 +106,6 @@ export function ganttHeight(rows: number, rowPx: number = GANTT_ROW_PX): number 
  * first appearance. With `group`, each group is one series in the legend, in
  * level order; `border` outlines the bars it flags. Hovering a bar shows its
  * tooltip text.
- * spec: draw/shared-builders#gantt
  */
 export function buildGanttOption(
   data: TabularData,
@@ -113,7 +113,7 @@ export function buildGanttOption(
   appearance: GanttAppearance = {},
 ): Record<string, unknown> {
   const labelColumn = config.label ?? "label";
-  const labels = textColumn(data, labelColumn, "label");
+  const labels = completeText(data, labelColumn, "label", "a label");
   if (labels.length === 0) throw new Error("A Gantt chart needs at least one task.");
   const bound = (member: "start" | "end") => {
     const name = config[member] ?? member;
@@ -130,15 +130,23 @@ export function buildGanttOption(
   };
   const starts = bound("start");
   const ends = bound("end");
-  const tips = config.tooltip ? textColumn(data, config.tooltip, "tooltip") : labels;
+  const backward = starts.findIndex((start, i) => (ends[i] as number) < start);
+  if (backward >= 0) {
+    throw new Error(
+      `Each task must end at or after its start; '${labels[backward]}' in row ${backward + 1} ended before it.`,
+    );
+  }
+  const tips = config.tooltip
+    ? textColumn(data, config.tooltip, "tooltip").map((tip, i) => tip ?? labels[i])
+    : labels;
   const flags = config.border
     ? column(data.columns, config.border, "border").map((v) => (v === true || v === 1 ? 1 : 0))
     : null;
 
   const rows = distinct(labels);
   const rowOf = new Map(rows.map((r, i) => [r, i]));
-  const groups = config.group ? textColumn(data, config.group, "group") : null;
-  const levels = groups ? distinct(groups, data.levels?.[config.group as string]) : [""];
+  const groups = config.group ? completeText(data, config.group, "group", "a group") : null;
+  const levels = groups ? distinct(groups, levelsOf(data, config.group as string)) : [""];
 
   const palette = asArray(config.palette);
   const colors = palette.length > 0 ? palette : (appearance.palette ?? []);
@@ -169,7 +177,11 @@ export function buildGanttOption(
   });
 
   const zoom = config.zoom ?? true;
-  const time = config.axis_type === "time";
+  // Dates have no reading as numbers: their axis is one of times.
+  const time =
+    config.axis_type === "time" ||
+    isTime(data, config.start ?? "start") ||
+    isTime(data, config.end ?? "end");
   const controls = zoom ? xyZoom(true) : null;
   return {
     ...(config.title ? { title: { text: config.title, left: "center" } } : {}),

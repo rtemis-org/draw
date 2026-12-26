@@ -2,6 +2,7 @@ import { formatNumber } from "../../shared/format.ts";
 import { axisZoom, xyZoom } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { calcLimits } from "../../shared/limits.ts";
+import { progressive } from "../../shared/progressive.ts";
 import { asArray, type ColumnNames } from "../../shared/source.ts";
 import { SIGN_COLORS } from "../../theme/tokens.ts";
 
@@ -21,7 +22,6 @@ export type PAdjustMethod =
  * `SignificanceConfig` class. Every member is optional. The members that bind
  * columns, `p_adjust_method` and `n_tests` are applied by the host, which
  * adjusts the p-values over the whole family ({@link SignificanceData}).
- * spec: draw/shared-builders#significance
  */
 export interface SignificanceChartConfig extends LegendMembers {
   readonly type?: "significance";
@@ -206,7 +206,6 @@ const finite = (v: number | null | undefined): v is number =>
  * smallest raw p-values (ties in input order); the labels carry
  * `rtemisRepelLabels` for {@link applyRepelLabels}. Manhattan bars above 40
  * outcomes leave the outcome axis unlabeled; hover names each bar.
- * spec: draw/shared-builders#significance
  */
 export function buildSignificanceOption(
   data: SignificanceData,
@@ -462,5 +461,6 @@ export function buildSignificanceOption(
     ...(dataZoom ? { dataZoom } : {}),
     ...(xyZoomed ? { toolbox: xyZoomed.toolbox } : {}),
     series,
+    ...progressive(series),
   };
 }

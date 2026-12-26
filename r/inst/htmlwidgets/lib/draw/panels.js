@@ -1,5 +1,4 @@
 // Shared geometry for independent chart panels in browser and SVG export.
-// spec: draw/first-cran-release#current-static-export-boundary
 // Child EChartsOption references stay local to each ECharts instance.
 // Its fit steps delegate to the bundled @rtemis/draw: in Node the module
 // beside this file, in the browser the RtemisDraw global the widget loads.
@@ -59,7 +58,7 @@
     rtemisDraw().attachLabelLayouts(payload.option);
   }
   // Value axis end labels only on ticks (`fitEndpointLabels()` in
-  // @rtemis/draw). spec: draw/zoom-controls#endpoint-labels
+  // @rtemis/draw).
   function fitEndpointLabels(chart, payload) {
     rtemisDraw().fitEndpointLabels(chart, {option: payload?.option});
   }
@@ -67,7 +66,6 @@
   // option, the build-time hints the payload carries (heatmap cells, the
   // aspect box, A3 sizes), and its legend members. Returns the fit's result,
   // with the height an unbounded A3 surface takes.
-  // spec: draw/chart-appearance#build-and-fit
   function fitChart(echarts, chart, payload, bounded = true) {
     return rtemisDraw().fit(echarts, chart, {
       type: payload.fitKeys ? 'scatter' : (payload.build?.type ?? null),

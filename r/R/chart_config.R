@@ -346,7 +346,7 @@ config_column <- function(data, column, argument) {
       class = c("rtemis_value_error", "rtemis_input_error")
     )
   }
-  data[[column]]
+  vector_columns(list(as_doubles(data[[column]])))[[1L]]
 } # /rtemis.draw::config_column
 
 
@@ -559,8 +559,11 @@ method(draw, ChartConfig) <- function(
   ...,
   data = NULL
 ) {
+  # Before any method reads a column: the bits of a 64-bit integer pass
+  # `is.numeric()` as a double of another value.
+  data <- vector_columns(as_doubles(data))
   # A config read from a chart record draws with the record's theme unless
-  # the caller passes one. spec: draw/chart-appearance#the-theme
+  # the caller passes one.
   theme <- theme %||% option@theme
   built <- compile(option, data = data, theme = theme)
   meta <- render_meta(option, built)

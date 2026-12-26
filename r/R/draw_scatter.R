@@ -4,7 +4,6 @@
 
 # The vector entry point of the scatter chart. It builds a ScatterConfig and a
 # build request for the @rtemis/draw scatter builder, the one rtemislive uses.
-# spec: draw/shared-builders#scatter
 
 # %% draw_scatter ----
 #' Draw a Scatter Plot
@@ -47,7 +46,7 @@
 #' The widget solves the box from the width of its container, and again on
 #' every resize.
 #'
-#' @param x Numeric vector or one-column data frame: X values. A data frame's
+#' @param x Numeric, Date, or POSIXct vector, or one-column data frame: X values. A data frame's
 #'   column name is the default `xlab`.
 #' @param y Numeric vector or one-column data frame: Y values. A data frame's
 #'   column name is the default `ylab`.
@@ -323,13 +322,18 @@ scatter_request <- function(
     hover,
     color
   )
+  # On a time axis, limits are epoch milliseconds, as positions are.
+  time_x <- is_time_axis(input[["x"]])
+  if (time_x && !is.null(xlim)) {
+    xlim <- time_axis_ms(xlim)
+  }
   validate_axis_lim(xlim, "xlim")
   validate_axis_lim(ylim, "ylim")
   # The fixed-aspect box is solved in the browser from the four margins, and
   # `square` with `equal_axes` puts both axes on one interval; both are
   # checked here so that an error stops the call rather than the render.
   equal_axis_limits(
-    input[["x"]],
+    if (!time_x) input[["x"]],
     input[["y"]],
     xlim,
     ylim,
@@ -354,7 +358,7 @@ scatter_request <- function(
       y = input[["y"]],
       # A logical group is labeled as R prints it: TRUE or FALSE.
       group = if (is.logical(input[["group"]])) {
-        as.character(input[["group"]])
+        chart_text(input[["group"]])
       } else {
         input[["group"]]
       },
@@ -409,7 +413,12 @@ scatter_request <- function(
   data <- as.data.frame(data, stringsAsFactors = FALSE)
   BuildRequest(
     type = "scatter",
-    data = tabular_json(data, names(data), fits = fit_curves(config, data)),
+    data = tabular_json(
+      data,
+      names(data),
+      fits = fit_curves(config, data),
+      group = config@group
+    ),
     config = config_members(config),
     appearance = list()
   )

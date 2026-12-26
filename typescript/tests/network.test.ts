@@ -46,7 +46,7 @@ const triangle: GraphModel = {
     { source: "a", target: "b", weight: 2, sign: 1 },
     { source: "b", target: "c", weight: -1, sign: -1 },
     { source: "a", target: "c" },
-    { source: "b", target: "a", weight: 5 },
+    { source: "b", target: "a", weight: 2, sign: 1 },
     { source: "a", target: "zz" },
   ],
   directed: false,
@@ -95,6 +95,38 @@ describe("buildNetworkGraph", () => {
     expect(graph.getEdgeAttributes("0")).toEqual({ weightNorm: 1, sign: 1, louvainWeight: 1 });
     expect(graph.getEdgeAttributes("1")).toEqual({ weightNorm: 0.5, sign: -1, louvainWeight: 0 });
     expect(graph.getEdgeAttributes("2")).toEqual({ weightNorm: 0.5, sign: 0, louvainWeight: 0.5 });
+  });
+
+  it("draws a repeated edge once, and stops where its weight or sign differs", () => {
+    const nodes = [{ id: "a" }, { id: "b" }];
+    const build = (edges: GraphModel["edges"], directed = false) =>
+      buildNetworkGraph({ nodes, edges, directed }, {}, libraries).size;
+    const edge = { source: "a", target: "b", weight: 2 };
+    const back = { source: "b", target: "a", weight: 2 };
+    expect(build([edge, back, edge])).toBe(1);
+    expect(build([edge, { ...back, weight: 3 }], true)).toBe(2);
+    // The same number but for rounding.
+    expect(
+      build([
+        { ...edge, weight: 0.3 },
+        { ...back, weight: 0.1 + 0.2 },
+      ]),
+    ).toBe(1);
+    const pair = (a: number, b: number) =>
+      build([
+        { ...edge, weight: a },
+        { ...back, weight: b },
+        { source: "a", target: "a", weight: 1 },
+      ]);
+    expect(pair(0.2, 0.2 + 1e-10)).toBe(2);
+    expect(() => pair(0.2, 0.2 + 1e-6)).toThrow("different weights");
+    // Whole numbers are the same only where they are equal.
+    expect(() => pair(1e15 + 1, 1e15 + 2)).toThrow("different weights");
+    expect(pair(Number.NaN, Number.NaN)).toBe(2);
+    expect(() => pair(1, Number.POSITIVE_INFINITY)).toThrow("must be finite or missing");
+    expect(() => build([edge, { ...back, weight: null }])).toThrow("different weights");
+    expect(() => build([edge, { ...back, weight: 3 }])).toThrow("Two edges join 'b' and 'a'");
+    expect(() => build([edge, { ...edge, sign: -1 }], true)).toThrow("different weights or signs");
   });
 
   it("gives the same positions for a seed, and others for another seed", () => {

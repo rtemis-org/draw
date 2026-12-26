@@ -4,14 +4,16 @@
 
 # What a value axis measures: the rows a host combines before an
 # @rtemis/draw builder draws them, and the axis name of the measure.
-# spec: draw/shared-builders#bar
 
 # %% aggregate_rows ----
 #' Combine the rows that share their key columns
 #'
 #' One row per distinct combination of the key columns, in order of first
 #' appearance, with each value column summarized by `fn`. Missing values are
-#' left out of each summary. Factor key columns keep their levels.
+#' left out of each summary, and a combination without a value has none, its sum
+#' included: a sum of 0 would read as a measured zero. Factor key columns keep
+#' their levels, and a missing key is a key of its own, apart from the text
+#' "NA". Numbers are compared as the chart holds them (`chart_numbers()`).
 #'
 #' @param data Data frame: The chart data.
 #' @param keys Character: Key columns: a bar's category and group, or a
@@ -31,7 +33,7 @@ aggregate_rows <- function(data, keys, values, fn = NULL, count = NULL) {
   summary <- if (length(values) > 0L) {
     switch(
       fn,
-      sum = function(v) sum(v, na.rm = TRUE),
+      sum = function(v) if (all(is.na(v))) NA_real_ else sum(v, na.rm = TRUE),
       mean = function(v) {
         if (all(is.na(v))) NA_real_ else mean(v, na.rm = TRUE)
       },
@@ -40,12 +42,13 @@ aggregate_rows <- function(data, keys, values, fn = NULL, count = NULL) {
       }
     )
   }
-  key <- do.call(
-    paste,
-    c(lapply(keys, function(k) as.character(data[[k]])), sep = "\r")
-  )
+  columns <- lapply(keys, function(k) chart_numbers(as_doubles(data[[k]])))
+  at <- lapply(columns, function(v) match(v, v))
+  key <- do.call(paste, at)
   first <- !duplicated(key)
-  out <- lapply(keys, function(k) data[[k]][first])
+  out <- lapply(seq_along(keys), function(i) {
+    columns[[i]][at[[i]]][first]
+  })
   names(out) <- keys
   index <- match(key, key[first])
   for (v in values) {
@@ -60,6 +63,48 @@ aggregate_rows <- function(data, keys, values, fn = NULL, count = NULL) {
   }
   as.data.frame(out, stringsAsFactors = FALSE, optional = TRUE)
 } # /rtemis.draw::aggregate_rows
+
+
+# %% report_left_out ----
+#' Report the rows a chart leaves out for a missing value
+#'
+#' An infinite position, size, or color has no place either.
+#'
+#' @param columns Named list: The values of each argument that places a row,
+#'   such as `x` and `group`; `NULL` for one that is unset.
+#'
+#' @return `NULL`, invisibly.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+report_left_out <- function(columns) {
+  columns <- drop_nulls(columns)
+  infinite <- vapply(
+    columns,
+    function(v) {
+      if (is.numeric(v) && !is.object(v)) {
+        largest_size(v) == Inf
+      } else {
+        any(is.infinite(v))
+      }
+    },
+    logical(1L)
+  )
+  columns <- columns[infinite | vapply(columns, anyNA, logical(1L))]
+  if (length(columns)) {
+    missing <- lapply(columns, function(v) is.na(v) | is.infinite(v))
+    n <- sum(Reduce(`|`, missing))
+    msg(
+      "Left out",
+      n,
+      ngettext(n, "row", "rows"),
+      if (any(infinite)) "without a finite value of" else "without a value of",
+      paste0(paste0("`", names(missing), "`", collapse = " or "), ".")
+    )
+  }
+  invisible()
+} # /rtemis.draw::report_left_out
 
 
 # %% value_label ----

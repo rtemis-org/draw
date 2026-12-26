@@ -4,8 +4,8 @@ import {
   asArray,
   type ColumnNames,
   column,
+  completeText,
   type TabularData,
-  textColumn,
 } from "../../shared/source.ts";
 import { RTEMIS_PALETTE } from "../../theme/tokens.ts";
 
@@ -13,7 +13,6 @@ import { RTEMIS_PALETTE } from "../../theme/tokens.ts";
  * An instance of the `chart/sankey/v1` schema, written by rtemis.draw's
  * `SankeyConfig` class. Every member is optional. `source`, `target`, and
  * `value` name columns of the link table.
- * spec: draw/shared-builders#sankey
  */
 export interface SankeyChartConfig extends MarginMembers {
   readonly type?: "sankey";
@@ -92,8 +91,8 @@ export interface SankeyLink {
 export function sankeyLinks(data: TabularData, config: SankeyChartConfig): SankeyLink[] {
   const sourceName = config.source ?? "source";
   const valueName = config.value ?? "value";
-  const sources = textColumn(data, sourceName, "source");
-  const targets = textColumn(data, config.target ?? "target", "target");
+  const sources = completeText(data, sourceName, "source", "a node");
+  const targets = completeText(data, config.target ?? "target", "target", "a node");
   const values = column(data.columns, valueName, "value");
   const sums = new Map<string, SankeyLink>();
   sources.forEach((source, i) => {
@@ -152,7 +151,6 @@ function findCycle(links: readonly SankeyLink[]): string[] | null {
  * `link_color` says, with curveness 0.5; hovering a node highlights its
  * adjacent links. A horizontal diagram's right margin holds the longest label
  * of a node that is only a target.
- * spec: draw/shared-builders#sankey
  */
 export function buildSankeyOption(
   data: TabularData,

@@ -5,7 +5,6 @@
 # The line chart's config. Multi-series like bar, plus a background-band binding
 # (`blocks`) and axis limits like scatter. compile() returns a BuildRequest,
 # whose option @rtemis/draw's line builder builds in the widget and in Node.
-# spec: draw/shared-builders#line
 
 # %% LineConfig ----
 #' Line Chart Configuration
@@ -26,7 +25,9 @@
 #' @param aggregate Character \{"none", "sum", "mean", "median"\}: How the `y`
 #'   values of rows sharing an x and group combine into one point. A line
 #'   joins one value per x, so with `"none"` two such rows are an error.
-#'   Missing values are left out of each summary.
+#'   Missing values are left out of each summary, and a point without a value
+#'   is not drawn. Numbers of `x` are one where they agree when rounded to 15
+#'   significant digits; two neighbors that round apart stay two points.
 #' @param blocks Optional Character: Column whose contiguous runs shade vertical
 #'   background bands.
 #' @param smooth Logical: Draw smoothed lines.
@@ -530,9 +531,15 @@ method(compile, LineConfig) <- function(
     config_column(data, name, if (name %in% config@y) "y" else "x")
   }
   rows <- line_rows(config, data)
+  report_line_omissions(config, data, rows)
   BuildRequest(
     type = "line",
-    data = tabular_json(rows, columns, fits = fit_curves(config, rows)),
+    data = tabular_json(
+      rows,
+      columns,
+      fits = fit_curves(config, rows),
+      group = config@group
+    ),
     config = config_members(config),
     appearance = list()
   )
@@ -543,7 +550,10 @@ method(compile, LineConfig) <- function(
 #' The rows a line chart draws
 #'
 #' With `aggregate` set, one row per x, group, and band level, the `y` columns
-#' summarized as `aggregate` says; otherwise the data as given.
+#' summarized as `aggregate` says; otherwise the rows as given. The `y` columns
+#' are numbers with a value among them. A time axis shows the clock of the
+#' times' zone, so two times that read the same, an hour apart at the end of
+#' daylight saving time, have one place on it, and stop the call.
 #'
 #' @param config [LineConfig].
 #' @param data Optional Data frame: The chart data.
@@ -554,13 +564,137 @@ method(compile, LineConfig) <- function(
 #' @keywords internal
 #' @noRd
 line_rows <- function(config, data) {
-  if (is.null(data) || config@aggregate == "none" || is.null(config@x)) {
+  if (is.null(data) || is.null(config@x)) {
     return(data)
   }
-  aggregate_rows(
-    data,
-    c(config@x, config@group, config@blocks),
-    config@y,
-    config@aggregate
-  )
+  data <- measure_columns(data, config@y)
+  bound <- intersect(config@y, names(data))
+  empty <- vapply(data[bound], function(v) all(is.na(v)), logical(1L))
+  if (length(bound) && all(empty)) {
+    abort(
+      "`y` must hold at least one value to draw. ",
+      if (length(data[[bound[[1L]]]])) {
+        "Every value was missing."
+      } else {
+        "It was empty."
+      },
+      class = c("rtemis_null_input", "rtemis_input_error")
+    )
+  }
+  if (config@aggregate != "none") {
+    data <- aggregate_rows(
+      data,
+      c(config@x, config@group, config@blocks),
+      config@y,
+      config@aggregate
+    )
+  }
+  check_clock_times(data, config@x, config@group)
+  data
 } # /rtemis.draw::line_rows
+
+
+# %% report_line_omissions ----
+#' Report the rows and stacked points a line chart leaves out
+#'
+#' A row without an x or a group has no place. A stacked line stands on the sum
+#' of the lines below it, in the order of the groups and then of the `y`
+#' columns, and has no point where one of them has none.
+#'
+#' @param config [LineConfig].
+#' @param data Data frame: The rows as given, which are the ones counted.
+#' @param rows Data frame: The rows of `line_rows()`, where the stacked points
+#'   are.
+#'
+#' @return `NULL`, invisibly.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+report_line_omissions <- function(config, data, rows) {
+  report_left_out(list(
+    x = config_column(data, config@x, "x"),
+    group = config_column(data, config@group, "group")
+  ))
+  if (!config@stack) {
+    return(invisible())
+  }
+  # Points stand where the axis has them: times by their milliseconds.
+  x <- config_column(rows, config@x, "x")
+  x <- if (is_time_axis(x)) time_axis_ms(x) else chart_numbers(x)
+  x[is.infinite(x)] <- NA
+  group <- config_column(rows, config@group, "group") %||%
+    rep(TRUE, length(x))
+  groups <- group_keys(group, !is.na(x) & !is.na(group))
+  of <- split(seq_along(x), match(groups[["key"]], unlist(groups[["levels"]])))
+  base <- unique(x)
+  n <- 0L
+  for (own in of) {
+    for (y in config@y) {
+      at <- x[own[!is.na(x[own]) & !is.na(rows[[y]][own])]]
+      n <- n + sum(!at %in% base)
+      base <- base[base %in% at]
+    }
+  }
+  if (n) {
+    msg(
+      "Left out",
+      n,
+      ngettext(n, "point", "points"),
+      "of stacked lines where a line below has no value."
+    )
+  }
+  invisible()
+} # /rtemis.draw::report_line_omissions
+
+
+# %% check_clock_times ----
+#' Stop where two times of a line or a bar chart read the same on the clock
+#'
+#' Two times read the same an hour apart, at the end of daylight saving time,
+#' or within one millisecond, which a time axis does not resolve.
+#'
+#' @param data Data frame or Named list: The rows to draw.
+#' @param x Character: Name of the x column.
+#' @param group Optional Character: Name of the group column.
+#'
+#' @return `NULL`, invisibly.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+check_clock_times <- function(data, x, group = NULL) {
+  time <- data[[x]]
+  if (!inherits(time, "POSIXt")) {
+    return(invisible())
+  }
+  keys <- function(at) {
+    if (is.null(group)) at else paste(at, chart_text(data[[group]]))
+  }
+  instant <- as.numeric(as.POSIXct(time))
+  clock <- time_axis_ms(time)
+  again <- which(
+    duplicated(keys(clock)) & !duplicated(keys(instant)) & !is.na(instant)
+  )
+  if (length(again)) {
+    first <- match(keys(clock)[[again[[1L]]]], keys(clock))
+    if (abs(instant[[again[[1L]]]] - instant[[first]]) < 1) {
+      abort(
+        "`x` must hold times at least 1 ms apart, the resolution of a time ",
+        "axis. Two times fall in the millisecond ",
+        format(time[[again[[1L]]]], "%Y-%m-%d %H:%M:%OS3"),
+        ". Draw the time as a number, such as the seconds since the first: ",
+        "`as.numeric(x) - as.numeric(x[1])`.",
+        class = c("rtemis_value_error", "rtemis_input_error")
+      )
+    }
+    abort(
+      "`x` must hold times that read differently on the clock. Two times read ",
+      format(time[[again[[1L]]]], "%Y-%m-%d %H:%M:%S"),
+      ", before and after the change from daylight saving time. Draw them in ",
+      "UTC: `attr(x, \"tzone\") <- \"UTC\"`.",
+      class = c("rtemis_value_error", "rtemis_input_error")
+    )
+  }
+  invisible()
+} # /rtemis.draw::check_clock_times

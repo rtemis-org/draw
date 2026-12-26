@@ -1,6 +1,5 @@
 // Legend titles: drawn once, inside the canvas, clear of the legend items and
 // of the plotting area for outside placement, and stable across repeated fits.
-// spec: draw/legend-title
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const input = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 const echarts = require(input.echarts), layout = require(input.layout);

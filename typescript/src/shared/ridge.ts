@@ -1,6 +1,6 @@
 /**
  * The ridge layout of the distribution builders: one row per sample on a
- * shared x range. spec: draw/shared-builders#histogram
+ * shared x range.
  */
 
 /** What a ridge layout needs from a built distribution chart. */
@@ -17,6 +17,8 @@ export interface RidgeInput {
   readonly y: readonly [number, number];
   /** Bottom axis name; `null` draws none. */
   readonly xlab: string | null;
+  /** Members of the x axes beside their range: the type and the labels of a time axis. */
+  readonly xAxis?: Record<string, unknown>;
   /** Zoom every row's x axis together. */
   readonly zoom: boolean;
 }
@@ -44,6 +46,7 @@ export function ridgeOption(input: RidgeInput): Record<string, unknown> {
     })),
     xAxis: names.map((_, i) => ({
       type: "value",
+      ...input.xAxis,
       min: input.x[0],
       max: input.x[1],
       gridIndex: i,

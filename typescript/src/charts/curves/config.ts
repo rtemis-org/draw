@@ -1,6 +1,8 @@
 import { ddSci } from "../../shared/format.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
+import { progressive } from "../../shared/progressive.ts";
 import { asArray, type ColumnNames } from "../../shared/source.ts";
+import { hoverVertices, THIN_FROM } from "../../shared/thin.ts";
 import { SIGN_COLORS } from "../../theme/tokens.ts";
 import type { AspectHint } from "../line/config.ts";
 
@@ -40,7 +42,6 @@ interface CurveMembers extends LegendMembers {
  * An instance of the `chart/roc/v1` schema, written by rtemis.draw's
  * `ROCConfig` class. Every member is optional. The members that bind and
  * group the records are applied by the host, which computes {@link CurveData}.
- * spec: draw/shared-builders#curves
  */
 export interface RocChartConfig extends CurveMembers {
   readonly type?: "roc";
@@ -57,7 +58,6 @@ export interface RocChartConfig extends CurveMembers {
  * An instance of the `chart/pr/v1` schema, written by rtemis.draw's
  * `PRConfig` class. Every member is optional. The members that bind and group
  * the records are applied by the host, which computes {@link CurveData}.
- * spec: draw/shared-builders#curves
  */
 export interface PrChartConfig extends CurveMembers {
   readonly type?: "pr";
@@ -297,26 +297,11 @@ function buildCurveOption(
   for (const c of curves) {
     const g = groups[c.group] as CurveGroup;
     const color = colorOf(g);
-    series.push({
+    const line = {
       type: "line",
       name: labels[c.group],
-      data: c.x.map((x, j) => [
-        x,
-        c.y[j],
-        c.summary,
-        c.fold,
-        c.omitted ?? 0,
-        fmt(x),
-        fmt(c.y[j] as number),
-        fmt(c.summary),
-      ]),
       smooth: false,
       step: kind.step,
-      // Transparent points are the hover targets of the point tooltip; only
-      // the hovered point shows, so the drawn chart and SVG keep the line.
-      showSymbol: true,
-      symbol: "circle",
-      symbolSize: 8,
       connectNulls: false,
       clip: true,
       lineStyle: {
@@ -325,8 +310,18 @@ function buildCurveOption(
         opacity: perResample ? (config.fold_opacity ?? 0.45) : 1,
         type: lineTypes[splits.indexOf(g.split) % 3],
       },
-      itemStyle: { ...(color ? { color } : {}), opacity: 0 },
       z: 3,
+    };
+    // Transparent points are the hover targets of the point tooltip; only
+    // the hovered point shows, so the drawn chart and SVG keep the line.
+    const targets = {
+      data: hoverVertices(c.x, c.y).map((j) => {
+        const [x, y] = [c.x[j] as number, c.y[j] as number];
+        return [x, y, c.summary, c.fold, c.omitted ?? 0, fmt(x), fmt(y), fmt(c.summary)];
+      }),
+      symbol: "circle",
+      symbolSize: 8,
+      itemStyle: { ...(color ? { color } : {}), opacity: 0 },
       emphasis: { itemStyle: { opacity: 1 } },
       // A display name and an ordinal type, so the tooltip reads each value's
       // `ddSci()` text without a formatter (DimensionDefinition).
@@ -341,7 +336,30 @@ function buildCurveOption(
         })),
       ],
       encode: { x: 0, y: 1, tooltip: [5, 6, 7, 3] },
-    });
+    };
+    if (c.x.length <= THIN_FROM) {
+      series.push({ ...line, ...targets, showSymbol: true });
+    } else {
+      // The line runs through every vertex, and a series of its name, so that
+      // one legend entry toggles both, holds the targets. It is a scatter
+      // series: ECharts draws a line series through its points.
+      series.push({
+        ...line,
+        data: c.x.map((x, j) => [x, c.y[j]]),
+        symbol: targets.symbol,
+        showSymbol: false,
+        itemStyle: targets.itemStyle,
+        silent: true,
+      });
+      series.push({
+        type: "scatter",
+        name: line.name,
+        ...targets,
+        ...progressive([targets]),
+        clip: true,
+        z: 3,
+      });
+    }
   }
   const active = [...new Set(curves.map((c) => c.group))];
   if (baselines) {

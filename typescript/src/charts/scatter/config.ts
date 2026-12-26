@@ -1,10 +1,11 @@
 import {
   COLOR_SCALE_LENGTH,
-  KEY_COLUMN_WIDTH,
+  reserveKeyColumn,
   type SizeKeySpec,
   sizeKeyElement,
   sizeKeyValues,
 } from "../../layout/keys.ts";
+import { MAX_SYMBOL_SIZE, type SymbolScale, symbolSizer } from "../../layout/symbols.ts";
 import {
   FIT_MEMBERS,
   type FitCurve,
@@ -12,16 +13,24 @@ import {
   type FitTarget,
   fitSeries,
 } from "../../shared/fit.ts";
-import { formatNumber } from "../../shared/format.ts";
-import { cartesianGrid, type MarginMembers, xyZoom } from "../../shared/layout.ts";
+import { escapeHtml, formatNumber } from "../../shared/format.ts";
+import { cartesianGrid, type MarginMembers, TIME_AXIS_LABEL, xyZoom } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
-import { type AxisLimits, calcLimits, DEFAULT_PAD, equalAxisLimits } from "../../shared/limits.ts";
+import {
+  type AxisLimits,
+  calcLimits,
+  DEFAULT_PAD,
+  equalAxisLimits,
+  extent,
+} from "../../shared/limits.ts";
+import { progressive } from "../../shared/progressive.ts";
 import {
   asArray,
   type ColumnNames,
   column,
   distinct,
   isTime,
+  levelsOf,
   numberOrNull,
   type TabularData,
   textColumn,
@@ -33,7 +42,6 @@ import { RUG } from "./renderers.ts";
 /**
  * An instance of the `chart/scatter/v1` schema, written by rtemis.draw's
  * `ScatterConfig` class. Every member is optional.
- * spec: draw/shared-builders#scatter
  */
 export interface ScatterChartConfig extends MarginMembers, LegendMembers, FitMembers {
   readonly type?: "scatter";
@@ -45,7 +53,9 @@ export interface ScatterChartConfig extends MarginMembers, LegendMembers, FitMem
   readonly group?: string | null;
   /**
    * Nonnegative numeric column that sets each symbol's area in proportion to
-   * its value, the largest value at five times `point_size` across.
+   * its value, the largest value at five times `point_size` across. Without a
+   * `point_size`, a fit draws the largest value at a twelfth of the plot's
+   * width, from 10 to 30 pixels.
    */
   readonly size?: string | null;
   /** Numeric column mapped to a continuous color scale; excludes `group`. */
@@ -73,7 +83,9 @@ export interface ScatterChartConfig extends MarginMembers, LegendMembers, FitMem
   readonly zoom?: boolean;
   /**
    * Symbol diameter in pixels of points without `size`; with `size`, the
-   * largest value's symbol is five times it across. Default `6`.
+   * largest value's symbol is five times it across. Default `6` without
+   * `size`. With `size`, a config that leaves it out differs from one with `6`:
+   * the largest symbol then follows the plot's width.
    */
   readonly point_size?: number;
   /** Point opacity, `[0, 1]`; unset sets it from the number of points ({@link autoAlpha}). */
@@ -156,9 +168,6 @@ type MissingMember = Exclude<
 >;
 const _everyMember: MissingMember extends never ? true : never = true;
 void _everyMember;
-
-/** Diameter in pixels of the symbol of the largest `size` value at the default `point_size`. */
-export const MAX_SYMBOL_SIZE = 30;
 
 /** Default symbol diameter in pixels of points without `size`. */
 export const DEFAULT_POINT_SIZE = 6;
@@ -248,15 +257,23 @@ export function buildScatterOption(
   const fits = config.fit ? fitSeries(data.fits ?? [], series, config) : null;
   const nameOf = (s: PointSeries) => fits?.names.get(s) ?? s.name;
   const alpha = config.point_alpha ?? autoAlpha(drawnX.length);
-  const maxSize = size ? Math.max(0, ...series.flatMap((s) => s.rows.map((r) => size[r] ?? 0))) : 0;
+  const [minSize, largestSize] = extent(
+    size ? series.flatMap((s) => s.rows.map((r) => size[r] ?? 0)) : [],
+  );
+  const maxSize = Math.max(0, largestSize);
   // `point_size` scales the mapped symbols too: the largest value draws at
-  // MAX_SYMBOL_SIZE / DEFAULT_POINT_SIZE (5) times it, 30 pixels at 6.
+  // MAX_SYMBOL_SIZE / DEFAULT_POINT_SIZE (5) times it, 30 pixels at 6. Without
+  // it, a fit sets the largest diameter by the plot's width.
   const largestSymbol =
     (MAX_SYMBOL_SIZE * (config.point_size ?? DEFAULT_POINT_SIZE)) / DEFAULT_POINT_SIZE;
   const symbolSize = (row: number) => {
     const v = size?.[row] ?? 0;
     return maxSize > 0 ? largestSymbol * Math.sqrt(v / maxSize) : 0;
   };
+  const symbols: SymbolScale | null =
+    size && maxSize > 0 && typeof config.point_size !== "number"
+      ? { dimension: colorValues ? 3 : 2, maximum: maxSize }
+      : null;
   const points: Record<string, unknown>[] = series.map((s) => {
     const y = ys.get(s.y) ?? [];
     const values = s.rows.map((row) => {
@@ -268,10 +285,10 @@ export function buildScatterOption(
         ...(colorValues ? [colorValues[row]] : []),
         ...(size ? [size[row]] : []),
       ];
-      if (!size && !hover) return value;
+      if ((!size || symbols) && !hover) return value;
       return {
         value,
-        ...(size ? { symbolSize: symbolSize(row) } : {}),
+        ...(size && !symbols ? { symbolSize: symbolSize(row) } : {}),
         ...(hover ? { name: String(hover[row]) } : {}),
       };
     });
@@ -280,7 +297,11 @@ export function buildScatterOption(
       type: "scatter",
       ...(name === null ? {} : { name }),
       data: values,
-      ...(size ? {} : { symbolSize: config.point_size ?? DEFAULT_POINT_SIZE }),
+      ...(symbols
+        ? { symbolSize: symbolSizer(symbols, MAX_SYMBOL_SIZE) }
+        : size
+          ? {}
+          : { symbolSize: config.point_size ?? DEFAULT_POINT_SIZE }),
       itemStyle: { ...(colorValues ? {} : { color: s.color }), opacity: alpha },
     };
   });
@@ -319,7 +340,7 @@ export function buildScatterOption(
     ...(time ? {} : { scale: true }),
     ...(xLim ? { min: xLim[0], max: xLim[1] } : {}),
     splitLine: NO_CORNER_LINES,
-    ...(time ? { axisLabel: { showMinLabel: false, showMaxLabel: false } } : {}),
+    ...(time ? { axisLabel: { ...TIME_AXIS_LABEL } } : {}),
     ...(yLim ? { axisLine: zeroAxisLine(yLim) } : {}),
   };
   const yAxis: Record<string, unknown> = {
@@ -338,14 +359,15 @@ export function buildScatterOption(
     size && maxSize > 0
       ? {
           title: config.size_title ?? (config.size as string),
-          items: sizeKeyValues(
-            Math.min(...series.flatMap((s) => s.rows.map((r) => size[r] ?? 0))),
-            maxSize,
-          ).map((value) => ({ value, diameter: largestSymbol * Math.sqrt(value / maxSize) })),
+          items: sizeKeyValues(minSize, maxSize).map((value) => ({
+            value,
+            diameter: largestSymbol * Math.sqrt(value / maxSize),
+          })),
+          ...(symbols ? { symbols } : {}),
         }
       : null;
   if ((colorValues || sizeKey) && typeof config.margin_right !== "number") {
-    grid.right = Math.max(Number(grid.right ?? 0), KEY_COLUMN_WIDTH);
+    reserveKeyColumn(grid);
   }
   const keysTop = typeof grid.top === "number" ? grid.top : 36;
   const zoom = config.zoom ? xyZoom(!(config.square || config.equal_axes)) : null;
@@ -376,6 +398,7 @@ export function buildScatterOption(
       : {}),
     ...(time ? { useUTC: true } : {}),
     series: [...points, ...(fits?.series ?? []), ...rugs, ...diagonal],
+    ...progressive([...points, ...rugs]),
     ...(appearance.animation === undefined ? {} : { animation: appearance.animation }),
   };
 }
@@ -430,14 +453,11 @@ function pointSeries(
       rows: rowsOf(y, all),
     }));
   }
-  const raw = column(data.columns, config.group, "group");
   const labels = textColumn(data, config.group, "group");
-  const missing = (v: unknown) => v === null || v === undefined || Number.isNaN(v);
-  const present = labels.filter((_, row) => !missing(raw[row]));
-  const groups = distinct(present, data.levels?.[config.group]);
+  const groups = distinct(labels, levelsOf(data, config.group));
   const multiY = yColumns.length > 1;
   return groups.flatMap((g, gi) => {
-    const rows = all.filter((row) => !missing(raw[row]) && labels[row] === g);
+    const rows = all.filter((row) => labels[row] === g);
     return yColumns.map((y, yi) => ({
       y,
       group: g,
@@ -487,8 +507,7 @@ function colorScale(
 ): Record<string, unknown> {
   const finite = values.filter((v): v is number => v !== null);
   const diverging = config.color_scale === "diverging";
-  let min = Math.min(...finite);
-  let max = Math.max(...finite);
+  let [min, max] = extent(finite);
   if (diverging) {
     const m = Math.max(Math.abs(min), Math.abs(max)) || 1;
     min = -m;
@@ -536,11 +555,6 @@ function pointTooltip(
   yColumns: readonly string[],
   time: boolean,
 ): (params: unknown) => string {
-  const html = (s: unknown) =>
-    String(s).replace(
-      /[&<>"]/g,
-      (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] as string,
-    );
   return (params: unknown) => {
     const p = params as {
       marker?: string;
@@ -555,13 +569,15 @@ function pointTooltip(
         : formatNumber(value[0]);
     const yName = yColumns.length === 1 ? (config.ylab ?? yColumns[0]) : (config.ylab ?? "y");
     const lines = [
-      ...(config.hover && p.name ? [`<b>${html(p.name)}</b>`] : []),
-      ...(named && p.seriesName ? [`${p.marker ?? ""}${html(p.seriesName)}`] : []),
-      `${html(xName)}: ${html(x)}`,
-      `${html(yName)}: ${html(formatNumber(value[1]))}`,
-      ...(config.color ? [`${html(config.color)}: ${html(formatNumber(value[2]))}`] : []),
+      ...(config.hover && p.name ? [`<b>${escapeHtml(p.name)}</b>`] : []),
+      ...(named && p.seriesName ? [`${p.marker ?? ""}${escapeHtml(p.seriesName)}`] : []),
+      `${escapeHtml(xName)}: ${escapeHtml(x)}`,
+      `${escapeHtml(yName)}: ${escapeHtml(formatNumber(value[1]))}`,
+      ...(config.color
+        ? [`${escapeHtml(config.color)}: ${escapeHtml(formatNumber(value[2]))}`]
+        : []),
       ...(config.size
-        ? [`${html(config.size)}: ${html(formatNumber(value[config.color ? 3 : 2]))}`]
+        ? [`${escapeHtml(config.size)}: ${escapeHtml(formatNumber(value[config.color ? 3 : 2]))}`]
         : []),
     ];
     return lines.join("<br/>");

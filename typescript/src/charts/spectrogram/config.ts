@@ -1,9 +1,10 @@
 import { colorRamp, divergingRamp } from "../../shared/color.ts";
 import { COLORMAPS, type ColormapName } from "../../shared/colormaps.ts";
-import { ddSci, tickLabel } from "../../shared/format.ts";
+import { ddSci, escapeHtml, tickLabel } from "../../shared/format.ts";
 import type { MarginMembers } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { niceAxis } from "../../shared/limits.ts";
+import { progressive } from "../../shared/progressive.ts";
 import { darkThemeTokens, lightThemeTokens, SIGN_COLORS } from "../../theme/tokens.ts";
 
 /**
@@ -12,7 +13,6 @@ import { darkThemeTokens, lightThemeTokens, SIGN_COLORS } from "../../theme/toke
  * `n_fft`, `window`, `overlap`, `power`, `db`, and `db_range` describe the
  * transform the host computes; the builder reads `power` and `db` only to
  * name and round the values.
- * spec: draw/shared-builders#spectrogram
  */
 export interface SpectrogramChartConfig extends MarginMembers, LegendMembers {
   readonly type?: "spectrogram";
@@ -240,6 +240,11 @@ export function niceBinTicks(values: readonly number[], log: boolean): Map<numbe
   return ticks;
 }
 
+/** The positions of `values` from the lowest value to the highest. */
+function ascending(values: readonly number[]): number[] {
+  return values.map((_, i) => i).sort((a, b) => (values[a] as number) - (values[b] as number));
+}
+
 /**
  * The ECharts option of a spectrogram: one heatmap cell per frequency bin and
  * time frame on category axes, low frequencies at the bottom. A log frequency
@@ -247,7 +252,6 @@ export function niceBinTicks(values: readonly number[], log: boolean): Map<numbe
  * log-spaced bins; `freq_range` and `time_range` keep the bins and frames
  * within them; the axes read in `freq_unit` and `time_unit`. The continuous
  * color scale spans `zlim`, or the range of the finite values.
- * spec: draw/shared-builders#spectrogram
  */
 export function buildSpectrogramOption(
   data: SpectrogramData,
@@ -262,6 +266,14 @@ export function buildSpectrogramOption(
       "A spectrogram needs one row of values per frequency and one value per time in each row.",
     );
   }
+  // The axes and the resampling of a log scale read frequencies and times from
+  // low to high; a wavelet transform returns its frequencies from high to low.
+  const byRow = ascending(freq);
+  freq = byRow.map((i) => freq[i] as number);
+  rows = byRow.map((i) => rows[i] as (number | null)[]);
+  const byColumn = ascending(time);
+  time = byColumn.map((j) => time[j] as number);
+  rows = rows.map((row) => byColumn.map((j) => row[j] ?? null));
   const log = config.freq_scale === "log";
   const keepRows = (keep: boolean[]) => {
     freq = freq.filter((_, i) => keep[i]);
@@ -340,7 +352,7 @@ export function buildSpectrogramOption(
   const timeDigits = timeUnit === "ms" ? 1 : 3;
   const freqDigits = freqUnit === "kHz" ? 3 : 1;
   // dB values take one decimal; other values one more than the decimals of a
-  // nice interval of the color scale (numbers: draw/shared-builders#numbers).
+  // nice interval of the color scale.
   const valueDigits = db ? 1 : niceAxis(zlim[0], zlim[1]).decimals + 1;
   const xlab = config.xlab ?? `Time (${timeUnit})`;
   const ylab = config.ylab ?? `Frequency (${freqUnit})`;
@@ -387,7 +399,7 @@ export function buildSpectrogramOption(
       formatter: (p: { value?: unknown[] }) => {
         const [t, f, v] = p.value ?? [];
         if (typeof v !== "number") return "N/A";
-        return `${xlab}: ${timeLabels[t as number]}<br/>${ylab}: ${freqLabels[f as number]}<br/>${valueName}: ${ddSci(v, valueDigits)}`;
+        return `${escapeHtml(xlab)}: ${timeLabels[t as number]}<br/>${escapeHtml(ylab)}: ${freqLabels[f as number]}<br/>${escapeHtml(valueName)}: ${ddSci(v, valueDigits)}`;
       },
     },
     grid,
@@ -409,5 +421,6 @@ export function buildSpectrogramOption(
       inRange: { color: colors },
     },
     series: [{ type: "heatmap", data: cells }],
+    ...progressive([{ data: cells }]),
   };
 }

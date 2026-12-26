@@ -2,8 +2,6 @@
 # ::rtemis.draw::
 # 2026- EDG rtemis.org
 
-# spec: draw/learner-fits
-
 skip_if_no_rtemis_fit <- function() {
   skip_if_not(
     rtemis_fit_available(),
@@ -313,4 +311,65 @@ test_that("fit_params need a fit and round-trip through JSON", {
   restored <- read_chart_config(path)
   expect_identical(restored@fit_params, list(family = "poisson"))
   expect_equal(compile(restored, mtcars), compile(cfg, mtcars))
+})
+
+test_that("a polynomial fits large x values, such as calendar years", {
+  set.seed(1)
+  year <- 2000:2024
+  y <- (year - 2010)^2 + stats::rnorm(25)
+  fitted <- fit_model_values(
+    data.frame(x = year),
+    y,
+    data.frame(x = year),
+    "polynomial",
+    se = TRUE
+  )
+  reference <- stats::predict(stats::lm(y ~ poly(year, 3)), se.fit = TRUE)
+  expect_equal(fitted[["fitted"]], unname(reference[["fit"]]))
+  expect_equal(fitted[["se"]], unname(reference[["se.fit"]]))
+  expect_s3_class(draw_scatter(year, y, fit = "polynomial"), "htmlwidget")
+})
+
+test_that("a fit finds its group of large numbers", {
+  skip_if_no_node()
+  data <- data.frame(x = 1:6, y = c(1, 3, 2, 5, 4, 6))
+  data[["g"]] <- rep(c(1e5, 2.5), each = 3L)
+  config <- setup_ScatterConfig(x = "x", y = "y", group = "g", fit = "glm")
+  series <- raw_option(draw(config, data = data))[["series"]]
+  names <- vapply(series, function(s) s[["name"]] %||% "", character(1L))
+  expect_true(all(c("100000", "2.5") %in% names))
+})
+
+test_that("a fit finds its group however its number is written", {
+  skip_if_no_node()
+  data <- data.frame(x = rep(1:10, 2L), y = sqrt(1:20))
+  names_of <- function(option) {
+    unique(unlist(lapply(option[["series"]], `[[`, "name")))
+  }
+  for (g in list(
+    c(1 / 3, 2 / 3),
+    c(1e-7, 2e-7),
+    c(1e21, 2e22),
+    c(TRUE, FALSE)
+  )) {
+    data[["g"]] <- rep(g, each = 10L)
+    for (setup in list(setup_ScatterConfig, setup_LineConfig)) {
+      config <- setup(x = "x", y = "y", group = "g", fit = "glm")
+      # Two groups, each with its fit under its own name.
+      expect_length(names_of(raw_option(draw(config, data = data))), 2L)
+    }
+  }
+  # A last bit apart, two numbers are one group.
+  data[["g"]] <- rep(c(0.3, 0.1 + 0.2), each = 10L)
+  config <- setup_ScatterConfig(x = "x", y = "y", group = "g", fit = "glm")
+  expect_length(fit_curves(config, data), 1L)
+  z <- sqrt(1:20)
+  option <- raw_option(draw_scatter3d(
+    rep(1:5, 4L),
+    rep(1:4, each = 5L),
+    z,
+    group = rep(c(1 / 3, 2 / 3), 10L),
+    fit = "glm"
+  ))
+  expect_length(names_of(option), 2L)
 })

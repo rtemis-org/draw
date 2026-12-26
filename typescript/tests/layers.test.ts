@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { builders } from "../src/index.ts";
 
 // A builder writes no path the theme owns, since any value in the option
-// defeats the registered theme beneath it. spec: draw/chart-appearance#rule
+// defeats the registered theme beneath it.
 const THEME_OWNED = [
   /(^|\.)(textStyle|nameTextStyle|subtextStyle|axisTick|nameLocation|itemGap|backgroundColor)(\.|$)/,
   /^color(\.|$)/,
@@ -24,8 +24,7 @@ const GRAMMAR = [
 // The significance chart hides the ticks of a dense axis with its labels.
 const DENSE_TICKS = /^(xAxis|yAxis)\.axisTick\.show$/;
 
-// Paths a chart type still writes until the theme carries them, fit to the
-// surface in milestone T3 of the chart-appearance plan: the confusion
+// Paths a chart type writes itself, since its layout sets them: the confusion
 // matrix's text size, fit to its panels, and the heatmap's label margins,
 // which clear its dendrograms.
 const PENDING: Record<string, RegExp> = {

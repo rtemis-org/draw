@@ -8,7 +8,7 @@ const scripts = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 function renderWithScripts(paths) {
   let binding;
   let rendered = 0;
-  const chart = {setOption() {rendered++;}, getOption() {return {};}, getWidth() {return 560;},
+  const chart = {setOption() {rendered++;}, getZr: () => ({flush() {}}), getOption() {return {};}, getWidth() {return 560;},
     getHeight() {return 450;}, resize() {}, dispose() {}};
   const body = {style: {}, classList: {contains() {return false;}}};
   const context = {
@@ -16,6 +16,7 @@ function renderWithScripts(paths) {
     HTMLWidgets: {widget(value) {binding = value;}},
     echarts: {registerTheme() {}, registerCustomSeries() {}, init() {return chart;}}
   };
+  context.AbortController = AbortController;
   vm.createContext(context);
   for (const path of paths) {
     vm.runInContext(fs.readFileSync(path, 'utf8'), context, {filename: path});

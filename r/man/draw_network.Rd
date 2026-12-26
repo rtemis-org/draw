@@ -21,7 +21,7 @@ draw_network(
   color_by_group = FALSE,
   resolution = 1,
   blend_edges = FALSE,
-  palette = palette_colors(rtemis_colors),
+  palette = NULL,
   node_color = rtemis_colors[["teal"]],
   positive_color = NULL,
   negative_color = NULL,
@@ -36,11 +36,18 @@ draw_network(
 \arguments{
 \item{x}{Numeric matrix or data.frame: A square weight / adjacency matrix, or
 an edge-list data frame with \code{source} / \code{target} columns (and optional
-\code{weight}, \code{sign}). For a matrix, dimnames supply node ids and \verb{[i, j]} is
-the edge weight (zero / \code{NA} entries produce no edge); the absolute value
-drives thickness and the sign drives color. For an edge list, \code{source} and
-\code{target} name the endpoints (the first two columns if those names are
-absent), with optional \code{weight} and \code{sign} columns.}
+\code{weight}, \code{sign}). For a matrix, dimnames supply node ids, the same for
+rows and columns, and \verb{[i, j]} is the edge weight (zero / \code{NA} entries
+produce no edge); the absolute value drives thickness and the sign drives
+color. An undirected graph takes an edge from either triangle, and stops
+the call where both hold one with different weights. For an edge list,
+\code{source} and \code{target} name the endpoints (the first two columns if those
+names are absent), with optional \code{weight} and \code{sign} columns. Without
+\code{sign}, an edge list with a negative weight takes the signs of its weights.
+Rows of one pair of nodes, in either order in an undirected graph, are one
+edge where their weights and signs agree, and stop the call where they
+differ. Weights agree within 1e-9 of the largest, the rounding of a
+computed matrix; two different whole numbers differ.}
 
 \item{nodes}{Optional Data frame: Node attributes (\code{id}/\code{name}, \code{label},
 \code{value}, \code{group}). Used only with edge-list input; ignored for matrix
@@ -84,7 +91,8 @@ smaller communities.}
 \item{blend_edges}{Logical: Color each edge as the blend of its two endpoint
 node colors instead of by sign.}
 
-\item{palette}{Character: Categorical colors for communities.}
+\item{palette}{Optional Character: Categorical colors for communities. \code{NULL}
+uses the theme's palette.}
 
 \item{node_color}{Character: Single node color used when \code{color_by_group} is
 \code{FALSE}.}

@@ -78,7 +78,8 @@ title. A title does not add a missing legend.}
 
 \item{border}{Optional Character: Logical column; \code{TRUE} outlines the bar.}
 
-\item{axis_type}{Character \{"value", "time"\}: How the time axis is scaled.}
+\item{axis_type}{Character \{"value", "time"\}: How the time axis is scaled.
+Columns of dates or date-times take a time axis with either.}
 
 \item{zoom}{Logical: Enable Shift+wheel zoom, drag panning, and box-zoom
 controls on both axes.}

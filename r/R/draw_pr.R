@@ -89,7 +89,9 @@ method(pr_input, class_any) <- function(
 #' Missing labels/scores are excluded separately for each curve and disclosed.
 #' Scores must be probabilities in `[0, 1]`; direction is fixed, and tied scores
 #' enter together. No observations are deduplicated, curves smoothed, or vertices
-#' downsampled.
+#' downsampled, and the average precision is computed from every vertex.
+#' Above 10,000 vertices, the line still runs through every vertex, and the
+#' hover shows one of the vertices that share a place.
 #' @inheritSection PRConfig Statistical semantics
 #' @section Legend placement:
 #' The shared top/outside layout reserves a horizontal band above the plot.
@@ -148,7 +150,6 @@ draw_pr <- function(
   )
 }
 
-# spec: draw/first-cran-release#precision-recall-views
 method(curve_spec, PRConfig) <- function(config) {
   list(
     name = "PR",

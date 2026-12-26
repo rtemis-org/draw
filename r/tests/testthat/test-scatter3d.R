@@ -218,3 +218,10 @@ test_that("3D inputs require complete coordinates and finite axis spans", {
     legend_meta("top", "outside")
   )
 })
+
+test_that("a message gives the points left out of a 3D scatterplot", {
+  expect_message(
+    draw_scatter3d(c(1, NA, 3), 1:3, 1:3),
+    "Left out 1 row without a value of `x`"
+  )
+})

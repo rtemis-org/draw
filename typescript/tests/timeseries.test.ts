@@ -46,6 +46,35 @@ describe("rollingValues", () => {
     ]);
   });
 
+  it("takes the median of each window, with ties, gaps, and short ends", () => {
+    let seed = 1;
+    const next = () => {
+      seed = (seed * 16807) % 2147483647;
+      return seed;
+    };
+    const values = Array.from({ length: 200 }, () => (next() % 5 === 0 ? null : next() % 20));
+    const median = (v: number[]) => {
+      const s = [...v].sort((a, b) => a - b);
+      const m = s.length >> 1;
+      return s.length % 2 ? s[m] : ((s[m - 1] as number) + (s[m] as number)) / 2;
+    };
+    for (const window of [1, 2, 7, 12, 300]) {
+      for (const align of ["left", "center", "right"] as const) {
+        const before =
+          align === "right" ? window - 1 : align === "left" ? 0 : Math.floor((window - 1) / 2);
+        const want = values.map((_, i) => {
+          const part = values
+            .slice(Math.max(i - before, 0), Math.max(i - before + window, 0))
+            .filter((v): v is number => v !== null);
+          return part.length >= 1 ? median(part) : null;
+        });
+        expect(rollingValues(values, { window, align, roll_fn: "median", min_obs: 1 })).toEqual(
+          want,
+        );
+      }
+    }
+  });
+
   it("needs the whole window for a sum, and min_obs where set", () => {
     expect(rollingValues([1, 2, 6], { window: 3, roll_fn: "sum", align: "right" })).toEqual([
       null,
@@ -265,7 +294,7 @@ describe("axisTooltip", () => {
       "mean",
     );
     expect(html).toBe(
-      '2012-05-11<br/><i></i>F&nbsp;&nbsp;<b>0.511</b> <span style="opacity:0.7">mean 0.512</span><br/>&#60;b&#62;&nbsp;&nbsp;<b>–</b> <span style="opacity:0.7">mean 2</span>',
+      '2012-05-11<br/><i></i>F&nbsp;&nbsp;<b>0.511</b> <span style="opacity:0.7">mean 0.512</span><br/>&lt;b&gt;&nbsp;&nbsp;<b>–</b> <span style="opacity:0.7">mean 2</span>',
     );
   });
 });

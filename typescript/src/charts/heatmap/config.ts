@@ -1,7 +1,8 @@
 import { colorRamp, dark3, divergingRamp } from "../../shared/color.ts";
-import { ddSci } from "../../shared/format.ts";
+import { ddSci, escapeHtml } from "../../shared/format.ts";
 import type { MarginMembers } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
+import { progressive } from "../../shared/progressive.ts";
 import { asArray, type ColumnNames } from "../../shared/source.ts";
 import { darkThemeTokens, lightThemeTokens, SIGN_COLORS } from "../../theme/tokens.ts";
 import { DENDROGRAM, HEATMAP_TRACKS, TRACK_STEP } from "./renderers.ts";
@@ -11,7 +12,7 @@ import { DENDROGRAM, HEATMAP_TRACKS, TRACK_STEP } from "./renderers.ts";
  * `HeatmapConfig` class. Every member is optional. The host applies
  * `triangle`, `cluster_rows`, `cluster_cols`, `dist_method`, and
  * `hclust_method` to the data it passes ({@link HeatmapData}); the builder
- * draws the rest. spec: draw/shared-builders#heatmap
+ * draws the rest.
  */
 export interface HeatmapChartConfig extends MarginMembers, LegendMembers {
   readonly type?: "heatmap";
@@ -408,7 +409,7 @@ export interface HeatmapChart {
  * remaining space, and every grid, the color scale, and the title shift with
  * it, so dendrograms stay aligned with the cells. Reads the margins from the
  * built `option`, so repeated fits do not accumulate. Hints without square
- * cells leave the chart as it is. spec: draw/shared-builders#heatmap
+ * cells leave the chart as it is.
  */
 export function fitHeatmap(
   chart: HeatmapChart,
@@ -456,8 +457,6 @@ export function fitHeatmap(
   chart.setOption(update);
 }
 
-const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-
 /**
  * The ECharts option of a heatmap from a host-prepared matrix: the cells in
  * the trees' display order, each colored on a continuous scale and written
@@ -466,9 +465,9 @@ const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.char
  * a color track per annotation column beside the rows or columns; and the
  * color scale. Without `colormap`, the scale runs from the negative sign color
  * through the background at zero to the positive sign color, or from the
- * background to the one sign the values take. Hovering a cell shows its row,
+ * background to the one sign the values take; a matrix of zeros takes the
+ * background. Hovering a cell shows its row,
  * column, value, and note.
- * spec: draw/shared-builders#heatmap
  */
 export function buildHeatmapOption(
   data: HeatmapData,
@@ -518,9 +517,11 @@ export function buildHeatmapOption(
     colormap =
       zlim[0] < 0 && zlim[1] > 0
         ? divergingRamp(sign.negative, bg, sign.positive, zlim)
-        : zlim[1] <= 0
-          ? colorRamp([sign.negative, bg], 101)
-          : colorRamp([bg, sign.positive], 101);
+        : zlim[0] === 0 && zlim[1] === 0
+          ? [bg, bg]
+          : zlim[1] <= 0
+            ? colorRamp([sign.negative, bg], 101)
+            : colorRamp([bg, sign.positive], 101);
   }
 
   const labelled = showValues || notes !== null;
@@ -687,7 +688,7 @@ export function buildHeatmapOption(
         let text = typeof v === "number" ? ddSci(v, digits) : "NA";
         if (showValues && p.data?.label?.formatter) text = p.data.label.formatter;
         const note = p.data?.note ? `<br>${escapeHtml(p.data.note)}` : "";
-        return `${escapeHtml(String(rowLabels[p.value[1] as number]))} × ${escapeHtml(String(colLabels[p.value[0] as number]))}: ${escapeHtml(text)}${note}`;
+        return `${escapeHtml(rowLabels[p.value[1] as number])} × ${escapeHtml(colLabels[p.value[0] as number])}: ${escapeHtml(text)}${note}`;
       },
     },
     grid: single ? grids[0] : grids,
@@ -710,6 +711,7 @@ export function buildHeatmapOption(
       seriesIndex: heatmapIndex,
     },
     series,
+    ...progressive(series),
   };
 }
 

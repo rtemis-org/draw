@@ -1,4 +1,5 @@
 import type { A3FlexData } from "@rtemis/a3";
+import { escapeHtml } from "../../shared/format.ts";
 import { A3_THEME_TOKENS, type A3ThemeTokens } from "../../theme/tokens.ts";
 import { createA3LayoutModel, resolveA3TitleMarginTop, resolveA3TitleTop } from "./layout.ts";
 import { paletteColorAt, withAlpha } from "./palette.ts";
@@ -590,10 +591,6 @@ function buildLegendData(
   }
 
   return entries;
-}
-
-function escapeHtml(value: string): string {
-  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
 function describeVariant(variant: { position: number; [key: string]: unknown }): string {

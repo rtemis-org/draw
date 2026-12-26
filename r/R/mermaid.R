@@ -4,7 +4,6 @@
 
 # Mermaid diagrams rendered with Pele (https://github.com/obsidianmd/pele), the
 # fourth rendering backend after ECharts, Sigma.js and MapLibre.
-# spec: draw/mermaid-diagrams
 #
 # Pipeline:
 #   draw_mermaid(source, ...)               # Mermaid text -> PeleOption (S7)

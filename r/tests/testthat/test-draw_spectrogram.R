@@ -382,19 +382,37 @@ test_that("a config's fractional overlap reaches the transform in samples", {
     overlap = .75
   )
   data <- jsonlite::fromJSON(compile(config, sig)@data)
-  expect_length(
-    data[["time"]],
-    length(signal::specgram(
-      sig,
-      n = 64L,
-      Fs = 512,
-      overlap = 48L
-    )[["t"]])
-  )
+  # Windows of 64 samples start at each 16th of the 512.
+  expect_length(data[["time"]], (512L - 64L) / 16L + 1L)
   expect_equal(
     draw_spectrogram(sig, sample_rate = 512, n_fft = 64L, overlap = 48L)[[
       "x"
     ]][["build"]][["data"]],
     compile(config, sig)@data
   )
+})
+
+test_that("a window is drawn at its center, up to the last whole one", {
+  skip_if_not_installed("signal")
+  # A click at sample 501, 0.5 s from the first.
+  click <- replace(numeric(1024L), 501L, 1)
+  built <- function(x, ...) {
+    out <- spectrogram_data(
+      x,
+      sample_rate = 1000,
+      n_fft = 128L,
+      db = FALSE,
+      ...
+    )
+    out[c("time", "values")]
+  }
+  for (overlap in c(127L, 126L)) {
+    data <- built(click, overlap = overlap)
+    energy <- colSums(data[["values"]])
+    expect_equal(sum(energy * data[["time"]]) / sum(energy), 0.5)
+  }
+  # Windows of samples 1 to 128, 65 to 192, and so on to 897 to 1024.
+  time <- built(click)[["time"]]
+  expect_equal(time, seq(0, 896, by = 64) / 1000 + 0.0635)
+  expect_length(built(click[1:128])[["time"]], 1L)
 })

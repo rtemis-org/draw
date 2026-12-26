@@ -4,7 +4,7 @@
  * series' top and bottom margins hold the tallest label on each side. A
  * label position or width the option sets stays. Reads ECharts'
  * SankeyNodeItemOption and the drawn node geometry (chart/sankey/
- * SankeySeries.ts and SankeyView.ts). spec: draw/shared-builders#sankey
+ * SankeySeries.ts and SankeyView.ts).
  */
 import type {
   EChartsInstance,

@@ -47,7 +47,10 @@ A matrix is used directly; \code{time} and \code{frequency} vectors supply axis
 values (defaults to sample indices when absent). A complex matrix (raw
 STFT output, e.g. from \code{\link[signal:specgram]{signal::specgram()}}\code{$S}) is also accepted.
 A vector triggers STFT computation via \code{\link[signal:specgram]{signal::specgram()}}; \code{sample_rate}
-is required.}
+is required. Each column is one window at the time of its center, from
+the window of the first sample, at 0 seconds, to the last whole one. The
+center is the mean time of the window's samples, half a sample before the
+\code{n_fft / 2} that some programs use.}
 
 \item{sample_rate}{Optional Numeric \verb{(0, Inf)}: Sampling frequency in Hz.
 Required when \code{x} is a raw signal vector.}

@@ -9,7 +9,8 @@
 #' including data frames of several columns, are sets: named lists are matched
 #' by name and unnamed lists by position. Each pair is checked before
 #' concatenation, so unequal split or fold lengths cannot silently shift
-#' observations. Missing pairs are removed together.
+#' observations. Missing pairs are removed together, and a message gives their
+#' number.
 #'
 #' @param x Numeric vector, single-column matrix, one-column data frame, or
 #'   list: Observed values.
@@ -133,13 +134,9 @@ method(true_pred_data, list(class_any, class_any)) <- function(
         class = c("rtemis_value_error", "rtemis_input_error")
       )
     }
-    out <- data.frame(true = a[keep], predicted = b[keep])
+    out <- data.frame(true = a, predicted = b)
     if (!is.null(sample)) {
-      out[["sample"]] <- if (is.factor(sample)) {
-        sample[keep]
-      } else {
-        as.character(sample[keep])
-      }
+      out[["sample"]] <- if (is.factor(sample)) sample else chart_text(sample)
     }
     out
   })
@@ -151,6 +148,12 @@ method(true_pred_data, list(class_any, class_any)) <- function(
     )
   }
   out <- do.call(rbind, parts)
+  report_left_out(list(
+    x = out[["true"]],
+    y = out[["predicted"]],
+    group = out[["sample"]]
+  ))
+  out <- out[stats::complete.cases(out), , drop = FALSE]
   rownames(out) <- NULL
   out
 }

@@ -106,5 +106,8 @@
         }
       ]
     }
-  ]
+  ],
+  "progressive": 10000,
+  "progressiveThreshold": 10000,
+  "progressiveChunkMode": "sequential"
 }

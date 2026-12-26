@@ -1,6 +1,7 @@
 import { tooltipValue } from "../../shared/format.ts";
 import { axisZoom, cartesianGrid, type MarginMembers } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
+import { extent } from "../../shared/limits.ts";
 import { ridgeOption } from "../../shared/ridge.ts";
 import { asArray, type ColumnNames } from "../../shared/source.ts";
 import type { BandwidthRule, DensityKernel } from "./kde.ts";
@@ -11,7 +12,6 @@ import type { BandwidthRule, DensityKernel } from "./kde.ts";
  * the curves (`x`, `group`, `order`, `na_rm`, `n`, `bw`, `bandwidth`,
  * `kernel`, `adjust`) are applied by the host, which computes
  * {@link DensityData}.
- * spec: draw/shared-builders#density
  */
 export interface DensityChartConfig extends MarginMembers, LegendMembers {
   readonly type?: "density";
@@ -162,8 +162,8 @@ export function buildDensityOption(
       common,
       series,
       names,
-      x: [Math.min(...xs), Math.max(...xs)],
-      y: [Math.min(0, ...ys), Math.max(0, ...ys)],
+      x: extent(xs),
+      y: extent(ys, 0, 0),
       xlab,
       zoom: config.zoom ?? false,
     });

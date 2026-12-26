@@ -691,6 +691,13 @@ time_axis_ms <- function(x) {
     return(as.numeric(x) * 86400000)
   }
   if (inherits(x, "POSIXt")) {
+    # The wall clock is the instant plus the zone's offset from UTC at it.
+    instant <- as.POSIXct(x)
+    offset <- unclass(as.POSIXlt(instant))[["gmtoff"]]
+    if (!is.null(offset) && !anyNA(offset[!is.na(instant)])) {
+      return(round((as.numeric(instant) + offset) * 1000))
+    }
+    # A platform without offsets reads the clock back from its text.
     wall <- format(x, "%Y-%m-%d %H:%M:%OS6")
     utc <- as.POSIXct(wall, tz = "UTC", format = "%Y-%m-%d %H:%M:%OS")
     return(round(as.numeric(utc) * 1000))
@@ -711,36 +718,6 @@ time_axis_ms <- function(x) {
 is_time_axis <- function(x) {
   inherits(x, c("Date", "POSIXt"))
 } # /rtemis.draw::is_time_axis
-
-
-#' Tooltip value formatter for plain numbers
-#'
-#' Formats the value part of a tooltip row while leaving ECharts' own layout
-#' -- axis label header, series marker and name, right-aligned value -- in
-#' place. Integers print as they are; other numbers with three significant
-#' digits, keeping every digit of the integer part, or in exponent form below
-#' 1e-3 or from 1e15; anything that is not a finite number passes through.
-#' The same rule as `@rtemis/draw`'s `formatNumber()`, which formats the
-#' tooltips of the charts it builds.
-#'
-#' @return `JS` function: For `Tooltip(value_formatter = )`.
-#'
-#' @author EDG
-#' @keywords internal
-#' @noRd
-number_value_formatter <- function() {
-  htmlwidgets::JS(
-    "function (v) {
-      if (typeof v !== 'number' || !isFinite(v)) return v;
-      if (Number.isInteger(v)) return String(v);
-      var a = Math.abs(v);
-      if (a < 1e-3 || a >= 1e15) return v.toExponential(2);
-      var r = Number(v.toPrecision(3));
-      var d = Math.max(0, 2 - Math.floor(Math.log10(Math.abs(r))));
-      return r.toFixed(d);
-    }"
-  )
-} # /rtemis.draw::number_value_formatter
 
 
 #' Draw a Line Chart
@@ -929,6 +906,8 @@ draw_line <- function(
   fit_alpha = 0.25,
   fit_name = NULL
 ) {
+  x <- as_doubles(x)
+  y <- as_doubles(y)
   check_logical_scalar(points)
   check_zoom_flag(zoom)
   check_prob_scalar(block_opacity)
@@ -936,6 +915,17 @@ draw_line <- function(
   values <- if (is.list(y)) y else list(y = y)
   if (is.null(names(values))) {
     names(values) <- names %||% paste0("Series ", seq_along(values))
+  }
+  repeated <- unique(names(values)[duplicated(names(values))])
+  if (length(repeated)) {
+    abort(
+      "`y` must name each series once; '",
+      repeated[[1L]],
+      "' names ",
+      sum(names(values) == repeated[[1L]]),
+      " of them.",
+      class = c("rtemis_value_error", "rtemis_input_error")
+    )
   }
   for (name in names(values)) {
     if (length(values[[name]]) != length(x)) {
@@ -962,9 +952,16 @@ draw_line <- function(
   if (!is.null(block_color)) {
     block_color[is.na(block_color)] <- "transparent"
   }
-  data <- c(list(.x = x), values)
+  # The columns that hold `x`, `group`, and `blocks` beside the user's series.
+  own <- vapply(
+    c(x = ".x", group = ".group", blocks = ".blocks"),
+    internal_name,
+    character(1L),
+    taken = names(values)
+  )
+  data <- c(stats::setNames(list(x), own[["x"]]), values)
   if (!is.null(group)) {
-    data[[".group"]] <- group_values(group, length(x))
+    data[[own[["group"]]]] <- group_values(group, length(x))
   }
   if (!is.null(blocks)) {
     if (length(blocks) != length(x)) {
@@ -983,7 +980,7 @@ draw_line <- function(
         class = c("rtemis_value_error", "rtemis_input_error")
       )
     }
-    data[[".blocks"]] <- blocks
+    data[[own[["blocks"]]]] <- blocks
     if (!is.null(names(block_color))) {
       block_color <- block_colors_by_level(blocks, block_color)
     }
@@ -996,11 +993,11 @@ draw_line <- function(
   validate_axis_lim(xlim, "xlim")
   validate_axis_lim(ylim, "ylim")
   config <- setup_LineConfig(
-    x = ".x",
+    x = own[["x"]],
     y = names(values),
-    group = if (!is.null(group)) ".group",
+    group = if (!is.null(group)) own[["group"]],
     aggregate = aggregate,
-    blocks = if (!is.null(blocks)) ".blocks",
+    blocks = if (!is.null(blocks)) own[["blocks"]],
     smooth = smooth,
     area = area,
     points = points,
@@ -1038,7 +1035,9 @@ draw_line <- function(
   # resolve() names the axes after the bound columns, which here are internal,
   # so the request carries only the limits it derives; the axes are named only
   # when `xlab` or `ylab` is given.
-  data <- line_rows(config, data)
+  given <- data
+  data <- line_rows(config, given)
+  report_line_omissions(config, given, data)
   resolved <- resolve(config, data = data)
   config@xlim <- resolved@xlim
   config@ylim <- resolved@ylim
@@ -1048,7 +1047,8 @@ draw_line <- function(
       data = tabular_json(
         data,
         names(data),
-        fits = fit_curves(config, as.data.frame(data, check.names = FALSE))
+        fits = fit_curves(config, as.data.frame(data, check.names = FALSE)),
+        group = config@group
       ),
       config = config_members(config),
       appearance = list()
@@ -1131,7 +1131,7 @@ block_colors_by_level <- function(blocks, block_color) {
   levels <- if (is.factor(blocks)) {
     levels(droplevels(blocks))
   } else {
-    as.character(sort(unique(blocks[!is.na(blocks)])))
+    chart_text(sort(unique(chart_numbers(blocks[!is.na(blocks)]))))
   }
   missing <- setdiff(levels, names(block_color))
   if (length(missing) > 0L) {
@@ -1235,10 +1235,10 @@ build_block_mark_area <- function(x, blocks, block_color, block_opacity) {
   levels_vec <- if (is.factor(blocks)) {
     levels(droplevels(blocks))
   } else {
-    sort(unique(blocks[!is.na(blocks)]))
+    sort(unique(chart_numbers(blocks[!is.na(blocks)])))
   }
   k <- length(levels_vec)
-  as_key <- function(v) as.character(v)
+  as_key <- function(v) chart_text(v)
   level_keys <- as_key(levels_vec)
 
   # Resolve color-per-level lookup.
@@ -1392,6 +1392,8 @@ draw_bar <- function(
   legend_title = NULL,
   zoom = FALSE
 ) {
+  x <- as_doubles(x)
+  y <- as_doubles(y)
   check_zoom_flag(zoom)
   margin <- pixel_margins(margins)
   # The categories and value series, in `order`, as columns: `.category` and
@@ -1404,12 +1406,13 @@ draw_bar <- function(
   } else {
     list(.value = input[["y"]])
   }
-  data <- c(list(.category = input[["x"]]), values)
+  category <- internal_name(".category", names(values))
+  data <- c(stats::setNames(list(input[["x"]]), category), values)
   if (!is.list(input[["y"]]) && length(palette) > 1L) {
     palette <- rep_len(palette, length(input[["x"]]))[input[["index"]]]
   }
   config <- setup_BarConfig(
-    x = ".category",
+    x = category,
     y = names(values),
     stack = stack,
     horizontal = horizontal,
@@ -1498,6 +1501,7 @@ draw_pie <- function(
   percent_digits = 1L,
   show_labels = TRUE
 ) {
+  values <- as_doubles(values)
   input <- pie_input(values, labels)
   if (
     !(is.character(radius) || is.numeric(radius)) ||
@@ -1628,6 +1632,7 @@ draw_density <- function(
   order = "input",
   zoom = FALSE
 ) {
+  x <- as_doubles(x)
   opt <- density_option(
     x = x,
     group = group,
@@ -1666,11 +1671,18 @@ draw_density <- function(
 #' Draw a Histogram
 #'
 #' Histogram from numeric data, with optional grouping for multiple traces.
-#' Bins are computed using [graphics::hist()] with consistent break points
-#' across groups. Rectangles span their actual numeric intervals, including
-#' unequal widths. Grouped samples overlap with translucent fills. Intervals
-#' are right-closed, with the lowest edge included, using `hist()` boundary
-#' tolerance. Missing groups are excluded; empty samples have zero counts.
+#' All groups share one set of bins. Rectangles span their actual numeric
+#' intervals, including unequal widths. Grouped samples overlap with translucent
+#' fills. Missing groups are excluded; empty samples have zero counts.
+#'
+#' A bin holds its lower edge and not its upper one, so ages of 20 to 29 are one
+#' bin; [graphics::hist()] by default holds the upper edge. Where the largest
+#' value stands on an edge, a bin begins there.
+#'
+#' By default the edges are multiples of a round width: the smallest of 1, 2, or
+#' 5 times a power of ten that gives at most `bins` bins. `NULL` takes twice the
+#' square root of the number of values, between 5 and 20. Integer columns take a
+#' width of at least 1. `breaks` or `bin_edges` set other bins.
 #'
 #' Normalization is within each sample: `"count"` is the raw count;
 #' `"probability"` and `"percent"` divide by sample size (and multiply by 100
@@ -1689,13 +1701,17 @@ draw_density <- function(
 #' @param group Optional Atomic vector or single-column data frame: Grouping
 #'   variable for multiple series. Series, colors, and legend entries follow
 #'   factor level order, or first appearance for other vectors.
-#' @param breaks Numeric, Character, or Numeric vector: Binning method. A single number (number of bins), a character
-#'   string naming an algorithm (e.g. `"Sturges"`, `"Scott"`, `"FD"`), or a
-#'   numeric vector of break points. Numeric forms are normalized to `bins` or
-#'   `bin_edges` by the setup function. Bin counts are suggestions to `hist()`.
-#' @param bins Optional Integer `[1, 1000000]`: Suggested bin count.
+#' @param breaks Optional Character, Numeric, or Numeric vector: Binning method.
+#'   `NULL` puts the edges at multiples of a round width. A character string
+#'   names a class-count rule of [graphics::hist()]: `"Sturges"`, `"Scott"`, or
+#'   `"FD"`. A single number is the most bins, and a numeric vector gives the
+#'   edges; the setup function writes them as `bins` or `bin_edges`.
+#' @param bins Optional Integer `[2, 1000000]`: The most bins. The width is
+#'   round, so a histogram can have fewer. Values on both sides of 0 have an
+#'   edge at 0, which takes two bins. Overrides a rule named in `breaks`.
 #' @param bin_edges Optional Numeric vector: Finite, strictly increasing edges
-#'   spanning every retained observation. Overrides `breaks`; excludes `bins`.
+#'   spanning every retained observation. The last bin holds the last edge too.
+#'   Overrides `breaks`; excludes `bins`.
 #' @param normalization Character: `"count"`, `"probability"`, `"percent"`,
 #'   `"density"`, or `"count_density"`.
 #' @param bin_stat Character `{"count", "sum", "mean", "min", "max"}`: Statistic of
@@ -1740,7 +1756,7 @@ draw_density <- function(
 draw_histogram <- function(
   x,
   group = NULL,
-  breaks = "Sturges",
+  breaks = NULL,
   palette = NULL,
   xlab = NULL,
   ylab = NULL,
@@ -1773,6 +1789,8 @@ draw_histogram <- function(
   bar_mode = "overlay",
   zoom = FALSE
 ) {
+  is_whole <- holds_whole_numbers(x)
+  x <- as_doubles(x)
   opt <- histogram_option(
     x = x,
     group = group,
@@ -1799,7 +1817,8 @@ draw_histogram <- function(
     order = order,
     bin_stat = bin_stat,
     bar_mode = bar_mode,
-    zoom = zoom
+    zoom = zoom,
+    is_whole = is_whole
   )
 
   draw(
@@ -1968,6 +1987,7 @@ draw_heatmap <- function(
   row_cut = NULL,
   col_cut = NULL
 ) {
+  x <- as_doubles(x)
   margin <- pixel_margins(margins)
   config <- setup_HeatmapConfig(
     row_names = row_names,
@@ -2091,6 +2111,7 @@ draw_sankey <- function(
   element_id = NULL,
   filename = NULL
 ) {
+  links <- as_doubles(links)
   rtemis.core::check_tabular(links)
   margin <- pixel_margins(margins)
   config <- setup_SankeyConfig(
@@ -2163,7 +2184,7 @@ method(bar_input, class_any) <- function(x, y = NULL, order = "input") {
     }
   }
   category_list <- is.list(x)
-  x <- as.character(x)
+  x <- chart_text(x)
   values <- if (is.list(y)) y else list(y)
   if (
     !length(x) ||
@@ -2255,6 +2276,6 @@ method(pie_input, class_any) <- function(values, labels = NULL) {
   }
   list(
     values = unname(values),
-    labels = if (is.factor(labels)) labels else as.character(labels)
+    labels = if (is.factor(labels)) labels else chart_text(labels)
   )
 }

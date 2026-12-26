@@ -5,7 +5,7 @@
  * legend, vertical on the left or right and horizontal on the top or bottom;
  * its title is drawn above a vertical bar, and before a horizontal one when
  * both fit on one line. Reads ECharts' VisualMapOption (component/visualMap/
- * VisualMapModel.ts). spec: draw/shared-builders#keys
+ * VisualMapModel.ts).
  */
 import { fitHeatmap, type HeatmapHints } from "../charts/heatmap/config.ts";
 import type { EChartsInstance, EChartsModule, LooseOption, OptionRecord } from "./instance.ts";

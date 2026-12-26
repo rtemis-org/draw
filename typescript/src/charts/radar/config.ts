@@ -5,6 +5,7 @@ import {
   type ColumnNames,
   column,
   distinct,
+  levelsOf,
   type TabularData,
   textColumn,
 } from "../../shared/source.ts";
@@ -13,7 +14,6 @@ import {
  * An instance of the `chart/radar/v1` schema, written by rtemis.draw's
  * `RadarConfig` class. Every member is optional; `indicators` names at least
  * two numeric columns and is required to draw.
- * spec: draw/shared-builders#radar
  */
 export interface RadarChartConfig extends LegendMembers {
   readonly type?: "radar";
@@ -81,9 +81,9 @@ const summary = (values: readonly number[], how: "sum" | "mean" | "median"): num
 
 /**
  * The polygons of a radar chart: one per value of `group`, in its level
- * order, otherwise in order of first appearance, or one of every row; each
- * the value of its row on every indicator, or, with `aggregate`, the
- * summary of its rows' finite values. Fewer than two indicators, a non-numeric
+ * order, otherwise in order of first appearance, or one of every row. A row
+ * without a group is in none. Each polygon is the value of its row on every
+ * indicator, or, with `aggregate`, the summary of its rows' finite values. Fewer than two indicators, a non-numeric
  * indicator, two rows in one series without an aggregate, a missing value
  * without an aggregate, and a series with no finite value on an indicator stop
  * with an error naming the cause.
@@ -98,12 +98,15 @@ export function radarSeries(data: TabularData, config: RadarChartConfig): RadarS
   const groupName = config.group;
   const groups = groupName ? textColumn(data, groupName, "group") : null;
   const names = groups
-    ? distinct(groups, data.levels?.[groupName as string])
+    ? distinct(groups, levelsOf(data, groupName as string))
     : n > 0
       ? [RADAR_ALL_ROWS]
       : [];
   const rowsOf = new Map<string, number[]>(names.map((name) => [name, []]));
-  for (let i = 0; i < n; i++) rowsOf.get(groups ? (groups[i] as string) : RADAR_ALL_ROWS)?.push(i);
+  for (let i = 0; i < n; i++) {
+    const name = groups ? groups[i] : RADAR_ALL_ROWS;
+    if (typeof name === "string") rowsOf.get(name)?.push(i);
+  }
   const aggregate = config.aggregate ?? "none";
   return names.map((name) => {
     const rows = rowsOf.get(name) as number[];
@@ -140,7 +143,6 @@ export function radarSeries(data: TabularData, config: RadarChartConfig): RadarS
  * lowered below a legend or title; one polygon
  * per series, filled at `area_opacity` and stroked at `line_width`, colored
  * from the palette; a legend listing the series when there are several.
- * spec: draw/shared-builders#radar
  */
 export function buildRadarOption(
   data: TabularData,

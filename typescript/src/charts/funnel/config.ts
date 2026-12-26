@@ -7,7 +7,6 @@ import { labeledSums, type PieSlice } from "../pie/config.ts";
  * An instance of the `chart/funnel/v1` schema, written by rtemis.draw's
  * `FunnelConfig` class. Every member is optional; `values` and `labels` name
  * columns of the data and are required to draw.
- * spec: draw/shared-builders#funnel
  */
 export interface FunnelChartConfig extends LegendMembers {
   readonly type?: "funnel";
@@ -69,7 +68,6 @@ export function funnelStages(data: TabularData, config: FunnelChartConfig): PieS
  * stage per label, the rows of a label summed, ordered by `sort`, each
  * stage colored from the palette in stage order and labeled inside by
  * `label_format`; a legend listing the stages when there are several.
- * spec: draw/shared-builders#funnel
  */
 export function buildFunnelOption(
   data: TabularData,

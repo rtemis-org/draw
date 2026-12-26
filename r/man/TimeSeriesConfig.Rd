@@ -98,7 +98,9 @@ panning.}
 
 \item{window}{Integer \verb{[1, Inf)}: Number of observations per rolling window.}
 
-\item{roll_fn}{Character \verb{\{"none", "mean", "median", "min", "max", "sum"\}}: Summary.}
+\item{roll_fn}{Character \verb{\{"none", "mean", "median", "min", "max", "sum"\}}: Summary.
+\code{draw_ts()} draws a rolling mean by default; a \link{TimeSeriesConfig}, which
+\code{\link[=draw_xt]{draw_xt()}} uses as well, draws none.}
 
 \item{align}{Character \verb{\{"center", "left", "right"\}}: Window alignment.}
 

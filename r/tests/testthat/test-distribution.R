@@ -111,7 +111,12 @@ test_that("histogram edges and every normalization use actual sample sizes and w
       bins <- opt[["series"]][[i]][["data"]]
       counts <- vapply(bins, function(x) x[[4L]], numeric(1))
       heights <- vapply(bins, function(x) x[[3L]], numeric(1))
-      expected <- graphics::hist(samples[[i]], breaks = edges, plot = FALSE)
+      expected <- graphics::hist(
+        samples[[i]],
+        breaks = edges,
+        right = FALSE,
+        plot = FALSE
+      )
       expect_equal(counts, expected[["counts"]])
       expect_equal(
         vapply(bins, function(x) x[[1L]], numeric(1)),
@@ -526,9 +531,9 @@ test_that("histogram statistics retain counts and explicit normalization semanti
   x <- c(-2, -1, 0, 1, 2)
   expected <- list(
     sum = c(-3, 3),
-    mean = c(-1, 1.5),
-    min = c(-2, 1),
-    max = c(0, 2)
+    mean = c(-1.5, 1),
+    min = c(-2, 0),
+    max = c(-1, 2)
   )
   for (stat in names(expected)) {
     opt <- as_option(histogram_option(
@@ -538,11 +543,11 @@ test_that("histogram statistics retain counts and explicit normalization semanti
     ))
     bins <- opt[["series"]][[1]][["data"]]
     expect_equal(vapply(bins, `[[`, numeric(1), 3L), expected[[stat]])
-    expect_equal(vapply(bins, `[[`, numeric(1), 4L), c(3, 2))
+    expect_equal(vapply(bins, `[[`, numeric(1), 4L), c(2, 3))
   }
   expect_equal(
-    histogram_stat(c(0, 1 + 1e-10, 2), c(0, 1, 2), "sum"),
-    c(1 + 1e-10, 2)
+    histogram_stat(c(0, 1 - 1e-10, 2), c(0, 1, 2), "sum"),
+    c(1 - 1e-10, 2)
   )
   expect_error(setup_HistogramConfig(
     bin_stat = "mean",
@@ -572,10 +577,10 @@ test_that("histogram statistics retain counts and explicit normalization semanti
 })
 test_that("histogram statistics retain empty bins and boundary observations", {
   expect_identical(histogram_stat(numeric(), 0:3, "sum"), c(0, 0, 0))
-  expect_equal(histogram_stat(c(.5, 1, 1.5, 3), 0:3, "sum"), c(1.5, 1.5, 3))
+  expect_equal(histogram_stat(c(.5, 1, 1.5, 3), 0:3, "sum"), c(.5, 2.5, 3))
   expect_equal(
     histogram_stat(c(.5, 1, 1.5, 5), 0:5, "mean"),
-    c(.75, 1.5, 0, 0, 5)
+    c(.5, 1.25, 0, 0, 5)
   )
   expect_error(
     histogram_stat(rep(1e308, 2), c(0, 1.5e308), "sum"),

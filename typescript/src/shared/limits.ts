@@ -1,7 +1,7 @@
 /**
  * Axis limits derived from data, shared by the cartesian builders. They equal
  * rtemis.draw's `calc_limits()` and `equal_axis_limits()`, which `resolve()`
- * runs to record the limits in a config. spec: draw/shared-builders#line
+ * runs to record the limits in a config.
  */
 
 /** An axis's `[min, max]`. */
@@ -10,12 +10,8 @@ export type AxisLimits = readonly [number, number];
 /** Fraction of the data range each axis extends by when its limits are unset. */
 export const DEFAULT_PAD = 0.04;
 
-/**
- * The range of the finite values extended by `pad` times the range on each
- * side, or `null` without a finite value. A range of zero extends by `pad`
- * times a tenth of the value's magnitude.
- */
-export function calcLimits(values: readonly unknown[], pad = DEFAULT_PAD): AxisLimits | null {
+/** The lowest and the highest of the finite values, or `null` without one. */
+export function finiteRange(values: readonly unknown[]): AxisLimits | null {
   let min = Number.POSITIVE_INFINITY;
   let max = Number.NEGATIVE_INFINITY;
   for (const v of values) {
@@ -23,8 +19,24 @@ export function calcLimits(values: readonly unknown[], pad = DEFAULT_PAD): AxisL
     if (v < min) min = v;
     if (v > max) max = v;
   }
-  if (min > max) return null;
-  const span = max - min === 0 ? Math.abs(min) * 0.1 : max - min;
+  return min > max ? null : [min, max];
+}
+
+/**
+ * The range of the finite values extended by `pad` times the range on each
+ * side, or `null` without a finite value. One value has no range: a tenth of
+ * its magnitude, or 1 at zero, stands in for it, and a `pad` of 0 takes the
+ * default, since an axis needs two different ends.
+ */
+export function calcLimits(values: readonly unknown[], pad = DEFAULT_PAD): AxisLimits | null {
+  const range = finiteRange(values);
+  if (!range) return null;
+  const [min, max] = range;
+  if (min === max) {
+    const room = (pad || DEFAULT_PAD) * (Math.abs(min) * 0.1 || 1);
+    return [min - room, max + room];
+  }
+  const span = max - min;
   return [min - pad * span, max + pad * span];
 }
 
@@ -32,17 +44,19 @@ export function calcLimits(values: readonly unknown[], pad = DEFAULT_PAD): AxisL
  * The limits of an axis that shows magnitudes from zero, such as a filled
  * area's: the range of the finite values and zero, extended by `pad` times
  * that range on each side away from zero, so zero is an end of the axis when
- * the values do not cross it. `null` without a finite value.
+ * the values do not cross it, and [0, 1] for values of zero alone. `null`
+ * without a finite value.
  */
 export function calcLimitsFromZero(
   values: readonly unknown[],
   pad = DEFAULT_PAD,
 ): AxisLimits | null {
-  const range = calcLimits(values, 0);
+  const range = finiteRange(values);
   if (!range) return null;
   const min = Math.min(range[0], 0);
   const max = Math.max(range[1], 0);
   const span = max - min;
+  if (span === 0) return [0, 1];
   return [min === 0 ? 0 : min - pad * span, max === 0 ? 0 : max + pad * span];
 }
 
@@ -74,6 +88,25 @@ export function equalAxisLimits(
   }
   const common = xlim ?? ylim ?? calcLimits([...(x ?? []), ...y], pad);
   return common ? { xlim: common, ylim: common } : { xlim, ylim };
+}
+
+/**
+ * The lowest and the highest of `values`, from `low` and `high` for none. A
+ * loop: `Math.max(...values)` passes each value as an argument, and above about
+ * 120,000 of them the call exceeds the stack.
+ */
+export function extent(
+  values: Iterable<number>,
+  low = Number.POSITIVE_INFINITY,
+  high = Number.NEGATIVE_INFINITY,
+): [number, number] {
+  let min = low;
+  let max = high;
+  for (const v of values) {
+    if (v < min) min = v;
+    if (v > max) max = v;
+  }
+  return [min, max];
 }
 
 /** A value axis with ticks at multiples of a nice interval. */

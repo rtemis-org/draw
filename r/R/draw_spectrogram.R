@@ -243,8 +243,10 @@ spectrogram_data <- function(
         class = c("rtemis_range_error", "rtemis_input_error")
       )
     }
+    # specgram() stops before the window that ends at the last sample; a sample
+    # after it, which no window reaches, brings that window in.
     sg <- signal::specgram(
-      x,
+      c(x, 0),
       n = n_fft,
       Fs = sample_rate,
       window = win_vec,
@@ -252,7 +254,9 @@ spectrogram_data <- function(
     )
     S <- sg[["S"]]
     freq_hz <- sg[["f"]]
-    time_s <- sg[["t"]]
+    # The mean time of a window's samples, the first sample of the signal being
+    # at 0; specgram() gives the number of the window's first sample, from 1.
+    time_s <- sg[["t"]] + (n_fft - 3) / (2 * sample_rate)
   } else {
     if (!is.matrix(x)) {
       abort(
@@ -306,9 +310,13 @@ spectrogram_data <- function(
         "or ensure values are non-negative before dB conversion."
       )
     }
-    eps <- .Machine[["double.eps"]]
+    # The floor is relative to the peak, so the picture is that of the signal
+    # in any unit. Silence has no peak and takes the floor of a double.
+    if (!any(spec > 0, na.rm = TRUE)) {
+      spec[!is.na(spec) & spec == 0] <- .Machine[["double.eps"]]
+    }
     # 10*log10 for power, 20*log10 for amplitude - see @param power docs.
-    spec <- if (power) 10 * log10(spec + eps) else 20 * log10(spec + eps)
+    spec <- if (power) 10 * log10(spec) else 20 * log10(spec)
     peak <- max(spec, na.rm = TRUE)
     spec <- pmax(spec, peak - db_range)
   }
@@ -468,7 +476,7 @@ spectrogram_request <- function(
       ),
       auto_unbox = FALSE,
       na = "null",
-      digits = NA
+      digits = JSON_DIGITS
     )),
     config = config_members(config),
     appearance = appearance
@@ -492,7 +500,10 @@ spectrogram_request <- function(
 #'   values (defaults to sample indices when absent). A complex matrix (raw
 #'   STFT output, e.g. from [signal::specgram()]\code{$S}) is also accepted.
 #'   A vector triggers STFT computation via [signal::specgram()]; `sample_rate`
-#'   is required.
+#'   is required. Each column is one window at the time of its center, from
+#'   the window of the first sample, at 0 seconds, to the last whole one. The
+#'   center is the mean time of the window's samples, half a sample before the
+#'   `n_fft / 2` that some programs use.
 #' @param sample_rate Optional Numeric `(0, Inf)`: Sampling frequency in Hz.
 #'   Required when `x` is a raw signal vector.
 #' @param time Optional Numeric: Time axis values in seconds, length `ncol(x)`.
@@ -600,6 +611,9 @@ draw_spectrogram <- function(
   legend_placement = "outside",
   legend_title = NULL
 ) {
+  x <- as_doubles(x)
+  time <- as_doubles(time)
+  frequency <- as_doubles(frequency)
   margins <- pixel_margins(margins)
   # The arguments are checked, and the spectrum computed, before the config
   # takes them.

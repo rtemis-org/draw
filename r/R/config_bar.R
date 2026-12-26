@@ -28,7 +28,13 @@
 #'   into one series per group, over the distinct categories.
 #' @param aggregate Character \{"none", "sum", "mean", "median"\}: How the `y`
 #'   values of rows sharing a category and group combine into one bar.
-#'   `"none"` draws one bar per row; the other values require `y`.
+#'   `"none"` draws one bar per row; the other values require `y`. Missing
+#'   values are left out of each summary, and a bar without a value is not
+#'   drawn. Numbers of `x` are one where they agree when rounded to 15
+#'   significant digits; two neighbors that round apart stay two bars. Two
+#'   times that read the same on the clock, an hour apart at the end of daylight
+#'   saving time, stop the call where `y` is set; a bar that counts rows holds
+#'   those of both.
 #' @param order Character `{"input", "increasing", "decreasing"}`: Order categories
 #'   by their total across series, retaining ties and placing missing totals last.
 #' @param stack Logical: If TRUE, stack the series instead of grouping them.
@@ -314,7 +320,6 @@ method(resolve, BarConfig) <- function(config, data = NULL, ...) {
 # The option is built in JavaScript by @rtemis/draw, so compiling a bar config
 # gives the request the widget and SVG export pass to `RtemisDraw.builders.bar`:
 # the bound columns with any factor levels, and the config.
-# spec: draw/shared-builders#bar
 method(compile, BarConfig) <- function(config, data = NULL, theme = NULL, ...) {
   if (is.null(config@x)) {
     abort(
@@ -331,6 +336,14 @@ method(compile, BarConfig) <- function(config, data = NULL, theme = NULL, ...) {
   columns <- unique(c(config@x, config@y, config@group))
   for (name in columns) {
     config_column(data, name, if (name %in% config@y) "y" else "x")
+  }
+  data <- measure_columns(data, config@y)
+  report_left_out(list(
+    x = data[[config@x]],
+    group = config_column(data, config@group, "group")
+  ))
+  if (!is.null(config@y)) {
+    check_clock_times(data, config@x, config@group)
   }
   # With `y` unset each bar counts rows; they are counted here, and the
   # builder sums the counts as row frequencies.

@@ -6,7 +6,12 @@ import {
   fitSeries,
 } from "../../shared/fit.ts";
 import { tooltipValue } from "../../shared/format.ts";
-import { axisZoom, cartesianGrid, type MarginMembers } from "../../shared/layout.ts";
+import {
+  axisZoom,
+  cartesianGrid,
+  type MarginMembers,
+  TIME_AXIS_LABEL,
+} from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import {
   type AxisLimits,
@@ -21,6 +26,7 @@ import {
   column,
   distinct,
   isTime,
+  levelsOf,
   numberOrNull,
   type TabularData,
   textColumn,
@@ -33,13 +39,15 @@ export type LineDash = "solid" | "dashed" | "dotted";
 
 /**
  * An instance of the `chart/line/v1` schema, written by rtemis.draw's
- * `LineConfig` class. Every member is optional. spec: draw/shared-builders#line
+ * `LineConfig` class. Every member is optional.
  */
 export interface LineChartConfig extends MarginMembers, LegendMembers, FitMembers {
   readonly type?: "line";
   /**
    * Column along the horizontal axis. A numeric column gets a value axis, a
-   * time column a time axis, and any other a category axis.
+   * time column a time axis, and any other a category axis. Numbers of a value
+   * axis are drawn as given: a host whose x values are computed rounds them, so
+   * that stacked lines meet at one x.
    */
   readonly x?: string | null;
   /** Columns to plot, one line each. */
@@ -99,7 +107,7 @@ export interface LineChartConfig extends MarginMembers, LegendMembers, FitMember
 
 /**
  * A line chart's data: the bound columns, and the curves the host fitted when
- * `fit` is set. spec: draw/shared-builders#fits
+ * `fit` is set.
  */
 export interface LineData extends TabularData {
   /** One curve per line, or one per `y` column when pooled; unset draws no fit. */
@@ -163,6 +171,8 @@ interface LineSeries {
   /** Row indices of the series, in row order. */
   readonly rows: readonly number[];
   readonly y: readonly (number | null)[];
+  /** The line crosses the rows it holds no value of, which `alignRows()` gave it. */
+  readonly joined?: boolean;
 }
 
 /**
@@ -225,11 +235,14 @@ export function buildLineOption(
   const rawX = column(data.columns, config.x, "x");
   const xNum = xType === "category" ? null : rawX.map(xType === "time" ? timeMs : numberOrNull);
   const xText = xType === "category" ? textColumn(data, config.x, "x") : null;
-  const categories = xText ? distinct(xText, data.levels?.[config.x]) : null;
+  const categories = xText ? distinct(xText, levelsOf(data, config.x)) : null;
   const xKey = (row: number) => (xNum ? xNum[row] : xText?.[row]) ?? null;
   const series = lineSeries(data, config, yColumns, xKey);
-  for (const s of series) requireOneRowPerX(s, xKey, xText !== null);
-  if (config.stack) stackOnKnownSums(series, xKey);
+  for (const s of series) requireOneRowPerX(s, xKey, xType);
+  if (config.stack) {
+    if (xNum) alignRows(series, xNum);
+    stackOnKnownSums(series, xKey);
+  }
 
   const pad = config.pad ?? DEFAULT_PAD;
   const yValues = series.flatMap((s) => s.y);
@@ -277,7 +290,7 @@ export function buildLineOption(
     });
     // Without markers a point with no neighbor draws nothing, so it keeps its
     // marker and every other point is marked "none".
-    const isolated = config.points ? [] : isolatedPoints(s.y);
+    const isolated = config.points || s.joined ? [] : isolatedPoints(s.y);
     const marked = isolated.length > 0;
     const values = marked
       ? points.map((value, j) => (isolated.includes(j) ? value : { value, symbol: "none" }))
@@ -293,6 +306,7 @@ export function buildLineOption(
       ...(config.smooth ? { smooth: true } : {}),
       ...(config.points || marked ? {} : { showSymbol: false }),
       ...(config.stack ? { stack: "total" } : {}),
+      ...(s.joined ? { connectNulls: true } : {}),
       ...(config.area ? { areaStyle: {} } : {}),
       ...(color === undefined ? {} : { itemStyle: { color } }),
       ...(dash === undefined ? {} : { lineStyle: { type: dash } }),
@@ -311,7 +325,7 @@ export function buildLineOption(
     ...(xType === "value" ? { scale: true } : {}),
     ...(xLim ? { min: xLim[0], max: xLim[1] } : {}),
     ...(xType === "category" ? {} : { splitLine: NO_CORNER_LINES }),
-    ...(xType === "time" ? { axisLabel: { showMinLabel: false, showMaxLabel: false } } : {}),
+    ...(xType === "time" ? { axisLabel: { ...TIME_AXIS_LABEL } } : {}),
     ...(yLim ? { axisLine: zeroAxisLine(yLim) } : {}),
   };
   const yAxis: Record<string, unknown> = {
@@ -391,14 +405,11 @@ function lineSeries(
       y: select(y, allRows),
     }));
   }
-  const raw = column(data.columns, config.group, "group");
   const labels = textColumn(data, config.group, "group");
-  const missing = (v: unknown) => v === null || v === undefined || Number.isNaN(v);
-  const present = labels.filter((_, row) => !missing(raw[row]));
-  const groups = distinct(present, data.levels?.[config.group]);
+  const groups = distinct(labels, levelsOf(data, config.group));
   const multiY = yColumns.length > 1;
   return groups.flatMap((g) => {
-    const rows = allRows.filter((row) => !missing(raw[row]) && labels[row] === g);
+    const rows = allRows.filter((row) => labels[row] === g);
     return yColumns.map((y) => ({
       name: groups.length > 1 ? (multiY ? `${y} / ${g}` : g) : y,
       column: y,
@@ -416,19 +427,56 @@ function lineSeries(
 function requireOneRowPerX(
   line: LineSeries,
   xKey: (row: number) => unknown,
-  category: boolean,
+  type: "category" | "time" | "value",
 ): void {
   const seen = new Set<unknown>();
   for (const row of line.rows) {
     const key = xKey(row);
     if (seen.has(key)) {
-      const shown = category ? `'${String(key)}'` : String(key);
+      const shown =
+        type === "category"
+          ? `'${String(key)}'`
+          : type === "time" && typeof key === "number"
+            ? new Date(key).toISOString().slice(0, 19).replace("T", " ")
+            : String(key);
       throw new Error(
         `Several rows hold x = ${shown} in line '${line.name}'. Combine them before building, as the \`aggregate\` member says (sum, mean, or median).`,
       );
     }
     seen.add(key);
   }
+}
+
+/**
+ * Give each stacked line one row per x of any line, from the lowest x to the
+ * highest, without a value where the line has no row. ECharts stacks points
+ * of a numeric or time axis by their position in the data, so lines whose rows
+ * differ in number or order would add values of different x. A line without
+ * missing values of its own joins its points over the rows it gained.
+ */
+function alignRows(series: LineSeries[], x: readonly (number | null)[]): void {
+  const [first] = series;
+  const sameX = (s: LineSeries) =>
+    s.rows.length === first?.rows.length &&
+    s.rows.every((row, j) => x[row] === x[first.rows[j] as number]);
+  if (series.every(sameX)) return;
+  const rowOf = new Map<number, number>();
+  for (const s of series) {
+    for (const row of s.rows) {
+      const at = x[row] as number;
+      if (!rowOf.has(at)) rowOf.set(at, row);
+    }
+  }
+  const all = [...rowOf.keys()].sort((a, b) => a - b);
+  series.forEach((s, i) => {
+    const own = new Map(s.rows.map((row, j) => [x[row] as number, { row, y: s.y[j] ?? null }]));
+    series[i] = {
+      ...s,
+      rows: all.map((at) => own.get(at)?.row ?? (rowOf.get(at) as number)),
+      y: all.map((at) => own.get(at)?.y ?? null),
+      joined: own.size > 1 && own.size < all.length && s.y.every((v) => v !== null),
+    };
+  });
 }
 
 /**
@@ -444,7 +492,9 @@ function stackOnKnownSums(series: LineSeries[], xKey: (row: number) => unknown):
     const y = s.y.map((value, j) =>
       value !== null && below.every((keys) => keys.has(xKey(s.rows[j] as number))) ? value : null,
     );
-    series[i] = { ...s, y };
+    // A line that lost a value breaks there.
+    const kept = y.every((v, j) => v !== null || s.y[j] === null);
+    series[i] = { ...s, y, joined: kept && s.joined === true };
     known.push(new Set(s.rows.filter((_, j) => y[j] !== null).map((row) => xKey(row))));
   });
 }
@@ -492,7 +542,7 @@ function blockMarkArea(
   config: LineChartConfig,
   blocks: string,
   xNum: readonly (number | null)[] | null,
-  xText: readonly string[] | null,
+  xText: readonly (string | null)[] | null,
 ): Record<string, unknown> | null {
   const colors = asArray(config.block_color);
   if (colors.length === 0) {
@@ -502,7 +552,7 @@ function blockMarkArea(
   const missing = (v: unknown) => v === null || v === undefined || Number.isNaN(v);
   const keys = raw.map((v) => (missing(v) ? null : String(v)));
   const present = new Set(keys.filter((k): k is string => k !== null));
-  const declared = data.levels?.[blocks];
+  const declared = levelsOf(data, blocks);
   const levels = declared
     ? declared.filter((level) => present.has(level))
     : sortedLevels(raw.filter((v) => !missing(v)));

@@ -5,8 +5,8 @@
 # Writes typescript/tests/fixtures/histogram-edges.json: for samples of
 # several sizes, scales, and shapes, the summary a host passes to
 # `histogramEdges()` and the edges `graphics::hist()` computes for each
-# `breaks` rule and suggested bin count, and `pretty()` cases with
-# `min.n = 1`. @rtemis/draw's tests compare its port of the rules with them.
+# `breaks` rule, and `pretty()` cases with `min.n = 1`. @rtemis/draw's tests
+# compare its port of the rules with them.
 # Values carry at most five significant digits, so `nclass.FD()` reads the
 # same quartiles as the summary.
 # Run from r/: Rscript data-raw/histogram_edges.R
@@ -48,10 +48,7 @@ cases <- lapply(names(samples), function(name) {
       Sturges = edges("Sturges"),
       Scott = edges("Scott"),
       FD = edges("FD")
-    ),
-    bins = lapply(c(1L, 5L, 12L, 30L, 100L), function(b) {
-      list(bins = b, edges = edges(b))
-    })
+    )
   )
 })
 

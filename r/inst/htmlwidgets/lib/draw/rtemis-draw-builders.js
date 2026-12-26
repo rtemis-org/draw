@@ -495,7 +495,6 @@ var RtemisDraw = (() => {
       },
       // Neutral controls leave the palette to encode data; every accent-bearing
       // slider state is set so ECharts' blue defaults cannot show.
-      // spec: draw/visual-qa-docs#neutral-data-zoom-sliders
       dataZoom: { ...zoomSliderStyle(dark), textStyle: axisLabelText },
       ...SERIES_THEME,
       radar,
@@ -601,6 +600,48 @@ var RtemisDraw = (() => {
     const { echarts, ...tokens } = doc;
     const option = themeOption(tokens);
     return echarts ? mergePatch(option, echarts) : option;
+  }
+
+  // src/shared/format.ts
+  var SIGNIFICANT_DIGITS = 3;
+  function formatNumber(value, digits = SIGNIFICANT_DIGITS) {
+    if (typeof value !== "number" || !Number.isFinite(value)) return value;
+    if (Number.isInteger(value)) return String(value);
+    const magnitude = Math.abs(value);
+    if (magnitude < 1e-3 || magnitude >= 1e15) return value.toExponential(digits - 1);
+    if (Math.floor(Math.log10(magnitude)) + 1 >= digits) return value.toFixed(0);
+    const rounded2 = Number(value.toPrecision(digits));
+    const decimals = Math.max(0, digits - 1 - Math.floor(Math.log10(Math.abs(rounded2))));
+    return rounded2.toFixed(decimals);
+  }
+  function tooltipValue(value) {
+    return formatNumber(value);
+  }
+  function ddSci(value, decimals = 2, hi = 1e6) {
+    if (value === null || value === void 0 || !Number.isFinite(value)) return "NA";
+    if (value === 0) return 0 .toFixed(decimals);
+    if (Math.abs(value) >= hi) return scientific(Number(value.toFixed(decimals)), decimals);
+    if (Number(value.toFixed(decimals)) === 0) return scientific(value, 2);
+    return value.toFixed(decimals);
+  }
+  function scientific(value, digits) {
+    const [mantissa = "", exponent = "0"] = value.toExponential(Math.max(0, digits - 1)).split("e");
+    const trimmed = mantissa.includes(".") ? mantissa.replace(/\.?0+$/, "") : mantissa;
+    const e = Number(exponent);
+    return `${trimmed}e${e < 0 ? "-" : "+"}${String(Math.abs(e)).padStart(2, "0")}`;
+  }
+  function tickLabel(decimals) {
+    return (value) => ddSci(typeof value === "number" ? value : Number(value), decimals);
+  }
+  var ENTITIES = Object.freeze({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  });
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, (c) => ENTITIES[c]);
   }
 
   // src/charts/a3/layout.ts
@@ -1202,18 +1243,18 @@ var RtemisDraw = (() => {
       return theme.label_color;
     });
   }
-  function circularPixelOffset(index, count, gap) {
-    const angle = 2 * Math.PI * index / count;
+  function circularPixelOffset(index, count2, gap) {
+    const angle = 2 * Math.PI * index / count2;
     return Object.freeze({
       x: Math.sin(angle) * gap,
       y: Math.cos(angle) * gap
     });
   }
-  function resolvePtmPixelOffset(index, count, placement, markerSize, ptmSymbolSize) {
+  function resolvePtmPixelOffset(index, count2, placement, markerSize, ptmSymbolSize) {
     const residueRadius = markerSize / 2;
     const ptmRadius = ptmSymbolSize / 2;
     const radialDistance = placement === "innerRadial" ? Math.max(0, residueRadius - ptmRadius) : placement === "radial" ? residueRadius : residueRadius + ptmRadius;
-    return circularPixelOffset(index + 1, count, radialDistance);
+    return circularPixelOffset(index + 1, count2, radialDistance);
   }
   function clampOpacity(value, fallback = 0.35) {
     if (value === void 0 || Number.isNaN(value)) {
@@ -1240,9 +1281,6 @@ var RtemisDraw = (() => {
       entries.push(...processingLegendEntries);
     }
     return entries;
-  }
-  function escapeHtml(value) {
-    return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   }
   function describeVariant(variant) {
     const wild = variant.from ?? variant.wild_type ?? variant.wildType ?? variant.ref;
@@ -1480,40 +1518,32 @@ var RtemisDraw = (() => {
     });
   }
 
-  // src/shared/format.ts
-  var SIGNIFICANT_DIGITS = 3;
-  function formatNumber(value, digits = SIGNIFICANT_DIGITS) {
-    if (typeof value !== "number" || !Number.isFinite(value)) return value;
-    if (Number.isInteger(value)) return String(value);
-    const magnitude = Math.abs(value);
-    if (magnitude < 1e-3 || magnitude >= 1e15) return value.toExponential(digits - 1);
-    if (Math.floor(Math.log10(magnitude)) + 1 >= digits) return value.toFixed(0);
-    const rounded2 = Number(value.toPrecision(digits));
-    const decimals = Math.max(0, digits - 1 - Math.floor(Math.log10(Math.abs(rounded2))));
-    return rounded2.toFixed(decimals);
-  }
-  function tooltipValue(value) {
-    return formatNumber(value);
-  }
-  function ddSci(value, decimals = 2, hi = 1e6) {
-    if (value === null || value === void 0 || !Number.isFinite(value)) return "NA";
-    if (value === 0) return 0 .toFixed(decimals);
-    if (Math.abs(value) >= hi) return scientific(Number(value.toFixed(decimals)), decimals);
-    if (Number(value.toFixed(decimals)) === 0) return scientific(value, 2);
-    return value.toFixed(decimals);
-  }
-  function scientific(value, digits) {
-    const [mantissa = "", exponent = "0"] = value.toExponential(Math.max(0, digits - 1)).split("e");
-    const trimmed = mantissa.includes(".") ? mantissa.replace(/\.?0+$/, "") : mantissa;
-    const e = Number(exponent);
-    return `${trimmed}e${e < 0 ? "-" : "+"}${String(Math.abs(e)).padStart(2, "0")}`;
-  }
-  function tickLabel(decimals) {
-    return (value) => ddSci(typeof value === "number" ? value : Number(value), decimals);
-  }
-
   // src/shared/layout.ts
   var DEFAULT_MARGIN = 36;
+  var DEFAULT_MARGINS = Symbol("default margins");
+  function hasDefaultMargins(grid) {
+    return DEFAULT_MARGINS in grid;
+  }
+  var LEAST_MARGIN = 8;
+  var NARROW_WIDTH = 300;
+  var FULL_WIDTH = 600;
+  var SHORT_HEIGHT = 150;
+  var FULL_HEIGHT = 300;
+  function marginBetween(extent3, from, to) {
+    const within = Math.max(0, Math.min(1, (extent3 - from) / (to - from)));
+    return Math.round(LEAST_MARGIN + within * (DEFAULT_MARGIN - LEAST_MARGIN));
+  }
+  function sideMargin(width) {
+    return marginBetween(width, NARROW_WIDTH, FULL_WIDTH);
+  }
+  function endMargin(height) {
+    return marginBetween(height, SHORT_HEIGHT, FULL_HEIGHT);
+  }
+  var TIME_AXIS_LABEL = Object.freeze({
+    showMinLabel: false,
+    showMaxLabel: false,
+    hideOverlap: true
+  });
   var AXIS_LABEL_INSET_EM = 0.09;
   function axisLabelInset(fontSize) {
     return fontSize * AXIS_LABEL_INSET_EM;
@@ -1527,6 +1557,7 @@ var RtemisDraw = (() => {
       if (set.length === 0) grid[side] = DEFAULT_MARGIN;
       else if (typeof value === "number") grid[side] = value;
     }
+    if (set.length === 0) grid[DEFAULT_MARGINS] = true;
     grid.outerBoundsMode = "same";
     grid.outerBoundsContain = axisNames ? "all" : "axisLabel";
     return grid;
@@ -1604,7 +1635,10 @@ var RtemisDraw = (() => {
 
   // src/shared/source.ts
   function isTime(data, name) {
-    return data.types?.[name] === "time";
+    return Boolean(data.types && Object.hasOwn(data.types, name) && data.types[name] === "time");
+  }
+  function levelsOf(data, name) {
+    return data.levels && Object.hasOwn(data.levels, name) ? data.levels[name] : void 0;
   }
   var ISO_TIME = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?)?/;
   function timeMs(value) {
@@ -1629,22 +1663,47 @@ var RtemisDraw = (() => {
     if (ms % 864e5 === 0) return iso.slice(0, 10);
     return `${iso.slice(0, 10)} ${iso.slice(11, ms % 1e3 === 0 ? 19 : 23)}`;
   }
+  var isMissing = (v) => v === null || v === void 0 || Number.isNaN(v);
+  function chartNumber(v) {
+    return isWhole(v) || !Number.isFinite(v) ? v : Number(v.toPrecision(15));
+  }
+  var isWhole = (v) => Number.isInteger(v) && Math.abs(v) <= 2 ** 53;
+  var categoryText = (v) => String(typeof v === "number" ? chartNumber(v) : v);
   function textColumn(data, name, member) {
-    const values = column(data.columns, name, member);
-    if (!isTime(data, name)) return values.map((v) => String(v));
-    return values.map((v) => {
-      const ms = timeMs(v);
+    const time = isTime(data, name);
+    const known = /* @__PURE__ */ new Map();
+    return column(data.columns, name, member).map((v) => {
+      if (isMissing(v)) return null;
+      if (typeof v === "number" && !time && !isWhole(v)) {
+        let text = known.get(v);
+        if (text === void 0) {
+          text = categoryText(v);
+          known.set(v, text);
+        }
+        return text;
+      }
+      const ms = time ? timeMs(v) : null;
       return ms === null ? String(v) : timeLabel(ms);
     });
   }
+  function completeText(data, name, member, what) {
+    return textColumn(data, name, member).map((v, i) => {
+      if (v === null) {
+        throw new Error(
+          `Column '${name}' (config member '${member}') must hold ${what} in every row; row ${i + 1} is missing.`
+        );
+      }
+      return v;
+    });
+  }
   function distinct(values, levels) {
-    const seen = new Set(values);
+    const seen = new Set(values.filter((v) => v !== null));
     const ordered = (levels ?? []).filter((level) => seen.has(level));
     const known = new Set(ordered);
     return [...ordered, ...[...seen].filter((v) => !known.has(v))];
   }
   function column(source, name, member) {
-    const values = source[name];
+    const values = Object.hasOwn(source, name) ? source[name] : void 0;
     if (values === void 0) {
       throw new Error(`Column '${name}' (config member '${member}') is not in the data.`);
     }
@@ -1689,7 +1748,13 @@ var RtemisDraw = (() => {
     if (!config.x) {
       throw new Error("A bar chart needs `x` set to draw.");
     }
-    const xs = textColumn(data, config.x, "x");
+    const allX = textColumn(data, config.x, "x");
+    const allGroups = config.group ? textColumn(data, config.group, "group") : null;
+    const rows = allX.flatMap(
+      (x, row) => x === null || allGroups && allGroups[row] === null ? [] : [row]
+    );
+    const kept = (values) => rows.map((row) => values[row]);
+    const xs = kept(allX);
     const aggregate = config.aggregate ?? "none";
     const counting = yColumns.length === 0;
     if (counting && aggregate !== "none") {
@@ -1697,16 +1762,16 @@ var RtemisDraw = (() => {
         "`aggregate` combines the values of `y`, and `y` is unset: each bar counts the rows of its category."
       );
     }
-    const frequency = data.frequency ? column(source, data.frequency, "frequency") : null;
-    const valuesOf = (y) => y === null ? xs.map((_, row) => frequency ? numberOrNull(frequency[row]) : 1) : column(source, y, "y").map(numberOrNull);
+    const frequency = data.frequency ? kept(column(source, data.frequency, "frequency")) : null;
+    const valuesOf = (y) => y === null ? xs.map((_, row) => frequency ? numberOrNull(frequency[row]) : 1) : kept(column(source, y, "y")).map(numberOrNull);
     const measures = counting ? [null] : [...yColumns];
-    const groupValues = config.group ? textColumn(data, config.group, "group") : null;
+    const groupValues = allGroups ? kept(allGroups) : null;
     if (!counting) requireOneRowPer(xs, groupValues ?? void 0);
     let categories;
     let series;
     if (groupValues || counting) {
-      categories = distinct(xs, data.levels?.[config.x]);
-      const groups = groupValues ? distinct(groupValues, data.levels?.[config.group]) : [null];
+      categories = distinct(xs, levelsOf(data, config.x));
+      const groups = groupValues ? distinct(groupValues, levelsOf(data, config.group)) : [null];
       const at = new Map(categories.map((c, i) => [c, i]));
       series = groups.flatMap(
         (g) => measures.map((y) => {
@@ -1800,7 +1865,7 @@ var RtemisDraw = (() => {
 
   // src/shared/limits.ts
   var DEFAULT_PAD = 0.04;
-  function calcLimits(values, pad = DEFAULT_PAD) {
+  function finiteRange(values) {
     let min = Number.POSITIVE_INFINITY;
     let max = Number.NEGATIVE_INFINITY;
     for (const v of values) {
@@ -1808,16 +1873,26 @@ var RtemisDraw = (() => {
       if (v < min) min = v;
       if (v > max) max = v;
     }
-    if (min > max) return null;
-    const span = max - min === 0 ? Math.abs(min) * 0.1 : max - min;
+    return min > max ? null : [min, max];
+  }
+  function calcLimits(values, pad = DEFAULT_PAD) {
+    const range3 = finiteRange(values);
+    if (!range3) return null;
+    const [min, max] = range3;
+    if (min === max) {
+      const room = (pad || DEFAULT_PAD) * (Math.abs(min) * 0.1 || 1);
+      return [min - room, max + room];
+    }
+    const span = max - min;
     return [min - pad * span, max + pad * span];
   }
   function calcLimitsFromZero(values, pad = DEFAULT_PAD) {
-    const range3 = calcLimits(values, 0);
+    const range3 = finiteRange(values);
     if (!range3) return null;
     const min = Math.min(range3[0], 0);
     const max = Math.max(range3[1], 0);
     const span = max - min;
+    if (span === 0) return [0, 1];
     return [min === 0 ? 0 : min - pad * span, max === 0 ? 0 : max + pad * span];
   }
   function equalAxisLimits(x, y, xlim, ylim, pad, square, equalAxes) {
@@ -1835,6 +1910,15 @@ var RtemisDraw = (() => {
     }
     const common = xlim ?? ylim ?? calcLimits([...x ?? [], ...y], pad);
     return common ? { xlim: common, ylim: common } : { xlim, ylim };
+  }
+  function extent(values, low = Number.POSITIVE_INFINITY, high = Number.NEGATIVE_INFINITY) {
+    let min = low;
+    let max = high;
+    for (const v of values) {
+      if (v < min) min = v;
+      if (v > max) max = v;
+    }
+    return [min, max];
   }
   function niceAxis(min, max, fewest = 3, most = 6) {
     let lo = min;
@@ -1872,6 +1956,16 @@ var RtemisDraw = (() => {
     if (best) return best;
     const interval = (hi - lo) / 4;
     return { min: lo, max: hi, interval, decimals: Math.max(0, decimalsOf(interval)) };
+  }
+
+  // src/shared/progressive.ts
+  var STEP_MIN = 1e4;
+  var STEP_MAX = 5e4;
+  var count = (items) => Array.isArray(items) ? items.length : 0;
+  function progressive(holders) {
+    const longest = holders.reduce((m, h) => Math.max(m, count(h.data), count(h.source)), 0);
+    const step = Math.min(STEP_MAX, Math.max(STEP_MIN, Math.ceil(longest / 4)));
+    return { progressive: step, progressiveThreshold: step, progressiveChunkMode: "sequential" };
   }
 
   // src/charts/boxplot/renderers.ts
@@ -2300,7 +2394,7 @@ var RtemisDraw = (() => {
       for (const s of series)
         for (const c of s.cells) for (const v of rangeOf(c) ?? []) visible.push(v);
     }
-    let limits = calcLimits(visible, 0) ?? [0, 1];
+    let limits = finiteRange(visible) ?? [0, 1];
     const comparisons = data.comparisons ?? [];
     if (comparisons.length > 0) {
       const resolved = bracketRecords(comparisons, categories, series, limits);
@@ -2357,6 +2451,7 @@ var RtemisDraw = (() => {
       grid,
       ...dataZoom ? { dataZoom } : {},
       series: [...boxes, ...overlays, ...layers],
+      ...progressive([...overlays, ...layers]),
       ...appearance.animation === void 0 ? {} : { animation: appearance.animation }
     };
   }
@@ -2408,10 +2503,11 @@ var RtemisDraw = (() => {
       positions.push(position);
       return [from, to, position, fromSeries, toSeries, c.label];
     });
-    const extended = calcLimits(
-      [...limits, ...positions.map((p) => p - span * 0.04), ...positions.map((p) => p + span * 0.12)],
-      0
-    );
+    const extended = finiteRange([
+      ...limits,
+      ...positions.map((p) => p - span * 0.04),
+      ...positions.map((p) => p + span * 0.12)
+    ]);
     return { records, limits: extended ?? limits };
   }
 
@@ -2451,6 +2547,38 @@ var RtemisDraw = (() => {
     const n4 = Math.floor((n + 3) / 2) / 2;
     const at = (d) => 0.5 * (sorted[Math.floor(d) - 1] + sorted[Math.ceil(d) - 1]);
     return [at(n4), at((n + 1) / 2), at(n + 1 - n4)];
+  }
+
+  // src/shared/thin.ts
+  var THIN_FROM = 1e4;
+  var PLACE = 1 / 4e3;
+  var TARGET = 1 / 1e4;
+  function hoverVertices(x, y) {
+    if (x.length <= THIN_FROM) return x.map((_, i) => i);
+    const taken = [0];
+    let last = 0;
+    for (let i = 1; i < x.length - 1; i++) {
+      const across = Math.abs(x[i] - x[last]);
+      const up = Math.abs(y[i] - y[last]);
+      if (across > TARGET || up > TARGET) {
+        taken.push(i);
+        last = i;
+      }
+    }
+    taken.push(x.length - 1);
+    return taken;
+  }
+  function rugTicks(values, opacity) {
+    const all = values.map((_, i) => i);
+    if (values.length <= THIN_FROM || !(opacity > 0)) return all;
+    const most = opacity >= 1 ? 1 : Math.ceil(Math.log(1e-3) / Math.log(1 - opacity));
+    const held = /* @__PURE__ */ new Map();
+    return all.filter((i) => {
+      const place = Math.round(values[i] / PLACE);
+      const count2 = held.get(place) ?? 0;
+      held.set(place, count2 + 1);
+      return count2 < most;
+    });
   }
 
   // src/charts/calibration/config.ts
@@ -2562,15 +2690,19 @@ var RtemisDraw = (() => {
       });
       if (config.rug ?? true) {
         const size = config.rug_size ?? 8;
+        const opacity = config.rug_opacity ?? 0.3;
         series.push({
           name: labels[i],
-          data: g.probability.map((p) => [p, 0, fmt(p)]),
+          data: rugTicks(g.probability, opacity).map((row) => {
+            const p = g.probability[row];
+            return [p, 0, fmt(p)];
+          }),
           z: 2,
           clip: false,
           symbol: "rect",
           symbolSize: [1, size],
           symbolOffset: [0, -size / 2],
-          itemStyle: { ...c ? { color: c } : {}, opacity: config.rug_opacity ?? 0.3 },
+          itemStyle: { ...c ? { color: c } : {}, opacity },
           type: "scatter",
           dimensions: ["probability", "baseline", { name: "Probability", type: "ordinal" }],
           encode: { x: 0, y: 1, tooltip: [2] }
@@ -2578,6 +2710,7 @@ var RtemisDraw = (() => {
       }
     });
     return {
+      ...progressive(series),
       ...config.title ? { title: { text: config.title, left: "center" } } : {},
       legend: {
         show: config.legend ?? true,
@@ -2789,20 +2922,20 @@ var RtemisDraw = (() => {
           for (let row = 0; row < k; row++) {
             if (row === col !== correct) continue;
             const fraction = r.fraction[row]?.[col] ?? null;
-            const count = p.counts[row]?.[col] ?? 0;
+            const count2 = p.counts[row]?.[col] ?? 0;
             marks.push({
               value: [
                 col,
                 row,
                 fraction ?? 0,
-                count,
+                count2,
                 classes[row],
                 classes[col],
                 fraction,
                 rate(fraction)
               ],
               label: label(
-                Number.isInteger(count) ? count.toFixed(0) : String(count),
+                Number.isInteger(count2) ? count2.toFixed(0) : String(count2),
                 ramp(low, hue, fraction ?? 0)
               )
             });
@@ -3216,26 +3349,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     for (const c of curves) {
       const g = groups[c.group];
       const color = colorOf(g);
-      series.push({
+      const line = {
         type: "line",
         name: labels[c.group],
-        data: c.x.map((x, j) => [
-          x,
-          c.y[j],
-          c.summary,
-          c.fold,
-          c.omitted ?? 0,
-          fmt(x),
-          fmt(c.y[j]),
-          fmt(c.summary)
-        ]),
         smooth: false,
         step: kind.step,
-        // Transparent points are the hover targets of the point tooltip; only
-        // the hovered point shows, so the drawn chart and SVG keep the line.
-        showSymbol: true,
-        symbol: "circle",
-        symbolSize: 8,
         connectNulls: false,
         clip: true,
         lineStyle: {
@@ -3244,8 +3362,16 @@ ${rate(r.balancedAccuracy)}`, summary2) }
           opacity: perResample ? config.fold_opacity ?? 0.45 : 1,
           type: lineTypes[splits.indexOf(g.split) % 3]
         },
+        z: 3
+      };
+      const targets = {
+        data: hoverVertices(c.x, c.y).map((j) => {
+          const [x, y] = [c.x[j], c.y[j]];
+          return [x, y, c.summary, c.fold, c.omitted ?? 0, fmt(x), fmt(y), fmt(c.summary)];
+        }),
+        symbol: "circle",
+        symbolSize: 8,
         itemStyle: { ...color ? { color } : {}, opacity: 0 },
-        z: 3,
         emphasis: { itemStyle: { opacity: 1 } },
         // A display name and an ordinal type, so the tooltip reads each value's
         // `ddSci()` text without a formatter (DimensionDefinition).
@@ -3260,7 +3386,27 @@ ${rate(r.balancedAccuracy)}`, summary2) }
           }))
         ],
         encode: { x: 0, y: 1, tooltip: [5, 6, 7, 3] }
-      });
+      };
+      if (c.x.length <= THIN_FROM) {
+        series.push({ ...line, ...targets, showSymbol: true });
+      } else {
+        series.push({
+          ...line,
+          data: c.x.map((x, j) => [x, c.y[j]]),
+          symbol: targets.symbol,
+          showSymbol: false,
+          itemStyle: targets.itemStyle,
+          silent: true
+        });
+        series.push({
+          type: "scatter",
+          name: line.name,
+          ...targets,
+          ...progressive([targets]),
+          clip: true,
+          z: 3
+        });
+      }
     }
     const active = [...new Set(curves.map((c) => c.group))];
     if (baselines) {
@@ -3380,6 +3526,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       })),
       xAxis: names.map((_, i) => ({
         type: "value",
+        ...input.xAxis,
         min: input.x[0],
         max: input.x[1],
         gridIndex: i,
@@ -3478,8 +3625,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         common,
         series,
         names,
-        x: [Math.min(...xs), Math.max(...xs)],
-        y: [Math.min(0, ...ys), Math.max(0, ...ys)],
+        x: extent(xs),
+        y: extent(ys, 0, 0),
         xlab,
         zoom: config.zoom ?? false
       });
@@ -3577,8 +3724,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const y = x.map((at) => {
       let sum = 0;
       for (let b = 0; b < bins; b++) {
-        const count = counts[b];
-        if (count !== 0) sum += count * kernelAt(kernel, at - centers[b], bw);
+        const count2 = counts[b];
+        if (count2 !== 0) sum += count2 * kernelAt(kernel, at - centers[b], bw);
       }
       return sum / size;
     });
@@ -3609,7 +3756,6 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     name_value: (p) => `${p.name ?? ""}: ${formatNumber(p.value)}`,
     name_percent: "{b}: {d}%"
   };
-  var isMissing = (v) => v === null || v === void 0 || typeof v === "number" && Number.isNaN(v);
   function pieSlices(data, config) {
     return labeledSums(data, config, "A pie chart");
   }
@@ -3619,16 +3765,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     if (!valueName || !labelName) {
       throw new Error(`${chart} needs the config members 'values' and 'labels' set.`);
     }
-    const raw = column(data.columns, labelName, "labels");
-    const labels = textColumn(data, labelName, "labels");
+    const labels = completeText(data, labelName, "labels", "a label");
     const values = column(data.columns, valueName, "values");
     const sums = /* @__PURE__ */ new Map();
     labels.forEach((label, i) => {
-      if (isMissing(raw[i])) {
-        throw new Error(
-          `Column '${labelName}' (config member 'labels') must hold a label in every row; row ${i + 1} is missing.`
-        );
-      }
       const v = values[i];
       if (typeof v !== "number" || !Number.isFinite(v) || v < 0) {
         throw new Error(
@@ -3637,7 +3777,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       }
       sums.set(label, (sums.get(label) ?? 0) + v);
     });
-    const names = distinct([...sums.keys()], data.levels?.[labelName]);
+    const names = distinct([...sums.keys()], levelsOf(data, labelName));
     const slices = names.map((name) => ({ name, value: sums.get(name) }));
     if (!slices.some((s) => s.value > 0)) {
       throw new Error(`${chart} needs a positive total; column '${valueName}' sums to 0.`);
@@ -3786,7 +3926,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
   function buildGanttOption(data, config, appearance = {}) {
     const labelColumn = config.label ?? "label";
-    const labels = textColumn(data, labelColumn, "label");
+    const labels = completeText(data, labelColumn, "label", "a label");
     if (labels.length === 0) throw new Error("A Gantt chart needs at least one task.");
     const bound = (member) => {
       const name = config[member] ?? member;
@@ -3803,12 +3943,18 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     };
     const starts = bound("start");
     const ends = bound("end");
-    const tips = config.tooltip ? textColumn(data, config.tooltip, "tooltip") : labels;
+    const backward = starts.findIndex((start, i) => ends[i] < start);
+    if (backward >= 0) {
+      throw new Error(
+        `Each task must end at or after its start; '${labels[backward]}' in row ${backward + 1} ended before it.`
+      );
+    }
+    const tips = config.tooltip ? textColumn(data, config.tooltip, "tooltip").map((tip, i) => tip ?? labels[i]) : labels;
     const flags = config.border ? column(data.columns, config.border, "border").map((v) => v === true || v === 1 ? 1 : 0) : null;
     const rows = distinct(labels);
     const rowOf = new Map(rows.map((r, i) => [r, i]));
-    const groups = config.group ? textColumn(data, config.group, "group") : null;
-    const levels = groups ? distinct(groups, data.levels?.[config.group]) : [""];
+    const groups = config.group ? completeText(data, config.group, "group", "a group") : null;
+    const levels = groups ? distinct(groups, levelsOf(data, config.group)) : [""];
     const palette = asArray(config.palette);
     const colors = palette.length > 0 ? palette : appearance.palette ?? [];
     const payload = {
@@ -3837,7 +3983,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       };
     });
     const zoom = config.zoom ?? true;
-    const time = config.axis_type === "time";
+    const time = config.axis_type === "time" || isTime(data, config.start ?? "start") || isTime(data, config.end ?? "end");
     const controls = zoom ? xyZoom(true) : null;
     return {
       ...config.title ? { title: { text: config.title, left: "center" } } : {},
@@ -4346,7 +4492,6 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     }
     chart.setOption(update);
   }
-  var escapeHtml2 = (text) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   function buildHeatmapOption(data, config, appearance = {}) {
     const l = layout(data, config);
     const digits = config.value_digits ?? 2;
@@ -4381,7 +4526,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     } else {
       const sign = appearance.signColors ?? SIGN_COLORS;
       const bg = appearance.background ?? (appearance.dark ? darkThemeTokens() : lightThemeTokens()).bg_color;
-      colormap = zlim[0] < 0 && zlim[1] > 0 ? divergingRamp(sign.negative, bg, sign.positive, zlim) : zlim[1] <= 0 ? colorRamp([sign.negative, bg], 101) : colorRamp([bg, sign.positive], 101);
+      colormap = zlim[0] < 0 && zlim[1] > 0 ? divergingRamp(sign.negative, bg, sign.positive, zlim) : zlim[0] === 0 && zlim[1] === 0 ? [bg, bg] : zlim[1] <= 0 ? colorRamp([sign.negative, bg], 101) : colorRamp([bg, sign.positive], 101);
     }
     const labelled = showValues || notes !== null;
     const cells = [];
@@ -4535,8 +4680,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
           const v = p.value[2];
           let text = typeof v === "number" ? ddSci(v, digits) : "NA";
           if (showValues && p.data?.label?.formatter) text = p.data.label.formatter;
-          const note = p.data?.note ? `<br>${escapeHtml2(p.data.note)}` : "";
-          return `${escapeHtml2(String(rowLabels[p.value[1]]))} \xD7 ${escapeHtml2(String(colLabels[p.value[0]]))}: ${escapeHtml2(text)}${note}`;
+          const note = p.data?.note ? `<br>${escapeHtml(p.data.note)}` : "";
+          return `${escapeHtml(rowLabels[p.value[1]])} \xD7 ${escapeHtml(colLabels[p.value[0]])}: ${escapeHtml(text)}${note}`;
         }
       },
       grid: single ? grids[0] : grids,
@@ -4556,7 +4701,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         ...vertical ? { right: "right", top: "middle", align: "left" } : { left: "center", bottom: "bottom" },
         seriesIndex: heatmapIndex
       },
-      series
+      series,
+      ...progressive(series)
     };
   }
   function dendrogramSeries(index, data, orientation, color, colors) {
@@ -4697,6 +4843,39 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       }
     }
   }
+  function isTimeColumn(data, config) {
+    const xs = asArray(config.x);
+    const times = xs.filter((name) => isTime(data, name));
+    if (times.length === 0) return false;
+    if (times.length < xs.length) {
+      throw new Error(
+        "The columns of `x` must all be times or all be numbers, not both. Draw them in two charts."
+      );
+    }
+    if (config.density) {
+      throw new Error("`density` must be false for a time column, not true. Leave it out.");
+    }
+    const { normalization = "count", bin_stat: stat = "count" } = config;
+    if (normalization === "density" || normalization === "count_density") {
+      throw new Error(
+        `\`normalization\` must be "count", "probability", or "percent" for a time column, not "${normalization}".`
+      );
+    }
+    if (stat !== "count") {
+      throw new Error(`\`bin_stat\` must be "count" for a time column, not "${stat}".`);
+    }
+    return true;
+  }
+  function timeTooltip(names, shown) {
+    return (params) => {
+      const p = params;
+      const lines = shown.map((d) => {
+        const value = p.value[d];
+        return `${names[d]}: ${escapeHtml(d < 2 ? timeLabel(value) : formatNumber(value))}`;
+      });
+      return [`${p.marker ?? ""}${escapeHtml(p.seriesName ?? "")}`, ...lines].join("<br/>");
+    };
+  }
   function normalize(counts, widths, n, normalization) {
     if (n === 0) return counts.map(() => 0);
     const scale = {
@@ -4725,6 +4904,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         );
       }
     }
+    const time = isTimeColumn(data, config);
     const normalization = config.normalization ?? "count";
     const binStat = config.bin_stat ?? "count";
     const barMode = config.bar_mode ?? "overlay";
@@ -4740,8 +4920,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     }
     const widths = edges.slice(1).map((e, i) => e - edges[i]);
     const first = widths[0];
-    const equalWidth = Math.max(...widths.map((w) => Math.abs(w / first - 1))) < 1e-7;
-    if (binStat === "count" && !equalWidth && normalization !== "density" && normalization !== "count_density") {
+    const equalWidth = widths.every((w) => Math.abs(w / first - 1) < 1e-7);
+    if (binStat === "count" && !time && !equalWidth && normalization !== "density" && normalization !== "count_density") {
       throw new Error('Use `normalization = "density"` or `"count_density"` for unequal-width bins.');
     }
     const names = samples2.map((s, i) => s.name ?? `Series ${i + 1}`);
@@ -4749,6 +4929,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const fillAlpha = config.fill_alpha ?? (barMode === "overlay" && !ridge && nonempty > 1 ? 0.5 : 0.75);
     const borderAlpha = config.border_alpha ?? 1;
     const height = heightName(config);
+    const dimensions2 = ["Lower", "Upper", height, "Count"];
+    const shown = normalization === "count" && binStat === "count" ? [0, 1, 3] : [0, 1, 2, 3];
     const heights = samples2.map(
       (s) => binStat === "count" ? normalize(s.counts, widths, s.n, normalization) : [...s.values ?? []]
     );
@@ -4763,11 +4945,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         renderItem: HISTOGRAM,
         clip: true,
         z: 2,
-        dimensions: ["Lower", "Upper", height, "Count"],
+        dimensions: dimensions2,
         encode: {
           x: [0, 1],
           y: 2,
-          tooltip: normalization === "count" && binStat === "count" ? [0, 1, 3] : [0, 1, 2, 3]
+          tooltip: shown
         },
         data: s.counts.map((c, b) => [edges[b], edges[b + 1], heights[i]?.[b] ?? 0, c])
       });
@@ -4803,20 +4985,33 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       heights.reduce((sum, h) => sum + Math.max(h[b] ?? 0, 0), 0),
       heights.reduce((sum, h) => sum + Math.min(h[b] ?? 0, 0), 0)
     ]) : heights.flat();
-    const low = Math.min(0, ...totals, ...curveHeights);
-    const high = Math.max(0, ...totals, ...curveHeights);
+    const [low, high] = extent([...totals, ...curveHeights], 0, 0);
     const palette = asArray(config.palette);
     const colors = palette.length > 0 ? palette : appearance.palette;
     const xlab = config.xlab || null;
     const ylab = config.ylab || null;
     const common = {
       ...config.title ? { title: { text: config.title } } : {},
-      tooltip: { trigger: "item", valueFormatter: tooltipValue },
+      tooltip: {
+        trigger: "item",
+        ...time ? { formatter: timeTooltip(dimensions2, shown) } : { valueFormatter: tooltipValue }
+      },
+      ...time ? { useUTC: true } : {},
       // A custom bar hovered during an update transition leaves the y axis at
       // an intermediate scale (ECharts 6.1.0), so updates apply at once.
       animationDurationUpdate: 0,
       ...colors && colors.length > 0 ? { color: [...colors] } : {},
       ...appearance.animation === void 0 ? {} : { animation: appearance.animation }
+    };
+    const timeAxis = {
+      type: "time",
+      axisTick: { customValues: [...edges] },
+      axisLabel: {
+        customValues: [...edges],
+        showMinLabel: true,
+        hideOverlap: true,
+        formatter: { day: "{MMM} {d}" }
+      }
     };
     if (ridge && samples2.length > 1) {
       const curveX = series.filter((s) => s.type === "line").flatMap((s) => s.data.map((d) => d[0]));
@@ -4824,18 +5019,15 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         common,
         series,
         names,
-        x: [
-          Math.min(edges[0], ...curveX),
-          Math.max(edges[edges.length - 1], ...curveX)
-        ],
+        x: extent(curveX, edges[0], edges[edges.length - 1]),
         y: [low, high],
         xlab,
+        ...time ? { xAxis: timeAxis } : {},
         zoom: config.zoom ?? false
       });
     }
     const xAxis = {
-      type: "value",
-      scale: true,
+      ...time ? timeAxis : { type: "value", scale: true },
       ...xlab ? { name: xlab } : {}
     };
     const yAxis = {
@@ -4878,6 +5070,13 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     }
   }
   function pretty(lo, hi, n = 5, minN = Math.floor(n / 3)) {
+    const { first, last, at } = prettySteps(lo, hi, n, minN);
+    const values = Array.from({ length: last - first + 1 }, (_, i) => at(first + i));
+    values[0] = Math.min(lo, values[0]);
+    values[last - first] = Math.max(hi, values[last - first]);
+    return values;
+  }
+  function prettySteps(lo, hi, n, minN) {
     const h = 1.5;
     const h5 = 0.5 + 1.5 * h;
     const shrink = 0.75;
@@ -4890,8 +5089,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       small = true;
     } else {
       cell = Math.max(Math.abs(lo), Math.abs(hi));
-      const u2 = (1 + (h5 >= 1.5 * h + 0.5 ? 1 / (1 + h) : 1.5 / (1 + h5))) * Math.max(1, n);
-      small = dx < cell * u2 * Number.EPSILON * 3;
+      const u = (1 + (h5 >= 1.5 * h + 0.5 ? 1 / (1 + h) : 1.5 / (1 + h5))) * Math.max(1, n);
+      small = dx < cell * u * Number.EPSILON * 3;
     }
     if (small) {
       if (cell > 10) cell = 9 + cell / 10;
@@ -4904,20 +5103,27 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const tiny = 2 ** -20 * Number.MIN_VALUE;
     if (cell < (tiny === 0 ? Number.MIN_VALUE : tiny)) cell = Number.MIN_VALUE;
     else if (cell > Number.MAX_VALUE / 1.25) cell = 0.1 * Number.MAX_VALUE;
-    const base = 10 ** Math.floor(Math.log10(cell));
+    const exponent = Math.floor(Math.log10(cell));
+    const base = 10 ** exponent;
+    let digit = 1;
     let unit = base;
     if (2 * base - cell < h * (cell - unit)) {
+      digit = 2;
       unit = 2 * base;
       if (5 * base - cell < h5 * (cell - unit)) {
+        digit = 5;
         unit = 5 * base;
-        if (10 * base - cell < h * (cell - unit)) unit = 10 * base;
+        if (10 * base - cell < h * (cell - unit)) {
+          digit = 10;
+          unit = 10 * base;
+        }
       }
     }
     let ns = Math.floor(lo / unit + roundingEps);
     let nu = Math.ceil(hi / unit - roundingEps);
     while (ns * unit > lo + roundingEps * unit) ns--;
     while (nu * unit < hi - roundingEps * unit) nu++;
-    let k = Math.trunc(0.5 + nu - ns);
+    const k = Math.trunc(0.5 + nu - ns);
     if (k < minN) {
       const d = minN - k;
       if (ns >= 0) {
@@ -4927,28 +5133,63 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         ns -= Math.trunc(d / 2);
         nu += Math.trunc(d / 2) + d % 2;
       }
-      k = minN;
     }
-    const l = Math.min(lo, ns * unit);
-    const u = Math.max(hi, nu * unit);
-    const by = (u - l) / k;
-    return Array.from({ length: k + 1 }, (_, i) => {
-      const v = i === k ? u : l + i * by;
-      return Math.abs(v) < 1e-14 * by ? 0 : v;
-    });
+    return { first: ns, last: nu, at: (at) => decimalEdge(BigInt(at), digit, exponent) };
+  }
+  var FEWEST_BINS = 5;
+  var MOST_BINS = 20;
+  var LEAST_EXPONENT = -324;
+  function decimalEdge(k, digit, exponent) {
+    return Number(`${k * BigInt(digit)}e${exponent}`);
+  }
+  function edgesOfWidth(lo, hi, most, digit, exponent) {
+    const width = decimalEdge(1n, digit, exponent);
+    if (width === 0 || (hi / 2 - lo / 2) / width > most) return null;
+    let first = BigInt(Math.floor(lo / width));
+    while (decimalEdge(first, digit, exponent) > lo) first -= 1n;
+    while (decimalEdge(first + 1n, digit, exponent) <= lo) first += 1n;
+    const edges = [decimalEdge(first, digit, exponent)];
+    for (let k = first + 1n; edges.at(-1) <= hi; k += 1n) {
+      const edge = decimalEdge(k, digit, exponent);
+      if (edges.length > most || edge === edges.at(-1)) return null;
+      edges.push(edge);
+    }
+    return edges;
+  }
+  function decimalEdges({ n, min, max }, { bins, isWhole: isWhole2 = false } = {}) {
+    const most = bins ?? Math.min(MOST_BINS, Math.max(FEWEST_BINS, Math.floor(Math.sqrt(4 * n))));
+    const least = isWhole2 ? 0 : LEAST_EXPONENT;
+    if (min === max && !isWhole2) {
+      const exponent = Math.max(Number(min.toExponential().split("e")[1]), LEAST_EXPONENT + 1);
+      const edges = edgesOfWidth(min, max, most, 1, exponent);
+      if (edges) return edges;
+    }
+    const start = Math.floor(Math.log10(max / most - min / most)) - 1;
+    for (let exponent = Math.max(start, least); ; exponent += 1) {
+      for (const digit of [1, 2, 5]) {
+        const edges = edgesOfWidth(min, max, most, digit, exponent);
+        if (edges) return edges;
+      }
+    }
   }
   function histogramEdges(summary2, options = {}) {
     if (!(summary2.n > 0) || !Number.isFinite(summary2.min) || !Number.isFinite(summary2.max)) {
       throw new Error("A histogram needs at least one finite value to bin.");
     }
-    const count = Math.min(
-      options.bins ?? classCount(summary2, options.breaks ?? "Sturges"),
-      MAX_CLASSES
-    );
-    if (!(count >= 1)) {
-      throw new Error(`\`bins\` must be at least 1; it is ${count}.`);
+    const { breaks, bins } = options;
+    const isGiven = bins !== null && bins !== void 0;
+    if (isGiven && !(Number.isInteger(bins) && bins >= 2 && bins <= MAX_CLASSES)) {
+      throw new Error(`\`bins\` must be a whole number from 2 to ${MAX_CLASSES}, not ${bins}.`);
     }
-    return pretty(summary2.min, summary2.max, count, 1);
+    if (isGiven || !breaks) return decimalEdges(summary2, { bins: bins ?? null });
+    const count2 = Math.min(classCount(summary2, breaks), MAX_CLASSES);
+    const { min, max } = summary2;
+    const { first, last, at } = prettySteps(min, max, count2, 1);
+    const from = at(first + 1) <= min ? first + 1 : first;
+    const to = at(last) <= max ? last + 1 : last;
+    const edges = Array.from({ length: to - from + 1 }, (_, i) => at(from + i));
+    edges[0] = Math.min(min, edges[0]);
+    return edges;
   }
 
   // src/shared/fit.ts
@@ -4999,12 +5240,13 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     curves.forEach((curve, at) => {
       checkCurve(curve, at);
       if (curve.x.length === 0) return;
+      const group = curve.group ?? null;
       const target = targets.find(
-        (t) => (!multiY || t.y === curve.y) && (pooled || (curve.group ?? null) === t.group || t.group === null)
+        (t) => (!multiY || t.y === curve.y) && (pooled || t.group === null || group !== null && categoryText(group) === t.group)
       );
       if (!target) {
         throw new Error(
-          `fits[${at}] (y = ${String(curve.y ?? null)}, group = ${String(curve.group ?? null)}) matches no series of the chart.`
+          `fits[${at}] (y = ${String(curve.y ?? null)}, group = ${String(group)}) matches no series of the chart.`
         );
       }
       const owned = !pooled || targets.every((t) => t.group === null);
@@ -5128,11 +5370,14 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const rawX = column(data.columns, config.x, "x");
     const xNum = xType === "category" ? null : rawX.map(xType === "time" ? timeMs : numberOrNull);
     const xText = xType === "category" ? textColumn(data, config.x, "x") : null;
-    const categories = xText ? distinct(xText, data.levels?.[config.x]) : null;
+    const categories = xText ? distinct(xText, levelsOf(data, config.x)) : null;
     const xKey = (row) => (xNum ? xNum[row] : xText?.[row]) ?? null;
     const series = lineSeries(data, config, yColumns, xKey);
-    for (const s of series) requireOneRowPerX(s, xKey, xText !== null);
-    if (config.stack) stackOnKnownSums(series, xKey);
+    for (const s of series) requireOneRowPerX(s, xKey, xType);
+    if (config.stack) {
+      if (xNum) alignRows(series, xNum);
+      stackOnKnownSums(series, xKey);
+    }
     const pad = config.pad ?? DEFAULT_PAD;
     const yValues = series.flatMap((s) => s.y);
     const limits = equalAxisLimits(
@@ -5166,7 +5411,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         if (at && xText) return [at.get(xText[row]) ?? null, y];
         return [xNum?.[row] ?? null, y];
       });
-      const isolated = config.points ? [] : isolatedPoints(s.y);
+      const isolated = config.points || s.joined ? [] : isolatedPoints(s.y);
       const marked = isolated.length > 0;
       const values = marked ? points.map((value, j) => isolated.includes(j) ? value : { value, symbol: "none" }) : points;
       const color = palette.length > 0 ? palette[i % palette.length] : void 0;
@@ -5180,6 +5425,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         ...config.smooth ? { smooth: true } : {},
         ...config.points || marked ? {} : { showSymbol: false },
         ...config.stack ? { stack: "total" } : {},
+        ...s.joined ? { connectNulls: true } : {},
         ...config.area ? { areaStyle: {} } : {},
         ...color === void 0 ? {} : { itemStyle: { color } },
         ...dash === void 0 ? {} : { lineStyle: { type: dash } }
@@ -5196,7 +5442,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       ...xType === "value" ? { scale: true } : {},
       ...xLim ? { min: xLim[0], max: xLim[1] } : {},
       ...xType === "category" ? {} : { splitLine: NO_CORNER_LINES },
-      ...xType === "time" ? { axisLabel: { showMinLabel: false, showMaxLabel: false } } : {},
+      ...xType === "time" ? { axisLabel: { ...TIME_AXIS_LABEL } } : {},
       ...yLim ? { axisLine: zeroAxisLine(yLim) } : {}
     };
     const yAxis = {
@@ -5254,14 +5500,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         y: select(y, allRows)
       }));
     }
-    const raw = column(data.columns, config.group, "group");
     const labels = textColumn(data, config.group, "group");
-    const missing = (v) => v === null || v === void 0 || Number.isNaN(v);
-    const present3 = labels.filter((_, row) => !missing(raw[row]));
-    const groups = distinct(present3, data.levels?.[config.group]);
+    const groups = distinct(labels, levelsOf(data, config.group));
     const multiY = yColumns.length > 1;
     return groups.flatMap((g) => {
-      const rows = allRows.filter((row) => !missing(raw[row]) && labels[row] === g);
+      const rows = allRows.filter((row) => labels[row] === g);
       return yColumns.map((y) => ({
         name: groups.length > 1 ? multiY ? `${y} / ${g}` : g : y,
         column: y,
@@ -5271,18 +5514,40 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       }));
     });
   }
-  function requireOneRowPerX(line, xKey, category) {
+  function requireOneRowPerX(line, xKey, type) {
     const seen = /* @__PURE__ */ new Set();
     for (const row of line.rows) {
       const key = xKey(row);
       if (seen.has(key)) {
-        const shown = category ? `'${String(key)}'` : String(key);
+        const shown = type === "category" ? `'${String(key)}'` : type === "time" && typeof key === "number" ? new Date(key).toISOString().slice(0, 19).replace("T", " ") : String(key);
         throw new Error(
           `Several rows hold x = ${shown} in line '${line.name}'. Combine them before building, as the \`aggregate\` member says (sum, mean, or median).`
         );
       }
       seen.add(key);
     }
+  }
+  function alignRows(series, x) {
+    const [first] = series;
+    const sameX = (s) => s.rows.length === first?.rows.length && s.rows.every((row, j) => x[row] === x[first.rows[j]]);
+    if (series.every(sameX)) return;
+    const rowOf = /* @__PURE__ */ new Map();
+    for (const s of series) {
+      for (const row of s.rows) {
+        const at = x[row];
+        if (!rowOf.has(at)) rowOf.set(at, row);
+      }
+    }
+    const all = [...rowOf.keys()].sort((a, b) => a - b);
+    series.forEach((s, i) => {
+      const own = new Map(s.rows.map((row, j) => [x[row], { row, y: s.y[j] ?? null }]));
+      series[i] = {
+        ...s,
+        rows: all.map((at) => own.get(at)?.row ?? rowOf.get(at)),
+        y: all.map((at) => own.get(at)?.y ?? null),
+        joined: own.size > 1 && own.size < all.length && s.y.every((v) => v !== null)
+      };
+    });
   }
   function stackOnKnownSums(series, xKey) {
     const known = [];
@@ -5291,7 +5556,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       const y = s.y.map(
         (value, j) => value !== null && below.every((keys) => keys.has(xKey(s.rows[j]))) ? value : null
       );
-      series[i] = { ...s, y };
+      const kept = y.every((v, j) => v !== null || s.y[j] === null);
+      series[i] = { ...s, y, joined: kept && s.joined === true };
       known.push(new Set(s.rows.filter((_, j) => y[j] !== null).map((row) => xKey(row))));
     });
   }
@@ -5324,7 +5590,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const missing = (v) => v === null || v === void 0 || Number.isNaN(v);
     const keys = raw.map((v) => missing(v) ? null : String(v));
     const present3 = new Set(keys.filter((k) => k !== null));
-    const declared = data.levels?.[blocks];
+    const declared = levelsOf(data, blocks);
     const levels = declared ? declared.filter((level) => present3.has(level)) : sortedLevels(raw.filter((v) => !missing(v)));
     if (colors.length !== levels.length) {
       throw new Error(
@@ -5422,6 +5688,22 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   var CIRCLE_COLOR = "#808080";
   var COLOR_SCALE_LENGTH = 140;
   var KEY_COLUMN_WIDTH = 100;
+  function reserveKeyColumn(grid) {
+    const authored = typeof grid.right === "number" ? grid.right : DEFAULT_MARGIN;
+    grid.right = Math.max(authored, KEY_COLUMN_WIDTH);
+    grid.staticKeys = { right: grid.right, authored };
+  }
+  function staticColumn(option) {
+    const grid = [option.grid ?? {}].flat()[0] ?? {};
+    const keys = grid.staticKeys;
+    return keys && grid.right === keys.right ? keys : null;
+  }
+  function withoutKeyColumn(option) {
+    const column2 = staticColumn(option);
+    if (!column2) return option;
+    const [first, ...rest] = [option.grid].flat();
+    return { ...option, grid: [{ ...first, right: column2.authored }, ...rest] };
+  }
   function sizeKeyValues(min, max) {
     if (!(max > 0)) return [];
     const lo = Math.max(0, min);
@@ -5506,6 +5788,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     };
   }
   var COLOR_KEY_TITLE_ID = "rtemis-color-key-title";
+  function sizeKeyOf(option) {
+    const graphics = [option.graphic ?? []].flat().flatMap((g) => g.elements ?? [g]);
+    const info = graphics.find((g) => g.id === SIZE_KEY_ID)?.info;
+    return info?.sizeKey;
+  }
   var reserved = /* @__PURE__ */ new WeakMap();
   function keyPlacement(legendPosition, legendPlacement, hasLegend) {
     const position = legendPosition ?? "right";
@@ -5555,12 +5842,16 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     return { w: Math.max(title, row), h: lead + largest, labels };
   }
   function fitKeys(echarts, chart, context) {
-    const option = context.option;
+    const option = withoutKeyColumn(context.option);
     const placement = context.placement ?? { side: "right", inside: false };
     const vertical = placement.side === "left" || placement.side === "right";
     const orient = vertical ? "vertical" : "horizontal";
-    const graphics = [option.graphic ?? []].flat().flatMap((g) => g.elements ?? [g]);
-    const sizeSpec = graphics.find((g) => g.id === SIZE_KEY_ID)?.info?.sizeKey;
+    const built = sizeKeyOf(option);
+    const share = context.symbolShare ?? 1;
+    const sizeSpec = built && {
+      ...built,
+      items: built.items.map((i) => ({ ...i, diameter: i.diameter * share }))
+    };
     const scaleOption = [option.visualMap ?? []].flat()[0];
     const scaleModel = chart.getModel().getComponent("visualMap");
     const hasScale = Boolean(scaleOption && scaleModel && scaleModel.get("show") !== false);
@@ -5655,15 +5946,19 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       }
     }
     if (parts.length === 0) return null;
-    const blockW = vertical ? Math.max(...parts.map((p) => p.w)) : parts.reduce((sum, p) => sum + p.w, 0) + GAP * (parts.length - 1);
-    const blockH = vertical ? parts.reduce((sum, p) => sum + p.h, 0) + GAP * (parts.length - 1) : Math.max(...parts.map((p) => p.h));
+    const along = (key) => parts.reduce((sum, p) => sum + p[key], 0) + GAP * (parts.length - 1);
+    const stacked = vertical || along("w") > width - GAP;
+    const blockW = stacked ? Math.max(...parts.map((p) => p.w)) : along("w");
+    const blockH = stacked ? along("h") : Math.max(...parts.map((p) => p.h));
     const authored = [option.grid ?? {}].flat()[0] ?? {};
-    const px = (v, extent2, fallback) => typeof v === "number" ? v : typeof v === "string" && v.endsWith("%") ? Number.parseFloat(v) * extent2 / 100 : fallback;
+    const px = (v, extent3, fallback) => typeof v === "number" ? v : typeof v === "string" && v.endsWith("%") ? Number.parseFloat(v) * extent3 / 100 : fallback;
     const side = placement.side;
     const extra = placement.inside ? 0 : (vertical ? blockW : blockH) + GAP;
-    const margin = (s) => px(authored[s], s === "left" || s === "right" ? width : height, 36);
+    const margin = (s) => px(authored[s], s === "left" || s === "right" ? width : height, DEFAULT_MARGIN);
     const before = reserved.get(chart);
-    const grid = {};
+    const refit = context.afterReserve;
+    const grid = refit ? { ...authored } : {};
+    if (staticColumn(chart.getOption())) grid.right = margin("right");
     if (before && before !== side) grid[before] = margin(before);
     if (!placement.inside) {
       Object.assign(grid, { [side]: margin(side) + extra, width: null, height: null });
@@ -5671,7 +5966,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     if (Object.keys(grid).length > 0) chart.setOption({ grid });
     if (placement.inside) reserved.delete(chart);
     else reserved.set(chart, side);
-    context.afterReserve?.();
+    refit?.();
     const box = (type) => {
       const model = chart.getModel().getComponent(type);
       const view = model && chart.getViewOfComponentModel(model);
@@ -5686,8 +5981,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       const deficit = !axis ? 0 : side === "left" ? GAP + blockW + GAP / 2 - axis.x : axis.y + axis.height + GAP / 2 + blockH - (height - GAP);
       if (deficit > 0) {
         reservedExtra += deficit;
-        chart.setOption({ grid: { [side]: margin(side) + reservedExtra } });
-        context.afterReserve?.();
+        chart.setOption({ grid: { ...refit ? grid : {}, [side]: margin(side) + reservedExtra } });
+        refit?.();
       }
     }
     const gridModel = chart.getModel().getComponent("grid");
@@ -5718,13 +6013,13 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         if (title) y = Math.max(y, title.y + title.height + GAP / 2);
       }
     }
-    x = Math.max(0, x);
+    x = Math.max(0, Math.min(x, width - blockW - GAP / 2));
     y = Math.max(0, y);
     let offset = 0;
     const elements = [];
     for (const part of parts) {
-      const left = vertical ? x : x + offset;
-      const top = vertical ? y + offset : y;
+      const left = stacked ? x : x + offset;
+      const top = stacked ? y + offset : y;
       if (part.kind === "scale") {
         chart.setOption({
           visualMap: {
@@ -5753,7 +6048,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
           sizeKeyElement(sizeSpec, orient, { left, top }, text, sized.labels, columns ?? void 0)
         );
       }
-      offset += (vertical ? part.h : part.w) + GAP;
+      offset += (stacked ? part.h : part.w) + GAP;
     }
     if (elements.length > 0) chart.setOption({ graphic: { elements } });
     return { side, extra: reservedExtra };
@@ -5766,14 +6061,18 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const grid = first(option.grid);
     const graphics = [option.graphic ?? []].flat().flatMap((g) => g.elements ?? []);
     const keys = graphics.filter((g) => g?.id === SIZE_KEY_ID || g?.id === COLOR_KEY_TITLE_ID).map((g) => [g.id, ...pick(g, ["left", "top", "right", "invisible"])]);
-    return JSON.stringify([
+    const state = [
       chart.getWidth(),
       chart.getHeight(),
       pick(scale, ["left", "top", "orient", "align", "text"]),
       pick(grid, ["left", "right", "top", "bottom"]),
       pick(first(option.legend), ["left", "right", "top", "bottom"]),
       keys
-    ]);
+    ];
+    return JSON.stringify(
+      state,
+      (_, value) => typeof value === "number" ? Math.round(value * 1e3) / 1e3 : value
+    );
   }
   function fitLegend(chart, context) {
     const authored = [context.option.legend ?? []].flat()[0] ?? null;
@@ -5865,6 +6164,39 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     return true;
   }
 
+  // src/layout/symbols.ts
+  var MAX_SYMBOL_SIZE = 30;
+  var LEAST_LARGEST_SYMBOL = 10;
+  var LARGEST_SYMBOL_SHARE = 1 / 12;
+  function largestSymbolAt(width) {
+    const share = Math.round(width * LARGEST_SYMBOL_SHARE);
+    return Math.max(LEAST_LARGEST_SYMBOL, Math.min(MAX_SYMBOL_SIZE, share));
+  }
+  function symbolSizer(scale, largest) {
+    const diameter = (value) => {
+      const v = Number(value[scale.dimension]);
+      return largest * Math.sqrt(v / scale.maximum);
+    };
+    return Object.assign(diameter, { largest });
+  }
+  function fitSymbolsAndKeys(echarts, chart, context) {
+    const reserve = fitKeys(echarts, chart, context);
+    const scale = sizeKeyOf(context.option)?.symbols;
+    const plot = chart.getModel().getComponent("grid")?.coordinateSystem?.getRect();
+    if (!scale || !plot) return reserve;
+    const largest = largestSymbolAt(plot.width);
+    const series = [];
+    let changed = false;
+    chart.getModel().eachRawSeries((model) => {
+      const drawn = model.get("symbolSize")?.largest;
+      const isStale = model.subType === "scatter" && drawn !== largest;
+      series[model.componentIndex] = isStale ? { symbolSize: symbolSizer(scale, largest) } : {};
+      changed || (changed = isStale);
+    });
+    if (changed) chart.setOption({ series });
+    return largest === MAX_SYMBOL_SIZE ? reserve : fitKeys(echarts, chart, { ...context, symbolShare: largest / MAX_SYMBOL_SIZE });
+  }
+
   // src/charts/scatter/renderers.ts
   var RUG = "rtemis.rug.v1";
   var RUG_LENGTH = 6;
@@ -5925,7 +6257,6 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     "legend_title",
     ...FIT_MEMBERS
   ]);
-  var MAX_SYMBOL_SIZE = 30;
   var DEFAULT_POINT_SIZE = 6;
   function autoAlpha(n) {
     return Math.min(0.9, Math.max(0.15, 0.9 - 0.15 * Math.log10(Math.max(n, 1))));
@@ -5944,7 +6275,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       );
     }
     const time = isTime(data, config.x);
-    const xValues = time ? column(data.columns, config.x, "x").map(timeMs) : numberColumn(data, config.x, "x");
+    const xValues2 = time ? column(data.columns, config.x, "x").map(timeMs) : numberColumn(data, config.x, "x");
     if (config.equal_axes && time) {
       throw new Error("`equal_axes` compares the two axes' scales, which needs a numeric x.");
     }
@@ -5959,14 +6290,14 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const hover = config.hover ? column(data.columns, config.hover, "hover") : null;
     const memberPalette = asArray(config.palette);
     const palette = memberPalette.length > 0 ? memberPalette : appearance.palette ?? RTEMIS_PALETTE;
-    const series = pointSeries(data, config, yColumns, xValues, ys, [size, colorValues], palette).map(
+    const series = pointSeries(data, config, yColumns, xValues2, ys, [size, colorValues], palette).map(
       (s) => colorValues ? { ...s, color: SIGN_COLORS.neutral } : s
     );
     if (series.every((s) => s.rows.length === 0)) {
       throw new Error("A scatter chart needs at least one row with every bound column set.");
     }
     const pad = config.pad ?? DEFAULT_PAD;
-    const drawnX = series.flatMap((s) => s.rows.map((row) => xValues[row]));
+    const drawnX = series.flatMap((s) => s.rows.map((row) => xValues2[row]));
     const drawnY = series.flatMap((s) => s.rows.map((row) => ys.get(s.y)?.[row] ?? null));
     const limits = equalAxisLimits(
       drawnX,
@@ -5982,25 +6313,29 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const fits = config.fit ? fitSeries(data.fits ?? [], series, config) : null;
     const nameOf = (s) => fits?.names.get(s) ?? s.name;
     const alpha = config.point_alpha ?? autoAlpha(drawnX.length);
-    const maxSize = size ? Math.max(0, ...series.flatMap((s) => s.rows.map((r) => size[r] ?? 0))) : 0;
+    const [minSize, largestSize] = extent(
+      size ? series.flatMap((s) => s.rows.map((r) => size[r] ?? 0)) : []
+    );
+    const maxSize = Math.max(0, largestSize);
     const largestSymbol = MAX_SYMBOL_SIZE * (config.point_size ?? DEFAULT_POINT_SIZE) / DEFAULT_POINT_SIZE;
     const symbolSize = (row) => {
       const v = size?.[row] ?? 0;
       return maxSize > 0 ? largestSymbol * Math.sqrt(v / maxSize) : 0;
     };
+    const symbols = size && maxSize > 0 && typeof config.point_size !== "number" ? { dimension: colorValues ? 3 : 2, maximum: maxSize } : null;
     const points = series.map((s) => {
       const y = ys.get(s.y) ?? [];
       const values = s.rows.map((row) => {
         const value = [
-          xValues[row],
+          xValues2[row],
           y[row],
           ...colorValues ? [colorValues[row]] : [],
           ...size ? [size[row]] : []
         ];
-        if (!size && !hover) return value;
+        if ((!size || symbols) && !hover) return value;
         return {
           value,
-          ...size ? { symbolSize: symbolSize(row) } : {},
+          ...size && !symbols ? { symbolSize: symbolSize(row) } : {},
           ...hover ? { name: String(hover[row]) } : {}
         };
       });
@@ -6009,7 +6344,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         type: "scatter",
         ...name === null ? {} : { name },
         data: values,
-        ...size ? {} : { symbolSize: config.point_size ?? DEFAULT_POINT_SIZE },
+        ...symbols ? { symbolSize: symbolSizer(symbols, MAX_SYMBOL_SIZE) } : size ? {} : { symbolSize: config.point_size ?? DEFAULT_POINT_SIZE },
         itemStyle: { ...colorValues ? {} : { color: s.color }, opacity: alpha }
       };
     });
@@ -6023,7 +6358,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         silent: true,
         clip: true,
         itemStyle: { color: s.color },
-        data: s.rows.map((row) => [xValues[row], y[row]]),
+        data: s.rows.map((row) => [xValues2[row], y[row]]),
         encode: { x: 0, y: 1 }
       };
     }) : [];
@@ -6041,7 +6376,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       ...time ? {} : { scale: true },
       ...xLim ? { min: xLim[0], max: xLim[1] } : {},
       splitLine: NO_CORNER_LINES2,
-      ...time ? { axisLabel: { showMinLabel: false, showMaxLabel: false } } : {},
+      ...time ? { axisLabel: { ...TIME_AXIS_LABEL } } : {},
       ...yLim ? { axisLine: zeroAxisLine2(yLim) } : {}
     };
     const yAxis = {
@@ -6055,13 +6390,14 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const grid = cartesianGrid(config, Boolean(xName || yName));
     const sizeKey = size && maxSize > 0 ? {
       title: config.size_title ?? config.size,
-      items: sizeKeyValues(
-        Math.min(...series.flatMap((s) => s.rows.map((r) => size[r] ?? 0))),
-        maxSize
-      ).map((value) => ({ value, diameter: largestSymbol * Math.sqrt(value / maxSize) }))
+      items: sizeKeyValues(minSize, maxSize).map((value) => ({
+        value,
+        diameter: largestSymbol * Math.sqrt(value / maxSize)
+      })),
+      ...symbols ? { symbols } : {}
     } : null;
     if ((colorValues || sizeKey) && typeof config.margin_right !== "number") {
-      grid.right = Math.max(Number(grid.right ?? 0), KEY_COLUMN_WIDTH);
+      reserveKeyColumn(grid);
     }
     const keysTop = typeof grid.top === "number" ? grid.top : 36;
     const zoom = config.zoom ? xyZoom(!(config.square || config.equal_axes)) : null;
@@ -6089,6 +6425,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       } : {},
       ...time ? { useUTC: true } : {},
       series: [...points, ...fits?.series ?? [], ...rugs, ...diagonal],
+      ...progressive([...points, ...rugs]),
       ...appearance.animation === void 0 ? {} : { animation: appearance.animation }
     };
   }
@@ -6121,14 +6458,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         rows: rowsOf(y, all)
       }));
     }
-    const raw = column(data.columns, config.group, "group");
     const labels = textColumn(data, config.group, "group");
-    const missing = (v) => v === null || v === void 0 || Number.isNaN(v);
-    const present3 = labels.filter((_, row) => !missing(raw[row]));
-    const groups = distinct(present3, data.levels?.[config.group]);
+    const groups = distinct(labels, levelsOf(data, config.group));
     const multiY = yColumns.length > 1;
     return groups.flatMap((g, gi) => {
-      const rows = all.filter((row) => !missing(raw[row]) && labels[row] === g);
+      const rows = all.filter((row) => labels[row] === g);
       return yColumns.map((y, yi) => ({
         y,
         group: g,
@@ -6161,8 +6495,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   function colorScale(config, values, pointSeriesCount, top) {
     const finite2 = values.filter((v) => v !== null);
     const diverging = config.color_scale === "diverging";
-    let min = Math.min(...finite2);
-    let max = Math.max(...finite2);
+    let [min, max] = extent(finite2);
     if (diverging) {
       const m = Math.max(Math.abs(min), Math.abs(max)) || 1;
       min = -m;
@@ -6194,22 +6527,18 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     };
   }
   function pointTooltip(config, named, xName, yColumns, time) {
-    const html2 = (s) => String(s).replace(
-      /[&<>"]/g,
-      (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]
-    );
     return (params) => {
       const p = params;
       const value = Array.isArray(p.value) ? p.value : [];
       const x = time && typeof value[0] === "number" ? new Date(value[0]).toISOString().slice(0, 19).replace("T", " ") : formatNumber(value[0]);
       const yName = yColumns.length === 1 ? config.ylab ?? yColumns[0] : config.ylab ?? "y";
       const lines = [
-        ...config.hover && p.name ? [`<b>${html2(p.name)}</b>`] : [],
-        ...named && p.seriesName ? [`${p.marker ?? ""}${html2(p.seriesName)}`] : [],
-        `${html2(xName)}: ${html2(x)}`,
-        `${html2(yName)}: ${html2(formatNumber(value[1]))}`,
-        ...config.color ? [`${html2(config.color)}: ${html2(formatNumber(value[2]))}`] : [],
-        ...config.size ? [`${html2(config.size)}: ${html2(formatNumber(value[config.color ? 3 : 2]))}`] : []
+        ...config.hover && p.name ? [`<b>${escapeHtml(p.name)}</b>`] : [],
+        ...named && p.seriesName ? [`${p.marker ?? ""}${escapeHtml(p.seriesName)}`] : [],
+        `${escapeHtml(xName)}: ${escapeHtml(x)}`,
+        `${escapeHtml(yName)}: ${escapeHtml(formatNumber(value[1]))}`,
+        ...config.color ? [`${escapeHtml(config.color)}: ${escapeHtml(formatNumber(value[2]))}`] : [],
+        ...config.size ? [`${escapeHtml(config.size)}: ${escapeHtml(formatNumber(value[config.color ? 3 : 2]))}`] : []
       ];
       return lines.join("<br/>");
     };
@@ -6268,21 +6597,21 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     }
     const mirror = config.upper_panel === "mirror";
     const columns = variables.map((name) => column(data.columns, name, "variables"));
-    const levels = variables.map((name) => data.levels?.[name] ?? null);
+    const levels = variables.map((name) => levelsOf(data, name) ?? null);
     const values = columns.map((cells, i) => {
       const categories = levels[i];
       if (!categories) return cells.map((v) => numberOrNull(v));
       const index = new Map(categories.map((level, j) => [level, j]));
       return cells.map(
-        (v) => v === null || v === void 0 ? null : index.get(String(v)) ?? null
+        (v) => v === null || v === void 0 ? null : index.get(categoryText(v)) ?? null
       );
     });
     const rowGroups = config.group ? column(data.columns, config.group, "group").map(
-      (v) => v === null || v === void 0 ? null : String(v)
+      (v) => v === null || v === void 0 ? null : categoryText(v)
     ) : null;
     const groups = rowGroups ? distinct(
       rowGroups.filter((v) => v !== null),
-      data.levels?.[config.group]
+      levelsOf(data, config.group)
     ) : null;
     const names = groups ?? [ALL_ROWS];
     const rowsOf = names.map(
@@ -6463,20 +6792,22 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     }
     const palette = asArray(config.palette);
     const colors = palette.length > 0 ? palette : appearance.palette;
+    const dataset = rowsOf.map((rows) => ({
+      dimensions: variables.map((_, i) => ({ name: `v${i}`, type: "number" })),
+      source: rows.map((row) => values.map((v, i) => levels[i] ? null : v[row]))
+    }));
     return {
       ...config.title ? { title: { text: config.title } } : {},
       ...colors && colors.length > 0 ? { color: [...colors] } : {},
       tooltip: { trigger: "item" },
       ...groups ? { legend: { data: groups, itemStyle: { opacity: 1 } } } : {},
-      dataset: rowsOf.map((rows) => ({
-        dimensions: variables.map((_, i) => ({ name: `v${i}`, type: "number" })),
-        source: rows.map((row) => values.map((v, i) => levels[i] ? null : v[row]))
-      })),
+      dataset,
       grid,
       xAxis,
       yAxis,
       ...visualMap.length > 0 ? { visualMap } : {},
       series: [...points, ...curves, ...summaries, ...texts],
+      ...progressive([...points, ...dataset]),
       ...appearance.animation === void 0 ? {} : { animation: appearance.animation }
     };
   }
@@ -6523,8 +6854,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
             const j = params.dataIndex;
             const [low, q1, median, q3, high] = boxes[j]?.stats ?? [];
             return [
-              `${html(group)}: ${html(categories[j])}`,
-              `<b>${html(name)}</b>`,
+              `${escapeHtml(group)}: ${escapeHtml(categories[j])}`,
+              `<b>${escapeHtml(name)}</b>`,
               `Upper whisker: ${formatNumber(high)}`,
               `Q3: ${formatNumber(q3)}`,
               `Median: ${formatNumber(median)}`,
@@ -6547,7 +6878,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
             formatter: (params) => {
               const at = params.value;
               const [j, v] = options.vertical ? at : [at[1], at[0]];
-              return `${html(group)}: ${html(categories[j])}<br/>${html(name)}: ${formatNumber(v)}`;
+              return `${escapeHtml(group)}: ${escapeHtml(categories[j])}<br/>${escapeHtml(name)}: ${formatNumber(v)}`;
             }
           }
         }
@@ -6561,7 +6892,9 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       const n = at[at.length - 1];
       const share = total ? ` (${(100 * n / total).toFixed(1)}%)` : "";
       return [
-        ...names.map((name, i) => `${html(name)}: ${html(categories[i]?.[at[i]])}`),
+        ...names.map(
+          (name, i) => `${escapeHtml(name)}: ${escapeHtml(categories[i]?.[at[i]])}`
+        ),
         `n = ${formatCount(n)}${share}`
       ].join("<br/>");
     };
@@ -6623,18 +6956,14 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   function escapeFormatter(text) {
     return () => text;
   }
-  var html = (s) => String(s).replace(
-    /[&<>"]/g,
-    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]
-  );
   function pointTooltip2(c, r, x, y, grouped) {
     return (params) => {
       const p = params;
       const row = Array.isArray(p.value) ? p.value : [];
       return [
-        ...grouped ? [`${p.marker ?? ""}${html(p.seriesName)}`] : [],
-        `${html(x)}: ${html(formatNumber(row[c]))}`,
-        `${html(y)}: ${html(formatNumber(row[r]))}`
+        ...grouped ? [`${p.marker ?? ""}${escapeHtml(p.seriesName)}`] : [],
+        `${escapeHtml(x)}: ${escapeHtml(formatNumber(row[c]))}`,
+        `${escapeHtml(y)}: ${escapeHtml(formatNumber(row[r]))}`
       ].join("<br/>");
     };
   }
@@ -6647,19 +6976,123 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   });
   function associationTooltip(association) {
     const symbol = ASSOCIATION_SYMBOLS[association.statistic];
-    const line = (name, value, n) => `${html(name)}: ${symbol} = ${associationValue(value)}, n = ${n}`;
+    const line = (name, value, n) => `${escapeHtml(name)}: ${symbol} = ${associationValue(value)}, n = ${n}`;
     return () => [
-      `<b>${association.variables.map(html).join(", ")}</b>`,
+      `<b>${association.variables.map(escapeHtml).join(", ")}</b>`,
       STATISTIC_NAMES[association.statistic],
       line(ALL_ROWS, association.value, association.n),
       ...(association.groups ?? []).map((g) => line(g.name, g.value, g.n))
     ].join("<br/>");
   }
 
+  // src/charts/histogram/fit.ts
+  var LABEL_SPACE = 8;
+  var UNITS = [
+    { start: "-01-01T00:00:00.000Z", sample: "0000" },
+    { start: "-01T00:00:00.000Z", sample: "MMM" },
+    { start: "T00:00:00.000Z", sample: "MMM 00" },
+    { start: ":00.000Z", sample: "00:00" },
+    { start: ".000Z", sample: "00:00:00" },
+    { start: "Z", sample: "00:00:00 000" }
+  ];
+  function labeledEdges(edges, position, width) {
+    const units = edges.map((edge) => {
+      const iso = new Date(edge).toISOString();
+      return UNITS.findIndex(({ start }) => iso.endsWith(start));
+    });
+    const placed = [];
+    UNITS.forEach(({ sample }, unit) => {
+      if (!units.includes(unit)) return;
+      const half = width(sample) / 2;
+      edges.forEach((edge, i) => {
+        if (units[i] !== unit) return;
+        const at = position(edge);
+        if (placed.every((p) => Math.abs(p.at - at) >= p.half + half + LABEL_SPACE)) {
+          placed.push({ edge, at, half });
+        }
+      });
+    });
+    return placed.map((p) => p.edge).sort((a, b) => a - b);
+  }
+  function roundInterval(span, splitNumber) {
+    const raw = span / splitNumber;
+    const power = 10 ** Math.floor(Math.log10(raw));
+    const f = raw / power;
+    return (f < 1.5 ? 1 : f < 2.5 ? 2 : f < 4 ? 3 : f < 7 ? 5 : 10) * power;
+  }
+  var MOST_INTERVALS = 1.5;
+  function edgeInterval(edges, span, splitNumber) {
+    const first = edges[0];
+    const width = Number(((edges.at(-1) - first) / (edges.length - 1)).toPrecision(12));
+    const isMultiple = (value) => Math.abs(value / width - Math.round(value / width)) < 1e-6 * Math.max(1, Math.abs(value / width));
+    const isRegular = edges.every((edge, i) => Math.abs(edge - first - i * width) < 1e-6 * width);
+    if (!isRegular || !isMultiple(first) || !(span >= width)) return null;
+    const natural = roundInterval(span, splitNumber);
+    if (natural > width / 2 && isMultiple(natural)) return Number(natural.toPrecision(12));
+    for (let power = 1; ; power *= 10) {
+      for (const step of [1, 2, 5]) {
+        const interval = Number((width * step * power).toPrecision(12));
+        if (span / interval <= splitNumber * MOST_INTERVALS) return interval;
+      }
+    }
+  }
+  function xValues(series) {
+    const data = series.data ?? [];
+    return series.renderItem === HISTOGRAM ? [...data.map((d) => d[0]), data.at(-1)?.[1]] : data.map((d) => d[0]);
+  }
+  function fitBinTicks(chart, context) {
+    const source = context?.option;
+    if (typeof chart?.getModel !== "function" || !source) return;
+    const series = [].concat(source.series ?? []);
+    if (!series.some((s) => s?.renderItem === HISTOGRAM)) return;
+    const defined = [].concat(source.xAxis ?? []);
+    const axes = [];
+    let changed = false;
+    chart.getModel().eachComponent("xAxis", (model) => {
+      const index = model.componentIndex;
+      const own = series.filter((s) => (s.xAxisIndex ?? 0) === index);
+      const bars = own.find((s) => s.renderItem === HISTOGRAM);
+      const { axis } = model;
+      const set = defined[index] ?? {};
+      axes[index] = {};
+      if (!bars || !axis) return;
+      const edges = xValues(bars);
+      const [low, high] = axis.scale.getExtent();
+      if (axis.type === "time") {
+        if (!set.axisTick?.customValues) return;
+        const visible = edges.filter((edge) => edge >= low && edge <= high);
+        const label = model.getModel("axisLabel");
+        const labeled = labeledEdges(
+          visible,
+          (edge) => axis.dataToCoord(edge),
+          (text) => label.getTextRect(text).width
+        );
+        const values = labeled.length ? labeled : null;
+        if (String(label.get("customValues") ?? null) === String(values)) return;
+        changed = true;
+        axes[index] = {
+          axisLabel: { customValues: values, showMinLabel: values !== null },
+          axisTick: { customValues: values && edges }
+        };
+      } else if (axis.type === "value") {
+        const ticks = [set.interval, set.minInterval, set.maxInterval, set.axisLabel?.customValues];
+        if (ticks.some((v) => v !== void 0 && v !== null)) return;
+        const [least, most] = extent(own.flatMap(xValues));
+        const span = Math.min(high, most) - Math.max(low, least);
+        const interval = edgeInterval(edges, span, model.get("splitNumber") ?? 5);
+        if ((model.get("minInterval") ?? null) === interval) return;
+        changed = true;
+        axes[index] = { minInterval: interval, maxInterval: interval };
+      }
+    });
+    if (changed) chart.setOption({ xAxis: axes });
+  }
+
   // src/layout/axes.ts
   function fitEndpointLabels(chart, context) {
     const source = context?.option;
     if (typeof chart?.getModel !== "function" || !source) return;
+    fitBinTicks(chart, context);
     const update = {};
     for (const type of ["xAxis", "yAxis"]) {
       const defined = [].concat(source[type] ?? []);
@@ -6671,10 +7104,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         const next = {};
         const interval = scale?.getConfig?.()?.interval ?? scale?.getInterval?.();
         if (model.axis?.type === "value" && Number.isFinite(interval)) {
-          const extent2 = scale.getExtent();
+          const extent3 = scale.getExtent();
           const onTick = (v) => interval > 0 && Math.abs(v / interval - Math.round(v / interval)) < 1e-6;
-          if (label.showMinLabel === void 0) next.showMinLabel = onTick(extent2[0]);
-          if (label.showMaxLabel === void 0) next.showMaxLabel = onTick(extent2[1]);
+          if (label.showMinLabel === void 0) next.showMinLabel = onTick(extent3[0]);
+          if (label.showMaxLabel === void 0) next.showMaxLabel = onTick(extent3[1]);
           const current = model.get("axisLabel");
           if (Object.keys(next).some((k) => current?.[k] !== next[k])) changed = true;
         }
@@ -6683,6 +7116,66 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       if (changed) update[type] = axes;
     }
     if (Object.keys(update).length) chart.setOption(update);
+  }
+  var TIME_INTERVAL_WIDTH = 60;
+  var TIME_SPLIT_NUMBER = 6;
+  function fitTimeTicks(chart, context) {
+    const source = context?.option;
+    if (typeof chart?.getModel !== "function" || !source) return;
+    const series = [].concat(source.series ?? []);
+    if (series.some((s) => s?.renderItem === GANTT_BAR)) return;
+    const defined = [].concat(source.xAxis ?? []);
+    const axes = [];
+    let changed = false;
+    chart.getModel().eachComponent("xAxis", (model) => {
+      const { axis } = model;
+      const next = {};
+      if (axis?.type === "time" && defined[model.componentIndex]?.splitNumber === void 0) {
+        const [start, end] = axis.getExtent();
+        const fitting = Math.floor(Math.abs(end - start) / TIME_INTERVAL_WIDTH);
+        next.splitNumber = Math.max(1, Math.min(TIME_SPLIT_NUMBER, fitting));
+        if (model.get("splitNumber") !== next.splitNumber) changed = true;
+      }
+      axes[model.componentIndex] = next;
+    });
+    if (changed) chart.setOption({ xAxis: axes });
+  }
+  var LABEL_SPACE2 = { xAxis: 4, yAxis: 2 };
+  var VALUE_SPLIT_NUMBER = 5;
+  function isCrowded(chart, model, kind) {
+    const spans = [];
+    chart.getViewOfComponentModel(model)?.group.traverse((el) => {
+      if (el.type !== "text" || !String(el.anid).startsWith("label_")) return;
+      const box = el.getBoundingRect().clone();
+      box.applyTransform(el.getComputedTransform());
+      const [start, length] = kind === "xAxis" ? [box.x, box.width] : [box.y, box.height];
+      spans.push({ start, end: start + length, isShown: !el.ignore });
+    });
+    spans.sort((a, b) => a.start - b.start);
+    if (kind === "yAxis" && spans.slice(1, -1).some((span) => !span.isShown)) return true;
+    const shown = spans.filter((span) => span.isShown);
+    return shown.some(
+      ({ start }, i) => i > 0 && start - (shown[i - 1]?.end ?? start) < LABEL_SPACE2[kind]
+    );
+  }
+  function fitValueTicks(chart, context) {
+    const source = context?.option;
+    if (typeof chart?.getModel !== "function" || !source) return;
+    for (const kind of ["xAxis", "yAxis"]) {
+      const axis = source[kind];
+      if (!axis || Array.isArray(axis) || axis.type !== "value" || axis.show === false) continue;
+      const label = axis.axisLabel ?? {};
+      const isSet = [axis.splitNumber, axis.interval, label.customValues, label.rotate];
+      if (isSet.some((v) => v !== void 0 && v !== null)) continue;
+      const model = () => chart.getModel().getComponent(kind);
+      for (let n = VALUE_SPLIT_NUMBER; n >= 1; n--) {
+        if (model().get("splitNumber") !== n) {
+          chart.setOption({ [kind]: { splitNumber: n } });
+          fitEndpointLabels(chart, context);
+        }
+        if (!isCrowded(chart, model(), kind)) break;
+      }
+    }
   }
 
   // src/charts/pairs/fit.ts
@@ -6794,8 +7287,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
           const side = model.get("position");
           const level = type === "xAxis" && model.get(["axisLabel", "rotate"]) !== 90;
           const length = categories ? Math.min(box.width, PAIRS_CATEGORY_WIDTH) : box.width;
-          const extent2 = (level ? box.height : length) + gap;
-          room[side] = Math.max(room[side], Math.ceil(extent2));
+          const extent3 = (level ? box.height : length) + gap;
+          room[side] = Math.max(room[side], Math.ceil(extent3));
         }
       });
     }
@@ -6923,7 +7416,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       const model = chart.getModel().getSeriesByIndex(index);
       const data = model.getData();
       const rect = data.getLayout("viewRect");
-      const px = (value, extent2) => typeof value === "string" && value.endsWith("%") ? Number.parseFloat(value) * extent2 / 100 : +value || 0;
+      const px = (value, extent3) => typeof value === "string" && value.endsWith("%") ? Number.parseFloat(value) * extent3 / 100 : +value || 0;
       const base = Math.min(rect.width, rect.height) / 2;
       const radii = Array.isArray(definition.radius) ? definition.radius : [0, definition.radius ?? "75%"];
       const outer = px(radii[1], base);
@@ -6978,9 +7471,12 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const n = columns[0]?.length ?? 0;
     const groupName = config.group;
     const groups = groupName ? textColumn(data, groupName, "group") : null;
-    const names = groups ? distinct(groups, data.levels?.[groupName]) : n > 0 ? [RADAR_ALL_ROWS] : [];
+    const names = groups ? distinct(groups, levelsOf(data, groupName)) : n > 0 ? [RADAR_ALL_ROWS] : [];
     const rowsOf = new Map(names.map((name) => [name, []]));
-    for (let i = 0; i < n; i++) rowsOf.get(groups ? groups[i] : RADAR_ALL_ROWS)?.push(i);
+    for (let i = 0; i < n; i++) {
+      const name = groups ? groups[i] : RADAR_ALL_ROWS;
+      if (typeof name === "string") rowsOf.get(name)?.push(i);
+    }
     const aggregate = config.aggregate ?? "none";
     return names.map((name) => {
       const rows = rowsOf.get(name);
@@ -7075,8 +7571,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   function sankeyLinks(data, config) {
     const sourceName = config.source ?? "source";
     const valueName = config.value ?? "value";
-    const sources = textColumn(data, sourceName, "source");
-    const targets = textColumn(data, config.target ?? "target", "target");
+    const sources = completeText(data, sourceName, "source", "a node");
+    const targets = completeText(data, config.target ?? "target", "target", "a node");
     const values = column(data.columns, valueName, "value");
     const sums = /* @__PURE__ */ new Map();
     sources.forEach((source, i) => {
@@ -7326,7 +7822,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const group = xs.map((_, i) => {
       if (!rawGroup) return OBSERVATIONS;
       const g = rawGroup[i];
-      return isMissing2(g) ? null : String(g);
+      return isMissing2(g) ? null : categoryText(g);
     });
     const keep = xs.map(
       (x, i) => x !== null && ys[i] !== null && zs[i] !== null && group[i] !== null
@@ -7336,7 +7832,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       throw new Error("A 3D scatter chart needs at least one complete observation.");
     const groups = distinct(
       group.filter((g, i) => keep[i] === true && g !== null),
-      config.group ? data.levels?.[config.group] : void 0
+      config.group ? levelsOf(data, config.group) : void 0
     );
     const mode = config.mode ?? "points";
     const opacity = config.opacity ?? (mode === "lines" ? 1 : autoAlpha(complete));
@@ -7381,7 +7877,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     if (series.length === 0) {
       throw new Error("A 3D path needs at least two consecutive complete observations in a group.");
     }
-    const surfaces = data.surfaces ?? [];
+    const surfaces = (data.surfaces ?? []).map((s) => ({ ...s, name: categoryText(s.name) }));
     const legendNames = [.../* @__PURE__ */ new Set([...groups, ...surfaces.map((surface) => surface.name)])];
     for (const surface of surfaces) series.push(surfaceSeries(surface, config.fit_alpha ?? 0.35));
     const finite2 = (v) => typeof v === "number" && Number.isFinite(v);
@@ -7413,8 +7909,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         trigger: "item",
         formatter: (p) => {
           const v = Array.isArray(p.value) ? p.value : [];
-          const lines = labels.map((name, d) => `${name}: ${formatNumber(v[d])}`);
-          return [`${p.marker ?? ""}${p.seriesName ?? ""}`, ...lines].join("<br/>");
+          const lines = labels.map((name, d) => `${escapeHtml(name)}: ${formatNumber(v[d])}`);
+          return [`${p.marker ?? ""}${escapeHtml(p.seriesName ?? "")}`, ...lines].join("<br/>");
         }
       },
       legend: legendNames.length > 1 ? { data: legendNames } : { show: false },
@@ -7768,7 +8264,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       grid,
       ...dataZoom ? { dataZoom } : {},
       ...xyZoomed ? { toolbox: xyZoomed.toolbox } : {},
-      series
+      series,
+      ...progressive(series)
     };
   }
 
@@ -9959,6 +10456,9 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     }
     return ticks;
   }
+  function ascending(values) {
+    return values.map((_, i) => i).sort((a, b) => values[a] - values[b]);
+  }
   function buildSpectrogramOption(data, config, appearance = {}) {
     let freq = [...data.frequency];
     let time = [...data.time];
@@ -9968,6 +10468,12 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         "A spectrogram needs one row of values per frequency and one value per time in each row."
       );
     }
+    const byRow = ascending(freq);
+    freq = byRow.map((i) => freq[i]);
+    rows = byRow.map((i) => rows[i]);
+    const byColumn = ascending(time);
+    time = byColumn.map((j) => time[j]);
+    rows = rows.map((row) => byColumn.map((j) => row[j] ?? null));
     const log = config.freq_scale === "log";
     const keepRows = (keep) => {
       freq = freq.filter((_, i) => keep[i]);
@@ -10088,7 +10594,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         formatter: (p) => {
           const [t, f, v] = p.value ?? [];
           if (typeof v !== "number") return "N/A";
-          return `${xlab}: ${timeLabels[t]}<br/>${ylab}: ${freqLabels[f]}<br/>${valueName}: ${ddSci(v, valueDigits)}`;
+          return `${escapeHtml(xlab)}: ${timeLabels[t]}<br/>${escapeHtml(ylab)}: ${freqLabels[f]}<br/>${escapeHtml(valueName)}: ${ddSci(v, valueDigits)}`;
         }
       },
       grid,
@@ -10109,7 +10615,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         top: "middle",
         inRange: { color: colors }
       },
-      series: [{ type: "heatmap", data: cells }]
+      series: [{ type: "heatmap", data: cells }],
+      ...progressive([{ data: cells }])
     };
   }
 
@@ -10158,7 +10665,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     }
     const finish = (node, depth, path) => {
       const level = levels[depth];
-      const names = distinct([...node.children.keys()], data.levels?.[level]);
+      const names = distinct([...node.children.keys()], levelsOf(data, level));
       return names.map((name) => {
         const child = node.children.get(name);
         const at = [...path, name];
@@ -10381,7 +10888,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     }
     const digits = config.digits ?? 3;
     const fmt = (v) => ddSci(v, digits);
-    const count = (v) => typeof v === "number" && Number.isFinite(v) ? String(v) : "NA";
+    const count2 = (v) => typeof v === "number" && Number.isFinite(v) ? String(v) : "NA";
     const palette = asArray(config.palette);
     const colors = palette.length > 0 ? palette : appearance.palette ?? [];
     const colorOf = (i) => colors.length > 0 ? colors[i % colors.length] : void 0;
@@ -10415,8 +10922,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         fmt(c.survival[j]),
         fmt(c.lower?.[j]),
         fmt(c.upper?.[j]),
-        count(c.n_risk?.[j]),
-        count(c.n_censor?.[j])
+        count2(c.n_risk?.[j]),
+        count2(c.n_censor?.[j])
       ]);
       series.push({
         type: "line",
@@ -10600,7 +11107,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       curves.forEach((_, i) => {
         const payload = {
           ...base,
-          labels: risk.time.map((_2, k) => count(risk.counts[i]?.[k]))
+          labels: risk.time.map((_2, k) => count2(risk.counts[i]?.[k]))
         };
         series.push({
           type: "custom",
@@ -10655,7 +11162,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         itemStyle: { opacity: 1 }
       },
       tooltip: { trigger: "item", confine: true },
-      series
+      series,
+      ...progressive(series)
     });
   }
   function firstMargin(margin, fallback) {
@@ -10761,15 +11269,37 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   ]);
   var SUMMARIES = {
     mean: (v) => v.reduce((a, b) => a + b, 0) / v.length,
-    median: (v) => {
-      const s = [...v].sort((a, b) => a - b);
-      const m = s.length >> 1;
-      return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
-    },
-    min: (v) => Math.min(...v),
-    max: (v) => Math.max(...v),
+    min: (v) => extent(v)[0],
+    max: (v) => extent(v)[1],
     sum: (v) => v.reduce((a, b) => a + b, 0)
   };
+  function positionOf(sorted, v) {
+    let low = 0;
+    let high = sorted.length;
+    while (low < high) {
+      const mid = low + high >> 1;
+      if (sorted[mid] < v) low = mid + 1;
+      else high = mid;
+    }
+    return low;
+  }
+  function rollingMedian(values, width, offset, required) {
+    const sorted = [];
+    const enter = (k) => {
+      const v = values[k];
+      if (typeof v === "number") sorted.splice(positionOf(sorted, v), 0, v);
+    };
+    for (let k = 0; k < width - 1 - offset; k++) enter(k);
+    return values.map((_, i) => {
+      enter(i - offset + width - 1);
+      const gone = values[i - offset - 1];
+      if (typeof gone === "number") sorted.splice(positionOf(sorted, gone), 1);
+      const n = sorted.length;
+      if (n < required) return null;
+      const m = n >> 1;
+      return n % 2 ? sorted[m] : (sorted[m - 1] + sorted[m]) / 2;
+    });
+  }
   function rollingValues(values, config) {
     const fn = config.roll_fn ?? "none";
     if (fn === "none") return values.map(() => null);
@@ -10777,6 +11307,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const required = config.min_obs ?? (fn === "sum" ? width : Math.floor(width / 2) + 1);
     const align = config.align ?? "center";
     const offset = align === "right" ? width - 1 : align === "left" ? 0 : Math.floor((width - 1) / 2);
+    if (fn === "median") return rollingMedian(values, width, offset, required);
     return values.map((_, i) => {
       const start = Math.max(i - offset, 0);
       const end = Math.min(i - offset + width - 1, values.length - 1);
@@ -10846,12 +11377,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         return parts.map((b) => sample(b.label, axis, xs, numbers(b.name, b.member), () => true));
       }
       const groups = textColumn(data, config.group, "group");
-      const raw = column(data.columns, config.group, "group");
-      const present3 = (i) => raw[i] !== null && raw[i] !== void 0;
-      const levels = distinct(
-        groups.filter((_, i) => present3(i)),
-        data.levels?.[config.group]
-      );
+      const levels = distinct(groups, levelsOf(data, config.group));
       return parts.flatMap((b) => {
         const ys = numbers(b.name, b.member);
         return levels.map(
@@ -10860,7 +11386,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
             axis,
             xs,
             ys,
-            (i) => present3(i) && groups[i] === level
+            (i) => groups[i] === level
           )
         );
       });
@@ -10921,6 +11447,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const xAxis = {
       type: time ? "time" : "value",
       scale: true,
+      ...time ? { axisLabel: { ...TIME_AXIS_LABEL } } : {},
       ...config.xlab ? { name: config.xlab } : {}
     };
     if (config.zt || config.shade_bin) {
@@ -11029,7 +11556,6 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       series
     };
   }
-  var escapeHtml3 = (text) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   function axisTooltip(params, rolledIndices, rolling) {
     const list = [params].flat();
     if (list.length === 0) return "";
@@ -11046,9 +11572,9 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const value = (v) => v === void 0 ? "\u2013" : String(tooltipValue(v));
     const lines = [...rows].map(([name, row]) => {
       const summary2 = row.roll === void 0 ? "" : ` <span style="opacity:0.7">${rolling} ${value(row.roll)}</span>`;
-      return `${row.marker}${escapeHtml3(name)}&nbsp;&nbsp;<b>${value(row.raw)}</b>${summary2}`;
+      return `${row.marker}${escapeHtml(name)}&nbsp;&nbsp;<b>${value(row.raw)}</b>${summary2}`;
     });
-    return [escapeHtml3(list[0]?.axisValueLabel ?? ""), ...lines].join("<br/>");
+    return [escapeHtml(list[0]?.axisValueLabel ?? ""), ...lines].join("<br/>");
   }
 
   // src/charts/choropleth/locations.ts
@@ -11491,7 +12017,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   function rampColors(interp, n, dark, diverging) {
     const t0 = diverging ? 0 : dark ? 0.3 : 0.12;
     const t1 = diverging ? 1 : dark ? 1 : 0.95;
-    return Array.from({ length: n }, (_, i) => interp(t0 + (t1 - t0) * i / (n - 1)));
+    return Array.from({ length: n }, (_, i) => interp(t0 + (t1 - t0) * i / Math.max(1, n - 1)));
   }
   function quantileBreaks(sorted, classes) {
     const breaks = [];
@@ -11563,28 +12089,33 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const colormap = config.colormap ?? "blues";
     const interp = interpolators[INTERPOLATOR[colormap] ?? "interpolateBlues"];
     const classes = Math.max(2, Math.min(12, Math.round(config.num_classes ?? 5)));
-    const colors = rampColors(interp, classes, dark, DIVERGING.has(colormap));
+    const colorsOf = (n) => rampColors(interp, n, dark, DIVERGING.has(colormap));
     const sorted = [...values].filter((v) => typeof v === "number" && Number.isFinite(v)).sort((a, b) => a - b);
     if (sorted.length === 0) {
-      return { thresholds: [], colors: colors.slice(0, 1), missingColor, min: 0, max: 0, legend: [] };
+      return { thresholds: [], colors: colorsOf(1), missingColor, min: 0, max: 0, legend: [] };
     }
     const min = sorted[0];
     const max = sorted[sorted.length - 1];
     const method = config.classification ?? "quantile";
     const raw = min === max ? [] : method === "equal" ? equalBreaks(min, max, classes) : method === "jenks" ? jenksBreaks(sorted, classes) : quantileBreaks(sorted, classes);
-    const thresholds = raw.filter((t, i, a) => i === 0 || t > a[i - 1]).filter((t) => t > min && t < max);
+    const thresholds = [];
+    for (const t of raw) {
+      const low = thresholds.at(-1) ?? min;
+      const holds = method === "equal" || sorted.some((v) => v >= low && v < t);
+      if (t > low && t <= max && holds) thresholds.push(t);
+    }
     const bounds = [min, ...thresholds, max];
-    const used = colors.slice(0, thresholds.length + 1);
+    const used = colorsOf(thresholds.length + 1);
     return {
       thresholds,
       colors: used,
       missingColor,
       min,
       max,
-      legend: used.map((color, i) => ({
-        color,
-        label: `${boundText(bounds[i])} \u2013 ${boundText(bounds[i + 1])}`
-      }))
+      legend: used.map((color, i) => {
+        const [low, high] = [boundText(bounds[i]), boundText(bounds[i + 1])];
+        return { color, label: bounds[i] === bounds[i + 1] ? low : `${low} \u2013 ${high}` };
+      })
     };
   }
   function choroplethColor(scale, value) {
@@ -11633,7 +12164,12 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       return seed / 4294967296;
     };
   }
-  var absWeight = (e) => Math.abs(e.weight ?? 1);
+  var weightOf = (e) => e.weight === void 0 || Number.isNaN(e.weight) ? null : e.weight;
+  var absWeight = (e) => Math.abs(weightOf(e) ?? 1);
+  function sameWeight(a, b, largest) {
+    if (a === null || b === null || a === b) return a === b;
+    return !(isWhole(a) && isWhole(b)) && Math.abs(a - b) <= 1e-9 * largest;
+  }
   function buildNetworkGraph(model, config, libraries) {
     const { Graph, louvain, forceAtlas2, circlepack, random } = libraries;
     const rng = seededRandom(config.seed ?? 1);
@@ -11653,14 +12189,34 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       });
     });
     const kept = [];
-    const pairs = /* @__PURE__ */ new Set();
+    const pairs = /* @__PURE__ */ new Map();
+    let largest = 0;
+    for (const e of model.edges) {
+      const weight = Math.abs(weightOf(e) ?? 0);
+      if (weight === Infinity) {
+        throw new Error(
+          `The weight of an edge must be finite or missing. The edge from '${e.source}' to '${e.target}' held ${e.weight}.`
+        );
+      }
+      largest = Math.max(largest, weight);
+    }
     for (const e of model.edges) {
       if (!graph.hasNode(e.source) || !graph.hasNode(e.target)) continue;
       const pair = JSON.stringify(
         model.directed || e.source <= e.target ? [e.source, e.target] : [e.target, e.source]
       );
-      if (pairs.has(pair)) continue;
-      pairs.add(pair);
+      const drawn = pairs.get(pair);
+      if (drawn) {
+        const weight = weightOf(e);
+        const unsigned = weight !== null && Math.abs(weight) <= 1e-9 * largest;
+        if (sameWeight(weightOf(drawn), weight, largest) && (unsigned || (drawn.sign ?? null) === (e.sign ?? null))) {
+          continue;
+        }
+        throw new Error(
+          `Each pair of nodes must have one edge. Two edges join '${e.source}' and '${e.target}' with different weights or signs. Combine them before building.`
+        );
+      }
+      pairs.set(pair, e);
       kept.push(e);
     }
     const maxWeight = kept.reduce((m, e) => Math.max(m, absWeight(e)), 1e-9);
@@ -11813,6 +12369,18 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     box.left = a.leftPx + (width - a.leftPx - a.rightPx - box.width) / 2;
     box.top = a.topPx + (height - a.topPx - a.botPx - box.height) / 2;
   }
+  function aspectGrid(option, aspect) {
+    const grid = [option.grid ?? {}].flat()[0];
+    return {
+      ...grid,
+      left: aspect.leftPx,
+      right: aspect.rightPx,
+      top: aspect.topPx,
+      bottom: aspect.botPx,
+      width: null,
+      height: null
+    };
+  }
   function fitAspectAxes(chart, aspect) {
     const rect = chart.getModel().getComponent("grid").coordinateSystem.getRect();
     const width = Math.min(rect.width, rect.height / aspect.ratio);
@@ -11827,6 +12395,39 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         outerBoundsMode: "none"
       }
     });
+  }
+
+  // src/layout/hold.ts
+  var DRAWS = ["render", "incrementalPrepareRender", "incrementalRender"];
+  function holdSeries(chart, layout2) {
+    if (typeof chart?.getViewOfSeriesModel !== "function") return layout2();
+    const views = /* @__PURE__ */ new Set();
+    chart.getModel().eachSeries((model) => {
+      const view = chart.getViewOfSeriesModel(model);
+      if (view) views.add(view);
+    });
+    const zr = chart.getZr();
+    const flush = Object.getOwnPropertyDescriptor(zr, "flush");
+    let held = false;
+    for (const view of views) {
+      for (const name of DRAWS) {
+        if (typeof view[name] === "function") {
+          view[name] = () => {
+            held = true;
+          };
+        }
+      }
+    }
+    zr.flush = () => {
+    };
+    try {
+      return layout2();
+    } finally {
+      for (const view of views) for (const name of DRAWS) delete view[name];
+      if (flush) Object.defineProperty(zr, "flush", flush);
+      else delete zr.flush;
+      if (held) chart.setOption({});
+    }
   }
 
   // src/layout/legend.ts
@@ -11922,7 +12523,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       box.applyTransform(group.getComputedTransform());
       return box;
     };
-    const px = (value, extent2, fallback) => typeof value === "number" ? value : typeof value === "string" && value.endsWith("%") ? Number.parseFloat(value) * extent2 / 100 : fallback;
+    const px = (value, extent3, fallback) => typeof value === "number" ? value : typeof value === "string" && value.endsWith("%") ? Number.parseFloat(value) * extent3 / 100 : fallback;
     let header = gap;
     for (const type of ["title", "toolbox"]) {
       chart.getModel().eachComponent(type, (model) => {
@@ -11936,19 +12537,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       ...g
     })) : [];
     const aspect = context.aspect;
-    if (aspect) {
-      grids = [
-        {
-          ...grids[0],
-          left: aspect.leftPx,
-          right: aspect.rightPx,
-          top: aspect.topPx,
-          bottom: aspect.botPx,
-          width: null,
-          height: null
-        }
-      ];
-    }
+    if (aspect) grids = [aspectGrid(source, aspect)];
     const series = Array.isArray(source.series) ? source.series : [source.series];
     const isGantt = series.some((s) => s?.renderItem === "rtemis.gantt.v1");
     if (isGantt) {
@@ -12084,6 +12673,34 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     chart.setOption({ legend: updates });
   }
 
+  // src/layout/margins.ts
+  function fitMargins(chart, option) {
+    const grids = [option.grid ?? []].flat();
+    const [grid] = grids;
+    if (grids.length !== 1 || !(grid && hasDefaultMargins(grid))) return option;
+    const [side, end] = [sideMargin(chart.getWidth()), endMargin(chart.getHeight())];
+    const margins = { left: side, right: side, bottom: end };
+    if (!hasHeader(option)) margins.top = end;
+    const fitted = Object.fromEntries(
+      Object.entries(margins).filter(([name]) => grid[name] === DEFAULT_MARGIN)
+    );
+    const drawn = chart.getModel().getComponent("grid");
+    if (drawn && Object.entries(fitted).some(([name, margin]) => drawn.get(name) !== margin)) {
+      chart.setOption({ grid: fitted });
+    }
+    return { ...option, grid: { ...grid, ...fitted } };
+  }
+  function hasHeader(option) {
+    const titles = [option.title ?? []].flat();
+    return option.toolbox != null || titles.some((title) => title?.text || title?.subtext);
+  }
+  function narrowedAspect(aspect, option, width) {
+    const [grid] = [option.grid ?? []].flat();
+    if (!(grid && hasDefaultMargins(grid))) return aspect;
+    const margin = (set) => set === DEFAULT_MARGIN || set === grid.staticKeys?.right ? sideMargin(width) : set;
+    return { ...aspect, leftPx: margin(aspect.leftPx), rightPx: margin(aspect.rightPx) };
+  }
+
   // src/layout/scales.ts
   function layoutColorScale(echarts, chart, context) {
     const position = context.position;
@@ -12105,7 +12722,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       box2.applyTransform(group.getComputedTransform());
       return box2;
     };
-    const px = (v, extent2) => typeof v === "string" && v.endsWith("%") ? Number.parseFloat(v) * extent2 / 100 : +v || 0;
+    const px = (v, extent3) => typeof v === "string" && v.endsWith("%") ? Number.parseFloat(v) * extent3 / 100 : +v || 0;
     const grids = (Array.isArray(source.grid) ? source.grid : [source.grid]).map(
       (g) => ({ ...g })
     );
@@ -12239,7 +12856,30 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   ]);
   var OWN_LAYOUT = /* @__PURE__ */ new Set(["a3"]);
   function fit(echarts, chart, context) {
-    if (context.members) return fitWithMembers(echarts, chart, context, context.members);
+    return holdSeries(chart, () => layOut(echarts, chart, context));
+  }
+  var MAX_PASSES = 3;
+  function layOut(echarts, chart, context) {
+    const instance = chart;
+    const { members, option } = context;
+    let height;
+    for (let pass = 0; pass < MAX_PASSES; pass++) {
+      if (members) height = fitWithMembers(echarts, chart, context, members);
+      else fitWithoutMembers(echarts, chart, context);
+      const placed = plotArea(instance);
+      fitTimeTicks(instance, { option });
+      fitBinTicks(instance, { option });
+      if (members) fitValueTicks(instance, { option });
+      if (plotArea(instance) === placed) break;
+    }
+    if (members) fitEndpointLabels(instance, { option });
+    return { state: fitState(chart), ...height === void 0 ? {} : { height } };
+  }
+  function plotArea(chart) {
+    const rect = chart.getModel?.().getComponent("grid")?.coordinateSystem?.getRect();
+    return rect ? [rect.x, rect.y, rect.width, rect.height].map(Math.round).join(" ") : "";
+  }
+  function fitWithoutMembers(echarts, chart, context) {
     const { option, type } = context;
     const a3 = context.hints?.a3;
     if (a3) {
@@ -12248,7 +12888,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       const heatmap = context.hints?.heatmap;
       if (heatmap) fitHeatmap(chart, option, heatmap);
       if (type === "scatter") {
-        fitKeys(echarts, chart, {
+        fitSymbolsAndKeys(echarts, chart, {
           option,
           ...context.placement ? { placement: context.placement } : {}
         });
@@ -12258,11 +12898,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       fitLegend(chart, { option });
       if (type === "pairs") fitPairs(echarts, chart, { option });
     }
-    return { state: fitState(chart) };
   }
   function fitWithMembers(echarts, chart, context, members) {
     const instance = chart;
-    const { option, type } = context;
+    const { type } = context;
+    const option = fitMargins(instance, withoutKeyColumn(context.option));
     const hints = context.hints ?? {};
     const bounded = context.bounded ?? true;
     fitGantt(echarts, instance, { option, legendPosition: members.position ?? null });
@@ -12271,7 +12911,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       fitA3(instance, { option, hints: hints.a3, bounded });
       if (!bounded && hints.a3.autoHeight) height = instance.getHeight();
     }
-    if (hints.aspect) fitAspectAxes(instance, hints.aspect);
+    const aspect = hints.aspect && narrowedAspect(hints.aspect, option, instance.getWidth());
+    if (aspect) {
+      instance.setOption({ grid: aspectGrid(option, aspect) });
+      fitAspectAxes(instance, aspect);
+    }
     if (hints.heatmap?.squareCells) fitSquareCells(instance, option, hints.heatmap);
     fitSankey(echarts, instance, { option });
     fitEndpointLabels(instance, { option });
@@ -12284,7 +12928,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       title: members.title ?? null,
       titleAbove: members.titleAbove ?? false,
       target: members.target ?? null,
-      aspect: hints.aspect ?? null
+      aspect: aspect ?? null
     });
     if (type === "pairs") fitPairs(echarts, instance, { option });
     fitPieLabels(echarts, instance, { option });
@@ -12293,9 +12937,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       instance.getModel().eachComponent("legend", (model) => {
         if (model.get("show") && model.getData().length) hasLegend = true;
       });
-      const aspect = hints.aspect;
-      fitKeys(echarts, chart, {
-        option,
+      fitSymbolsAndKeys(echarts, chart, {
+        option: aspect ? { ...option, grid: aspectGrid(option, aspect) } : option,
         placement: keyPlacement(members.position, members.placement, hasLegend),
         ...aspect ? { afterReserve: () => fitAspectAxes(instance, aspect) } : {}
       });
@@ -12310,8 +12953,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     } else {
       centerColorScales(instance, { option });
     }
-    fitEndpointLabels(instance, { option });
-    return { state: fitState(chart), ...height === void 0 ? {} : { height } };
+    return height;
   }
   function fitSquareCells(chart, option, hints) {
     if (!hints.squareCells) return;
@@ -12353,7 +12995,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const width = typeof style.lineWidth === "number" ? style.lineWidth : 1;
     return !blank(style.stroke) && width > 0;
   }
-  function extent(group, keep = () => true) {
+  function extent2(group, keep = () => true) {
     let x0 = Number.POSITIVE_INFINITY;
     let y0 = Number.POSITIVE_INFINITY;
     let x1 = Number.NEGATIVE_INFINITY;
@@ -12374,7 +13016,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const model = chart.getModel().getComponent(type);
     if (!model || model.get("show") === false) return null;
     const view = chart.getViewOfComponentModel(model);
-    return view ? extent(view.group, keep) : null;
+    return view ? extent2(view.group, keep) : null;
   }
   var isGradient = (el) => {
     const fill = el.style?.fill;
@@ -12393,7 +13035,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     if (!fromGrid && chart.getViewOfSeriesModel) {
       for (const series of model.getSeries?.() ?? []) {
         const view = chart.getViewOfSeriesModel(series);
-        const rect = view ? extent(view.group) : null;
+        const rect = view ? extent2(view.group) : null;
         if (rect) plots.push(rect);
       }
     }
@@ -12404,8 +13046,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       plots,
       plotsFrom: fromGrid ? "grid" : plots.length > 0 ? "series" : "none",
       legend: componentExtent(chart, "legend"),
-      colorScale: scaleView ? extent(scaleView.group) : null,
-      colorScaleBar: scaleView ? extent(scaleView.group, isGradient) : null,
+      colorScale: scaleView ? extent2(scaleView.group) : null,
+      colorScaleBar: scaleView ? extent2(scaleView.group, isGradient) : null,
       title: componentExtent(chart, "title")
     };
   }

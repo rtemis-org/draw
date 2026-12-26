@@ -1,6 +1,8 @@
 import { ddSci } from "../../shared/format.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
+import { progressive } from "../../shared/progressive.ts";
 import { asArray, type ColumnNames } from "../../shared/source.ts";
+import { rugTicks } from "../../shared/thin.ts";
 import { SIGN_COLORS } from "../../theme/tokens.ts";
 
 /** The host's input to the calibration builder beyond the data and config. */
@@ -14,7 +16,6 @@ export interface CalibrationAppearance {
  * `CalibrationConfig` class. Every member is optional. `observed`,
  * `probability`, `group`, `n_bins`, `bin_method`, and `na_rm` describe the
  * binning the host computes; the builder draws the bins.
- * spec: draw/shared-builders#calibration
  */
 export interface CalibrationChartConfig extends LegendMembers {
   readonly type?: "calibration";
@@ -134,7 +135,6 @@ const TOOLTIP_DIMENSIONS = [
  * dashed diagonal of perfect calibration; both axes on [0, 1]. Tooltips show
  * the bin's values to `digits` places, its size, its bounds, and the omitted
  * pairs, as text data dimensions.
- * spec: draw/shared-builders#calibration
  */
 export function buildCalibrationOption(
   data: CalibrationData,
@@ -213,16 +213,20 @@ export function buildCalibrationOption(
     });
     if (config.rug ?? true) {
       const size = config.rug_size ?? 8;
+      const opacity = config.rug_opacity ?? 0.3;
       // Pixel offsets keep the ticks inside the lower edge at every size.
       series.push({
         name: labels[i],
-        data: g.probability.map((p) => [p, 0, fmt(p)]),
+        data: rugTicks(g.probability, opacity).map((row) => {
+          const p = g.probability[row] as number;
+          return [p, 0, fmt(p)];
+        }),
         z: 2,
         clip: false,
         symbol: "rect",
         symbolSize: [1, size],
         symbolOffset: [0, -size / 2],
-        itemStyle: { ...(c ? { color: c } : {}), opacity: config.rug_opacity ?? 0.3 },
+        itemStyle: { ...(c ? { color: c } : {}), opacity },
         type: "scatter",
         dimensions: ["probability", "baseline", { name: "Probability", type: "ordinal" }],
         encode: { x: 0, y: 1, tooltip: [2] },
@@ -230,6 +234,7 @@ export function buildCalibrationOption(
     }
   });
   return {
+    ...progressive(series),
     ...(config.title ? { title: { text: config.title, left: "center" } } : {}),
     legend: {
       show: config.legend ?? true,

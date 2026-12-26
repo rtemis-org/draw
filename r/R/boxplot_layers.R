@@ -1,5 +1,4 @@
 # boxplot_layers.R
-# spec: draw/first-cran-release#distribution-layers
 
 #' Compute a width-normalized Gaussian violin profile
 #' @param x Numeric: Finite observed values, without missing entries.
@@ -107,15 +106,15 @@ method(boxplot_comparisons, class_any) <- function(x, multi) {
   }
   lapply(seq_len(nrow(x)), function(i) {
     record <- list(
-      from = jsonlite::unbox(as.character(x[["from"]][[i]])),
-      to = jsonlite::unbox(as.character(x[["to"]][[i]])),
-      label = jsonlite::unbox(as.character(x[["label"]][[i]]))
+      from = jsonlite::unbox(chart_text(x[["from"]][[i]])),
+      to = jsonlite::unbox(chart_text(x[["to"]][[i]])),
+      label = jsonlite::unbox(chart_text(x[["label"]][[i]]))
     )
     if (multi) {
-      record[["from_group"]] <- jsonlite::unbox(as.character(x[["from_group"]][[
+      record[["from_group"]] <- jsonlite::unbox(chart_text(x[["from_group"]][[
         i
       ]]))
-      record[["to_group"]] <- jsonlite::unbox(as.character(x[["to_group"]][[
+      record[["to_group"]] <- jsonlite::unbox(chart_text(x[["to_group"]][[
         i
       ]]))
     }

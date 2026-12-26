@@ -2,7 +2,7 @@
  * Custom-series renderers of the boxplot, registered by name so the built
  * option stays JSON. Hosts register them through `registerRenderers()`
  * (`src/shared/renderers.ts`) before drawing. See CustomSeriesRenderItem in ECharts
- * src/chart/custom/CustomSeries.ts. spec: draw/shared-builders#boxplot
+ * src/chart/custom/CustomSeries.ts.
  */
 
 // The renderers read ECharts' custom-series API, whose types the package does

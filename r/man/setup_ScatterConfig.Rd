@@ -99,7 +99,9 @@ every group.}
 
 \item{point_size}{Numeric \verb{(0, Inf)}: Symbol diameter in pixels of points
 without \code{size}; with \code{size}, the largest value's symbol is five times it
-across.}
+across. This function always sets it: a config document of another host
+that leaves it out draws the largest symbol of \code{size} at a twelfth of the
+plot's width, from 10 to 30 pixels.}
 
 \item{palette}{Optional Character: Series colors, overriding the theme
 palette for this chart. \code{NULL} uses the theme's.}

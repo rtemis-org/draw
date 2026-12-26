@@ -4,7 +4,7 @@
  * lines take it, so the outer radius shrinks to leave the widest label its
  * band, at least 10 pixels, never beyond the built radius, and the inner
  * radius in proportion. Each pass starts from the built radii, so a narrow
- * surface does not shrink the pie for good. spec: draw/shared-builders#pie
+ * surface does not shrink the pie for good.
  */
 import type {
   EChartsInstance,

@@ -48,10 +48,19 @@ const withoutLabels = (axis: unknown) => {
 };
 
 function comparable(option: Record<string, unknown>) {
-  const { tooltip, grid, visualMap, xAxis, yAxis, ...others } = option as Record<
-    string,
-    Record<string, unknown>
-  >;
+  // The builder also states how ECharts draws a long series, which R left at
+  // ECharts' defaults; progressive.test.ts checks it.
+  const {
+    tooltip,
+    grid,
+    visualMap,
+    xAxis,
+    yAxis,
+    progressive: _progressive,
+    progressiveThreshold: _threshold,
+    progressiveChunkMode: _chunkMode,
+    ...others
+  } = option as Record<string, Record<string, unknown>>;
   const rest = { ...others, xAxis: withoutLabels(xAxis), yAxis: withoutLabels(yAxis) };
   const { inRange, ...map } = visualMap as Record<string, unknown>;
   return {
@@ -108,6 +117,47 @@ describe("buildSpectrogramOption", () => {
       "Time (s): 1.000<br/>Frequency (Hz): 0.0<br/>Energy: 2.0",
     );
     expect(formatter({ value: [1, 0, null] })).toBe("N/A");
+  });
+
+  it("writes the axis and scale titles as text in the tooltip", () => {
+    const option = buildSpectrogramOption(data, {
+      db: false,
+      xlab: "<img src=x>",
+      ylab: "<b>f</b>",
+      colorbar_title: "<i>",
+    });
+    const formatter = (option.tooltip as { formatter: (p: unknown) => string }).formatter;
+    expect(formatter({ value: [1, 0, 2] })).toBe(
+      "&lt;img src=x&gt;: 1.000<br/>&lt;b&gt;f&lt;/b&gt;: 0.0<br/>&lt;i&gt;: 2.0",
+    );
+  });
+
+  it("orders frequencies and times that the data gives in another order", () => {
+    const rising = {
+      time: [0, 1, 2],
+      frequency: [1, 10, 100],
+      values: [
+        [1, 2, 3],
+        [4, 5, 6],
+        [7, 8, 9],
+      ],
+    };
+    const falling = {
+      time: [2, 0, 1],
+      frequency: [100, 10, 1],
+      values: [
+        [9, 7, 8],
+        [6, 4, 5],
+        [3, 1, 2],
+      ],
+    };
+    for (const freq_scale of ["linear", "log"] as const) {
+      const drawn = [rising, falling].map((d) => {
+        const option = buildSpectrogramOption(d, { db: false, freq_scale });
+        return [option.series, (option.yAxis as { data: unknown }).data];
+      });
+      expect(drawn[1]).toEqual(drawn[0]);
+    }
   });
 
   it("rounds values other than dB to a decimal past the scale's nice interval", () => {

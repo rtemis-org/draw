@@ -1,5 +1,6 @@
 import { ddSci, formatNumber } from "../../shared/format.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
+import { progressive } from "../../shared/progressive.ts";
 import { asArray, type ColumnNames } from "../../shared/source.ts";
 import {
   darkThemeTokens,
@@ -14,7 +15,6 @@ import { type RiskPayload, SURVIVAL_RISK } from "./renderers.ts";
  * An instance of the `chart/survival/v1` schema, written by rtemis.draw's
  * `SurvivalConfig` class. Every member is optional. The members that bind
  * columns are applied by the host, which computes {@link SurvivalData}.
- * spec: draw/shared-builders#survival
  */
 export interface SurvivalChartConfig extends LegendMembers {
   readonly type?: "survival";
@@ -172,7 +172,6 @@ const RISK_PAD = 10;
  * the time axis, which then labels exactly the risk times. Hovering a curve
  * shows the point's survival, bounds, number at risk, and censored count.
  * One unnamed curve draws no legend.
- * spec: draw/shared-builders#survival
  */
 export function buildSurvivalOption(
   data: SurvivalData,
@@ -486,6 +485,7 @@ export function buildSurvivalOption(
     },
     tooltip: { trigger: "item", confine: true },
     series,
+    ...progressive(series),
   });
 }
 

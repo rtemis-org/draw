@@ -47,6 +47,10 @@
   // Page-level listeners outlive the widget: once `el` is
   // detached (Shiny re-rendering dynamic UI, a tab being torn down) watching
   // stops and `onDetach()` runs, since htmlwidgets provides no teardown hook.
+  // A Shiny page is also watched for removals, so a replaced output releases
+  // its chart at once. In a static page an element can leave the document and
+  // return, and nothing would draw it again, so a detached one is found at the
+  // next change of scheme only.
   function watch(el, onChange, onDetach) {
     const teardown = [];
     const stop = () => {
@@ -83,6 +87,13 @@
         });
       }
       teardown.push(() => observer.disconnect());
+      if (window.HTMLWidgets?.shinyMode) {
+        const removals = new window.MutationObserver(() => {
+          if (el && el.isConnected === false) handler();
+        });
+        removals.observe(document.body, {childList: true, subtree: true});
+        teardown.push(() => removals.disconnect());
+      }
     }
     return stop;
   }

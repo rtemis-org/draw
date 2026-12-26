@@ -2,16 +2,14 @@
 # Network / graph plots rendered with Sigma.js (not ECharts).
 #
 # This is the first non-ECharts rendering surface in rtemis.draw. It mirrors
-# rtemislive's GraphCanvas (~/Code/live/src/components/chart/GraphCanvas.tsx),
-# which consumes a renderer-agnostic graph model (nodes + edges + directed) and
+# rtemislive's GraphCanvas, which consumes a renderer-agnostic graph model (nodes + edges + directed) and
 # manages the sigma instance lifecycle. The S7 classes below are the R analog of
-# the TypeScript interfaces GraphNode / GraphEdge / GraphModel in
-# ~/Code/live/src/lib/types.ts.
+# its TypeScript interfaces GraphNode / GraphEdge / GraphModel.
 #
 # Pipeline:
-#   draw_network(x)               # matrix or edge-list -> GraphModel (S7)
-#     -> graph_from_matrix() / graph_from_edge_list()
-#     -> draw_graph(model)        # GraphModel -> htmlwidget ("rtemis-graph")
+#   draw_network(x)               # matrix or edge list
+#     -> graph_from_matrix() / graph_from_edge_list()  # tables of nodes, edges
+#     -> draw_graph(model)        # tables or GraphModel -> htmlwidget ("rtemis-graph")
 #     -> rtemis-graph.js          # graphology + sigma render in the browser
 
 # -- GraphNode ------------------------------------------------------------------
@@ -19,7 +17,7 @@
 #' Graph Node
 #'
 #' One node (vertex) in a network. The R analog of the `GraphNode` TypeScript
-#' interface in rtemislive (`~/Code/live/src/lib/types.ts`).
+#' interface in rtemislive.
 #'
 #' @param id Character: Unique node identifier. Edges reference nodes by this id.
 #' @param label Optional Character: Display label. Defaults to `id` in the
@@ -39,7 +37,7 @@ GraphNode <- S7::new_class(
   properties = list(
     id = prop_string(),
     label = prop_string(nullable = TRUE),
-    value = numeric_or_null_property(),
+    value = numeric_or_null_property(finite = TRUE),
     group = prop_string(nullable = TRUE)
   )
 )
@@ -53,7 +51,7 @@ S7::method(to_list, GraphNode) <- function(x, ...) {
 #' Graph Edge
 #'
 #' One edge (link) in a network. The R analog of the `GraphEdge` TypeScript
-#' interface in rtemislive (`~/Code/live/src/lib/types.ts`).
+#' interface in rtemislive.
 #'
 #' @param source Character: Source node id.
 #' @param target Character: Target node id.
@@ -73,7 +71,7 @@ GraphEdge <- S7::new_class(
   properties = list(
     source = prop_string(),
     target = prop_string(),
-    weight = numeric_or_null_property(),
+    weight = numeric_or_null_property(finite = TRUE),
     sign = S7::new_property(
       class = S7::class_any,
       default = NULL,
@@ -100,8 +98,8 @@ S7::method(to_list, GraphEdge) <- function(x, ...) {
 #'
 #' A complete, renderer-agnostic network: a list of [GraphNode] objects, a list
 #' of [GraphEdge] objects, and a directedness flag. The R analog of the
-#' `GraphModel` TypeScript interface in rtemislive
-#' (`~/Code/live/src/lib/types.ts`), consumed by the `rtemis-graph` htmlwidget.
+#' `GraphModel` TypeScript interface in rtemislive, consumed by the
+#' `rtemis-graph` htmlwidget.
 #'
 #' Most users build this implicitly through [draw_network()]; the constructor is
 #' exported for power users who assemble nodes and edges directly.
@@ -204,7 +202,8 @@ S7::method(to_list, GraphModel) <- function(x, ...) {
 #'   smaller communities.
 #' @param blend_edges Logical: Color each edge as the blend of its two endpoint
 #'   node colors instead of by sign.
-#' @param palette Character: Categorical colors for communities.
+#' @param palette Optional Character: Categorical colors for communities. `NULL`
+#'   uses the theme's palette.
 #' @param node_color Character: Single node color used when `color_by_group` is
 #'   `FALSE`.
 #' @param positive_color Character: Edge color for positive-sign edges.
@@ -225,8 +224,8 @@ S7::method(to_list, GraphModel) <- function(x, ...) {
 SigmaOption <- S7::new_class(
   "SigmaOption",
   properties = list(
-    # model: a GraphModel, or a plain list already in {nodes, edges, directed}
-    # shape (the contract draw_graph() has always accepted).
+    # model: a GraphModel, or a plain list of {nodes, edges, directed}, whose
+    # nodes and edges are lists of records or data frames.
     model = S7::new_property(
       class = S7::class_any,
       validator = function(value) {
@@ -279,11 +278,10 @@ SigmaOption <- S7::new_class(
     resolution = nonneg_numeric_default(1),
     blend_edges = logical_default(FALSE),
     palette = S7::new_property(
-      S7::class_character,
-      default = quote(as.character(rtemis_colors)),
+      S7::new_union(NULL, S7::class_character),
       validator = function(value) {
-        if (length(value) == 0L) {
-          return("must be a non-empty character vector of colors")
+        if (!is.null(value) && length(value) == 0L) {
+          return("must be a non-empty character vector of colors, or NULL")
         }
         NULL
       }
@@ -306,11 +304,14 @@ SigmaOption <- S7::new_class(
 
 S7::method(to_list, SigmaOption) <- function(x, ...) {
   model <- x@model
-  model_list <- if (S7::S7_inherits(model)) to_list(model) else model
+  model_list <- if (S7::S7_inherits(model)) {
+    to_list(model)
+  } else {
+    graph_json(model)
+  }
   out <- list(
     model = model_list,
     # The chart/network/v1 members @rtemis/draw's network functions read.
-    # spec: draw/shared-builders#network
     config = list(
       layout = x@layout,
       seed = as.integer(x@seed),
@@ -323,7 +324,7 @@ S7::method(to_list, SigmaOption) <- function(x, ...) {
       edge_scale = x@edge_scale,
       node_opacity = x@node_opacity,
       edge_opacity = x@edge_opacity,
-      palette = I(as.character(x@palette)),
+      palette = if (!is.null(x@palette)) I(x@palette),
       node_color = unname(as.character(x@node_color)),
       positive_color = unname(as.character(x@positive_color)),
       negative_color = unname(as.character(x@negative_color))
@@ -368,7 +369,7 @@ S7::method(draw, SigmaOption) <- function(
 
 # -- Model builders -------------------------------------------------------------
 
-#' Build a GraphModel from a square weight / adjacency matrix
+#' Build the tables of a graph from a square weight / adjacency matrix
 #'
 #' Interprets a square numeric matrix as a weighted graph: entry `[i, j]` is the
 #' edge weight between node `i` and node `j`. Node ids come from the matrix
@@ -378,13 +379,13 @@ S7::method(draw, SigmaOption) <- function(
 #' directly.
 #'
 #' @param x Numeric matrix \[square\]: Weight / adjacency matrix.
-#' @param directed Logical: When `FALSE` (default) only the upper triangle is
-#'   read and one undirected edge is emitted per pair; when `TRUE` every
-#'   off-diagonal entry becomes a directed edge.
+#' @param directed Logical: When `FALSE` (default) one undirected edge is emitted
+#'   per pair, by `upper_edges()`; when `TRUE` every off-diagonal entry becomes a
+#'   directed edge.
 #' @param self_loops Logical: Whether to keep the diagonal (self-edges).
 #' @param threshold Optional Numeric \[0, Inf): Drop edges whose absolute weight
 #'   is below this value. `NULL` keeps every non-zero edge.
-#' @return [GraphModel].
+#' @return Named list: The `graph_tables()` of the matrix.
 #' @keywords internal
 #' @noRd
 graph_from_matrix <- function(
@@ -411,62 +412,365 @@ graph_from_matrix <- function(
   }
 
   n <- nrow(x)
-  ids <- rownames(x) %||% colnames(x) %||% as.character(seq_len(n))
-  ids <- as.character(ids)
-
-  # Accumulate edges and per-node weighted degree (the default node `value`,
-  # which drives node size when scale_by_degree is on).
-  degree <- stats::setNames(numeric(n), ids)
-  edges <- vector("list", 0L)
-
-  for (i in seq_len(n)) {
-    # Undirected: only j > i (upper triangle). Directed: all j != i.
-    js <- if (directed) seq_len(n) else seq.int(i, n)
-    for (j in js) {
-      if (i == j && !self_loops) {
-        next
-      }
-      w <- x[i, j]
-      if (is.na(w) || w == 0) {
-        next
-      }
-      aw <- abs(w)
-      if (!is.null(threshold) && aw < threshold) {
-        next
-      }
-      edges[[length(edges) + 1L]] <- GraphEdge(
-        source = ids[i],
-        target = ids[j],
-        weight = aw,
-        sign = if (w > 0) 1 else -1
-      )
-      degree[i] <- degree[i] + aw
-      if (i != j) {
-        degree[j] <- degree[j] + aw
-      }
-    }
+  rows <- rownames(x) %||% colnames(x) %||% as.character(seq_len(n))
+  columns <- colnames(x) %||% rows
+  odd <- which(rows != columns)
+  if (length(odd)) {
+    abort(
+      "The rows and the columns of a matrix must name the same nodes in the ",
+      "same order. Row ",
+      odd[[1L]],
+      " is '",
+      rows[[odd[[1L]]]],
+      "' and column ",
+      odd[[1L]],
+      " is '",
+      columns[[odd[[1L]]]],
+      "'. Draw a table of two sets of variables with `draw_heatmap()`.",
+      class = c("rtemis_value_error", "rtemis_input_error")
+    )
+  }
+  ids <- rows
+  check_node_ids(ids, "The matrix's dimension names")
+  # An infinite entry that is no edge, such as the diagonal of 1 / distance,
+  # is not read.
+  infinite <- which(is.infinite(x) & (self_loops | row(x) != col(x)))
+  if (length(infinite)) {
+    at <- infinite[[1L]]
+    abort(
+      "The edge weights of a matrix must be finite or missing. ",
+      "Row ",
+      row(x)[[at]],
+      ", column ",
+      col(x)[[at]],
+      " held ",
+      x[[at]],
+      ".",
+      class = c("rtemis_value_error", "rtemis_input_error")
+    )
+  }
+  if (!directed) {
+    x <- upper_edges(x)
   }
 
-  nodes <- lapply(seq_len(n), function(i) {
-    GraphNode(id = ids[i], label = ids[i], value = unname(degree[i]))
-  })
+  # Entries by row, as the transpose holds them by column. Undirected reads the
+  # upper triangle, which holds the edges of both, and the diagonal.
+  w <- t(x)
+  keep <- !is.na(w) & w != 0
+  if (!directed) {
+    keep <- keep & row(w) >= col(w)
+  }
+  if (!self_loops) {
+    keep <- keep & row(w) != col(w)
+  }
+  if (!is.null(threshold)) {
+    keep <- keep & chart_numbers(abs(w)) >= chart_numbers(threshold)
+  }
+  at <- which(keep)
+  from <- col(w)[at]
+  to <- row(w)[at]
+  weight <- abs(w[at])
 
-  GraphModel(nodes = nodes, edges = edges, directed = directed)
-}
+  # The weighted degree is the default node `value`, which drives node size when
+  # `scale_by_degree` is on. A self-loop counts once.
+  other <- from != to
+  graph_tables(
+    nodes = data.frame(
+      id = ids,
+      label = ids,
+      value = sum_by(
+        c(weight, weight[other]),
+        c(from, to[other]),
+        n
+      )
+    ),
+    edges = data.frame(
+      source = ids[from],
+      target = ids[to],
+      weight = weight,
+      sign = ifelse(w[at] > 0, 1, -1)
+    ),
+    directed = directed
+  )
+} # /rtemis.draw::graph_from_matrix
 
-#' Build a GraphModel from an edge-list (and optional node) data frame
+
+# %% same_weights ----
+#' Whether two weights of one pair of nodes are the same
+#'
+#' The rounding of a computed matrix, such as one of partial correlations, is
+#' relative to its largest entry, so weights are the same where they differ by at
+#' most 1e-9 of the largest, which no edge's width shows. Two whole numbers, such
+#' as counts, are the same only where they are equal.
+#'
+#' @param a,b Numeric: The weights, pair by pair.
+#' @param largest Numeric: The largest absolute weight of the graph.
+#'
+#' @return Logical: One value per pair; two missing weights are the same.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+same_weights <- function(a, b, largest) {
+  whole <- function(v) v == round(v) & abs(v) <= 2^53
+  near <- abs(as.numeric(a) - b) <= 1e-9 * largest & !(whole(a) & whole(b))
+  ifelse(is.na(a) | is.na(b), is.na(a) & is.na(b), a == b | near)
+} # /rtemis.draw::same_weights
+
+
+# %% largest_weight ----
+#' The largest finite absolute weight
+#'
+#' @param weight Numeric: Weights.
+#'
+#' @return Numeric: 0 without a finite weight.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+largest_weight <- function(weight) {
+  max(0, abs(weight[is.finite(weight)]))
+} # /rtemis.draw::largest_weight
+
+
+# %% upper_edges ----
+#' A matrix of an undirected graph with every edge in its upper triangle
+#'
+#' An edge that one triangle alone holds is taken from there; an entry of the
+#' lower triangle that `same_weights()` holds for 0 is rounding and no edge. Two
+#' entries of one pair are one edge where `same_weights()` says so, and stop the
+#' call where they differ.
+#'
+#' @param x Numeric matrix \[square\]: Weights, 0 or `NA` for no edge.
+#'
+#' @return Numeric matrix.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+upper_edges <- function(x) {
+  back <- t(x)
+  upper <- row(x) < col(x)
+  edge <- !is.na(x) & x != 0
+  pairs <- which(upper & edge & t(edge))
+  odd <- pairs[!same_weights(x[pairs], back[pairs], largest_weight(x))]
+  if (length(odd)) {
+    i <- row(x)[[odd[[1L]]]]
+    j <- col(x)[[odd[[1L]]]]
+    abort(
+      "The matrix of an undirected network must be symmetric. Row ",
+      i,
+      ", column ",
+      j,
+      " held ",
+      x[[i, j]],
+      ", and row ",
+      j,
+      ", column ",
+      i,
+      " held ",
+      x[[j, i]],
+      ". Set `directed = TRUE`, or combine the two, such as by ",
+      "`(x + t(x)) / 2`.",
+      class = c("rtemis_value_error", "rtemis_input_error")
+    )
+  }
+  lower_only <- which(upper & !edge & t(edge))
+  lower_only <- lower_only[
+    !same_weights(0, back[lower_only], largest_weight(x))
+  ]
+  x[lower_only] <- back[lower_only]
+  x
+} # /rtemis.draw::upper_edges
+
+
+# %% edge_rows ----
+#' The rows of an edge list that hold an edge of their own
+#'
+#' An edge joins one pair of nodes, in either order in an undirected graph. Rows
+#' that repeat an edge with its weight (`same_weights()`) and its sign are that
+#' edge; rows of one pair that differ in either stop the call, since the chart
+#' draws one edge. A weight too small to show has no sign.
+#'
+#' @param source,target Character: The nodes of each row.
+#' @param weight,sign Optional Numeric: The attributes of each row.
+#' @param directed Logical: Whether edges are directed.
+#'
+#' @return Integer: The first row of each edge.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+edge_rows <- function(source, target, weight, sign, directed) {
+  ids <- unique(c(source, target))
+  from <- match(source, ids)
+  to <- match(target, ids)
+  pair <- if (directed) {
+    paste(from, to)
+  } else {
+    paste(pmin(from, to), pmax(from, to))
+  }
+  first <- match(pair, pair)
+  again <- which(first != seq_along(first))
+  one <- first[again]
+  odd <- rep(FALSE, length(again))
+  if (!is.null(weight)) {
+    largest <- largest_weight(weight)
+    odd <- !same_weights(weight[again], weight[one], largest)
+  }
+  if (!is.null(sign)) {
+    shown <- if (is.null(weight)) {
+      TRUE
+    } else {
+      is.na(weight[again]) | abs(weight[again]) > 1e-9 * largest
+    }
+    odd <- odd | (shown & match(sign[again], sign) != match(sign[one], sign))
+  }
+  odd <- again[odd]
+  if (length(odd)) {
+    abort(
+      "Each pair of nodes must have one edge. Rows ",
+      first[[odd[[1L]]]],
+      " and ",
+      odd[[1L]],
+      " join '",
+      source[[odd[[1L]]]],
+      "' and '",
+      target[[odd[[1L]]]],
+      "' with different weights or signs. Combine the rows of each pair ",
+      "before drawing, such as by the sum or the mean of their weights.",
+      class = c("rtemis_value_error", "rtemis_input_error")
+    )
+  }
+  which(first == seq_along(first))
+} # /rtemis.draw::edge_rows
+
+
+# %% graph_tables ----
+#' A graph as one table of nodes and one of edges
+#'
+#' The model a drawing takes from a matrix or an edge list: `SigmaOption` writes
+#' a table to JSON as a whole, one record per row, where a [GraphModel] holds an
+#' object per node and edge.
+#'
+#' @param nodes Data frame: `id`, and optionally `label`, `value`, and `group`.
+#' @param edges Data frame: `source` and `target`, and optionally `weight` and
+#'   `sign`. A record leaves out a missing value.
+#' @param directed Logical: Whether edges are directed.
+#'
+#' @return Named list of `nodes`, `edges`, and `directed`.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+graph_tables <- function(nodes, edges, directed) {
+  list(nodes = nodes, edges = edges, directed = directed)
+} # /rtemis.draw::graph_tables
+
+
+# %% graph_json ----
+#' The nodes and edges of a graph as JSON records
+#'
+#' @param model Named list: `nodes`, `edges`, and `directed`. A data frame is
+#'   written as JSON; a list of records stays as it is.
+#'
+#' @return `model`, each table as JSON text of class `"json"`, which
+#'   `jsonlite::toJSON(json_verbatim = TRUE)` writes as it is.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+graph_json <- function(model) {
+  for (name in c("nodes", "edges")) {
+    if (is.data.frame(model[[name]])) {
+      model[[name]] <- jsonlite::toJSON(
+        model[[name]],
+        dataframe = "rows",
+        digits = 16L,
+        use_signif = TRUE,
+        rownames = FALSE
+      )
+    }
+  }
+  model
+} # /rtemis.draw::graph_json
+
+
+# %% sum_by ----
+#' Sum values by position
+#'
+#' @param values Numeric: The values.
+#' @param at Integer: The position each value adds to, from 1 to `n`.
+#' @param n Integer: Number of positions.
+#'
+#' @return Numeric of length `n`, 0 where no value adds.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+sum_by <- function(values, at, n) {
+  as.numeric(vapply(
+    split(values, factor(at, levels = seq_len(n))),
+    sum,
+    numeric(1L)
+  ))
+} # /rtemis.draw::sum_by
+
+
+# %% check_node_ids ----
+#' Check that each node has a name of its own
+#'
+#' @param ids Character: The node names.
+#' @param what Character: What holds the names, as the error's subject.
+#'
+#' @return `ids`, invisibly.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+check_node_ids <- function(ids, what) {
+  empty <- which(is.na(ids) | !nzchar(ids))
+  if (length(empty)) {
+    abort(
+      what,
+      " must name each node; position ",
+      empty[[1L]],
+      " is missing.",
+      class = c("rtemis_value_error", "rtemis_input_error")
+    )
+  }
+  repeated <- anyDuplicated(ids)
+  if (repeated) {
+    abort(
+      what,
+      " must name each node once; '",
+      ids[[repeated]],
+      "' names ",
+      sum(ids == ids[[repeated]]),
+      " of them.",
+      class = c("rtemis_value_error", "rtemis_input_error")
+    )
+  }
+  invisible(ids)
+} # /rtemis.draw::check_node_ids
+
+
+#' Build the tables of a graph from an edge-list (and optional node) data frame
 #'
 #' @param edges Data frame: One row per edge. Recognized columns: `source` and
 #'   `target` (required; the first two columns are used if these names are
-#'   absent), `weight` (optional), and `sign` (optional, in \{-1, 1\}).
+#'   absent), `weight` (optional), and `sign` (optional, in \{-1, 1\}; unset,
+#'   the signs of the weights where one is negative).
 #' @param nodes Optional Data frame: One row per node. Recognized columns: `id`
 #'   (or `name`; the first column if neither is present), `label`, `value`,
 #'   `group`. Nodes referenced by edges but absent here are added automatically.
 #' @param directed Logical: Whether edges are directed.
-#' @return [GraphModel].
+#' @return Named list: The `graph_tables()` of the edge list.
 #' @keywords internal
 #' @noRd
 graph_from_edge_list <- function(edges, nodes = NULL, directed = FALSE) {
+  edges <- as_doubles(edges)
+  nodes <- as_doubles(nodes)
   if (!is.data.frame(edges)) {
     abort(
       "Edge-list input to `draw_network()` must be a data frame.",
@@ -483,99 +787,104 @@ graph_from_edge_list <- function(edges, nodes = NULL, directed = FALSE) {
   # Resolve source/target columns by name, falling back to position.
   src <- if ("source" %in% names(edges)) edges[["source"]] else edges[[1L]]
   tgt <- if ("target" %in% names(edges)) edges[["target"]] else edges[[2L]]
-  src <- as.character(src)
-  tgt <- as.character(tgt)
-  wgt <- if ("weight" %in% names(edges)) as.numeric(edges[["weight"]]) else NULL
-  sgn <- if ("sign" %in% names(edges)) as.numeric(edges[["sign"]]) else NULL
+  src <- chart_text(src)
+  tgt <- chart_text(tgt)
+  wgt <- if ("weight" %in% names(edges)) number_column(edges, "weight")
+  sgn <- if ("sign" %in% names(edges)) {
+    number_column(edges, "sign")
+  } else if (any(wgt < 0, na.rm = TRUE)) {
+    # Weights of both signs, such as correlations, carry their signs, as the
+    # entries of a matrix do.
+    ifelse(wgt < 0, -1, 1)
+  }
 
-  edge_objs <- lapply(seq_len(nrow(edges)), function(k) {
-    GraphEdge(
-      source = src[k],
-      target = tgt[k],
-      weight = if (is.null(wgt)) NULL else wgt[k],
-      sign = if (is.null(sgn) || is.na(sgn[k])) NULL else sgn[k]
+  for (end in list(list("source", src), list("target", tgt))) {
+    empty <- which(is.na(end[[2L]]) | !nzchar(end[[2L]]))
+    if (length(empty)) {
+      abort(
+        "Each edge must name its ",
+        end[[1L]],
+        " node; row ",
+        empty[[1L]],
+        " is missing.",
+        class = c("rtemis_value_error", "rtemis_input_error")
+      )
+    }
+  }
+  odd <- which(!is.na(sgn) & !sgn %in% c(-1, 1))
+  if (length(odd)) {
+    abort(
+      "Column 'sign' must hold -1, 1, or a missing value; row ",
+      odd[[1L]],
+      " holds ",
+      sgn[[odd[[1L]]]],
+      ".",
+      class = c("rtemis_value_error", "rtemis_input_error")
     )
-  })
+  }
+  kept <- edge_rows(src, tgt, wgt, sgn, directed)
+  src <- src[kept]
+  tgt <- tgt[kept]
+  wgt <- wgt[kept]
+  sgn <- sgn[kept]
+  edge_table <- data.frame(source = src, target = tgt)
+  edge_table[["weight"]] <- wgt
+  edge_table[["sign"]] <- sgn
 
-  # Weighted degree per node id, used as the default `value` for any node not
-  # explicitly described in `nodes`.
+  # Weighted degree per node: each edge adds its absolute weight to both of its
+  # nodes, a self-loop once to its one, and an edge without a weight adds 1.
   edge_ids <- unique(c(src, tgt))
-  # Weighted degree, vectorized: each edge contributes its weight to both
-  # endpoints. Missing/absent weights count as 1.
   weights <- if (is.null(wgt)) rep(1, length(src)) else abs(wgt)
   weights[is.na(weights)] <- 1
-  deg_sums <- vapply(
-    split(rep(weights, 2L), c(src, tgt)),
-    sum,
-    numeric(1L)
+  other <- src != tgt
+  degree <- sum_by(
+    c(weights, weights[other]),
+    match(c(src, tgt[other]), edge_ids),
+    length(edge_ids)
   )
-  degree <- stats::setNames(numeric(length(edge_ids)), edge_ids)
-  degree[names(deg_sums)] <- deg_sums
-
-  # NA-safe degree lookup: isolated nodes (in `nodes` but in no edge) are absent
-  # from `degree`, where `degree[id]` returns NA rather than NULL.
-  degree_of <- function(id) {
-    d <- degree[id]
-    if (length(d) == 0L || is.na(d)) 0 else unname(d)
-  }
 
   if (is.null(nodes)) {
-    node_objs <- lapply(edge_ids, function(id) {
-      GraphNode(id = id, label = id, value = unname(degree[id]))
-    })
-  } else {
-    if (!is.data.frame(nodes)) {
-      abort(
-        "`nodes` must be a data frame or NULL.",
-        class = c("rtemis_type_error", "rtemis_input_error")
-      )
-    }
-    id_col <- if ("id" %in% names(nodes)) {
-      "id"
-    } else if ("name" %in% names(nodes)) {
-      "name"
-    } else {
-      names(nodes)[1L]
-    }
-    node_ids <- as.character(nodes[[id_col]])
-    # Extract optional columns once as flat vectors instead of subsetting the
-    # data frame per row inside the loop.
-    labels <- if ("label" %in% names(nodes)) {
-      as.character(nodes[["label"]])
-    } else {
-      NULL
-    }
-    values <- if ("value" %in% names(nodes)) {
-      as.numeric(nodes[["value"]])
-    } else {
-      NULL
-    }
-    groups <- if ("group" %in% names(nodes)) {
-      as.character(nodes[["group"]])
-    } else {
-      NULL
-    }
-    node_objs <- lapply(seq_len(nrow(nodes)), function(k) {
-      id <- node_ids[k]
-      GraphNode(
-        id = id,
-        label = if (!is.null(labels)) labels[k] else id,
-        value = if (!is.null(values)) values[k] else degree_of(id),
-        group = if (!is.null(groups)) groups[k] else NULL
-      )
-    })
-    # Add any edge-referenced ids missing from the node table.
-    missing_ids <- setdiff(edge_ids, node_ids)
-    node_objs <- c(
-      node_objs,
-      lapply(missing_ids, function(id) {
-        GraphNode(id = id, label = id, value = unname(degree[id]))
-      })
+    node_table <- data.frame(id = edge_ids, label = edge_ids, value = degree)
+    return(graph_tables(node_table, edge_table, directed))
+  }
+  if (!is.data.frame(nodes)) {
+    abort(
+      "`nodes` must be a data frame or NULL.",
+      class = c("rtemis_type_error", "rtemis_input_error")
     )
   }
-
-  GraphModel(nodes = node_objs, edges = edge_objs, directed = directed)
-}
+  id_col <- if ("id" %in% names(nodes)) {
+    "id"
+  } else if ("name" %in% names(nodes)) {
+    "name"
+  } else {
+    names(nodes)[1L]
+  }
+  node_ids <- chart_text(nodes[[id_col]])
+  check_node_ids(node_ids, paste0("Column '", id_col, "' of `nodes`"))
+  # The nodes that only an edge names follow those of the table.
+  added <- setdiff(edge_ids, node_ids)
+  ids <- c(node_ids, added)
+  own <- seq_along(node_ids)
+  # A node in no edge has a degree of 0.
+  value <- degree[match(ids, edge_ids)]
+  value[is.na(value)] <- 0
+  if ("value" %in% names(nodes)) {
+    value[own] <- number_column(nodes, "value")
+  }
+  label <- ids
+  if ("label" %in% names(nodes)) {
+    label[own] <- chart_text(nodes[["label"]])
+  }
+  node_table <- data.frame(id = ids, label = label, value = value)
+  if ("group" %in% names(nodes)) {
+    node_table[["group"]] <- c(
+      chart_text(nodes[["group"]]),
+      rep(NA_character_, length(added))
+    )
+  }
+  graph_tables(node_table, edge_table, directed)
+} # /rtemis.draw::graph_from_edge_list
 
 # -- Widget factory -------------------------------------------------------------
 
@@ -605,7 +914,7 @@ graph_option <- function(
   color_by_group = FALSE,
   resolution = 1,
   blend_edges = FALSE,
-  palette = palette_colors(rtemis_colors),
+  palette = NULL,
   node_color = rtemis_colors[["teal"]],
   positive_color = NULL,
   negative_color = NULL,
@@ -630,7 +939,7 @@ graph_option <- function(
     color_by_group = color_by_group,
     resolution = resolution,
     blend_edges = blend_edges,
-    palette = as.character(palette),
+    palette = if (!is.null(palette)) as.character(palette),
     node_color = node_color,
     positive_color = positive_color %||% sign[["positive"]],
     negative_color = negative_color %||% sign[["negative"]],
@@ -667,7 +976,8 @@ graph_option <- function(
 #'   smaller communities.
 #' @param blend_edges Logical: Color each edge as the blend of its two endpoint
 #'   node colors instead of by sign.
-#' @param palette Character: Categorical colors for communities.
+#' @param palette Optional Character: Categorical colors for communities. `NULL`
+#'   uses the theme's palette.
 #' @param node_color Character: Single node color used when `color_by_group` is
 #'   `FALSE`.
 #' @param positive_color Optional Character: Edge color for positive-sign
@@ -705,7 +1015,7 @@ draw_graph <- function(
   color_by_group = FALSE,
   resolution = 1,
   blend_edges = FALSE,
-  palette = palette_colors(rtemis_colors),
+  palette = NULL,
   node_color = rtemis_colors[["teal"]],
   positive_color = NULL,
   negative_color = NULL,
@@ -758,11 +1068,18 @@ draw_graph <- function(
 #'
 #' @param x Numeric matrix or data.frame: A square weight / adjacency matrix, or
 #'   an edge-list data frame with `source` / `target` columns (and optional
-#'   `weight`, `sign`). For a matrix, dimnames supply node ids and `[i, j]` is
-#'   the edge weight (zero / `NA` entries produce no edge); the absolute value
-#'   drives thickness and the sign drives color. For an edge list, `source` and
-#'   `target` name the endpoints (the first two columns if those names are
-#'   absent), with optional `weight` and `sign` columns.
+#'   `weight`, `sign`). For a matrix, dimnames supply node ids, the same for
+#'   rows and columns, and `[i, j]` is the edge weight (zero / `NA` entries
+#'   produce no edge); the absolute value drives thickness and the sign drives
+#'   color. An undirected graph takes an edge from either triangle, and stops
+#'   the call where both hold one with different weights. For an edge list,
+#'   `source` and `target` name the endpoints (the first two columns if those
+#'   names are absent), with optional `weight` and `sign` columns. Without
+#'   `sign`, an edge list with a negative weight takes the signs of its weights.
+#'   Rows of one pair of nodes, in either order in an undirected graph, are one
+#'   edge where their weights and signs agree, and stop the call where they
+#'   differ. Weights agree within 1e-9 of the largest, the rounding of a
+#'   computed matrix; two different whole numbers differ.
 #' @param nodes Optional Data frame: Node attributes (`id`/`name`, `label`,
 #'   `value`, `group`). Used only with edge-list input; ignored for matrix
 #'   input.
@@ -802,7 +1119,7 @@ draw_network <- function(
   color_by_group = FALSE,
   resolution = 1,
   blend_edges = FALSE,
-  palette = palette_colors(rtemis_colors),
+  palette = NULL,
   node_color = rtemis_colors[["teal"]],
   positive_color = NULL,
   negative_color = NULL,

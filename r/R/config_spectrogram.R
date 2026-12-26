@@ -276,7 +276,7 @@ method(resolve, SpectrogramConfig) <- function(config, data = NULL, ...) {
 
 
 # %% compile.SpectrogramConfig ----
-# The request for the spectrogram builder (spec: draw/shared-builders#spectrogram):
+# The request for the spectrogram builder:
 # R computes the spectrum, and the builder draws it.
 method(compile, SpectrogramConfig) <- function(
   config,

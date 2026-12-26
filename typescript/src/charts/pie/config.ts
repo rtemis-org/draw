@@ -4,16 +4,16 @@ import {
   asArray,
   type ColumnNames,
   column,
+  completeText,
   distinct,
+  levelsOf,
   type TabularData,
-  textColumn,
 } from "../../shared/source.ts";
 
 /**
  * An instance of the `chart/pie/v1` schema, written by rtemis.draw's
  * `PieConfig` class. Every member is optional; `values` and `labels` name
  * columns of the data and are required to draw.
- * spec: draw/shared-builders#pie
  */
 export interface PieChartConfig extends LegendMembers {
   readonly type?: "pie";
@@ -89,9 +89,6 @@ const LABEL_TEMPLATES = {
   name_percent: "{b}: {d}%",
 } as const;
 
-const isMissing = (v: unknown) =>
-  v === null || v === undefined || (typeof v === "number" && Number.isNaN(v));
-
 /** The slices of a pie: {@link labeledSums} of its labels and values. */
 export function pieSlices(data: TabularData, config: PieChartConfig): PieSlice[] {
   return labeledSums(data, config, "A pie chart");
@@ -114,16 +111,10 @@ export function labeledSums(
   if (!valueName || !labelName) {
     throw new Error(`${chart} needs the config members 'values' and 'labels' set.`);
   }
-  const raw = column(data.columns, labelName, "labels");
-  const labels = textColumn(data, labelName, "labels");
+  const labels = completeText(data, labelName, "labels", "a label");
   const values = column(data.columns, valueName, "values");
   const sums = new Map<string, number>();
   labels.forEach((label, i) => {
-    if (isMissing(raw[i])) {
-      throw new Error(
-        `Column '${labelName}' (config member 'labels') must hold a label in every row; row ${i + 1} is missing.`,
-      );
-    }
     const v = values[i];
     if (typeof v !== "number" || !Number.isFinite(v) || v < 0) {
       throw new Error(
@@ -132,7 +123,7 @@ export function labeledSums(
     }
     sums.set(label, (sums.get(label) ?? 0) + v);
   });
-  const names = distinct([...sums.keys()], data.levels?.[labelName]);
+  const names = distinct([...sums.keys()], levelsOf(data, labelName));
   const slices = names.map((name) => ({ name, value: sums.get(name) as number }));
   if (!slices.some((s) => s.value > 0)) {
     throw new Error(`${chart} needs a positive total; column '${valueName}' sums to 0.`);
@@ -146,7 +137,6 @@ export function labeledSums(
  * slice order; labels aligned to the chart's edges, in `label_format`, with
  * percentages to `percent_digits` places; a legend listing the slices when
  * there are several.
- * spec: draw/shared-builders#pie
  */
 export function buildPieOption(
   data: TabularData,

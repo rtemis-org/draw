@@ -7,7 +7,7 @@ export type ColumnarSource = Readonly<Record<string, ArrayLike<unknown>>>;
 
 /**
  * A tabular chart's data: the columns the config binds, and the level order of
- * any categorical column among them. spec: draw/shared-builders#tabular-data
+ * any categorical column among them.
  */
 export interface TabularData {
   readonly columns: ColumnarSource;
@@ -30,8 +30,17 @@ export interface TabularData {
 export type ColumnType = "time";
 
 /** Whether the data declares a column as a time. */
-export function isTime(data: TabularData, name: string): boolean {
-  return data.types?.[name] === "time";
+export function isTime(data: Pick<TabularData, "types">, name: string): boolean {
+  return Boolean(data.types && Object.hasOwn(data.types, name) && data.types[name] === "time");
+}
+
+/**
+ * The level order of a column, or `undefined` for a column without one. Only
+ * the object's own names are read: a column named "toString" would otherwise
+ * find the method that every object inherits.
+ */
+export function levelsOf(data: TabularData, name: string): readonly string[] | undefined {
+  return data.levels && Object.hasOwn(data.levels, name) ? data.levels[name] : undefined;
 }
 
 const ISO_TIME = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?)?/;
@@ -66,22 +75,74 @@ export function timeLabel(ms: number): string {
   return `${iso.slice(0, 10)} ${iso.slice(11, ms % 1000 === 0 ? 19 : 23)}`;
 }
 
-/** The values of a column as text; a time column's as {@link timeLabel}. */
-export function textColumn(data: TabularData, name: string, member: string): string[] {
-  const values = column(data.columns, name, member);
-  if (!isTime(data, name)) return values.map((v) => String(v));
-  return values.map((v) => {
-    const ms = timeMs(v);
+/** Whether a cell holds no value: `null`, `undefined`, or `NaN`. */
+const isMissing = (v: unknown) => v === null || v === undefined || Number.isNaN(v);
+
+/**
+ * A number as a chart compares it: at 15 significant digits, so that 0.3 and
+ * 0.1 + 0.2 are one category, and a whole number up to 2^53 as it is.
+ */
+export function chartNumber(v: number): number {
+  return isWhole(v) || !Number.isFinite(v) ? v : Number(v.toPrecision(15));
+}
+
+/** Whether a number is whole and at most 2^53, so that a double holds it exactly. */
+export const isWhole = (v: number) => Number.isInteger(v) && Math.abs(v) <= 2 ** 53;
+
+/** The text that names a category: a number's by {@link chartNumber}. */
+export const categoryText = (v: unknown) => String(typeof v === "number" ? chartNumber(v) : v);
+
+/**
+ * The values of a column as text; a number's by {@link chartNumber}, and a time
+ * column's as {@link timeLabel}. A missing value is `null`, apart from the text
+ * "NA" or "null" of a category.
+ */
+export function textColumn(data: TabularData, name: string, member: string): (string | null)[] {
+  const time = isTime(data, name);
+  // Fractional numbers repeat in a column of categories, and rounding one costs
+  // more than finding it.
+  const known = new Map<number, string>();
+  return column(data.columns, name, member).map((v) => {
+    if (isMissing(v)) return null;
+    if (typeof v === "number" && !time && !isWhole(v)) {
+      let text = known.get(v);
+      if (text === undefined) {
+        text = categoryText(v);
+        known.set(v, text);
+      }
+      return text;
+    }
+    const ms = time ? timeMs(v) : null;
     return ms === null ? String(v) : timeLabel(ms);
   });
 }
 
 /**
- * The distinct values of a column in level order: the levels that occur, then
- * values not among the levels in order of appearance.
+ * The values of a column as text, or an error naming the first row without one;
+ * `what` is what the column holds.
  */
-export function distinct(values: readonly string[], levels?: readonly string[]): string[] {
-  const seen = new Set(values);
+export function completeText(
+  data: TabularData,
+  name: string,
+  member: string,
+  what: string,
+): string[] {
+  return textColumn(data, name, member).map((v, i) => {
+    if (v === null) {
+      throw new Error(
+        `Column '${name}' (config member '${member}') must hold ${what} in every row; row ${i + 1} is missing.`,
+      );
+    }
+    return v;
+  });
+}
+
+/**
+ * The distinct values of a column in level order: the levels that occur, then
+ * values not among the levels in order of appearance. A missing value is none.
+ */
+export function distinct(values: readonly (string | null)[], levels?: readonly string[]): string[] {
+  const seen = new Set(values.filter((v) => v !== null));
   const ordered = (levels ?? []).filter((level) => seen.has(level));
   const known = new Set(ordered);
   return [...ordered, ...[...seen].filter((v) => !known.has(v))];
@@ -95,7 +156,7 @@ export type ColumnNames = string | readonly string[];
  * member. A typed array is copied, so mapping it to text keeps the text.
  */
 export function column(source: ColumnarSource, name: string, member: string): readonly unknown[] {
-  const values = source[name];
+  const values = Object.hasOwn(source, name) ? source[name] : undefined;
   if (values === undefined) {
     throw new Error(`Column '${name}' (config member '${member}') is not in the data.`);
   }

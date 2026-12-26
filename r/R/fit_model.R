@@ -1,7 +1,6 @@
 # fit_model.R
 # Named fits: GLM, polynomial, loess, and GAM are fitted here, every other
 # algorithm by rtemis.
-# spec: draw/learner-fits
 
 # The first rtemis release exporting fit_predict().
 RTEMIS_FIT_VERSION <- "1.4.1"
@@ -104,6 +103,18 @@ fit_model_values <- function(x, y, newdata, fit, se, params = NULL) {
       },
       polynomial = {
         degree <- clean_int(params[["degree"]] %||% 3L)
+        # Powers of centered and scaled features: those of a large value, such as
+        # a calendar year, are collinear in double precision. The fitted curve is
+        # the same polynomial.
+        for (term in terms) {
+          center <- mean(data[[term]])
+          scale <- stats::sd(data[[term]])
+          if (!is.finite(scale) || scale == 0) {
+            scale <- 1
+          }
+          data[[term]] <- (data[[term]] - center) / scale
+          newdata[[term]] <- (newdata[[term]] - center) / scale
+        }
         term <- paste0(
           "poly(",
           paste(terms, collapse = ", "),
@@ -234,7 +245,6 @@ rtemis_fit_available <- function() {
 #' range of its x values, with the interval of `se_times` standard errors when
 #' `se` is set and the model has standard errors. The rows fitted are those
 #' with a finite x and y, a group when the config binds one, and `keep`.
-#' spec: draw/shared-builders#fits
 #'
 #' @param config [ScatterConfig] or [LineConfig] with `fit` set.
 #' @param data data.frame: The rows the chart draws.
@@ -266,24 +276,19 @@ fit_curves <- function(config, data, keep = NULL) {
     keep <- keep & !is.na(group)
   }
   per_group <- !is.null(group) && config@fit_per_group
-  levels <- if (per_group) group_levels(group[keep]) else list(NULL)
+  groups <- if (per_group) group_keys(group, keep)
+  levels <- if (per_group) groups[["levels"]] else list(NULL)
   curves <- list()
   for (y_name in config@y) {
     y <- data[[y_name]]
     for (level in levels) {
       rows <- keep & is.finite(x) & is.finite(y)
       if (!is.null(level)) {
-        rows <- rows & as.character(group) == level
+        rows <- rows & groups[["key"]] == level
       }
       curve <- fit_curve(x[rows], y[rows], config)
-      # The builder labels a group by its JSON text: a logical as true/false.
-      label <- if (!is.null(level) && is.logical(group)) {
-        tolower(level)
-      } else {
-        level
-      }
       curves[[length(curves) + 1L]] <- c(
-        list(y = y_name, group = label),
+        list(y = y_name, group = level),
         curve
       )
     }

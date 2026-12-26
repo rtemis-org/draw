@@ -6,7 +6,6 @@
  * `fitAspectAxes()` constrains the drawn plotting area again after ECharts'
  * outer bounds reserved the axis labels and names, so labels are not clipped
  * and an identity line stays at 45 degrees.
- * spec: draw/chart-appearance#build-and-fit
  */
 import type { AspectHint } from "../charts/line/config.ts";
 import type { EChartsInstance, LooseOption, OptionRecord } from "./instance.ts";
@@ -48,6 +47,24 @@ export function fitAspectBox(
   box.height = box.width * a.ratio;
   box.left = a.leftPx + (width - a.leftPx - a.rightPx - box.width) / 2;
   box.top = a.topPx + (height - a.topPx - a.botPx - box.height) / 2;
+}
+
+/**
+ * The option's plotting grid at the hint's margins, without a size: what a
+ * drawn chart takes before a legend or a key reserves its space and
+ * `fitAspectAxes()` solves the box again.
+ */
+export function aspectGrid(option: OptionRecord, aspect: AspectHint): LooseOption {
+  const grid = [option.grid ?? {}].flat()[0] as LooseOption;
+  return {
+    ...grid,
+    left: aspect.leftPx,
+    right: aspect.rightPx,
+    top: aspect.topPx,
+    bottom: aspect.botPx,
+    width: null,
+    height: null,
+  };
 }
 
 /**

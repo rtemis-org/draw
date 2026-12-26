@@ -1,5 +1,4 @@
 # draw_boxplot.R
-# spec: draw/first-cran-release#metric-distributions
 
 #' Validate boxplot observations without computing quantiles
 #' @param x Numeric: Finite or missing observations.
@@ -83,7 +82,6 @@ method(boxplot_summary, class_any) <- function(
 #' and group level: the five plotting statistics, the count, the observed
 #' range, the drawn points, the violin profile, and, for `paired`, every value
 #' with its identifier. Orders the categories as `order` says.
-#' spec: draw/shared-builders#boxplot
 #' @inheritParams draw_boxplot
 #' @return [BuildRequest] of type `"boxplot"`.
 #' @keywords internal
@@ -174,6 +172,17 @@ method(boxplot_option, class_any) <- function(
   if (is.null(variables) || anyNA(variables) || any(!nzchar(variables))) {
     variables <- paste("Variable", seq_along(x))
   }
+  repeated <- unique(variables[duplicated(variables)])
+  if (length(repeated)) {
+    abort(
+      "`x` must name each column once; '",
+      repeated[[1L]],
+      "' names ",
+      sum(variables == repeated[[1L]]),
+      " of them.",
+      class = c("rtemis_value_error", "rtemis_input_error")
+    )
+  }
   names(x) <- variables
   if (!is.null(labels) && length(labels) != length(x)) {
     abort(
@@ -201,7 +210,7 @@ method(boxplot_option, class_any) <- function(
     if (is.null(level)) {
       seq_along(x[[variable]])
     } else {
-      which(!is.na(group) & as.character(group) == level)
+      which(!is.na(group) & chart_text(group) == level)
     }
   }
   # `order` sorts the categories by their values pooled across series.
@@ -237,7 +246,7 @@ method(boxplot_option, class_any) <- function(
       ids <- if (is.null(observation)) {
         as.character(rows)
       } else {
-        as.character(observation[rows])
+        chart_text(observation[rows])
       }
       if (paired && anyDuplicated(ids[at])) {
         abort(
@@ -251,14 +260,13 @@ method(boxplot_option, class_any) <- function(
         outliers = which(summary[["outlier"]]),
         integer()
       )
+      # A data frame is written as one JSON object per row.
       observations <- function(k) {
-        lapply(k, function(i) {
-          list(
-            value = jsonlite::unbox(values[[at[[i]]]]),
-            id = jsonlite::unbox(ids[[at[[i]]]]),
-            index = jsonlite::unbox(rows[[at[[i]]]])
-          )
-        })
+        data.frame(
+          value = values[at[k]],
+          id = ids[at[k]],
+          index = rows[at[k]]
+        )
       }
       cell <- list(
         variable = jsonlite::unbox(variable),
@@ -366,7 +374,7 @@ method(boxplot_option, class_any) <- function(
       auto_unbox = FALSE,
       na = "null",
       null = "null",
-      digits = NA
+      digits = JSON_DIGITS
     )),
     config = config_members(config),
     appearance = list()
@@ -521,6 +529,7 @@ draw_boxplot <- function(
   color_by_group = FALSE,
   ylim = NULL
 ) {
+  x <- as_doubles(x)
   request <- boxplot_option(
     x = x,
     labels = labels,

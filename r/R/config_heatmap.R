@@ -341,7 +341,7 @@ method(resolve, HeatmapConfig) <- function(config, data = NULL, ...) {
 # The option is built in JavaScript by @rtemis/draw, so compiling a heatmap
 # config gives the request the widget and SVG export pass to
 # `RtemisDraw.builders.heatmap`: the prepared matrix, trees, notes, and
-# tracks, and the config. spec: draw/shared-builders#heatmap
+# tracks, and the config.
 method(compile, HeatmapConfig) <- function(
   config,
   data = NULL,
@@ -451,7 +451,7 @@ heatmap_data <- function(
     cn <- cn[cols_keep]
   }
   # A computed tree covers the rows (columns) with a value, by data index.
-  cluster <- function(m, cluster_it) {
+  cluster <- function(m, cluster_it, what, names) {
     if (!cluster_it || nrow(m) < 2L) {
       return(NULL)
     }
@@ -460,6 +460,24 @@ heatmap_data <- function(
       return(NULL)
     }
     d <- stats::dist(m[complete, , drop = FALSE], method = config@dist_method)
+    if (!all(is.finite(d))) {
+      pair <- which(!is.finite(as.matrix(d)), arr.ind = TRUE)[1L, ]
+      abort(
+        "Clustering must have a distance between every two ",
+        if (what == "rows") "rows" else "columns",
+        ". The ",
+        config@dist_method,
+        " distance of '",
+        names[complete][[min(pair)]],
+        "' and '",
+        names[complete][[max(pair)]],
+        "' was not a number. Leave one of them out, choose another ",
+        "`dist_method`, or set `cluster_",
+        what,
+        " = FALSE`.",
+        class = c("rtemis_value_error", "rtemis_input_error")
+      )
+    }
     h <- stats::hclust(d, method = config@hclust_method)
     list(
       merge = h[["merge"]],
@@ -472,30 +490,23 @@ heatmap_data <- function(
     if (is.null(h)) {
       return(NULL)
     }
-    # Lists keep one-element vectors as JSON arrays.
+    merge <- h[["merge"]]
+    # `I()` keeps one-element vectors as JSON arrays.
     list(
-      merge = lapply(seq_len(nrow(h[["merge"]])), function(i) {
-        as.list(as.integer(h[["merge"]][i, ]))
-      }),
-      height = as.list(as.numeric(h[["height"]])),
-      order = as.list(as.integer(h[["order"]])),
-      leaves = if (!is.null(h[["leaves"]])) as.list(as.integer(h[["leaves"]]))
+      merge = matrix(as.integer(merge), nrow(merge)),
+      height = I(as.numeric(h[["height"]])),
+      order = I(as.integer(h[["order"]])),
+      leaves = if (!is.null(h[["leaves"]])) I(as.integer(h[["leaves"]]))
     )
   }
-  row_h <- row_h %||% cluster(x, config@cluster_rows)
-  col_h <- col_h %||% cluster(t(x), config@cluster_cols)
-  by_row <- function(m) {
-    if (is.null(m)) {
-      return(NULL)
-    }
-    lapply(seq_len(nrow(m)), function(i) as.list(unname(m[i, ])))
-  }
+  row_h <- row_h %||% cluster(x, config@cluster_rows, "rows", rn)
+  col_h <- col_h %||% cluster(t(x), config@cluster_cols, "cols", cn)
+  # A matrix is written as an array of its rows.
+  by_row <- function(m) if (is.null(m)) NULL else unname(as.matrix(m))
   list(
-    values = lapply(seq_len(nrow(x)), function(i) {
-      lapply(unname(x[i, ]), function(v) if (is.na(v)) NULL else v)
-    }),
-    row_names = as.list(rn),
-    col_names = as.list(cn),
+    values = by_row(x),
+    row_names = I(rn),
+    col_names = I(cn),
     row_tree = tree_json(row_h),
     col_tree = tree_json(col_h),
     cell_notes = by_row(notes),
@@ -535,7 +546,7 @@ heatmap_request <- function(config, x, ..., theme = NULL) {
       auto_unbox = TRUE,
       null = "null",
       na = "null",
-      digits = NA
+      digits = JSON_DIGITS
     )),
     config = config_members(config),
     appearance = appearance

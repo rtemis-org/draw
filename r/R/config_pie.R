@@ -3,7 +3,7 @@
 # 2026- EDG rtemis.org
 
 # The pie chart's config: no axes, so no axis labels and no margins. The
-# @rtemis/draw pie builder draws it (spec: draw/shared-builders#pie).
+# @rtemis/draw pie builder draws it.
 
 # %% PieConfig ----
 #' Pie Chart Configuration

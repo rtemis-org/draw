@@ -4,27 +4,32 @@
  * and in Node. `fit()` is the one entry point hosts call; it runs its steps in
  * a fixed order, each a no-op unless the option or the context calls for it,
  * and each derived from the authored option, so repeated passes do not
- * accumulate. spec: draw/chart-appearance#build-and-fit
+ * accumulate.
  */
 import { type A3FitHints, fitA3 } from "../charts/a3/fit.ts";
 import { fitGantt } from "../charts/gantt/fit.ts";
 import { fitHeatmap, type HeatmapHints } from "../charts/heatmap/config.ts";
+import { fitBinTicks } from "../charts/histogram/fit.ts";
 import type { AspectHint } from "../charts/line/config.ts";
 import { fitPairs } from "../charts/pairs/fit.ts";
 import { fitPieLabels } from "../charts/pie/fit.ts";
 import { fitSankey } from "../charts/sankey/fit.ts";
-import { fitAspectAxes } from "./aspect.ts";
-import { fitEndpointLabels } from "./axes.ts";
+import { aspectGrid, fitAspectAxes } from "./aspect.ts";
+import { fitEndpointLabels, fitTimeTicks, fitValueTicks } from "./axes.ts";
+import { holdSeries } from "./hold.ts";
 import {
-  fitKeys,
+  type fitKeys,
   fitLegend,
   type KeyPlacement,
   keyPlacement,
   keyState,
   placeColorScale,
+  withoutKeyColumn,
 } from "./keys.ts";
 import { layoutLegend } from "./legend.ts";
+import { fitMargins, narrowedAspect } from "./margins.ts";
 import { centerColorScales, layoutColorScale } from "./scales.ts";
+import { fitSymbolsAndKeys } from "./symbols.ts";
 
 /** The ECharts module, for text measurement. */
 export type FitECharts = Parameters<typeof fitKeys>[0];
@@ -100,18 +105,59 @@ export const FIT_EVENTS = Object.freeze([
 const OWN_LAYOUT = new Set(["a3"]);
 
 /**
- * Fits a drawn chart to its surface. With legend members: the Gantt chart's
- * labels and legend, an A3 diagram's rail and glyph scale, the fixed-aspect
- * box, square heatmap cells, Sankey labels, the categorical legend at the
- * members' position, the cells of a pairs chart, edge-aligned pie labels, the scatter chart's keys or the
- * color scale, and value axis end labels. Without them: square heatmap
- * cells, the scatter chart's keys at `placement` or any other chart's
- * vertical color scale, and the legend row aligned with the plot area. Call
- * after `setOption` and after a resize, outside ECharts' own render pass.
- * Without members, an A3 diagram's hints run the A3 fit and nothing else.
+ * Fits a drawn chart to its surface. With legend members: the margins
+ * that the config leaves unset, the Gantt chart's labels and legend, an A3
+ * diagram's rail and glyph scale, the fixed-aspect box, square heatmap cells,
+ * Sankey labels, the categorical legend at the members' position, the cells of
+ * a pairs chart, edge-aligned pie labels, the scatter chart's keys or the color
+ * scale, and the ticks and end labels of value axes. Without them: square
+ * heatmap cells, the scatter chart's keys at `placement` or any other chart's
+ * vertical color scale, and the legend row aligned with the plot area. Both
+ * give a date axis the ticks that its width holds, a histogram's axis ticks on
+ * the edges of its bins, and the symbols of a scatter
+ * chart's `size` a largest diameter by the plot's width, unless `point_size` is
+ * set. Call after `setOption` and after a resize, outside ECharts' own render
+ * pass. Without members, an A3 diagram's hints run the A3 fit and nothing else.
  */
 export function fit(echarts: FitECharts, chart: FitChart, context: FitContext): FitResult {
-  if (context.members) return fitWithMembers(echarts, chart, context, context.members);
+  return holdSeries(chart, () => layOut(echarts, chart, context));
+}
+
+/** The most passes a fit takes: each one places the keys beside the plot that the last ticks left. */
+const MAX_PASSES = 3;
+
+/**
+ * Lays the chart out and then sets the ticks its width holds. The tick labels
+ * overhang the plot, so other ticks can move it; the layout then runs again
+ * around the plot where it is.
+ */
+function layOut(echarts: FitECharts, chart: FitChart, context: FitContext): FitResult {
+  // biome-ignore lint/suspicious/noExplicitAny: the steps read ECharts' untyped model API.
+  const instance = chart as any;
+  const { members, option } = context;
+  let height: number | undefined;
+  for (let pass = 0; pass < MAX_PASSES; pass++) {
+    if (members) height = fitWithMembers(echarts, chart, context, members);
+    else fitWithoutMembers(echarts, chart, context);
+    const placed = plotArea(instance);
+    fitTimeTicks(instance, { option });
+    fitBinTicks(instance, { option });
+    if (members) fitValueTicks(instance, { option });
+    if (plotArea(instance) === placed) break;
+  }
+  if (members) fitEndpointLabels(instance, { option });
+  return { state: fitState(chart), ...(height === undefined ? {} : { height }) };
+}
+
+/** The first plotting area's rectangle in whole pixels, as a string; empty without one. */
+// biome-ignore lint/suspicious/noExplicitAny: ECharts' model API has no published types.
+function plotArea(chart: any): string {
+  const rect = chart.getModel?.().getComponent("grid")?.coordinateSystem?.getRect();
+  return rect ? [rect.x, rect.y, rect.width, rect.height].map(Math.round).join(" ") : "";
+}
+
+/** The layout for a host that places the legend itself. */
+function fitWithoutMembers(echarts: FitECharts, chart: FitChart, context: FitContext): void {
   const { option, type } = context;
   const a3 = context.hints?.a3;
   if (a3) {
@@ -121,7 +167,7 @@ export function fit(echarts: FitECharts, chart: FitChart, context: FitContext): 
     const heatmap = context.hints?.heatmap;
     if (heatmap) fitHeatmap(chart, option, heatmap as HeatmapHints);
     if (type === "scatter") {
-      fitKeys(echarts, chart, {
+      fitSymbolsAndKeys(echarts, chart, {
         option,
         ...(context.placement ? { placement: context.placement } : {}),
       });
@@ -131,18 +177,19 @@ export function fit(echarts: FitECharts, chart: FitChart, context: FitContext): 
     fitLegend(chart, { option });
     if (type === "pairs") fitPairs(echarts, chart, { option });
   }
-  return { state: fitState(chart) };
 }
 
+/** The layout at a host's legend members. Returns the height an A3 diagram takes, if any. */
 function fitWithMembers(
   echarts: FitECharts,
   chart: FitChart,
   context: FitContext,
   members: FitLegendMembers,
-): FitResult {
+): number | undefined {
   // biome-ignore lint/suspicious/noExplicitAny: the steps read ECharts' untyped model API.
   const instance = chart as any;
-  const { option, type } = context;
+  const { type } = context;
+  const option = fitMargins(instance, withoutKeyColumn(context.option));
   const hints = context.hints ?? {};
   const bounded = context.bounded ?? true;
   fitGantt(echarts, instance, { option, legendPosition: members.position ?? null });
@@ -151,7 +198,11 @@ function fitWithMembers(
     fitA3(instance, { option, hints: hints.a3, bounded });
     if (!bounded && hints.a3.autoHeight) height = instance.getHeight();
   }
-  if (hints.aspect) fitAspectAxes(instance, hints.aspect);
+  const aspect = hints.aspect && narrowedAspect(hints.aspect, option, instance.getWidth());
+  if (aspect) {
+    instance.setOption({ grid: aspectGrid(option, aspect) });
+    fitAspectAxes(instance, aspect);
+  }
   if (hints.heatmap?.squareCells) fitSquareCells(instance, option, hints.heatmap as HeatmapHints);
   fitSankey(echarts, instance, { option });
   // The end labels change the axis labels' extent, and with it the plotting
@@ -167,7 +218,7 @@ function fitWithMembers(
     title: members.title ?? null,
     titleAbove: members.titleAbove ?? false,
     target: members.target ?? null,
-    aspect: hints.aspect ?? null,
+    aspect: aspect ?? null,
   });
   if (type === "pairs") fitPairs(echarts, instance, { option });
   fitPieLabels(echarts, instance, { option });
@@ -176,9 +227,8 @@ function fitWithMembers(
     instance.getModel().eachComponent("legend", (model: FitModel) => {
       if (model.get("show") && model.getData().length) hasLegend = true;
     });
-    const aspect = hints.aspect;
-    fitKeys(echarts, chart, {
-      option,
+    fitSymbolsAndKeys(echarts, chart, {
+      option: aspect ? { ...option, grid: aspectGrid(option, aspect) } : option,
       placement: keyPlacement(members.position, members.placement, hasLegend),
       ...(aspect ? { afterReserve: () => fitAspectAxes(instance, aspect) } : {}),
     });
@@ -193,8 +243,7 @@ function fitWithMembers(
   } else {
     centerColorScales(instance, { option });
   }
-  fitEndpointLabels(instance, { option });
-  return { state: fitState(chart), ...(height === undefined ? {} : { height }) };
+  return height;
 }
 
 interface FitModel {

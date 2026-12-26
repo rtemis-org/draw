@@ -1,7 +1,8 @@
 import { tooltipValue } from "../../shared/format.ts";
 import { axisZoom, cartesianGrid, type MarginMembers } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
-import { type AxisLimits, calcLimits } from "../../shared/limits.ts";
+import { type AxisLimits, calcLimits, finiteRange } from "../../shared/limits.ts";
+import { progressive } from "../../shared/progressive.ts";
 import { asArray, type ColumnNames } from "../../shared/source.ts";
 import { RTEMIS_PALETTE, SIGN_COLORS } from "../../theme/tokens.ts";
 import {
@@ -18,7 +19,6 @@ import {
  * the statistics (`order`, `transform`, `quartiles`, `whisker`, `na_rm`,
  * `bandwidth`, `adjust`, `density_points`, `comparisons`, `observation`) are
  * applied by the host, which computes {@link BoxplotData}.
- * spec: draw/shared-builders#boxplot
  */
 export interface BoxplotChartConfig extends MarginMembers, LegendMembers {
   readonly type?: "boxplot";
@@ -457,7 +457,7 @@ export function buildBoxplotOption(
     for (const s of series)
       for (const c of s.cells) for (const v of rangeOf(c) ?? []) visible.push(v);
   }
-  let limits = calcLimits(visible, 0) ?? ([0, 1] as AxisLimits);
+  let limits = finiteRange(visible) ?? ([0, 1] as AxisLimits);
   const comparisons = data.comparisons ?? [];
   if (comparisons.length > 0) {
     const resolved = bracketRecords(comparisons, categories, series, limits);
@@ -521,6 +521,7 @@ export function buildBoxplotOption(
     grid,
     ...(dataZoom ? { dataZoom } : {}),
     series: [...boxes, ...overlays, ...layers],
+    ...progressive([...overlays, ...layers]),
     ...(appearance.animation === undefined ? {} : { animation: appearance.animation }),
   };
 }
@@ -596,9 +597,10 @@ function bracketRecords(
     positions.push(position);
     return [from, to, position, fromSeries, toSeries, c.label];
   });
-  const extended = calcLimits(
-    [...limits, ...positions.map((p) => p - span * 0.04), ...positions.map((p) => p + span * 0.12)],
-    0,
-  );
+  const extended = finiteRange([
+    ...limits,
+    ...positions.map((p) => p - span * 0.04),
+    ...positions.map((p) => p + span * 0.12),
+  ]);
   return { records, limits: extended ?? limits };
 }

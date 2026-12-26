@@ -6,8 +6,6 @@
  * functions join, classify, and color a MapLibre map with the
  * d3-scale-chromatic interpolators and topojson-client decoder it passes in.
  *
- * spec: draw/shared-builders#package
- *
  * @module
  */
 

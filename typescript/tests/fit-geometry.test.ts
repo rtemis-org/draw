@@ -15,7 +15,6 @@ import { lightThemeTokens, themeObject } from "../src/theme/tokens.ts";
 // rectangle matches the recorded one within half a pixel, so a change of the
 // fit's geometry fails and a renumbering of the drawn elements does not.
 // RTEMIS_DRAW_GEOMETRY_WRITE=1 rewrites the records.
-// spec: draw/chart-appearance#build-and-fit
 
 // biome-ignore lint/suspicious/noExplicitAny: the R package's ECharts bundle carries no types.
 function loadECharts(): any {

@@ -1,5 +1,4 @@
 # distribution.R
-# spec: draw/first-cran-release#histogram-density-foundation
 
 #' Validate and split numeric distribution observations
 #' @param x Numeric or List: Vectors to summarize.
@@ -90,7 +89,7 @@ method(distribution_samples, class_any) <- function(
           )
         }
         result[[name]] <- values[which(
-          !is.na(group) & as.character(group) == level & !is.na(values)
+          !is.na(group) & chart_text(group) == level & !is.na(values)
         )]
       }
     }
@@ -157,7 +156,6 @@ method(distribution_density, class_numeric) <- function(x, config) {
 #' Estimates each sample's density with `stats::density()`
 #' (`distribution_density()`); `@rtemis/draw`'s density builder draws the
 #' curves and lays out `mode`.
-#' spec: draw/shared-builders#density
 #' @inheritParams draw_density
 #' @return [BuildRequest] of type `"density"`.
 #' @keywords internal
@@ -235,7 +233,7 @@ method(density_option, class_any) <- function(
       auto_unbox = FALSE,
       na = "null",
       null = "null",
-      digits = NA
+      digits = JSON_DIGITS
     )),
     config = config_members(config),
     appearance = list()
@@ -267,12 +265,13 @@ histogram_fill_alpha <- function(samples, bar_mode, mode) {
 
 #' Bin histogram samples and build their request
 #'
-#' Bins every sample on one set of edges with `graphics::hist()` (intervals
-#' `(left, right]`, the lowest edge included), and computes each sample's bin
-#' statistic and density curve; `@rtemis/draw`'s histogram builder applies
+#' Bins every sample on one set of edges (intervals `[left, right)`), and
+#' computes each sample's bin statistic and
+#' density curve; `@rtemis/draw`'s histogram builder applies
 #' the normalization and lays out the bars.
-#' spec: draw/shared-builders#histogram
 #' @inheritParams draw_histogram
+#' @param is_whole Logical: Whether the columns hold whole numbers, whose
+#'   default bins are at least 1 wide.
 #' @return [BuildRequest] of type `"histogram"`.
 #' @keywords internal
 #' @noRd
@@ -280,7 +279,7 @@ histogram_option <- new_generic("histogram_option", "x")
 method(histogram_option, class_any) <- function(
   x,
   group = NULL,
-  breaks = "Sturges",
+  breaks = NULL,
   palette = NULL,
   xlab = NULL,
   ylab = NULL,
@@ -306,7 +305,8 @@ method(histogram_option, class_any) <- function(
   zoom = FALSE,
   legend_position = "top",
   legend_placement = "outside",
-  legend_title = NULL
+  legend_title = NULL,
+  is_whole = holds_whole_numbers(x)
 ) {
   check_zoom_flag(zoom)
   margin <- pixel_margins(margins)
@@ -358,11 +358,17 @@ method(histogram_option, class_any) <- function(
     )
   }
   if (is.null(edges)) {
-    edges <- graphics::hist(
-      values,
-      breaks = config@bins %||% config@breaks,
-      plot = FALSE
-    )[["breaks"]]
+    edges <- if (is.null(config@bins) && !is.null(config@breaks)) {
+      rule_edges(values, config@breaks)
+    } else {
+      decimal_edges(
+        length(values),
+        min(values),
+        max(values),
+        is_whole,
+        config@bins
+      )
+    }
   }
   widths <- diff(edges)
   equal_width <- max(abs(widths / widths[[1L]] - 1)) < 1e-7
@@ -381,17 +387,7 @@ method(histogram_option, class_any) <- function(
     samples = lapply(names(samples), function(name) {
       sample <- samples[[name]]
       size <- length(sample)
-      counts <- if (size) {
-        graphics::hist(
-          sample,
-          breaks = edges,
-          plot = FALSE,
-          right = TRUE,
-          include.lowest = TRUE
-        )[["counts"]]
-      } else {
-        integer(length(widths))
-      }
+      counts <- tabulate(bin_of(sample, edges), length(widths))
       out <- list(
         name = jsonlite::unbox(name),
         n = jsonlite::unbox(size),
@@ -414,7 +410,7 @@ method(histogram_option, class_any) <- function(
       auto_unbox = FALSE,
       na = "null",
       null = "null",
-      digits = NA
+      digits = JSON_DIGITS
     )),
     config = config_members(config),
     appearance = list()
@@ -444,7 +440,189 @@ method(distribution_order, class_list) <- function(x, order) {
   x[base::order(scores, decreasing = TRUE, na.last = TRUE)]
 }
 
-#' Aggregate observations inside the histogram boundary convention
+#' Whether every column of a histogram holds whole numbers by its type
+#'
+#' @param x Numeric or List: Columns as given, before `as_doubles()`, which
+#'   makes doubles of 64-bit integers.
+#' @return Logical: `TRUE` for integers and 64-bit integers.
+#' @keywords internal
+#' @noRd
+holds_whole_numbers <- function(x) {
+  columns <- if (is.list(x)) x else list(x)
+  all(vapply(
+    columns,
+    function(column) is.integer(column) || inherits(column, "integer64"),
+    logical(1)
+  ))
+}
+
+#' Edges of a class-count rule
+#'
+#' `graphics::hist()` adds steps, which gives an edge of 0.30000000000000004
+#' and puts 0.3 into the bin below it. Each edge is rounded to the double
+#' nearest its decimal. Where the largest value stands on the last edge, one
+#' more bin opens there, since a bin does not hold its upper edge. Equal values
+#' so take the one bin that begins at or below them.
+#'
+#' @param values Numeric: Observations without missing entries.
+#' @param rule Character: Rule name, as `graphics::hist()` takes it.
+#' @return Numeric: Increasing edges.
+#' @keywords internal
+#' @noRd
+rule_edges <- function(values, rule) {
+  # The rules of Scott and of Freedman and Diaconis read a spread, which one
+  # value does not have; every rule gives one value one bin.
+  if (length(values) == 1L) {
+    rule <- "Sturges"
+  }
+  edges <- graphics::hist(values, breaks = rule, plot = FALSE)[["breaks"]]
+  width <- edges[[2L]] - edges[[1L]]
+  digits <- 1 - floor(log10(width))
+  edges <- round(edges, digits)
+  last <- edges[[length(edges)]]
+  if (max(values) >= last) {
+    edges <- c(edges, round(last + width, digits))
+  }
+  if (edges[[2L]] <= min(values)) {
+    edges <- edges[-1L]
+  }
+  # A round edge can lie above the smallest value by the rounding tolerance.
+  edges[[1L]] <- min(edges[[1L]], values)
+  edges
+}
+
+#' Edges at multiples of a round decimal width
+#'
+#' The width is the smallest of 1, 2, or 5 times a power of ten that gives at
+#' most `bins` bins, by default twice the square root of `n`, between 5 and 20,
+#' and at least 1 for whole numbers. The largest value lies below the last edge, since a bin does
+#' not hold its upper edge. Where all values are equal, the width is the power
+#' of ten of the value: 5.3 lies in the bin from 5 to 6.
+#'
+#' `decimalEdges()` of `@rtemis/draw` gives the same edges.
+#'
+#' @param n Integer: Number of values.
+#' @param lo,hi Numeric: Smallest and largest value.
+#' @param is_whole Logical: Whether the column holds whole numbers.
+#' @param bins Optional Integer `[2, Inf)`: Most bins. Numbers on both sides of
+#'   0 have an edge between them at every width, so one bin cannot hold them.
+#' @return Numeric: Increasing edges.
+#' @keywords internal
+#' @noRd
+decimal_edges <- function(n, lo, hi, is_whole = FALSE, bins = NULL) {
+  most <- bins %||% min(20, max(5, floor(sqrt(4 * n))))
+  least <- if (is_whole) 0 else -324
+  if (lo == hi && !is_whole) {
+    # The exponent of the shortest decimal that reads back as the value.
+    texts <- sprintf("%.*e", c(14L, 15L, 16L), lo)
+    text <- texts[[which(decimal_numbers(texts) == lo)[[1L]]]]
+    # 1e-323 is the smallest power of ten that a double holds.
+    exponent <- max(as.numeric(sub(".*e", "", text)), -323)
+    edges <- edges_of_width(lo, hi, most, 1, exponent)
+    if (!is.null(edges)) {
+      return(edges)
+    }
+  }
+  # A power of ten below the width that divides the range into the most bins.
+  exponent <- max(floor(log10(hi / most - lo / most)) - 1, least)
+  repeat {
+    for (digit in c(1, 2, 5)) {
+      edges <- edges_of_width(lo, hi, most, digit, exponent)
+      if (!is.null(edges)) {
+        return(edges)
+      }
+    }
+    exponent <- exponent + 1
+  }
+}
+
+#' Edges at the multiples of one width
+#'
+#' @inheritParams decimal_edges
+#' @param most Numeric: Most bins.
+#' @param digit,exponent Numeric: The width, `digit * 10^exponent`.
+#' @return Optional Numeric: Increasing edges of the bins that hold `lo` to
+#'   `hi`, or `NULL` where they are more than `most` bins or two of them are one
+#'   double.
+#' @keywords internal
+#' @noRd
+edges_of_width <- function(lo, hi, most, digit, exponent) {
+  width <- decimal_numbers(sprintf(
+    "%de%d",
+    as.integer(digit),
+    as.integer(exponent)
+  ))
+  # The halves keep the difference of two numbers near the largest double finite.
+  bins <- (hi / 2 - lo / 2) / width * 2
+  if (width == 0 || bins > 2 * most) {
+    return(NULL)
+  }
+  # An edge is `k` widths from 0, where `k` can exceed the integers that a
+  # double holds. It is counted in millions and a rest, and written as text.
+  millions <- floor(lo / width / 1e6)
+  edge <- function(rest) {
+    whole <- digit * (millions * 1e6 + rest)
+    if (max(abs(whole)) <= 2^53 && abs(exponent) <= 22) {
+      # A double holds both numbers, so one operation gives the nearest double.
+      return(
+        if (exponent < 0) whole / 10^-exponent else whole * 10^exponent
+      )
+    }
+    units <- digit * rest
+    high <- digit * millions + units %/% 1e6
+    low <- units %% 1e6
+    is_negative <- high < 0
+    high <- ifelse(is_negative, -high - (low > 0), high)
+    low <- ifelse(is_negative, (1e6 - low) %% 1e6, low)
+    digits <- sub("^0+(?=.)", "", sprintf("%.0f%06.0f", high, low), perl = TRUE)
+    decimal_numbers(paste0(ifelse(is_negative, "-", ""), digits, "e", exponent))
+  }
+  first <- floor(lo / width - millions * 1e6)
+  # The quotient is rounded, so the comparison with the edges decides.
+  while (edge(first) > lo) {
+    first <- first - 1
+  }
+  while (edge(first + 1) <= lo) {
+    first <- first + 1
+  }
+  edges <- edge(first + 0:min(most + 1, ceiling(bins) + 3))
+  last <- which(edges > hi)[1L]
+  if (is.na(last) || last > most + 1) {
+    return(NULL)
+  }
+  edges <- edges[seq_len(last)]
+  if (any(diff(edges) <= 0)) NULL else edges
+}
+
+#' The doubles nearest decimal texts
+#'
+#' `as.numeric()` computes with a power of ten, which can give the neighbor of
+#' the nearest double. The JSON parser reads a number by C's `strtod()`.
+#'
+#' @param x Character: Numbers as JSON writes them.
+#' @return Numeric: One number for each text.
+#' @keywords internal
+#' @noRd
+decimal_numbers <- function(x) {
+  as.numeric(jsonlite::fromJSON(paste0("[", paste(x, collapse = ","), "]")))
+}
+
+#' The bin of each observation
+#'
+#' A bin holds its lower edge and not its upper one. A value on the last of the
+#' edges that the user gives is in the last bin. A value is placed by comparison with the edges: a division by
+#' the width puts 0.3 into the bin that ends at 0.3.
+#'
+#' @param x Numeric: Observations between the first edge and the last.
+#' @param edges Numeric: Increasing edges.
+#' @return Integer: Index of the bin.
+#' @keywords internal
+#' @noRd
+bin_of <- function(x, edges) {
+  findInterval(x, edges, all.inside = TRUE)
+}
+
+#' Aggregate the observations of each histogram bin
 #' @param x Numeric: Complete sample observations.
 #' @param edges Numeric: Increasing histogram boundaries.
 #' @param statistic Character: Sum, mean, minimum, or maximum.
@@ -457,23 +635,7 @@ method(histogram_stat, class_numeric) <- function(x, edges, statistic) {
   if (!length(x)) {
     return(rep(0, length(widths)))
   }
-  # Reproduce graphics::hist.default's default 1e-7 boundary tolerance.
-  n <- length(edges)
-  fuzz <- 1e-7 *
-    if (n > 5L) {
-      stats::median(widths)
-    } else if (n <= 3L) {
-      diff(range(x))
-    } else {
-      min(widths)
-    }
-  bins <- cut(
-    x,
-    edges + c(-fuzz, rep(fuzz, n - 1L)),
-    right = TRUE,
-    include.lowest = TRUE,
-    labels = FALSE
-  )
+  bins <- bin_of(x, edges)
   fn <- switch(statistic, sum = sum, mean = mean, min = min, max = max)
   values <- vapply(
     seq_along(widths),

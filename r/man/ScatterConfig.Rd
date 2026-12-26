@@ -155,7 +155,9 @@ the \code{color} column's name.}
 
 \item{point_size}{Numeric \verb{(0, Inf)}: Symbol diameter in pixels of points
 without \code{size}; with \code{size}, the largest value's symbol is five times it
-across.}
+across. This function always sets it: a config document of another host
+that leaves it out draws the largest symbol of \code{size} at a twelfth of the
+plot's width, from 10 to 30 pixels.}
 
 \item{point_alpha}{Optional Numeric \verb{[0, 1]}: Point opacity. \code{NULL} sets it
 from the number of points drawn, falling from 0.9 for a handful of points
