@@ -447,6 +447,13 @@ test_that("an infinite weight or value stops and names its place", {
   x <- matrix(0, 3L, 3L)
   x[2L, 3L] <- -Inf
   expect_error(draw_network(x), "Row 2, column 3 held -Inf")
+  # An entry that is no edge is not read: the diagonal of inverse distances,
+  # and the lower triangle of an undirected network.
+  near <- 1 / as.matrix(stats::dist(1:4))
+  near[3L, 1L] <- Inf
+  expect_identical(nrow(graph_from_matrix(near)[["edges"]]), 6L)
+  expect_error(graph_from_matrix(near, directed = TRUE), "Row 3, column 1")
+  expect_error(graph_from_matrix(near, self_loops = TRUE), "Row 1, column 1")
 })
 
 test_that("rows of one pair are one edge, or stop where they differ", {
@@ -466,6 +473,9 @@ test_that("rows of one pair are one edge, or stop where they differ", {
     "Rows 1 and 2 join 'b' and 'a' with different"
   )
   expect_s3_class(draw_network(edges, directed = TRUE), "htmlwidget")
+  # Weights that differ by rounding are one weight.
+  edges[["weight"]] <- c(0.3, 0.1 + 0.2, 1)
+  expect_identical(nrow(graph_from_edge_list(edges)[["edges"]]), 2L)
   edges[["weight"]] <- c(2, NA, 1)
   expect_error(draw_network(edges), "Rows 1 and 2")
   edges[["weight"]] <- NULL

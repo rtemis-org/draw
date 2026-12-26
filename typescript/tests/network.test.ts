@@ -105,6 +105,14 @@ describe("buildNetworkGraph", () => {
     const back = { source: "b", target: "a", weight: 2 };
     expect(build([edge, back, edge])).toBe(1);
     expect(build([edge, { ...back, weight: 3 }], true)).toBe(2);
+    // The same number but for rounding.
+    expect(
+      build([
+        { ...edge, weight: 0.3 },
+        { ...back, weight: 0.1 + 0.2 },
+      ]),
+    ).toBe(1);
+    expect(() => build([edge, { ...back, weight: null }])).toThrow("different weights");
     expect(() => build([edge, { ...back, weight: 3 }])).toThrow("Two edges join 'b' and 'a'");
     expect(() => build([edge, { ...edge, sign: -1 }], true)).toThrow("different weights or signs");
   });

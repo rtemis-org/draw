@@ -410,20 +410,6 @@ graph_from_matrix <- function(
       class = c("rtemis_type_error", "rtemis_input_error")
     )
   }
-  infinite <- which(is.infinite(x), arr.ind = TRUE)
-  if (length(infinite)) {
-    abort(
-      "Matrix input to `draw_network()` must hold finite or missing values. ",
-      "Row ",
-      infinite[[1L, 1L]],
-      ", column ",
-      infinite[[1L, 2L]],
-      " held ",
-      x[[infinite[[1L, 1L]], infinite[[1L, 2L]]]],
-      ".",
-      class = c("rtemis_value_error", "rtemis_input_error")
-    )
-  }
 
   n <- nrow(x)
   ids <- rownames(x) %||% colnames(x) %||% as.character(seq_len(n))
@@ -447,6 +433,23 @@ graph_from_matrix <- function(
   from <- col(w)[at]
   to <- row(w)[at]
   weight <- abs(w[at])
+  # An infinite entry that is no edge, such as the diagonal of 1 / distance,
+  # is not read.
+  infinite <- which(is.infinite(weight))
+  if (length(infinite)) {
+    i <- infinite[[1L]]
+    abort(
+      "The edge weights of a matrix must be finite or missing. ",
+      "Row ",
+      from[[i]],
+      ", column ",
+      to[[i]],
+      " held ",
+      w[at][[i]],
+      ".",
+      class = c("rtemis_value_error", "rtemis_input_error")
+    )
+  }
 
   # The weighted degree is the default node `value`, which drives node size when
   # `scale_by_degree` is on. A self-loop counts once.
@@ -476,7 +479,8 @@ graph_from_matrix <- function(
 #' The rows of an edge list that hold an edge of their own
 #'
 #' An edge joins one pair of nodes, in either order in an undirected graph. Rows
-#' that repeat an edge with its weight and sign are that edge; rows of one pair
+#' that repeat an edge with its weight, as the chart holds numbers
+#' (`chart_numbers()`), and its sign are that edge; rows of one pair
 #' that differ in either stop the call, since the chart draws one edge.
 #'
 #' @param source,target Character: The nodes of each row.
@@ -499,6 +503,7 @@ edge_rows <- function(source, target, weight, sign, directed) {
   }
   first <- match(pair, pair)
   differs <- function(v) {
+    v <- chart_numbers(v)
     if (is.null(v)) FALSE else match(v, v) != match(v, v)[first]
   }
   odd <- which(differs(weight) | differs(sign))

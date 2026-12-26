@@ -63,7 +63,8 @@ each \code{y} column into one line per level; cannot be combined with
 values of rows sharing an x and group combine into one point. A line
 joins one value per x, so with \code{"none"} two such rows are an error.
 Missing values are left out of each summary, and a point without a value
-is not drawn.}
+is not drawn. Numbers of \code{x} are one where they agree when rounded to 15
+significant digits; two neighbors that round apart stay two points.}
 
 \item{blocks}{Optional Character: Column whose contiguous runs shade vertical
 background bands.}

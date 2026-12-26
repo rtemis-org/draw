@@ -11,9 +11,9 @@
 #' One row per distinct combination of the key columns, in order of first
 #' appearance, with each value column summarized by `fn`. Missing values are
 #' left out of each summary, and a combination without a value has none, its sum
-#' included: a sum of 0 would read as a measured zero. Factor key columns keep their levels, and a missing
-#' key is a key of its own, apart from the text "NA". Numbers that agree in
-#' 15 significant digits, such as 0.3 and 0.1 + 0.2, are one key.
+#' included: a sum of 0 would read as a measured zero. Factor key columns keep
+#' their levels, and a missing key is a key of its own, apart from the text
+#' "NA". Numbers are compared as the chart holds them (`chart_numbers()`).
 #'
 #' @param data Data frame: The chart data.
 #' @param keys Character: Key columns: a bar's category and group, or a
@@ -42,18 +42,12 @@ aggregate_rows <- function(data, keys, values, fn = NULL, count = NULL) {
       }
     )
   }
-  at <- lapply(keys, function(k) {
-    v <- data[[k]]
-    if (is.double(v) && !is.object(v)) {
-      # Whole numbers, such as IDs, keep every digit.
-      v <- sprintf("%.*g", ifelse(is.finite(v) & v == round(v), 16L, 15L), v)
-    }
-    match(v, v)
-  })
+  columns <- lapply(keys, function(k) chart_numbers(data[[k]]))
+  at <- lapply(columns, function(v) match(v, v))
   key <- do.call(paste, at)
   first <- !duplicated(key)
   out <- lapply(seq_along(keys), function(i) {
-    data[[keys[[i]]]][at[[i]]][first]
+    columns[[i]][at[[i]]][first]
   })
   names(out) <- keys
   index <- match(key, key[first])
@@ -74,6 +68,8 @@ aggregate_rows <- function(data, keys, values, fn = NULL, count = NULL) {
 # %% report_left_out ----
 #' Report the rows a chart leaves out for a missing value
 #'
+#' An infinite position, size, or color has no place either.
+#'
 #' @param columns Named list: The values of each argument that places a row,
 #'   such as `x` and `group`; `NULL` for one that is unset.
 #'
@@ -83,14 +79,16 @@ aggregate_rows <- function(data, keys, values, fn = NULL, count = NULL) {
 #' @keywords internal
 #' @noRd
 report_left_out <- function(columns) {
-  missing <- Filter(any, lapply(drop_nulls(columns), is.na))
+  columns <- drop_nulls(columns)
+  infinite <- vapply(columns, function(v) any(is.infinite(v)), logical(1L))
+  missing <- Filter(any, lapply(columns, function(v) is.na(v) | is.infinite(v)))
   if (length(missing)) {
     n <- sum(Reduce(`|`, missing))
     msg(
       "Left out",
       n,
       ngettext(n, "row", "rows"),
-      "without a value of",
+      if (any(infinite)) "without a finite value of" else "without a value of",
       paste0(paste0("`", names(missing), "`", collapse = " or "), ".")
     )
   }

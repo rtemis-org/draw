@@ -1035,8 +1035,9 @@ draw_line <- function(
   # resolve() names the axes after the bound columns, which here are internal,
   # so the request carries only the limits it derives; the axes are named only
   # when `xlab` or `ylab` is given.
-  data <- line_rows(config, data)
-  report_line_omissions(config, data)
+  given <- data
+  data <- line_rows(config, given)
+  report_line_omissions(config, given, data)
   resolved <- resolve(config, data = data)
   config@xlim <- resolved@xlim
   config@ylim <- resolved@ylim

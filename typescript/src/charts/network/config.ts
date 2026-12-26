@@ -234,7 +234,10 @@ export function buildNetworkGraph<G extends NetworkGraph>(
     );
     const drawn = pairs.get(pair);
     if (drawn) {
-      const same = (name: "weight" | "sign") => (drawn[name] ?? null) === (e[name] ?? null);
+      // Weights that differ by rounding, as those of a symmetric matrix computed
+      // in floating point do, are one weight.
+      const same = (name: "weight" | "sign") =>
+        (drawn[name]?.toPrecision(15) ?? null) === (e[name]?.toPrecision(15) ?? null);
       if (same("weight") && same("sign")) continue;
       throw new Error(
         `Each pair of nodes must have one edge. Two edges join '${e.source}' and '${e.target}' with different weights or signs. Combine them before building.`,

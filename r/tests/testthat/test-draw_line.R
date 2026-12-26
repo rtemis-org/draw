@@ -439,6 +439,11 @@ test_that("rows without a place and stacked points without a base are reported",
     draw_line(c(1, 2, NA), 1:3),
     "Left out 1 row without a value of `x`"
   )
+  # The rows are counted as given, and not as `aggregate` combines them.
+  expect_message(
+    draw_line(c(1, NA, NA, NA, NA), 1:5, aggregate = "mean"),
+    "Left out 4 rows without a value of `x`"
+  )
   points <- data.frame(x = c(1, NA, 3, 4), y = c(1, 2, NA, 4), z = 1:4)
   left_out <- "Left out 2 rows without a value of `x` or `y`"
   expect_message(draw_scatter(points[["x"]], points[["y"]]), left_out)
@@ -449,6 +454,28 @@ test_that("rows without a place and stacked points without a base are reported",
   expect_message(
     compile(config, data = points),
     "Left out 1 row without a value of `x`"
+  )
+  points[["s"]] <- c(Inf, 1, 1, NA)
+  for (role in c("size", "color")) {
+    config <- do.call(
+      setup_ScatterConfig,
+      stats::setNames(
+        list("z", "z", "s"),
+        c("x", "y", role)
+      )
+    )
+    expect_message(
+      compile(config, data = points),
+      paste0("Left out 2 rows without a finite value of `", role, "`")
+    )
+  }
+  expect_message(
+    draw_scatter(list(a = c(1, 2, NA)), list(a = 1:3)),
+    "Left out 1 row without a value of `x`"
+  )
+  expect_message(
+    draw_fit(c(1, 2, 3, NA), c(1, NA, 3, 4), fit = NULL),
+    "Left out 2 rows without a value of `x` or `y`"
   )
   radar <- data.frame(g = c("p", NA), u = 1:2, v = 3:4)
   expect_message(

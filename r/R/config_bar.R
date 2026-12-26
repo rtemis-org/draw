@@ -30,7 +30,8 @@
 #'   values of rows sharing a category and group combine into one bar.
 #'   `"none"` draws one bar per row; the other values require `y`. Missing
 #'   values are left out of each summary, and a bar without a value is not
-#'   drawn.
+#'   drawn. Numbers of `x` are one where they agree when rounded to 15
+#'   significant digits; two neighbors that round apart stay two bars.
 #' @param order Character `{"input", "increasing", "decreasing"}`: Order categories
 #'   by their total across series, retaining ties and placing missing totals last.
 #' @param stack Logical: If TRUE, stack the series instead of grouping them.

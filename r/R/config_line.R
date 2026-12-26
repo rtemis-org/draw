@@ -26,7 +26,8 @@
 #'   values of rows sharing an x and group combine into one point. A line
 #'   joins one value per x, so with `"none"` two such rows are an error.
 #'   Missing values are left out of each summary, and a point without a value
-#'   is not drawn.
+#'   is not drawn. Numbers of `x` are one where they agree when rounded to 15
+#'   significant digits; two neighbors that round apart stay two points.
 #' @param blocks Optional Character: Column whose contiguous runs shade vertical
 #'   background bands.
 #' @param smooth Logical: Draw smoothed lines.
@@ -530,7 +531,7 @@ method(compile, LineConfig) <- function(
     config_column(data, name, if (name %in% config@y) "y" else "x")
   }
   rows <- line_rows(config, data)
-  report_line_omissions(config, rows)
+  report_line_omissions(config, data, rows)
   BuildRequest(
     type = "line",
     data = tabular_json(rows, columns, fits = fit_curves(config, rows)),
@@ -596,34 +597,34 @@ line_rows <- function(config, data) {
 #' columns, and has no point where one of them has none.
 #'
 #' @param config [LineConfig].
-#' @param data Data frame: The rows of `line_rows()`.
+#' @param data Data frame: The rows as given, which are the ones counted.
+#' @param rows Data frame: The rows of `line_rows()`, where the stacked points
+#'   are.
 #'
 #' @return `NULL`, invisibly.
 #'
 #' @author EDG
 #' @keywords internal
 #' @noRd
-report_line_omissions <- function(config, data) {
+report_line_omissions <- function(config, data, rows) {
   report_left_out(list(
-    x = data[[config@x]],
+    x = config_column(data, config@x, "x"),
     group = config_column(data, config@group, "group")
   ))
   if (!config@stack) {
     return(invisible())
   }
-  x <- data[[config@x]]
-  group <- if (is.null(config@group)) {
+  x <- chart_numbers(config_column(rows, config@x, "x"))
+  x[is.infinite(x)] <- NA
+  group <- config_column(rows, config@group, "group") %||%
     rep(TRUE, length(x))
-  } else {
-    data[[config@group]]
-  }
   groups <- group_keys(group, !is.na(x) & !is.na(group))
   base <- unique(x)
   n <- 0L
   for (level in groups[["levels"]]) {
     for (y in config@y) {
-      rows <- groups[["key"]] == level & !is.na(x) & !is.na(data[[y]])
-      at <- x[which(rows)]
+      drawn <- groups[["key"]] == level & !is.na(x) & !is.na(rows[[y]])
+      at <- x[which(drawn)]
       n <- n + sum(!at %in% base)
       base <- base[base %in% at]
     }

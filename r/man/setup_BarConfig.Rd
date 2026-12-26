@@ -44,7 +44,8 @@ into one series per group, over the distinct categories.}
 values of rows sharing a category and group combine into one bar.
 \code{"none"} draws one bar per row; the other values require \code{y}. Missing
 values are left out of each summary, and a bar without a value is not
-drawn.}
+drawn. Numbers of \code{x} are one where they agree when rounded to 15
+significant digits; two neighbors that round apart stay two bars.}
 
 \item{ylim}{Optional Numeric: Value axis minimum and maximum. \code{NULL} fits
 the data.}

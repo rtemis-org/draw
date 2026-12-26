@@ -417,8 +417,8 @@ internal_name <- function(name, taken) {
 #' level order, `types` marks each date or date-time column `"time"`, and
 #' `frequency` names the column of row counts, or is `null`; `fits`, present
 #' when given, lists the fitted curves, and `surfaces` the fitted surfaces of
-#' a 3D chart. Numbers are
-#' written as numbers and missing values as `null`. A factor is written as its
+#' a 3D chart. Numbers are written as the chart holds them (`chart_numbers()`)
+#' and missing values as `null`. A factor is written as its
 #' labels. A date or date-time is written as epoch milliseconds of its
 #' wall-clock reading in UTC (`time_axis_ms()`), which the builders place and
 #' label in UTC. Any other value is written as text.
@@ -456,7 +456,7 @@ tabular_json <- function(
       return(time_axis_ms(x))
     }
     if (is.numeric(x) || is.logical(x) || is.character(x)) {
-      return(unclass(x))
+      return(chart_numbers(unclass(x)))
     }
     as.character(x)
   }
@@ -473,6 +473,14 @@ tabular_json <- function(
   as_object <- function(x) {
     if (length(x)) x else stats::setNames(list(), character(0))
   }
+  # jsonlite writes 15 digits twice as fast as 16, which only longer whole
+  # numbers need. One count serves the whole document, so a group reads the
+  # same in its rows and in its fit.
+  long <- vapply(
+    values,
+    function(v) is.double(v) && any(abs(v) >= 1e15, na.rm = TRUE),
+    logical(1L)
+  )
   as.character(jsonlite::toJSON(
     c(
       list(
@@ -501,7 +509,7 @@ tabular_json <- function(
     auto_unbox = FALSE,
     na = "null",
     null = "null",
-    digits = JSON_DIGITS
+    digits = if (any(long)) JSON_DIGITS else NA
   ))
 }
 

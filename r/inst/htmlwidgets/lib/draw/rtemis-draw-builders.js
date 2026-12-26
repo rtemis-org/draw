@@ -11817,7 +11817,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       );
       const drawn = pairs.get(pair);
       if (drawn) {
-        const same = (name) => (drawn[name] ?? null) === (e[name] ?? null);
+        const same = (name) => (drawn[name]?.toPrecision(15) ?? null) === (e[name]?.toPrecision(15) ?? null);
         if (same("weight") && same("sign")) continue;
         throw new Error(
           `Each pair of nodes must have one edge. Two edges join '${e.source}' and '${e.target}' with different weights or signs. Combine them before building.`

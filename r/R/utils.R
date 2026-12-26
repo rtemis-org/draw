@@ -383,23 +383,31 @@ DEFAULT_PAD <- 0.04
 JSON_DIGITS <- I(16)
 
 
-# %% written_numbers ----
-#' Numbers as the JSON of a chart holds them
+# %% chart_numbers ----
+#' Numbers as a chart holds them
 #'
-#' Two doubles that differ in their last bits, such as 0.3 and 0.1 + 0.2, are
-#' one number in the browser. Rows compared by these values are the same rows
-#' there.
+#' A chart holds 15 significant digits of a number, and every digit of a whole
+#' number up to 2^53, so two doubles that differ by rounding, such as 0.3 and
+#' 0.1 + 0.2, are one number. `tabular_json()` writes these values, and R code
+#' that compares the rows of a chart compares them, so R and the browser agree
+#' on which rows share an x or a group. A second application changes nothing.
 #'
-#' @param x Numeric.
+#' @param x Vector: Any type. Only plain doubles change; -0 becomes 0.
 #'
-#' @return Numeric: `x` rounded to `JSON_DIGITS` significant digits.
+#' @return Vector: `x` with its numbers rounded.
 #'
 #' @author EDG
 #' @keywords internal
 #' @noRd
-written_numbers <- function(x) {
-  as.numeric(sprintf("%.*g", as.integer(JSON_DIGITS), as.numeric(x)))
-} # /rtemis.draw::written_numbers
+chart_numbers <- function(x) {
+  if (!is.double(x) || is.object(x)) {
+    return(x)
+  }
+  out <- signif(x, 15L)
+  long <- which(abs(x) >= 1e15 & abs(x) <= 2^53)
+  out[long] <- round(x[long])
+  out + 0
+} # /rtemis.draw::chart_numbers
 
 
 # %% group_keys ----
@@ -424,7 +432,7 @@ group_keys <- function(group, keep) {
   key <- if (is.logical(group)) {
     group
   } else if (is.numeric(group)) {
-    written_numbers(group)
+    chart_numbers(group)
   } else {
     as.character(group)
   }
