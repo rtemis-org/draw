@@ -8,7 +8,7 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * **A factor as `value` of `draw_choropleth()` or as `weight` of `draw_network()`.** Convert it with `as.numeric(as.character(value))`; the chart drew the positions of the levels.
 
-* **An infinite value in `y` of a line, bar, or scatter chart, with or without `ylim`, in `value` of `draw_choropleth()`, or in a weight or `value` of `draw_network()`.** Set it to `NA`: `y[is.infinite(y)] <- NA`.
+* **An infinite value in `y` of a line, bar, or scatter chart (also where `ylim` is set), in `value` of `draw_choropleth()`, or in a weight or `value` of `draw_network()`.** Set it to `NA`: `y[is.infinite(y)] <- NA`.
 
 * **Dates as `y` of a line, scatter, or bar chart.** Give the dates as `x`, or draw a number, such as the days since the first date: `as.numeric(y - min(y))`.
 
