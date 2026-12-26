@@ -34,6 +34,8 @@
 
 * A row with a missing category drew a bar, a Sankey node, or a radar series named "null", counted with the text "NA" where the data held it. Bar and radar charts leave such a row out, as line charts and scatterplots do; Sankey and Gantt charts stop with an error that names the column and the row.
 
+* Charts of a column made by `scale()`, a matrix of one column, drew axes without a line or bars; they draw its values.
+
 * `draw_heatmap()`, `draw_volcano()`, `draw_manhattan()`, `draw_survival()`, `draw_survfit()`, and `draw_boxplot()` with observation points prepare large data 7 to 60 times faster: a heatmap of 500 by 500 cells takes 0.6 s in place of 20 s.
 
 * `draw_scatter()` reads a one-column data frame `x` or `y`, including a data.table or a tibble, as its column, and takes the column name as the default axis title; `true_pred_data()` and `draw_fit()` read a one-column data frame as one variable.

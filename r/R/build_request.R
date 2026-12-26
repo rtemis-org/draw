@@ -252,6 +252,34 @@ as_doubles <- function(x) {
 } # /rtemis.draw::as_doubles
 
 
+# %% vector_columns ----
+#' Read one-column matrices as vectors
+#'
+#' `scale()` returns a matrix of one column, which a data frame keeps as one:
+#' written as a matrix, each of its values would be an array.
+#'
+#' @param data Any: A data frame or list of columns; any other value is
+#'   returned as it is.
+#'
+#' @return `data`, with each one-column matrix as a vector.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+vector_columns <- function(data) {
+  if (!is.data.frame(data) && (!is.list(data) || is.object(data))) {
+    return(data)
+  }
+  for (i in seq_along(data)) {
+    size <- dim(data[[i]])
+    if (is.atomic(data[[i]]) && length(size) == 2L && size[[2L]] == 1L) {
+      data[[i]] <- as.vector(data[[i]])
+    }
+  }
+  data
+} # /rtemis.draw::vector_columns
+
+
 # %% number_column ----
 #' Read a column of numbers
 #'
@@ -341,6 +369,7 @@ tabular_json <- function(
   surfaces = NULL
 ) {
   columns <- unique(c(columns, frequency))
+  data <- vector_columns(data)
   as_values <- function(x) {
     x <- as_doubles(x)
     if (is.factor(x)) {

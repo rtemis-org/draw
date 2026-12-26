@@ -160,3 +160,13 @@ test_that("a missing category is apart from the text NA", {
   ))
   expect_match(sums, '"y":[4,2,4]', fixed = TRUE)
 })
+
+test_that("a one-column matrix is read as a vector", {
+  scaled <- scale(1:3)
+  expect_match(request_json(draw_line(1:3, scaled)), "[-1,0,1]", fixed = TRUE)
+  data <- data.frame(x = c("a", "b", "c"))
+  data[["y"]] <- scaled
+  bar <- draw(setup_BarConfig(x = "x", y = "y"), data = data)
+  expect_match(request_json(bar), '"y":[-1,0,1]', fixed = TRUE)
+  expect_identical(vector_columns(scaled), scaled)
+})
