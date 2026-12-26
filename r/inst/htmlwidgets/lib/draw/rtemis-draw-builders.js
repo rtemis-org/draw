@@ -11723,7 +11723,12 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const max = sorted[sorted.length - 1];
     const method = config.classification ?? "quantile";
     const raw = min === max ? [] : method === "equal" ? equalBreaks(min, max, classes) : method === "jenks" ? jenksBreaks(sorted, classes) : quantileBreaks(sorted, classes);
-    const thresholds = raw.filter((t, i, a) => i === 0 || t > a[i - 1]).filter((t) => t > min && t <= max);
+    const thresholds = [];
+    for (const t of raw) {
+      const low = thresholds.at(-1) ?? min;
+      const holds = method === "equal" || sorted.some((v) => v >= low && v < t);
+      if (t > low && t <= max && holds) thresholds.push(t);
+    }
     const bounds = [min, ...thresholds, max];
     const used = colors.slice(0, thresholds.length + 1);
     return {

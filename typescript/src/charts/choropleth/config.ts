@@ -415,7 +415,9 @@ const boundText = (v: number) => String(formatNumber(v));
  * The classes of a choropleth over the values of its joined regions:
  * `num_classes` (default 5, rounded, within [2, 12]) classes by
  * `classification`, repeated breaks and breaks outside (min, max] dropped,
- * so ties can leave fewer classes. A class holds its lower break, so a break
+ * so ties can leave fewer classes. A break of quantiles or Jenks that would
+ * close a class without a region is dropped as well; equal intervals keep
+ * theirs, whose widths state the scale. A class holds its lower break, so a break
  * at the maximum is the class of the values equal to it, such as one outlying
  * region; colors sampled from `colormap` (default
  * `"blues"`), a sequential scheme over [0.12, 0.95], or [0.3, 1] in the dark
@@ -452,9 +454,12 @@ export function buildChoroplethScale(
         : method === "jenks"
           ? jenksBreaks(sorted, classes)
           : quantileBreaks(sorted, classes);
-  const thresholds = raw
-    .filter((t, i, a) => i === 0 || t > (a[i - 1] as number))
-    .filter((t) => t > min && t <= max);
+  const thresholds: number[] = [];
+  for (const t of raw) {
+    const low = thresholds.at(-1) ?? min;
+    const holds = method === "equal" || sorted.some((v) => v >= low && v < t);
+    if (t > low && t <= max && holds) thresholds.push(t);
+  }
   const bounds = [min, ...thresholds, max];
   const used = colors.slice(0, thresholds.length + 1);
   return {

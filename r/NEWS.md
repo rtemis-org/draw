@@ -38,7 +38,7 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * Scatter charts with `size` or `color`, histograms, density charts, and time series of more than about 120,000 values drew nothing and stopped with an error; they draw every value.
 
-* `draw_choropleth(classification = "jenks")` drew a region alone at the highest value in the class below it; it draws the region in a class of its own.
+* `draw_choropleth(classification = "jenks")` drew a region alone at the highest value in the class below it; it draws the region in a class of its own. With the default `"quantile"`, a highest value that several regions share has a class of its own where a quantile falls on it, and classes without a region are left out of the legend; other quantile maps keep their colors.
 
 * `draw_spectrogram()` of a matrix whose frequencies fall, such as a wavelet transform, drew high frequencies at the bottom; it draws frequencies and times from low to high in any order of the rows and columns.
 

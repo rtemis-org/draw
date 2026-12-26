@@ -18,7 +18,8 @@ import { type MapResolution, normalizeLocation } from "../src/charts/choropleth/
 
 // Region keys and class breaks computed in rtemis.draw, on every key of its
 // tables and on six value sets. A break at the maximum is kept, as the class
-// of the values equal to it.
+// of the values equal to it, and a break that closes a class of quantiles or
+// Jenks without a value is dropped.
 const parity = JSON.parse(
   readFileSync(join(__dirname, "fixtures/choropleth/r-parity.json"), "utf8"),
 ) as {
@@ -61,8 +62,15 @@ describe("buildChoroplethScale", () => {
         chromatic,
       );
       const name = `${c.values} ${c.classification} ${c.colormap} ${c.num_classes}`;
-      expect(scale.thresholds, name).toEqual(c.thresholds);
-      expect(scale.colors, name).toEqual(c.colors);
+      const values = valuesOf(c.values).filter((v): v is number => Number.isFinite(v));
+      const kept: number[] = [];
+      for (const t of c.thresholds ?? []) {
+        const low = kept.at(-1) ?? Number.NEGATIVE_INFINITY;
+        const holds = values.some((v) => v >= low && v < t);
+        if (c.classification === "equal" || holds) kept.push(t);
+      }
+      expect(scale.thresholds, name).toEqual(kept);
+      expect(scale.colors, name).toEqual(c.colors?.slice(0, kept.length + 1));
       expect([scale.missingColor, scale.min, scale.max], name).toEqual([
         c.missingColor,
         c.min,
@@ -97,6 +105,21 @@ describe("buildChoroplethScale", () => {
     expect(scale.legend.map((e) => e.label)).toEqual(["1 – 10", "10 – 100", "100"]);
     expect(choroplethColor(scale, 12)).toBe(scale.colors[1]);
     expect(choroplethColor(scale, 100)).toBe(scale.colors[2]);
+  });
+
+  it("draws no class of quantiles or Jenks without a region", () => {
+    const labels = (values: number[], classification: MapClassification) =>
+      buildChoroplethScale(values, { classification }, {}, chromatic).legend.map((e) => e.label);
+    expect(labels([1, 2, 3, 9, 9, 9, 9], "quantile")).toEqual([
+      "1 – 2.20",
+      "2.20 – 5.40",
+      "5.40 – 9",
+    ]);
+    // A quantile at a highest value of several regions gives them a class.
+    expect(labels([1, 2, 3, 4, 5, 6, 7, 8, 9, 9, 9], "quantile").at(-1)).toBe("9");
+    expect(labels([1, 100], "jenks")).toHaveLength(2);
+    // Equal intervals state the scale, whether a region falls in each or not.
+    expect(labels([1, 100], "equal")).toHaveLength(5);
   });
 
   it("labels the classes with their bounds to three significant digits", () => {
