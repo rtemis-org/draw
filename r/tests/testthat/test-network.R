@@ -163,6 +163,16 @@ test_that("graph_from_edge_list reads named columns", {
   expect_equal(out[["nodes"]][["value"]], c(3, 1.5, 2.5))
 })
 
+test_that("an edge list without signs takes them from negative weights", {
+  edges <- data.frame(source = "a", target = c("b", "c"), weight = c(-0.9, 0.9))
+  expect_identical(graph_from_edge_list(edges)[["edges"]][["sign"]], c(-1, 1))
+  edges[["weight"]] <- c(0.1, 0.9)
+  expect_null(graph_from_edge_list(edges)[["edges"]][["sign"]])
+  edges[["weight"]] <- c(-0.9, 0.9)
+  edges[["sign"]] <- c(1, 1)
+  expect_identical(graph_from_edge_list(edges)[["edges"]][["sign"]], c(1, 1))
+})
+
 test_that("graph_from_edge_list falls back to positional columns", {
   edges <- data.frame(from = c("a"), to = c("b"), stringsAsFactors = FALSE)
   out <- graph_from_edge_list(edges)

@@ -574,7 +574,8 @@ check_node_ids <- function(ids, what) {
 #'
 #' @param edges Data frame: One row per edge. Recognized columns: `source` and
 #'   `target` (required; the first two columns are used if these names are
-#'   absent), `weight` (optional), and `sign` (optional, in \{-1, 1\}).
+#'   absent), `weight` (optional), and `sign` (optional, in \{-1, 1\}; unset,
+#'   the signs of the weights where one is negative).
 #' @param nodes Optional Data frame: One row per node. Recognized columns: `id`
 #'   (or `name`; the first column if neither is present), `label`, `value`,
 #'   `group`. Nodes referenced by edges but absent here are added automatically.
@@ -604,7 +605,13 @@ graph_from_edge_list <- function(edges, nodes = NULL, directed = FALSE) {
   src <- as.character(src)
   tgt <- as.character(tgt)
   wgt <- if ("weight" %in% names(edges)) number_column(edges, "weight")
-  sgn <- if ("sign" %in% names(edges)) number_column(edges, "sign")
+  sgn <- if ("sign" %in% names(edges)) {
+    number_column(edges, "sign")
+  } else if (any(wgt < 0, na.rm = TRUE)) {
+    # Weights of both signs, such as correlations, carry their signs, as the
+    # entries of a matrix do.
+    ifelse(wgt < 0, -1, 1)
+  }
 
   for (end in list(list("source", src), list("target", tgt))) {
     empty <- which(is.na(end[[2L]]) | !nzchar(end[[2L]]))
@@ -873,7 +880,8 @@ draw_graph <- function(
 #'   the edge weight (zero / `NA` entries produce no edge); the absolute value
 #'   drives thickness and the sign drives color. For an edge list, `source` and
 #'   `target` name the endpoints (the first two columns if those names are
-#'   absent), with optional `weight` and `sign` columns.
+#'   absent), with optional `weight` and `sign` columns. Without `sign`, an edge
+#'   list with a negative weight takes the signs of its weights.
 #' @param nodes Optional Data frame: Node attributes (`id`/`name`, `label`,
 #'   `value`, `group`). Used only with edge-list input; ignored for matrix
 #'   input.

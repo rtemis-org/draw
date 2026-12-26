@@ -38,6 +38,8 @@
 
 * `draw_network()` prepares a network of 300 nodes and 44,850 edges in 0.4 s in place of 17 s. Two nodes of one name, and an edge without one of its nodes, stop with an error that names them.
 
+* `draw_network()` of an edge list with negative weights and no `sign` column drew every edge in gray and grouped nodes of a negative edge together; it draws the edges in the colors of their signs, as it does for a matrix.
+
 * `draw_heatmap()`, `draw_volcano()`, `draw_manhattan()`, `draw_survival()`, `draw_survfit()`, and `draw_boxplot()` with observation points prepare large data 7 to 60 times faster: a heatmap of 500 by 500 cells takes 0.6 s in place of 20 s.
 
 * `draw_scatter()` reads a one-column data frame `x` or `y`, including a data.table or a tibble, as its column, and takes the column name as the default axis title; `true_pred_data()` and `draw_fit()` read a one-column data frame as one variable.
