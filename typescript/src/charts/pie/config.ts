@@ -4,10 +4,10 @@ import {
   asArray,
   type ColumnNames,
   column,
+  completeText,
   distinct,
   levelsOf,
   type TabularData,
-  textColumn,
 } from "../../shared/source.ts";
 
 /**
@@ -90,9 +90,6 @@ const LABEL_TEMPLATES = {
   name_percent: "{b}: {d}%",
 } as const;
 
-const isMissing = (v: unknown) =>
-  v === null || v === undefined || (typeof v === "number" && Number.isNaN(v));
-
 /** The slices of a pie: {@link labeledSums} of its labels and values. */
 export function pieSlices(data: TabularData, config: PieChartConfig): PieSlice[] {
   return labeledSums(data, config, "A pie chart");
@@ -115,16 +112,10 @@ export function labeledSums(
   if (!valueName || !labelName) {
     throw new Error(`${chart} needs the config members 'values' and 'labels' set.`);
   }
-  const raw = column(data.columns, labelName, "labels");
-  const labels = textColumn(data, labelName, "labels");
+  const labels = completeText(data, labelName, "labels", "a label");
   const values = column(data.columns, valueName, "values");
   const sums = new Map<string, number>();
   labels.forEach((label, i) => {
-    if (isMissing(raw[i])) {
-      throw new Error(
-        `Column '${labelName}' (config member 'labels') must hold a label in every row; row ${i + 1} is missing.`,
-      );
-    }
     const v = values[i];
     if (typeof v !== "number" || !Number.isFinite(v) || v < 0) {
       throw new Error(

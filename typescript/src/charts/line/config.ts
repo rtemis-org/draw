@@ -398,14 +398,11 @@ function lineSeries(
       y: select(y, allRows),
     }));
   }
-  const raw = column(data.columns, config.group, "group");
   const labels = textColumn(data, config.group, "group");
-  const missing = (v: unknown) => v === null || v === undefined || Number.isNaN(v);
-  const present = labels.filter((_, row) => !missing(raw[row]));
-  const groups = distinct(present, levelsOf(data, config.group));
+  const groups = distinct(labels, levelsOf(data, config.group));
   const multiY = yColumns.length > 1;
   return groups.flatMap((g) => {
-    const rows = allRows.filter((row) => !missing(raw[row]) && labels[row] === g);
+    const rows = allRows.filter((row) => labels[row] === g);
     return yColumns.map((y) => ({
       name: groups.length > 1 ? (multiY ? `${y} / ${g}` : g) : y,
       column: y,
@@ -533,7 +530,7 @@ function blockMarkArea(
   config: LineChartConfig,
   blocks: string,
   xNum: readonly (number | null)[] | null,
-  xText: readonly string[] | null,
+  xText: readonly (string | null)[] | null,
 ): Record<string, unknown> | null {
   const colors = asArray(config.block_color);
   if (colors.length === 0) {

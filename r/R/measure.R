@@ -11,7 +11,8 @@
 #'
 #' One row per distinct combination of the key columns, in order of first
 #' appearance, with each value column summarized by `fn`. Missing values are
-#' left out of each summary. Factor key columns keep their levels.
+#' left out of each summary. Factor key columns keep their levels, and a missing
+#' key is a key of its own, apart from the text "NA".
 #'
 #' @param data Data frame: The chart data.
 #' @param keys Character: Key columns: a bar's category and group, or a
@@ -42,7 +43,7 @@ aggregate_rows <- function(data, keys, values, fn = NULL, count = NULL) {
   }
   key <- do.call(
     paste,
-    c(lapply(keys, function(k) as.character(data[[k]])), sep = "\r")
+    lapply(keys, function(k) match(data[[k]], unique(data[[k]])))
   )
   first <- !duplicated(key)
   out <- lapply(keys, function(k) data[[k]][first])

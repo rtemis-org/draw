@@ -1639,16 +1639,27 @@ var RtemisDraw = (() => {
     if (ms % 864e5 === 0) return iso.slice(0, 10);
     return `${iso.slice(0, 10)} ${iso.slice(11, ms % 1e3 === 0 ? 19 : 23)}`;
   }
+  var isMissing = (v) => v === null || v === void 0 || Number.isNaN(v);
   function textColumn(data, name, member) {
-    const values = column(data.columns, name, member);
-    if (!isTime(data, name)) return values.map((v) => String(v));
-    return values.map((v) => {
-      const ms = timeMs(v);
+    const time = isTime(data, name);
+    return column(data.columns, name, member).map((v) => {
+      if (isMissing(v)) return null;
+      const ms = time ? timeMs(v) : null;
       return ms === null ? String(v) : timeLabel(ms);
     });
   }
+  function completeText(data, name, member, what) {
+    return textColumn(data, name, member).map((v, i) => {
+      if (v === null) {
+        throw new Error(
+          `Column '${name}' (config member '${member}') must hold ${what} in every row; row ${i + 1} is missing.`
+        );
+      }
+      return v;
+    });
+  }
   function distinct(values, levels) {
-    const seen = new Set(values);
+    const seen = new Set(values.filter((v) => v !== null));
     const ordered = (levels ?? []).filter((level) => seen.has(level));
     const known = new Set(ordered);
     return [...ordered, ...[...seen].filter((v) => !known.has(v))];
@@ -1699,7 +1710,13 @@ var RtemisDraw = (() => {
     if (!config.x) {
       throw new Error("A bar chart needs `x` set to draw.");
     }
-    const xs = textColumn(data, config.x, "x");
+    const allX = textColumn(data, config.x, "x");
+    const allGroups = config.group ? textColumn(data, config.group, "group") : null;
+    const rows = allX.flatMap(
+      (x, row) => x === null || allGroups && allGroups[row] === null ? [] : [row]
+    );
+    const kept = (values) => rows.map((row) => values[row]);
+    const xs = kept(allX);
     const aggregate = config.aggregate ?? "none";
     const counting = yColumns.length === 0;
     if (counting && aggregate !== "none") {
@@ -1707,10 +1724,10 @@ var RtemisDraw = (() => {
         "`aggregate` combines the values of `y`, and `y` is unset: each bar counts the rows of its category."
       );
     }
-    const frequency = data.frequency ? column(source, data.frequency, "frequency") : null;
-    const valuesOf = (y) => y === null ? xs.map((_, row) => frequency ? numberOrNull(frequency[row]) : 1) : column(source, y, "y").map(numberOrNull);
+    const frequency = data.frequency ? kept(column(source, data.frequency, "frequency")) : null;
+    const valuesOf = (y) => y === null ? xs.map((_, row) => frequency ? numberOrNull(frequency[row]) : 1) : kept(column(source, y, "y")).map(numberOrNull);
     const measures = counting ? [null] : [...yColumns];
-    const groupValues = config.group ? textColumn(data, config.group, "group") : null;
+    const groupValues = allGroups ? kept(allGroups) : null;
     if (!counting) requireOneRowPer(xs, groupValues ?? void 0);
     let categories;
     let series;
@@ -3637,7 +3654,6 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     name_value: (p) => `${p.name ?? ""}: ${formatNumber(p.value)}`,
     name_percent: "{b}: {d}%"
   };
-  var isMissing = (v) => v === null || v === void 0 || typeof v === "number" && Number.isNaN(v);
   function pieSlices(data, config) {
     return labeledSums(data, config, "A pie chart");
   }
@@ -3647,16 +3663,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     if (!valueName || !labelName) {
       throw new Error(`${chart} needs the config members 'values' and 'labels' set.`);
     }
-    const raw = column(data.columns, labelName, "labels");
-    const labels = textColumn(data, labelName, "labels");
+    const labels = completeText(data, labelName, "labels", "a label");
     const values = column(data.columns, valueName, "values");
     const sums = /* @__PURE__ */ new Map();
     labels.forEach((label, i) => {
-      if (isMissing(raw[i])) {
-        throw new Error(
-          `Column '${labelName}' (config member 'labels') must hold a label in every row; row ${i + 1} is missing.`
-        );
-      }
       const v = values[i];
       if (typeof v !== "number" || !Number.isFinite(v) || v < 0) {
         throw new Error(
@@ -3814,7 +3824,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
   function buildGanttOption(data, config, appearance = {}) {
     const labelColumn = config.label ?? "label";
-    const labels = textColumn(data, labelColumn, "label");
+    const labels = completeText(data, labelColumn, "label", "a label");
     if (labels.length === 0) throw new Error("A Gantt chart needs at least one task.");
     const bound = (member) => {
       const name = config[member] ?? member;
@@ -3831,11 +3841,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     };
     const starts = bound("start");
     const ends = bound("end");
-    const tips = config.tooltip ? textColumn(data, config.tooltip, "tooltip") : labels;
+    const tips = config.tooltip ? textColumn(data, config.tooltip, "tooltip").map((tip, i) => tip ?? labels[i]) : labels;
     const flags = config.border ? column(data.columns, config.border, "border").map((v) => v === true || v === 1 ? 1 : 0) : null;
     const rows = distinct(labels);
     const rowOf = new Map(rows.map((r, i) => [r, i]));
-    const groups = config.group ? textColumn(data, config.group, "group") : null;
+    const groups = config.group ? completeText(data, config.group, "group", "a group") : null;
     const levels = groups ? distinct(groups, levelsOf(data, config.group)) : [""];
     const palette = asArray(config.palette);
     const colors = palette.length > 0 ? palette : appearance.palette ?? [];
@@ -5282,14 +5292,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         y: select(y, allRows)
       }));
     }
-    const raw = column(data.columns, config.group, "group");
     const labels = textColumn(data, config.group, "group");
-    const missing = (v) => v === null || v === void 0 || Number.isNaN(v);
-    const present3 = labels.filter((_, row) => !missing(raw[row]));
-    const groups = distinct(present3, levelsOf(data, config.group));
+    const groups = distinct(labels, levelsOf(data, config.group));
     const multiY = yColumns.length > 1;
     return groups.flatMap((g) => {
-      const rows = allRows.filter((row) => !missing(raw[row]) && labels[row] === g);
+      const rows = allRows.filter((row) => labels[row] === g);
       return yColumns.map((y) => ({
         name: groups.length > 1 ? multiY ? `${y} / ${g}` : g : y,
         column: y,
@@ -6176,14 +6183,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         rows: rowsOf(y, all)
       }));
     }
-    const raw = column(data.columns, config.group, "group");
     const labels = textColumn(data, config.group, "group");
-    const missing = (v) => v === null || v === void 0 || Number.isNaN(v);
-    const present3 = labels.filter((_, row) => !missing(raw[row]));
-    const groups = distinct(present3, levelsOf(data, config.group));
+    const groups = distinct(labels, levelsOf(data, config.group));
     const multiY = yColumns.length > 1;
     return groups.flatMap((g, gi) => {
-      const rows = all.filter((row) => !missing(raw[row]) && labels[row] === g);
+      const rows = all.filter((row) => labels[row] === g);
       return yColumns.map((y, yi) => ({
         y,
         group: g,
@@ -7029,7 +7033,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const groups = groupName ? textColumn(data, groupName, "group") : null;
     const names = groups ? distinct(groups, levelsOf(data, groupName)) : n > 0 ? [RADAR_ALL_ROWS] : [];
     const rowsOf = new Map(names.map((name) => [name, []]));
-    for (let i = 0; i < n; i++) rowsOf.get(groups ? groups[i] : RADAR_ALL_ROWS)?.push(i);
+    for (let i = 0; i < n; i++) {
+      const name = groups ? groups[i] : RADAR_ALL_ROWS;
+      if (typeof name === "string") rowsOf.get(name)?.push(i);
+    }
     const aggregate = config.aggregate ?? "none";
     return names.map((name) => {
       const rows = rowsOf.get(name);
@@ -7124,8 +7131,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   function sankeyLinks(data, config) {
     const sourceName = config.source ?? "source";
     const valueName = config.value ?? "value";
-    const sources = textColumn(data, sourceName, "source");
-    const targets = textColumn(data, config.target ?? "target", "target");
+    const sources = completeText(data, sourceName, "source", "a node");
+    const targets = completeText(data, config.target ?? "target", "target", "a node");
     const values = column(data.columns, valueName, "value");
     const sums = /* @__PURE__ */ new Map();
     sources.forEach((source, i) => {
@@ -10907,12 +10914,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         return parts.map((b) => sample(b.label, axis, xs, numbers(b.name, b.member), () => true));
       }
       const groups = textColumn(data, config.group, "group");
-      const raw = column(data.columns, config.group, "group");
-      const present3 = (i) => raw[i] !== null && raw[i] !== void 0;
-      const levels = distinct(
-        groups.filter((_, i) => present3(i)),
-        levelsOf(data, config.group)
-      );
+      const levels = distinct(groups, levelsOf(data, config.group));
       return parts.flatMap((b) => {
         const ys = numbers(b.name, b.member);
         return levels.map(
@@ -10921,7 +10923,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
             axis,
             xs,
             ys,
-            (i) => present3(i) && groups[i] === level
+            (i) => groups[i] === level
           )
         );
       });

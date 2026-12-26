@@ -148,3 +148,15 @@ test_that("a spectrogram in decibels is the same in any unit", {
     diff(range(decibels(1e-18)[["values"]]))
   )
 })
+
+test_that("a missing category is apart from the text NA", {
+  data <- data.frame(g = c("a", NA, "a", "NA"), y = c(1, 2, 3, 4))
+  counts <- request_json(draw(setup_BarConfig(x = "g"), data = data))
+  expect_match(counts, '".count":[2,1,1]', fixed = TRUE)
+  expect_match(counts, '"g":["a",null,"NA"]', fixed = TRUE)
+  sums <- request_json(draw(
+    setup_BarConfig(x = "g", y = "y", aggregate = "sum"),
+    data = data
+  ))
+  expect_match(sums, '"y":[4,2,4]', fixed = TRUE)
+})

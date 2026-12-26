@@ -251,12 +251,7 @@ function samples(
       return parts.map((b) => sample(b.label, axis, xs, numbers(b.name, b.member), () => true));
     }
     const groups = textColumn(data, config.group, "group");
-    const raw = column(data.columns, config.group, "group");
-    const present = (i: number) => raw[i] !== null && raw[i] !== undefined;
-    const levels = distinct(
-      groups.filter((_, i) => present(i)),
-      levelsOf(data, config.group),
-    );
+    const levels = distinct(groups, levelsOf(data, config.group));
     return parts.flatMap((b) => {
       const ys = numbers(b.name, b.member);
       return levels.map((level) =>
@@ -265,7 +260,7 @@ function samples(
           axis,
           xs,
           ys,
-          (i) => present(i) && groups[i] === level,
+          (i) => groups[i] === level,
         ),
       );
     });

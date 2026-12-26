@@ -4,6 +4,7 @@ import {
   asArray,
   type ColumnNames,
   column,
+  completeText,
   distinct,
   isTime,
   levelsOf,
@@ -114,7 +115,7 @@ export function buildGanttOption(
   appearance: GanttAppearance = {},
 ): Record<string, unknown> {
   const labelColumn = config.label ?? "label";
-  const labels = textColumn(data, labelColumn, "label");
+  const labels = completeText(data, labelColumn, "label", "a label");
   if (labels.length === 0) throw new Error("A Gantt chart needs at least one task.");
   const bound = (member: "start" | "end") => {
     const name = config[member] ?? member;
@@ -131,14 +132,16 @@ export function buildGanttOption(
   };
   const starts = bound("start");
   const ends = bound("end");
-  const tips = config.tooltip ? textColumn(data, config.tooltip, "tooltip") : labels;
+  const tips = config.tooltip
+    ? textColumn(data, config.tooltip, "tooltip").map((tip, i) => tip ?? labels[i])
+    : labels;
   const flags = config.border
     ? column(data.columns, config.border, "border").map((v) => (v === true || v === 1 ? 1 : 0))
     : null;
 
   const rows = distinct(labels);
   const rowOf = new Map(rows.map((r, i) => [r, i]));
-  const groups = config.group ? textColumn(data, config.group, "group") : null;
+  const groups = config.group ? completeText(data, config.group, "group", "a group") : null;
   const levels = groups ? distinct(groups, levelsOf(data, config.group as string)) : [""];
 
   const palette = asArray(config.palette);

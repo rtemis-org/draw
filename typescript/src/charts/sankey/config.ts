@@ -4,8 +4,8 @@ import {
   asArray,
   type ColumnNames,
   column,
+  completeText,
   type TabularData,
-  textColumn,
 } from "../../shared/source.ts";
 import { RTEMIS_PALETTE } from "../../theme/tokens.ts";
 
@@ -92,8 +92,8 @@ export interface SankeyLink {
 export function sankeyLinks(data: TabularData, config: SankeyChartConfig): SankeyLink[] {
   const sourceName = config.source ?? "source";
   const valueName = config.value ?? "value";
-  const sources = textColumn(data, sourceName, "source");
-  const targets = textColumn(data, config.target ?? "target", "target");
+  const sources = completeText(data, sourceName, "source", "a node");
+  const targets = completeText(data, config.target ?? "target", "target", "a node");
   const values = column(data.columns, valueName, "value");
   const sums = new Map<string, SankeyLink>();
   sources.forEach((source, i) => {

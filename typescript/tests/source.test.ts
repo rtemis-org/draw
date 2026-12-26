@@ -4,9 +4,10 @@ import { buildGanttOption } from "../src/charts/gantt/config.ts";
 import { buildLineOption } from "../src/charts/line/config.ts";
 import { buildPieOption } from "../src/charts/pie/config.ts";
 import { buildRadarOption } from "../src/charts/radar/config.ts";
+import { buildSankeyOption } from "../src/charts/sankey/config.ts";
 import { buildScatterOption } from "../src/charts/scatter/config.ts";
 import { buildTreemapOption } from "../src/charts/treemap/config.ts";
-import { column, isTime, levelsOf } from "../src/shared/source.ts";
+import { column, distinct, isTime, levelsOf, textColumn } from "../src/shared/source.ts";
 
 describe("columns named as members every object inherits", () => {
   const names = ["toString", "valueOf", "constructor"];
@@ -39,5 +40,44 @@ describe("columns named as members every object inherits", () => {
       };
       expect(build(name)).toEqual(build("g").map((t) => t.replaceAll('"g"', `"${name}"`)));
     }
+  });
+});
+
+describe("missing categories", () => {
+  const missing = { g: ["a", null, "a", "null", "NA"], u: [1, 2, 3, 4, 5], v: [2, 3, 4, 5, 6] };
+  const series = (option: Record<string, unknown>) =>
+    option.series as { name?: string; data: unknown[] }[];
+
+  it("are apart from the text of a category", () => {
+    expect(textColumn({ columns: missing }, "g", "x")).toEqual(["a", null, "a", "null", "NA"]);
+    expect(distinct([null, "b", "null", null], ["null"])).toEqual(["null", "b"]);
+  });
+
+  it("belong to no bar", () => {
+    const counts = buildBarOption({ columns: missing }, { x: "g" });
+    expect((counts.xAxis as { data: unknown }).data).toEqual(["a", "null", "NA"]);
+    expect(series(counts)[0]?.data).toEqual([2, 1, 1]);
+    const columns = { g: ["a", null, "b"], h: ["p", "p", null], u: [1, 2, 3] };
+    const plain = buildBarOption({ columns }, { x: "g", y: "u" });
+    expect((plain.xAxis as { data: unknown }).data).toEqual(["a", "b"]);
+    expect(series(plain)[0]?.data).toEqual([1, 3]);
+    const grouped = buildBarOption({ columns }, { x: "g", y: "u", group: "h" });
+    expect((grouped.xAxis as { data: unknown }).data).toEqual(["a"]);
+    expect(series(grouped)[0]?.data).toEqual([1]);
+  });
+
+  it("belong to no polygon of a radar chart", () => {
+    const columns = { g: ["a", null], u: [1, 2], v: [3, 4] };
+    const option = buildRadarOption({ columns }, { indicators: ["u", "v"], group: "g" });
+    expect(JSON.stringify(option.series)).not.toContain("null");
+  });
+
+  it("stop a chart that needs each row's name", () => {
+    const link = { columns: { source: ["a", null], target: ["b", "c"], value: [1, 2] } };
+    expect(() => buildSankeyOption(link, {})).toThrow(
+      "Column 'source' (config member 'source') must hold a node in every row; row 2 is missing.",
+    );
+    const tasks = { columns: { label: ["a", null], start: [0, 1], end: [1, 2] } };
+    expect(() => buildGanttOption(tasks, {})).toThrow("Column 'label'");
   });
 });

@@ -104,7 +104,8 @@ interface BarSeries {
  * value column, empty where a category lacks the group. With `y` unset, each
  * bar is the number of rows of its category and group: the sum of the data's
  * `frequency` column, or one per row. Distinct categories and groups follow
- * their column's levels, then order of appearance.
+ * their column's levels, then order of appearance. A row without a category, or
+ * without a group where `group` is set, belongs to no bar.
  */
 export function buildBarOption(
   data: TabularData,
@@ -116,7 +117,13 @@ export function buildBarOption(
   if (!config.x) {
     throw new Error("A bar chart needs `x` set to draw.");
   }
-  const xs = textColumn(data, config.x, "x");
+  const allX = textColumn(data, config.x, "x");
+  const allGroups = config.group ? textColumn(data, config.group, "group") : null;
+  const rows = allX.flatMap((x, row) =>
+    x === null || (allGroups && allGroups[row] === null) ? [] : [row],
+  );
+  const kept = <T>(values: readonly unknown[]) => rows.map((row) => values[row] as T);
+  const xs = kept<string>(allX);
   const aggregate = config.aggregate ?? "none";
   const counting = yColumns.length === 0;
   if (counting && aggregate !== "none") {
@@ -124,13 +131,15 @@ export function buildBarOption(
       "`aggregate` combines the values of `y`, and `y` is unset: each bar counts the rows of its category.",
     );
   }
-  const frequency = data.frequency ? column(source, data.frequency, "frequency") : null;
+  const frequency = data.frequency
+    ? kept<unknown>(column(source, data.frequency, "frequency"))
+    : null;
   const valuesOf = (y: string | null): (number | null)[] =>
     y === null
       ? xs.map((_, row) => (frequency ? numberOrNull(frequency[row]) : 1))
-      : column(source, y, "y").map(numberOrNull);
+      : kept<unknown>(column(source, y, "y")).map(numberOrNull);
   const measures: (string | null)[] = counting ? [null] : [...yColumns];
-  const groupValues = config.group ? textColumn(data, config.group, "group") : null;
+  const groupValues = allGroups ? kept<string>(allGroups) : null;
   // A bar is one category and group: two rows for one bar would draw two
   // bars under one label, or keep one of them.
   if (!counting) requireOneRowPer(xs, groupValues ?? undefined);
