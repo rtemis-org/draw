@@ -3519,6 +3519,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       })),
       xAxis: names.map((_, i) => ({
         type: "value",
+        ...input.xAxis,
         min: input.x[0],
         max: input.x[1],
         gridIndex: i,
@@ -4835,6 +4836,39 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       }
     }
   }
+  function isTimeColumn(data, config) {
+    const xs = asArray(config.x);
+    const times = xs.filter((name) => isTime(data, name));
+    if (times.length === 0) return false;
+    if (times.length < xs.length) {
+      throw new Error(
+        "The columns of `x` must all be times or all be numbers, not both. Draw them in two charts."
+      );
+    }
+    if (config.density) {
+      throw new Error("`density` must be false for a time column, not true. Leave it out.");
+    }
+    const { normalization = "count", bin_stat: stat = "count" } = config;
+    if (normalization === "density" || normalization === "count_density") {
+      throw new Error(
+        `\`normalization\` must be "count", "probability", or "percent" for a time column, not "${normalization}".`
+      );
+    }
+    if (stat !== "count") {
+      throw new Error(`\`bin_stat\` must be "count" for a time column, not "${stat}".`);
+    }
+    return true;
+  }
+  function timeTooltip(names, shown) {
+    return (params) => {
+      const p = params;
+      const lines = shown.map((d) => {
+        const value = p.value[d];
+        return `${names[d]}: ${escapeHtml(d < 2 ? timeLabel(value) : formatNumber(value))}`;
+      });
+      return [`${p.marker ?? ""}${escapeHtml(p.seriesName ?? "")}`, ...lines].join("<br/>");
+    };
+  }
   function normalize(counts, widths, n, normalization) {
     if (n === 0) return counts.map(() => 0);
     const scale = {
@@ -4863,6 +4897,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         );
       }
     }
+    const time = isTimeColumn(data, config);
     const normalization = config.normalization ?? "count";
     const binStat = config.bin_stat ?? "count";
     const barMode = config.bar_mode ?? "overlay";
@@ -4879,7 +4914,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const widths = edges.slice(1).map((e, i) => e - edges[i]);
     const first = widths[0];
     const equalWidth = widths.every((w) => Math.abs(w / first - 1) < 1e-7);
-    if (binStat === "count" && !equalWidth && normalization !== "density" && normalization !== "count_density") {
+    if (binStat === "count" && !time && !equalWidth && normalization !== "density" && normalization !== "count_density") {
       throw new Error('Use `normalization = "density"` or `"count_density"` for unequal-width bins.');
     }
     const names = samples2.map((s, i) => s.name ?? `Series ${i + 1}`);
@@ -4887,6 +4922,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const fillAlpha = config.fill_alpha ?? (barMode === "overlay" && !ridge && nonempty > 1 ? 0.5 : 0.75);
     const borderAlpha = config.border_alpha ?? 1;
     const height = heightName(config);
+    const dimensions2 = ["Lower", "Upper", height, "Count"];
+    const shown = normalization === "count" && binStat === "count" ? [0, 1, 3] : [0, 1, 2, 3];
     const heights = samples2.map(
       (s) => binStat === "count" ? normalize(s.counts, widths, s.n, normalization) : [...s.values ?? []]
     );
@@ -4901,11 +4938,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         renderItem: HISTOGRAM,
         clip: true,
         z: 2,
-        dimensions: ["Lower", "Upper", height, "Count"],
+        dimensions: dimensions2,
         encode: {
           x: [0, 1],
           y: 2,
-          tooltip: normalization === "count" && binStat === "count" ? [0, 1, 3] : [0, 1, 2, 3]
+          tooltip: shown
         },
         data: s.counts.map((c, b) => [edges[b], edges[b + 1], heights[i]?.[b] ?? 0, c])
       });
@@ -4948,13 +4985,18 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const ylab = config.ylab || null;
     const common = {
       ...config.title ? { title: { text: config.title } } : {},
-      tooltip: { trigger: "item", valueFormatter: tooltipValue },
+      tooltip: {
+        trigger: "item",
+        ...time ? { formatter: timeTooltip(dimensions2, shown) } : { valueFormatter: tooltipValue }
+      },
+      ...time ? { useUTC: true } : {},
       // A custom bar hovered during an update transition leaves the y axis at
       // an intermediate scale (ECharts 6.1.0), so updates apply at once.
       animationDurationUpdate: 0,
       ...colors && colors.length > 0 ? { color: [...colors] } : {},
       ...appearance.animation === void 0 ? {} : { animation: appearance.animation }
     };
+    const timeAxis = { type: "time", axisLabel: { ...TIME_AXIS_LABEL } };
     if (ridge && samples2.length > 1) {
       const curveX = series.filter((s) => s.type === "line").flatMap((s) => s.data.map((d) => d[0]));
       return ridgeOption({
@@ -4964,12 +5006,12 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         x: extent(curveX, edges[0], edges[edges.length - 1]),
         y: [low, high],
         xlab,
+        ...time ? { xAxis: timeAxis } : {},
         zoom: config.zoom ?? false
       });
     }
     const xAxis = {
-      type: "value",
-      scale: true,
+      ...time ? timeAxis : { type: "value", scale: true },
       ...xlab ? { name: xlab } : {}
     };
     const yAxis = {

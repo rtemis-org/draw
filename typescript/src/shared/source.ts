@@ -30,7 +30,7 @@ export interface TabularData {
 export type ColumnType = "time";
 
 /** Whether the data declares a column as a time. */
-export function isTime(data: TabularData, name: string): boolean {
+export function isTime(data: Pick<TabularData, "types">, name: string): boolean {
   return Boolean(data.types && Object.hasOwn(data.types, name) && data.types[name] === "time");
 }
 

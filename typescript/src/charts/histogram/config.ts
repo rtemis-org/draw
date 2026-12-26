@@ -1,9 +1,20 @@
-import { tooltipValue } from "../../shared/format.ts";
-import { axisZoom, cartesianGrid, type MarginMembers } from "../../shared/layout.ts";
+import { escapeHtml, formatNumber, tooltipValue } from "../../shared/format.ts";
+import {
+  axisZoom,
+  cartesianGrid,
+  type MarginMembers,
+  TIME_AXIS_LABEL,
+} from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { extent } from "../../shared/limits.ts";
 import { ridgeOption } from "../../shared/ridge.ts";
-import { asArray, type ColumnNames } from "../../shared/source.ts";
+import {
+  asArray,
+  type ColumnNames,
+  type ColumnType,
+  isTime,
+  timeLabel,
+} from "../../shared/source.ts";
 import type { BreaksRule } from "./edges.ts";
 import { HISTOGRAM, type HistogramPayload } from "./renderers.ts";
 
@@ -151,8 +162,11 @@ export interface HistogramSample {
  * rtemis.draw bins in R, rtemislive in DuckDB.
  */
 export interface HistogramData {
+  /** Bin edges, strictly increasing; of a time column, as epoch milliseconds in UTC. */
   readonly edges: readonly number[];
   readonly samples: readonly HistogramSample[];
+  /** The type of a column of `x` whose values are not numbers, by column name. */
+  readonly types?: Readonly<Record<string, ColumnType>>;
 }
 
 /** What is not chart config: the theme palette and animation. */
@@ -211,6 +225,50 @@ export function histogramValueLabel(
   }
 }
 
+/**
+ * Whether the columns of `x` are times, which every one of them or none must
+ * be. Bins of the calendar differ in width, as months do, so a bar's height is
+ * a count or its share of the sample; a density would be per millisecond.
+ */
+function isTimeColumn(data: HistogramData, config: HistogramChartConfig): boolean {
+  const xs = asArray(config.x);
+  const times = xs.filter((name) => isTime(data, name));
+  if (times.length === 0) return false;
+  if (times.length < xs.length) {
+    throw new Error(
+      "The columns of `x` must all be times or all be numbers, not both. Draw them in two charts.",
+    );
+  }
+  if (config.density) {
+    throw new Error("`density` must be false for a time column, not true. Leave it out.");
+  }
+  const { normalization = "count", bin_stat: stat = "count" } = config;
+  if (normalization === "density" || normalization === "count_density") {
+    throw new Error(
+      `\`normalization\` must be "count", "probability", or "percent" for a time column, not "${normalization}".`,
+    );
+  }
+  if (stat !== "count") {
+    throw new Error(`\`bin_stat\` must be "count" for a time column, not "${stat}".`);
+  }
+  return true;
+}
+
+/**
+ * The tooltip of a bin on a time axis: the lines of the numeric one, the
+ * dimensions `shown` by their `names`, with the edges as times in UTC.
+ */
+function timeTooltip(names: readonly string[], shown: readonly number[]) {
+  return (params: unknown): string => {
+    const p = params as { marker?: string; seriesName?: string; value: number[] };
+    const lines = shown.map((d) => {
+      const value = p.value[d] as number;
+      return `${names[d]}: ${escapeHtml(d < 2 ? timeLabel(value) : formatNumber(value))}`;
+    });
+    return [`${p.marker ?? ""}${escapeHtml(p.seriesName ?? "")}`, ...lines].join("<br/>");
+  };
+}
+
 /** Bar heights of one sample on a normalization scale; an empty sample is all zeros. */
 function normalize(
   counts: readonly number[],
@@ -235,6 +293,8 @@ function normalize(
  * numeric x axis, drawn by the `rtemis.histogram.v1` renderer that
  * {@link registerRenderers} registers; `bar_mode` overlays, dodges, or stacks
  * the samples, and `mode` ridge gives each sample a row on a shared x range.
+ * Where `types` declares the column a time, the x axis is a time axis in UTC,
+ * and counts stand on bins of any width.
  * With `density`, each sample's kernel density is drawn on the bins' scale.
  */
 export function buildHistogramOption(
@@ -258,6 +318,7 @@ export function buildHistogramOption(
       );
     }
   }
+  const time = isTimeColumn(data, config);
   const normalization = config.normalization ?? "count";
   const binStat = config.bin_stat ?? "count";
   const barMode = config.bar_mode ?? "overlay";
@@ -276,6 +337,7 @@ export function buildHistogramOption(
   const equalWidth = widths.every((w) => Math.abs(w / first - 1) < 1e-7);
   if (
     binStat === "count" &&
+    !time &&
     !equalWidth &&
     normalization !== "density" &&
     normalization !== "count_density"
@@ -289,6 +351,8 @@ export function buildHistogramOption(
     config.fill_alpha ?? (barMode === "overlay" && !ridge && nonempty > 1 ? 0.5 : 0.75);
   const borderAlpha = config.border_alpha ?? 1;
   const height = heightName(config);
+  const dimensions = ["Lower", "Upper", height, "Count"];
+  const shown = normalization === "count" && binStat === "count" ? [0, 1, 3] : [0, 1, 2, 3];
   const heights = samples.map((s) =>
     binStat === "count" ? normalize(s.counts, widths, s.n, normalization) : [...(s.values ?? [])],
   );
@@ -304,11 +368,11 @@ export function buildHistogramOption(
       renderItem: HISTOGRAM,
       clip: true,
       z: 2,
-      dimensions: ["Lower", "Upper", height, "Count"],
+      dimensions,
       encode: {
         x: [0, 1],
         y: 2,
-        tooltip: normalization === "count" && binStat === "count" ? [0, 1, 3] : [0, 1, 2, 3],
+        tooltip: shown,
       },
       data: s.counts.map((c, b) => [edges[b], edges[b + 1], heights[i]?.[b] ?? 0, c]),
     });
@@ -372,7 +436,11 @@ export function buildHistogramOption(
   const ylab = config.ylab || null;
   const common = {
     ...(config.title ? { title: { text: config.title } } : {}),
-    tooltip: { trigger: "item", valueFormatter: tooltipValue },
+    tooltip: {
+      trigger: "item",
+      ...(time ? { formatter: timeTooltip(dimensions, shown) } : { valueFormatter: tooltipValue }),
+    },
+    ...(time ? { useUTC: true } : {}),
     // A custom bar hovered during an update transition leaves the y axis at
     // an intermediate scale (ECharts 6.1.0), so updates apply at once.
     animationDurationUpdate: 0,
@@ -380,6 +448,7 @@ export function buildHistogramOption(
     ...(appearance.animation === undefined ? {} : { animation: appearance.animation }),
   };
 
+  const timeAxis = { type: "time", axisLabel: { ...TIME_AXIS_LABEL } };
   if (ridge && samples.length > 1) {
     const curveX = series
       .filter((s) => s.type === "line")
@@ -391,13 +460,13 @@ export function buildHistogramOption(
       x: extent(curveX, edges[0], edges[edges.length - 1]),
       y: [low, high],
       xlab,
+      ...(time ? { xAxis: timeAxis } : {}),
       zoom: config.zoom ?? false,
     });
   }
 
   const xAxis: Record<string, unknown> = {
-    type: "value",
-    scale: true,
+    ...(time ? timeAxis : { type: "value", scale: true }),
     ...(xlab ? { name: xlab } : {}),
   };
   const yAxis: Record<string, unknown> = {
