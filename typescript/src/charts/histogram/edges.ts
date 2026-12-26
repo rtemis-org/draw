@@ -3,6 +3,7 @@
  * count of `nclass.Sturges()`, `nclass.scott()`, and `nclass.FD()`, and the
  * edges `graphics::hist()` takes from `pretty()` over the range. rtemislive
  * computes the summary in DuckDB and counts the bins there.
+ * {@link decimalEdges} gives edges at multiples of a round decimal width.
  */
 
 /** The summary of the values to bin that the class-count rules read. */
@@ -121,6 +122,81 @@ export function pretty(lo: number, hi: number, n = 5, minN = Math.floor(n / 3)):
     const v = i === k ? u : l + i * by;
     return Math.abs(v) < 1e-14 * by ? 0 : v;
   });
+}
+
+/** The fewest and the most bins that {@link decimalEdges} allows a sample of any size. */
+const FEWEST_BINS = 5;
+const MOST_BINS = 20;
+
+/** The exponent of the smallest power of ten that a double holds apart from 0. */
+const LEAST_EXPONENT = -323;
+
+/**
+ * The edge at `k` widths of `digit` times ten to the power `exponent` from 0:
+ * the double nearest its decimal text. A product `k * width` differs from it,
+ * as `3 * 0.1` differs from `0.3`.
+ */
+function decimalEdge(k: bigint, digit: number, exponent: number): number {
+  return Number(`${k * BigInt(digit)}e${exponent}`);
+}
+
+/**
+ * The edges at multiples of a width whose bins hold `lo` to `hi`, or `null`
+ * where they are more than `most` bins or two of them are one double.
+ */
+function edgesOfWidth(
+  lo: number,
+  hi: number,
+  most: number,
+  digit: number,
+  exponent: number,
+): number[] | null {
+  const width = decimalEdge(1n, digit, exponent);
+  // The halves keep the difference of two numbers near the largest double finite.
+  if (width === 0 || (hi / 2 - lo / 2) / width > most) return null;
+  let first = BigInt(Math.floor(lo / width));
+  // The quotient is rounded, so the comparison with the edges decides.
+  while (decimalEdge(first, digit, exponent) > lo) first -= 1n;
+  while (decimalEdge(first + 1n, digit, exponent) <= lo) first += 1n;
+  const edges = [decimalEdge(first, digit, exponent)];
+  for (let k = first + 1n; (edges.at(-1) as number) <= hi; k += 1n) {
+    const edge = decimalEdge(k, digit, exponent);
+    if (edges.length > most || edge === edges.at(-1)) return null;
+    edges.push(edge);
+  }
+  return edges;
+}
+
+/**
+ * Edges at multiples of a round width, for bins that hold their lower edge and
+ * not their upper one: the smallest width of 1, 2, or 5 times a power of ten
+ * that gives at most twice the square root of `n` bins, between 5 and 20. The
+ * largest value lies below the last edge. Whole numbers (`isWhole`) take a
+ * width of at least 1. Where all values are equal, the width is the power of
+ * ten of the value: 5.3 lies in the bin from 5 to 6, and 120 in 100 to 200.
+ *
+ * A host places a value by comparison with the edges. A division by the width
+ * puts 0.3 into the bin that ends at 0.3.
+ */
+export function decimalEdges(
+  { n, min, max }: Pick<HistogramSummary, "n" | "min" | "max">,
+  isWhole = false,
+): number[] {
+  const most = Math.min(MOST_BINS, Math.max(FEWEST_BINS, Math.floor(Math.sqrt(4 * n))));
+  const least = isWhole ? 0 : LEAST_EXPONENT;
+  if (min === max && !isWhole) {
+    const exponent = Number(min.toExponential().split("e")[1]);
+    const edges = edgesOfWidth(min, max, most, 1, Math.max(exponent, least));
+    if (edges) return edges;
+  }
+  // A power of ten below the width that divides the range into the most bins.
+  const start = Math.floor(Math.log10(max / most - min / most)) - 1;
+  for (let exponent = Math.max(start, least); ; exponent += 1) {
+    for (const digit of [1, 2, 5]) {
+      const edges = edgesOfWidth(min, max, most, digit, exponent);
+      if (edges) return edges;
+    }
+  }
 }
 
 /**

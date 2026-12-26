@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   type BreaksRule,
   classCount,
+  decimalEdges,
   type HistogramSummary,
   histogramEdges,
   pretty,
@@ -64,4 +65,56 @@ describe("pretty", () => {
       close(pretty(p.lo, p.hi, p.n, 1), p.edges);
     });
   }
+});
+
+/** Cases of one rule in every language: another implementation reads the same file. */
+interface BinCase {
+  name: string;
+  values: number[];
+  /** How often each value occurs. */
+  times: number;
+  is_whole: boolean;
+  edges: number[];
+  counts: number[];
+}
+
+describe("decimalEdges", () => {
+  const { cases } = JSON.parse(
+    readFileSync(new URL("./fixtures/histogram-bins.json", import.meta.url), "utf8"),
+  ) as { cases: BinCase[] };
+  const edgesOf = (values: number[], times = 1, isWhole = false) => {
+    const [min, max] = [Math.min(...values), Math.max(...values)];
+    return decimalEdges({ n: values.length * times, min, max }, isWhole);
+  };
+  const countsOf = (values: number[], edges: number[]) =>
+    edges.slice(1).map((upper, i) => {
+      const lower = edges[i] as number;
+      return values.filter((x) => lower <= x && x < upper).length;
+    });
+
+  it.each(cases)("gives the bins of $name", (c) => {
+    const edges = edgesOf(c.values, c.times, c.is_whole);
+    expect(edges).toEqual(c.edges);
+    expect(countsOf(c.values, edges).map((n) => n * c.times)).toEqual(c.counts);
+  });
+
+  it("holds every value of a range of any size and place", () => {
+    // The generator of Park and Miller, for the same ranges on every run.
+    let seed = 1;
+    const random = () => {
+      seed = (seed * 48271) % 2147483647;
+      return seed / 2147483647;
+    };
+    for (let i = 0; i < 5000; i += 1) {
+      const middle = (random() - 0.5) * 10 ** (random() * 40 - 20);
+      const spread = random() * 10 ** (random() * 40 - 20);
+      const values = [middle - spread, middle, middle + spread];
+      const n = Math.ceil(10 ** (random() * 6));
+      const edges = edgesOf(values, n);
+      expect(edges.length).toBeGreaterThan(1);
+      expect(edges.length).toBeLessThanOrEqual(21);
+      expect(countsOf(values, edges).reduce((a, b) => a + b)).toBe(3);
+      expect(edges.every((e, k) => k === 0 || (edges[k - 1] as number) < e)).toBe(true);
+    }
+  });
 });
