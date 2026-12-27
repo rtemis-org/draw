@@ -31,6 +31,9 @@
 #' @param opacity Numeric `[0, 1]`: Fill opacity.
 #' @param outline_width Numeric `[0, Inf)`: Boundary line width.
 #' @param show_boundaries,show_legend Logical: Whether to draw each.
+#' @param show_insets Logical: Whether a map of states or counties draws Alaska,
+#'   reduced in size, and Hawaii as insets at the lower left, and not at their own
+#'   places, outside the view on which the map opens.
 #' @param legend_position,tooltip_position Character: Corner
 #'   each overlay is anchored to.
 #' @param value_label Optional Character: Label for the value in the legend and
@@ -112,6 +115,10 @@ ChoroplethConfig <- new_class(
       min = 0,
       description = "Boundary line width."
     ),
+    show_insets = prop_boolean(
+      FALSE,
+      description = "Draw Alaska and Hawaii as insets of a map of the United States."
+    ),
     show_legend = prop_boolean(TRUE, description = "Draw the legend."),
     legend_position = prop_string(
       "bottom-right",
@@ -175,6 +182,7 @@ setup_ChoroplethConfig <- function(
   opacity = 1,
   show_boundaries = TRUE,
   outline_width = 0.2,
+  show_insets = FALSE,
   show_legend = TRUE,
   legend_position = "bottom-right",
   tooltip_position = "top-right",
@@ -198,6 +206,7 @@ setup_ChoroplethConfig <- function(
     opacity = opacity,
     show_boundaries = show_boundaries,
     outline_width = outline_width,
+    show_insets = show_insets,
     show_legend = show_legend,
     legend_position = legend_position,
     tooltip_position = tooltip_position,
@@ -250,6 +259,7 @@ method(compile, ChoroplethConfig) <- function(
     opacity = config@opacity,
     show_boundaries = config@show_boundaries,
     outline_width = config@outline_width,
+    show_insets = config@show_insets,
     show_legend = config@show_legend,
     legend_position = config@legend_position,
     tooltip_position = config@tooltip_position,

@@ -13,6 +13,7 @@ MapLibreOption(
   opacity = 1,
   show_boundaries = TRUE,
   outline_width = 0.2,
+  show_insets = FALSE,
   show_legend = TRUE,
   legend_position = "bottom-right",
   tooltip_position = "top-right",
@@ -43,6 +44,11 @@ schemes \code{"rdbu"}, \code{"rdylgn"}, \code{"spectral"}, \code{"brbg"}.}
 \item{show_boundaries}{Logical: Whether to draw region outlines.}
 
 \item{outline_width}{Numeric [0, Inf): Region outline width in pixels.}
+
+\item{show_insets}{Logical: Whether a map of states or counties draws Alaska,
+reduced in size, and Hawaii as insets at the lower left, which move and grow
+with the rest of the map. Without them, each is drawn at its own place,
+outside the view on which the map opens.}
 
 \item{show_legend}{Logical: Whether to show the legend.}
 

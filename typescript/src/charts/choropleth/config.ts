@@ -57,6 +57,11 @@ export interface ChoroplethChartConfig {
   readonly show_boundaries?: boolean;
   /** Outline width in pixels. Default 0.2. */
   readonly outline_width?: number;
+  /**
+   * Draw Alaska, reduced in size, and Hawaii as insets at the lower left of a
+   * map of states or counties, and not at their own places. Default `false`.
+   */
+  readonly show_insets?: boolean;
   /** Draw the legend. Default `true`. */
   readonly show_legend?: boolean;
   /** Default `"bottom-right"`. */
@@ -82,6 +87,7 @@ export const CHOROPLETH_CHART_CONFIG_MEMBERS = Object.freeze([
   "opacity",
   "show_boundaries",
   "outline_width",
+  "show_insets",
   "show_legend",
   "legend_position",
   "tooltip_position",
@@ -268,14 +274,17 @@ export interface MapFeatures {
  * The regions of a resolution from a TopoJSON topology, decoded by the host's
  * `feature` from `topojson-client`. Each feature carries its geometry id as
  * `properties.joinId`, the key a MapLibre source promotes and a join matches.
- * Alaska and Hawaii are insets at the lower left of a map of states or
- * counties: their coordinates are those of the inset and not of the state.
+ * With `show_insets` of `config`, Alaska and Hawaii are insets at the lower left
+ * of a map of states or counties: their coordinates are those of the inset and
+ * not of the state.
  */
 export function mapFeatures(
   topology: { readonly objects: Readonly<Record<string, unknown>> },
   resolution: MapResolution,
   feature: (topology: never, object: never) => unknown,
+  { show_insets = false }: Pick<ChoroplethChartConfig, "show_insets"> = {},
 ): MapFeatures {
+  const hasInsets = show_insets && resolution !== "country";
   const name = CHOROPLETH_GEOMETRY[resolution].object;
   const object = topology.objects[name];
   if (!object) throw new Error(`The map geometry has no object '${name}'.`);
@@ -289,7 +298,7 @@ export function mapFeatures(
     f.properties = { ...(f.properties ?? {}), joinId: id };
     if (id) ids.add(id);
     // A county's id begins with that of its state.
-    const inset = resolution === "country" ? undefined : US_INSETS[id.slice(0, 2)];
+    const inset = hasInsets ? US_INSETS[id.slice(0, 2)] : undefined;
     if (inset) {
       const geometry = f.geometry as { coordinates: unknown[] };
       geometry.coordinates = moveToInset(geometry.coordinates, inset);
@@ -305,7 +314,7 @@ const US_TERRITORIES: ReadonlySet<string> = new Set(["60", "66", "69", "72", "78
 /**
  * The regions that a map draws: all of a resolution, except a territory of the
  * United States without a value in `values`, the joined values by region id.
- * The map opens on the 50 states and Washington, D.C., and a territory that is
+ * The map opens on the contiguous United States, and a territory that is
  * drawn counts as a region that a legend covers ({@link coversRegion}).
  */
 export function drawnRegions(

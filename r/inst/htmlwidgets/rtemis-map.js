@@ -128,7 +128,7 @@ HTMLWidgets.widget({
       // A geometry or join error replaces the map with its message.
       let regions, joined, drawn;
       try {
-        regions = draw.mapFeatures(JSON.parse(geo.topojson), resolution, topojsonFeature);
+        regions = draw.mapFeatures(JSON.parse(geo.topojson), resolution, topojsonFeature, s);
         joined = draw.joinChoropleth({ ...model, resolution }, regions.ids, s.aggregate);
         drawn = draw.drawnRegions(regions, resolution, joined.values);
       } catch (err) {

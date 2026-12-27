@@ -67,6 +67,7 @@ test_that("MapLibreOption applies sensible style defaults", {
   expect_equal(opt@num_classes, 5)
   expect_equal(opt@opacity, 1)
   expect_true(opt@show_boundaries)
+  expect_false(opt@show_insets)
   expect_equal(opt@legend_position, "bottom-right")
 })
 
@@ -88,6 +89,7 @@ test_that("MapLibreOption to_list produces the {model, config} payload shape", {
     c(
       "show_boundaries",
       "outline_width",
+      "show_insets",
       "legend_position",
       "tooltip_position"
     ) %in%
@@ -235,10 +237,15 @@ test_that("draw_choropleth embeds the US geometry for state / county resolutions
   expect_equal(wc$x$geo$object, "counties")
 })
 
-test_that("a map names the territories with values outside the view it opens on", {
-  draw_us <- function(keys, resolution, v = seq_along(keys)) {
-    draw_choropleth(data.frame(k = keys, v = v), "k", "v", resolution)
+test_that("a map names the states with values outside the view it opens on", {
+  draw_us <- function(keys, resolution, v = seq_along(keys), ...) {
+    draw_choropleth(data.frame(k = keys, v = v), "k", "v", resolution, ...)
   }
+  expect_message(
+    draw_us(c("CA", "ak", " Hawaii ", "PR"), "state"),
+    "outside: Alaska, Hawaii, Puerto Rico.*`show_insets = TRUE` draws"
+  )
+  expect_message(draw_us(c("06075", "2020"), "county"), "outside: Alaska.")
   expect_message(
     draw_us(c("CA", "pr", " Guam "), "state"),
     "outside: Guam, Puerto Rico."
@@ -248,8 +255,16 @@ test_that("a map names the territories with values outside the view it opens on"
     draw_us(c("06075", "72001"), "county"),
     "outside: Puerto Rico."
   )
-  expect_no_message(draw_us(c("CA", "AK", "PR"), "state", c(1, 2, NA)))
-  expect_no_message(draw_us(c("2020", "15001"), "county"))
+  expect_no_message(draw_us(c("CA", "AK", "PR"), "state", c(1, NA, NA)))
+  # An inset stands in the view, and a territory outside it.
+  expect_message(
+    draw_us(c("AK", "PR"), "state", show_insets = TRUE),
+    "50 states and Washington, D.C. Values can lie outside: Puerto Rico."
+  )
+  for (k in list(c("AK", "HI"), c("2020", "15001"))) {
+    resolution <- if (nchar(k[1]) == 2) "state" else "county"
+    expect_no_message(draw_us(k, resolution, show_insets = TRUE))
+  }
   expect_no_message(draw_us("USA", "country"))
 })
 

@@ -12517,6 +12517,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     "opacity",
     "show_boundaries",
     "outline_width",
+    "show_insets",
     "show_legend",
     "legend_position",
     "tooltip_position",
@@ -12583,7 +12584,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const south = mercator(from[1]) - mercator(latitude);
     return [to[0] + scale * east, latitudeOf(mercator(to[1]) - scale * south)];
   }
-  function mapFeatures(topology, resolution, feature) {
+  function mapFeatures(topology, resolution, feature, { show_insets = false } = {}) {
+    const hasInsets = show_insets && resolution !== "country";
     const name = CHOROPLETH_GEOMETRY[resolution].object;
     const object = topology.objects[name];
     if (!object) throw new Error(`The map geometry has no object '${name}'.`);
@@ -12593,7 +12595,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       const id = f.id === void 0 || f.id === null ? "" : String(f.id);
       f.properties = { ...f.properties ?? {}, joinId: id };
       if (id) ids.add(id);
-      const inset = resolution === "country" ? void 0 : US_INSETS[id.slice(0, 2)];
+      const inset = hasInsets ? US_INSETS[id.slice(0, 2)] : void 0;
       if (inset) {
         const geometry = f.geometry;
         geometry.coordinates = moveToInset(geometry.coordinates, inset);

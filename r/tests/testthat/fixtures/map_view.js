@@ -55,8 +55,12 @@ const payload = {
   model: {resolution: 'state', rows: []}, config: {}, autoTheme: true, theme, themeDark,
   geo: {topojson: JSON.stringify({objects: {states: {}}}), object: 'states'},
 };
+// The binding hands the config to the function that places the insets.
+let configured;
+context.RtemisDraw = {...builders, mapFeatures: (...of) => {configured = of[3]; return builders.mapFeatures(...of);}};
 const widget = context.definition.factory(el, 420, 320);
 widget.renderValue(payload);
+assert.equal(configured, payload.config);
 same(maps[0].options, view(420, 320));
 
 // A narrower panel, after a move without an event, which is not of the reader.

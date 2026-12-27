@@ -262,6 +262,8 @@ const offsetIn = ({ center, zoom }: ReturnType<typeof choroplethView>, [lon, lat
   ] as const;
 };
 
+const INSETS = { show_insets: true };
+
 describe("choroplethView", () => {
   it("opens a panel with room at the resolution's own zoom", () => {
     expect(choroplethView("state", 800, 600)).toEqual({ center: [-96, 38], zoom: 2.6 });
@@ -283,7 +285,8 @@ describe("choroplethView", () => {
   it.skipIf(!existsSync(usAtlas))(
     "holds the 50 states and Washington, D.C., in the panel, with the insets",
     () => {
-      const states = mapFeatures(JSON.parse(readFileSync(usAtlas, "utf8")), "state", feature);
+      const topology = JSON.parse(readFileSync(usAtlas, "utf8"));
+      const states = mapFeatures(topology, "state", feature, INSETS);
       const pointsOf = (id: string) => {
         const region = states.features.features.find((f) => f.properties.joinId === id);
         const { coordinates } = (region as MapFeature).geometry as { coordinates: unknown[] };
@@ -353,7 +356,7 @@ describe.skipIf(!existsSync(usAtlas))("mapFeatures", () => {
   it("draws Alaska and Hawaii as insets that cover no other state", () => {
     const topology = JSON.parse(readFileSync(usAtlas, "utf8"));
     for (const resolution of ["state", "county"] as const) {
-      const { features } = mapFeatures(topology, resolution, feature).features;
+      const { features } = mapFeatures(topology, resolution, feature, INSETS).features;
       const isInset = (f: MapFeature) => /^(02|15)/.test(f.properties.joinId);
       const insets = features.filter(isInset);
       expect(insets).toHaveLength(resolution === "state" ? 2 : 34);
@@ -373,11 +376,24 @@ describe.skipIf(!existsSync(usAtlas))("mapFeatures", () => {
     }
     // Each keeps its shape: Hawaii at its size, and Alaska with the Aleutian
     // Islands beyond the antimeridian at its western end.
-    const [alaska, hawaii] = mapFeatures(topology, "state", feature)
+    const [alaska, hawaii] = mapFeatures(topology, "state", feature, INSETS)
       .features.features.filter((f) => /^(02|15)$/.test(f.properties.joinId))
       .map(boxOf);
     expect((hawaii?.[2] ?? 0) - (hawaii?.[0] ?? 0)).toBeCloseTo(5.4, 1);
     expect((alaska?.[2] ?? 0) - (alaska?.[0] ?? 0)).toBeCloseTo(0.17 * 57.5, 1);
+  });
+
+  it("leaves Alaska and Hawaii at their places by default", () => {
+    const topology = JSON.parse(readFileSync(usAtlas, "utf8"));
+    const { features } = mapFeatures(topology, "state", feature).features;
+    const [alaska, hawaii] = ["02", "15"].map((id) =>
+      boxOf(features.find((f) => f.properties.joinId === id) as MapFeature),
+    );
+    expect(alaska?.[3]).toBeCloseTo(71.4, 0);
+    expect(hawaii?.[2]).toBeCloseTo(-154.8, 0);
+    // Neither lies in the view on which a panel opens.
+    const view = choroplethView("state", 800, 600);
+    expect(offsetIn(view, [-154.8, 19.5])[0]).toBeLessThan(-400);
   });
 
   it("decodes a resolution's regions with their join ids", () => {

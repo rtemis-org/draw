@@ -160,11 +160,11 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * `draw_heatmap()` keeps margins as deep as its labels are, so a chart 300 pixels wide has room for its cells. Column labels that do not fit side by side are turned by 90 degrees, or by 45 with `category_label_angle = 45`, as those of a bar chart are; they were turned by 45 degrees where one had more than four letters. `show_values` prints no value where the widest one does not fit its cell, where the values ran over each other.
 
-* A map opens with its regions inside its panel: a panel narrower than about 520 pixels cut the coasts of the United States, and one narrower than 675 the world. A panel that changes size fits the map again, until the reader moves it. A message names the territories, such as Puerto Rico, that have values, since the map opens without them.
+* A map opens with its regions inside its panel: a panel narrower than about 520 pixels cut the coasts of the United States, and one narrower than 675 the world. A panel that changes size fits the map again, until the reader moves it. A message names the states and territories outside the 48 contiguous states that have values, since the map opens without them.
 
 * The legend of a map stands in a row above or below the map where it would cover a region in its corner, as it covered Florida in a panel narrower than about 560 pixels. A legend in a corner at the top stands under the title. Its bounds separate thousands with a comma, as the axes of other charts do. A map of the United States draws a territory, such as Puerto Rico, where it has a value.
 
-* A map of the United States draws Alaska, reduced in size, and Hawaii as insets at the lower left, in the browser and in an exported file. They stood far outside the view.
+* `show_insets = TRUE` of `draw_choropleth()`, `draw_map()`, and `setup_ChoroplethConfig()` draws Alaska, reduced in size, and Hawaii as insets at the lower left of a map of the United States, in the browser and in an exported file. By default each stands at its own place, outside the view on which the map opens.
 
 * The labels of the medians and the landmarks of a survival chart have an outline in the color of the background, so they are legible where a curve crosses them.
 

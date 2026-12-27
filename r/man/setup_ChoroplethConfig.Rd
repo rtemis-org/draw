@@ -16,6 +16,7 @@ setup_ChoroplethConfig(
   opacity = 1,
   show_boundaries = TRUE,
   outline_width = 0.2,
+  show_insets = FALSE,
   show_legend = TRUE,
   legend_position = "bottom-right",
   tooltip_position = "top-right",
@@ -53,6 +54,10 @@ are binned into classes.}
 \item{show_boundaries, show_legend}{Logical: Whether to draw each.}
 
 \item{outline_width}{Numeric \verb{[0, Inf)}: Boundary line width.}
+
+\item{show_insets}{Logical: Whether a map of states or counties draws Alaska,
+reduced in size, and Hawaii as insets at the lower left, and not at their own
+places, outside the view on which the map opens.}
 
 \item{legend_position, tooltip_position}{Character: Corner
 each overlay is anchored to.}

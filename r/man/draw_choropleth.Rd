@@ -18,6 +18,7 @@ draw_choropleth(
   opacity = 1,
   show_boundaries = TRUE,
   outline_width = 0.2,
+  show_insets = FALSE,
   show_legend = TRUE,
   legend_position = "bottom-right",
   tooltip_position = "top-right",
@@ -67,6 +68,11 @@ schemes \code{"rdbu"}, \code{"rdylgn"}, \code{"spectral"}, \code{"brbg"}.}
 
 \item{outline_width}{Numeric [0, Inf): Region outline width in pixels.}
 
+\item{show_insets}{Logical: Whether a map of states or counties draws Alaska,
+reduced in size, and Hawaii as insets at the lower left, which move and grow
+with the rest of the map. Without them, each is drawn at its own place,
+outside the view on which the map opens.}
+
 \item{show_legend}{Logical: Whether to show the legend.}
 
 \item{legend_position}{Character \{"top-left", "top-right", "bottom-left",
@@ -105,13 +111,12 @@ accepts ISO-A3 / ISO-A2 / country code for countries, and FIPS / postal
 abbreviation / full name for US states (5-digit FIPS for counties). The
 browser's console names the keys without a region.
 
-A map of states or counties opens on the 50 states and Washington, D.C.
-Alaska, reduced in size, and Hawaii are insets at the lower left, which move
-and grow with the rest of the map.
-A territory, such as Puerto Rico, or a county of one, is drawn where it has a
-value. It lies outside the 50 states, so the panel can leave it out: a message
-names each territory with values, a reader drags the map to see it, and an
-exported file holds the map as it opens.
+A map of states or counties opens on the 48 contiguous states and Washington,
+D.C. \code{show_insets = TRUE} draws Alaska and Hawaii in that view, as insets at the
+lower left. A territory, such as Puerto Rico, or a county of one, is drawn where
+it has a value. The panel can leave out what lies outside the view: a message
+names each state and territory there with values, a reader drags the map to see
+it, and an exported file holds the map as it opens.
 }
 \examples{
 # Country choropleth from ISO-A3 codes

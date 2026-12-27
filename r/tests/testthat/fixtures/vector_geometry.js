@@ -52,4 +52,8 @@ const states={geo:{topojson:fs.readFileSync(path.join(root,'htmlwidgets/lib/geo/
 const small=v.mapSVG({...states,width:420,height:320}), large=v.mapSVG({...states,width:720,height:420});
 assert.match(small,/height="257\.\d+"\/><\/clipPath><\/defs><g transform="translate\(0,30\)"/);
 assert(!small.includes('rx="6"')); assert(large.includes('rx="6"'));
+// Hawaii stands in the export as an inset alone.
+const hawaii=config=>v.mapSVG({...states,config,width:720,height:420}).match(/<path[^>]*data-region-id="15"[^>]*>/)[0];
+const firstX=path=>Number(path.match(/ d="M(-?[\d.]+)/)[1]);
+assert(firstX(hawaii({}))<0); assert(firstX(hawaii({show_insets:true}))>0);
 console.log('Vector contracts passed');
