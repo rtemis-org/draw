@@ -162,3 +162,38 @@ test_that("a loess fit to few rows draws its curve without a band", {
     expect_null(curve[["upper"]])
   }
 })
+
+test_that("a loess fit above the limit of its band draws its curve alone", {
+  local_mocked_bindings(MOST_LOESS_BAND_ROWS = 30L)
+  n <- c(a = 31L, b = 30L, c = 40L)
+  data <- data.frame(x = unlist(lapply(n, seq_len)), g = rep(names(n), n))
+  data[["y"]] <- sin(data[["x"]] / 5)
+  config <- ScatterConfig(x = "x", y = "y", group = "g", fit = "loess")
+  expect_message(
+    curves <- fit_curves(config, data),
+    paste0(
+      "without a band for group 'a' \\(31 rows\\); group 'c' \\(40 rows\\)\\.",
+      ".*at most 30 rows in one fit.*`fit = \"gam\"`"
+    )
+  )
+  expect_identical(
+    vapply(curves, function(curve) is.null(curve[["lower"]]), logical(1L)),
+    c(TRUE, FALSE, TRUE)
+  )
+
+  one <- ScatterConfig(x = "x", y = "y", fit = "loess")
+  expect_message(fit_curves(one, data), "without a band for 101 rows\\.")
+  one@se <- FALSE
+  expect_no_message(fit_curves(one, data))
+})
+
+test_that("a loess curve is the same with and without a band", {
+  x <- data.frame(x = seq(0, 10, length.out = 80L))
+  y <- sin(x[["x"]]) + rep(c(-0.2, 0.1, 0.15, -0.05), 20L)
+  at <- data.frame(x = c(0, 2.2, 7.1, 10))
+  banded <- fit_model_values(x, y, at, "loess", TRUE)
+  alone <- fit_model_values(x, y, at, "loess", FALSE)
+  expect_equal(alone[["fitted"]], banded[["fitted"]])
+  expect_equal(alone[["rsq"]], banded[["rsq"]])
+  expect_null(alone[["lower"]])
+})

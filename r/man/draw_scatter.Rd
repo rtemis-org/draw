@@ -79,7 +79,10 @@ otherwise, e.g. \code{list(max_leaves = 8)} for \code{"LINAD"} (see
 
 \item{se}{Logical: Shade the pointwise 95\% confidence interval of each fit's
 mean. Algorithms without standard errors (every rtemis algorithm except
-GLM, GAM, and a few others) draw the curve alone.}
+GLM, GAM, and a few others) draw the curve alone, and so does a \code{"loess"}
+fit of more than 10,000 rows, counted for each fit, with a message:
+its standard errors take time and memory in proportion to the square of the
+rows. \code{"gam"} has a band at that size.}
 
 \item{fit_alpha}{Numeric \verb{[0, 1]}: Opacity of the interval.}
 

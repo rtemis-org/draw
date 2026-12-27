@@ -5,6 +5,10 @@
 # The first rtemis release exporting fit_predict().
 RTEMIS_FIT_VERSION <- "1.4.1"
 
+# The most rows of a loess fit with a band. The standard errors of loess take
+# time and memory in proportion to the square of the rows.
+MOST_LOESS_BAND_ROWS <- 10000L
+
 #' Fit a named model and predict new data
 #'
 #' The single fitting step behind `fit =` in scatter, line, fit, and 3D
@@ -21,6 +25,7 @@ RTEMIS_FIT_VERSION <- "1.4.1"
 #' the quantile of the t distribution at the residual degrees of freedom where
 #' the dispersion is estimated, as for a Gaussian fit and loess, and the normal
 #' quantile otherwise, as for binomial and Poisson fits and rtemis learners.
+#' A loess fit of more than `MOST_LOESS_BAND_ROWS` rows has no interval.
 #'
 #' `params` are passed to the learner: to [stats::glm()] for GLM and
 #' polynomial, except `degree`; to [stats::loess()] for loess, `span`
@@ -93,6 +98,14 @@ fit_model_values <- function(
       "Remove engine from fit_params, or set it to \"mgcv\".",
       class = c("rtemis_value_error", "rtemis_input_error")
     )
+  }
+  if (method == "loess") {
+    se <- se && has_loess_band(length(y))
+    # Without an interval, the statistics that its standard errors need are left
+    # out; the curve is the same.
+    if (!se && !any(c("control", "statistics") %in% names(params))) {
+      params[["statistics"]] <- "none"
+    }
   }
   data <- x
   data[[".outcome"]] <- y
@@ -195,7 +208,11 @@ fit_model_values <- function(
     }
   )
   pred <- if (method == "loess") {
-    stats::predict(model, newdata = newdata, se = TRUE)
+    if (se) {
+      stats::predict(model, newdata = newdata, se = TRUE)
+    } else {
+      list(fit = stats::predict(model, newdata = newdata))
+    }
   } else {
     stats::predict(model, newdata = newdata, type = "link", se.fit = TRUE)
   }
@@ -213,7 +230,7 @@ fit_model_values <- function(
     fit_bounds(
       unname(as.numeric(pred[["fit"]])),
       if (se) unname(as.numeric(pred[["se.fit"]])),
-      se_times %||% se_quantile(model, pred[["df"]]),
+      if (se) se_times %||% se_quantile(model, pred[["df"]]),
       family
     ),
     list(
@@ -447,6 +464,17 @@ fit_curves <- function(config, data, keep = NULL) {
   levels <- if (per_group) groups[["levels"]] else list(NULL)
   curves <- list()
   refused <- list()
+  bandless <- character()
+  # The names of a curve among several, empty for the one curve of a chart.
+  curve_names <- function(y_name, level) {
+    paste(
+      c(
+        if (length(config@y) > 1L) paste0("'", y_name, "'"),
+        if (per_group) paste0("group '", chart_text(level), "'")
+      ),
+      collapse = ", "
+    )
+  }
   for (y_name in config@y) {
     y <- data[[y_name]]
     for (level in levels) {
@@ -470,25 +498,54 @@ fit_curves <- function(config, data, keep = NULL) {
         list(y = y_name, group = level),
         curve
       )
+      n <- sum(rows)
+      if (config@se && tolower(config@fit) == "loess" && !has_loess_band(n)) {
+        of <- curve_names(y_name, level)
+        counted <- paste(format(n, big.mark = ","), "rows")
+        bandless <- c(
+          bandless,
+          if (nzchar(of)) paste0(of, " (", counted, ")") else counted
+        )
+      }
     }
   }
   if (length(refused) && !length(curves)) {
     stop(refused[[1L]][["error"]])
   }
   for (one in refused) {
-    of <- c(
-      if (length(config@y) > 1L) paste0("'", one[["y"]], "'"),
-      if (per_group) paste0("group '", chart_text(one[["group"]]), "'")
-    )
     msg(
       "Drew",
-      paste(of, collapse = ", "),
+      curve_names(one[["y"]], one[["group"]]),
       "without a fit:",
       conditionMessage(one[["error"]])
     )
   }
+  if (length(bandless)) {
+    msg(
+      "Drew the loess curve without a band for",
+      paste0(paste(bandless, collapse = "; "), "."),
+      "The band takes at most",
+      format(MOST_LOESS_BAND_ROWS, big.mark = ","),
+      "rows in one fit; for a band at this size, use `fit = \"gam\"`."
+    )
+  }
   curves
 } # /rtemis.draw::fit_curves
+
+
+# %% has_loess_band ----
+#' Whether a loess fit of `n` rows has a band
+#'
+#' @param n Integer: Number of rows fitted.
+#'
+#' @return Logical.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+has_loess_band <- function(n) {
+  n <= MOST_LOESS_BAND_ROWS
+} # /rtemis.draw::has_loess_band
 
 
 # %% fit_curve ----

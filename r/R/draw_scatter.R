@@ -92,7 +92,10 @@
 #'   every group, drawn in gray under its own legend entry.
 #' @param se Logical: Shade the pointwise 95% confidence interval of each fit's
 #'   mean. Algorithms without standard errors (every rtemis algorithm except
-#'   GLM, GAM, and a few others) draw the curve alone.
+#'   GLM, GAM, and a few others) draw the curve alone, and so does a `"loess"`
+#'   fit of more than 10,000 rows, counted for each fit, with a message:
+#'   its standard errors take time and memory in proportion to the square of the
+#'   rows. `"gam"` has a band at that size.
 #' @param se_times Optional Numeric `[0, Inf)`: Multiplier of the standard error
 #'   that bounds the interval. `NULL` gives the 95% confidence interval. See
 #'   Details.

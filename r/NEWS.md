@@ -40,6 +40,8 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * A fit needs at least 3 rows, also without a band. One group of several without enough rows, or with too few distinct `x` values for a GAM, keeps its points without a curve, and a message names it; the whole call stopped.
 
+* A loess fit has a band up to 10,000 rows, counted for each fit. Above that its curve stands alone, and a message names the groups; `fit = "gam"` has a band at that size. At 50,000 rows the call stopped after 20 seconds.
+
 * The legend states an R-squared for a Gaussian fit and an rtemis learner alone; a binomial or a Poisson fit states none.
 
 * `draw_boxplot()` draws the outliers of each box, and so does `draw_violin(show_box = TRUE)`; `boxpoints = "none"` leaves them out. A chart draws at most 10,000 points: above that the boxes stand alone, with a message, and `boxpoints = "all"` stops.
