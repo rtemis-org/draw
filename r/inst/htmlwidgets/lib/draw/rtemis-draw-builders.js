@@ -6517,9 +6517,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     }
     const labels = textColumn(data, config.group, "group");
     const groups = distinct(labels, levelsOf(data, config.group));
+    const byGroup = rowsByValue(labels);
     const multiY = yColumns.length > 1;
     return groups.flatMap((g, gi) => {
-      const rows = all.filter((row) => labels[row] === g);
+      const rows = byGroup.get(g) ?? [];
       return yColumns.map((y, yi) => ({
         y,
         group: g,
