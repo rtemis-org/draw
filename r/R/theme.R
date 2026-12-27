@@ -888,7 +888,7 @@ theme_light <- function(
   bg_color = "#ffffff",
   fg_color = "rgba(0, 0, 0, 0.7)",
   title_color = NULL,
-  subtitle_color = NULL,
+  subtitle_color = "rgba(0, 0, 0, 0.54)",
   legend_color = NULL,
   axis_color = NULL,
   grid_color = NULL,

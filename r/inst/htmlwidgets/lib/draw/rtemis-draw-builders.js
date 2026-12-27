@@ -300,6 +300,8 @@ var RtemisDraw = (() => {
       ...THEME_SPACING,
       bg_color: "#ffffff",
       fg_color: "rgba(0, 0, 0, 0.7)",
+      // The lightest gray with a contrast of 4.5 to 1 against white, in steps of 0.01.
+      subtitle_color: "rgba(0, 0, 0, 0.54)",
       negative_color: SIGN_COLORS.negative,
       neutral_color: SIGN_COLORS.neutral,
       positive_color: SIGN_COLORS.positive,
