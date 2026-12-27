@@ -101,8 +101,13 @@ background, with light/dark auto-detection like the rest of \verb{draw_*}.
 \details{
 The \code{location} column is matched to the geometry in the renderer, which
 accepts ISO-A3 / ISO-A2 / country code for countries, and FIPS / postal
-abbreviation / full name for US states (5-digit FIPS for counties). A
-join report in the corner surfaces any unmatched keys.
+abbreviation / full name for US states (5-digit FIPS for counties). The
+browser's console names the keys without a region.
+
+A map of states or counties opens on the 48 contiguous states and
+Washington, D.C. A message names the other states and territories that have
+values: a reader drags the map to see them, and an exported file leaves them
+out.
 }
 \examples{
 # Country choropleth from ISO-A3 codes

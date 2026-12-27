@@ -235,6 +235,21 @@ test_that("draw_choropleth embeds the US geometry for state / county resolutions
   expect_equal(wc$x$geo$object, "counties")
 })
 
+test_that("a map names the states with values outside the view it opens on", {
+  draw_us <- function(keys, resolution, v = seq_along(keys)) {
+    draw_choropleth(data.frame(k = keys, v = v), "k", "v", resolution)
+  }
+  expect_message(
+    draw_us(c("CA", "ak", " Hawaii "), "state"),
+    "outside: Alaska, Hawaii."
+  )
+  expect_message(draw_us(c("6", "2"), "state"), "outside: Alaska.")
+  expect_message(draw_us(c("06075", "2020"), "county"), "outside: Alaska.")
+  expect_no_message(draw_us(c("CA", "DC", "AK"), "state", c(1, 2, NA)))
+  expect_no_message(draw_us(c("12015", "20015"), "county"))
+  expect_no_message(draw_us("USA", "country"))
+})
+
 test_that("draw_choropleth honours an explicit theme and NA (no theme)", {
   df <- data.frame(iso = "USA", gdp = 1)
   wt <- draw_choropleth(df, "iso", "gdp", theme = theme_dark())

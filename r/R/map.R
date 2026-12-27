@@ -357,6 +357,43 @@ load_map_geometry <- function(resolution) {
   )
 }
 
+# The states and territories outside the view on which a map of the United
+# States opens, with the keys of each: its FIPS code, abbreviation, and name.
+map_far_states <- c(
+  Alaska = "0?2|AK|Alaska",
+  Hawaii = "15|HI|Hawaii",
+  "American Samoa" = "60|AS|American Samoa",
+  Guam = "66|GU|Guam",
+  "the Northern Mariana Islands" = "69|MP|Commonwealth of the Northern Mariana Islands",
+  "Puerto Rico" = "72|PR|Puerto Rico",
+  "the U.S. Virgin Islands" = "78|VI|United States Virgin Islands"
+)
+
+# Names, in a message, the states and territories outside that view of which a
+# region of `model`, a list, has a value.
+report_far_regions <- function(model) {
+  resolution <- model[["resolution"]] %||% "country"
+  if (resolution == "country") {
+    return(invisible())
+  }
+  # A county's key is the FIPS code of its state and three digits.
+  keys <- if (resolution == "state") {
+    paste0("^(", map_far_states, ")$")
+  } else {
+    paste0("^", sub("[|].*", "", map_far_states), "[0-9]{3}$")
+  }
+  rows <- Filter(\(row) isTRUE(is.finite(row[["value"]])), model[["rows"]])
+  given <- vapply(rows, \(row) trimws(row[["location"]] %||% ""), character(1))
+  far <- vapply(keys, \(k) any(grepl(k, given, ignore.case = TRUE)), NA)
+  if (any(far)) {
+    msg(
+      "The map opens on the 48 contiguous states and Washington, D.C. Values",
+      paste0("outside: ", toString(names(map_far_states)[far]), "."),
+      "Drag the map to see them; an exported file leaves them out."
+    )
+  }
+}
+
 # -- draw() method: MapLibre backend --------------------------------------------
 
 # MapLibre backend: embed the resolution's geometry, then render the choropleth
@@ -376,6 +413,7 @@ S7::method(draw, MapLibreOption) <- function(
   check_dots_empty(...)
 
   payload <- to_list(option)
+  report_far_regions(payload[["model"]])
   resolution <- payload[["model"]][["resolution"]] %||% "country"
   payload[["geo"]] <- load_map_geometry(resolution)
 
@@ -621,8 +659,13 @@ draw_map <- function(
 #'
 #' The `location` column is matched to the geometry in the renderer, which
 #' accepts ISO-A3 / ISO-A2 / country code for countries, and FIPS / postal
-#' abbreviation / full name for US states (5-digit FIPS for counties). A
-#' join report in the corner surfaces any unmatched keys.
+#' abbreviation / full name for US states (5-digit FIPS for counties). The
+#' browser's console names the keys without a region.
+#'
+#' A map of states or counties opens on the 48 contiguous states and
+#' Washington, D.C. A message names the other states and territories that have
+#' values: a reader drags the map to see them, and an exported file leaves them
+#' out.
 #'
 #' @param x Data frame: One row per region.
 #' @param location Character: Name of the column holding the location key
