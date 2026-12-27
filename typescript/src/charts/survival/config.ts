@@ -44,8 +44,8 @@ export interface SurvivalChartConfig extends CaptionMember, LegendMembers {
   /** Draw the number-at-risk strip from the host's risk records. Default `false`. */
   readonly risk_table?: boolean;
   /** Write each curve's name at the left of its row of the strip, whose left
-   *  margin `fit()` widens to the names. Without names the heading stands
-   *  upright beside the rows. No effect without `risk_table`. Default `false`. */
+   *  margin `fit()` widens to the names. Without names the heading is
+   *  rotated and stands beside the rows. No effect without `risk_table`. Default `false`. */
   readonly show_risk_names?: boolean;
   /** Confidence band opacity. Default 0.15. */
   readonly ci_opacity?: number;

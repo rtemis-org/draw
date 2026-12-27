@@ -53,8 +53,8 @@
 #' @param show_risk_names Logical: Write each group's name at the left of its row
 #'   of the risk table. The left margin widens to the longest name, up to 30% of
 #'   the chart's width, and a longer name is shortened. Without names, the heading
-#'   "At risk" stands upright beside the rows and the margin keeps its width. It
-#'   has no effect with `risk_table = FALSE`.
+#'   "At risk" is rotated and stands beside the rows, and the margin keeps its
+#'   width. It has no effect with `risk_table = FALSE`.
 #' @param ci_opacity Numeric `[0, 1]`: Confidence band opacity.
 #' @param censor_size Numeric `(0, Inf)`: Censor tick height in pixels.
 #' @inheritParams ROCConfig

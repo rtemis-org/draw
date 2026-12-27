@@ -163,7 +163,7 @@ describe.skipIf(!echarts)("the labels of a drawn survival chart", () => {
     }
   });
 
-  it("leave the margin of the plot and the upright heading without the names", () => {
+  it("leave the margin of the plot and the rotated heading without the names", () => {
     const { chart } = draw({ risk_table: true }, 450);
     const plot = chart.getModel().getComponent("grid").coordinateSystem.getRect() as Box;
     expect(plot.x).toBe(70);
