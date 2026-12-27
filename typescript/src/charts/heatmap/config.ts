@@ -450,8 +450,8 @@ export interface HeatmapChart {
 /**
  * Square cells at the chart's current size: the cells' grid takes the largest
  * square cell that fits within the margins of `hints`, centered in the
- * remaining space, and every grid, the color scale, and the title shift with
- * it, so dendrograms stay aligned with the cells. Reads the margins from the
+ * remaining space, and every grid and the color scale shift with it, so
+ * dendrograms stay aligned with the cells. Reads the margins from the
  * built `option`, so repeated fits do not accumulate. Hints without square
  * cells leave the chart as it is.
  */
@@ -491,12 +491,6 @@ export function fitHeatmap(
       const anchor = map[side] === side ? 0 : map[side];
       return typeof anchor === "number" ? { [side]: anchor + (side === "right" ? dx : dy) } : {};
     });
-  }
-  const titles = list(option.title);
-  if (titles.length > 0) {
-    update.title = titles.map((title) =>
-      typeof title.left === "number" ? { left: title.left + dx } : {},
-    );
   }
   chart.setOption(update);
 }
@@ -725,10 +719,7 @@ export function buildHeatmapOption(
   const vertical = (config.colorbar_orient ?? "vertical") === "vertical";
   const single = grids.length === 1;
   return {
-    ...titleAndCaption(
-      config.title ? { text: config.title, left: dendro ? l.hm.left : m.left } : null,
-      config,
-    ),
+    ...titleAndCaption(config.title ? { text: config.title } : null, config),
     tooltip: {
       trigger: "item",
       formatter: (p: {

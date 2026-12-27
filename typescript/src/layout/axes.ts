@@ -144,8 +144,9 @@ export function fitValueTicks(
   }
 }
 
-/** Gaps in pixels between two level labels and between the lines of two turned ones. */
-const LEVEL_SPACE = 4;
+/** Gap in pixels between two level labels, and between the values of two cells. */
+export const LEVEL_SPACE = 4;
+/** Gap in pixels between the lines of two turned labels. */
 const LINE_SPACE = 2;
 /** The most labels measured on an axis whose bands are too narrow to label each one. */
 const LABEL_SAMPLE = 200;

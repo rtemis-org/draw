@@ -4590,12 +4590,6 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         return typeof anchor === "number" ? { [side]: anchor + (side === "right" ? dx : dy) } : {};
       });
     }
-    const titles = list3(option.title);
-    if (titles.length > 0) {
-      update.title = titles.map(
-        (title) => typeof title.left === "number" ? { left: title.left + dx } : {}
-      );
-    }
     chart.setOption(update);
   }
   function buildHeatmapOption(data, config, appearance = {}) {
@@ -4783,10 +4777,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const vertical = (config.colorbar_orient ?? "vertical") === "vertical";
     const single = grids.length === 1;
     return {
-      ...titleAndCaption(
-        config.title ? { text: config.title, left: dendro ? l.hm.left : m.left } : null,
-        config
-      ),
+      ...titleAndCaption(config.title ? { text: config.title } : null, config),
       tooltip: {
         trigger: "item",
         formatter: (p) => {
@@ -13001,9 +12992,6 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         ...grid.width == null ? { left: grid.left + left } : {},
         ...grid.height == null ? { [side]: grid[side] + deep } : {}
       }));
-      const titles = list2(option.title).map(
-        (title) => title.id !== CAPTION_ID && typeof title.left === "number" ? { ...title, left: title.left + left } : title
-      );
       const key = side === "top" ? "topPx" : "botPx";
       const heatmap = {
         ...hints,
@@ -13015,23 +13003,19 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         rotate: turned ? angle : 0,
         ...labelPx.bottom === null || !turned ? { width: null, overflow: null } : { width: (columnRoom - columns.height * cos) / sin, overflow: "truncate" }
       });
-      chart.setOption({
-        grid: grids,
-        ...titles.length > 0 ? { title: titles.map(({ id, left: at }) => ({ ...id ? { id } : {}, left: at })) } : {}
-      });
+      chart.setOption({ grid: grids });
       let height;
       const { leftPx = 0, rightPx = 0, topPx = 0, botPx = 0, nRows = 1, nCols = 1 } = heatmap;
       if (isFree && width > leftPx + rightPx) {
         height = Math.round(nRows * (width - leftPx - rightPx) / nCols + topPx + botPx);
         if (height !== chart.getHeight()) resizeSurface(chart, { width, height });
       }
-      const sized = {
-        ...option,
-        grid: grids,
-        ...titles.length > 0 ? { title: Array.isArray(option.title) ? titles : titles[0] } : {}
-      };
       return {
-        context: { ...context, option: sized, hints: { ...context.hints, heatmap } },
+        context: {
+          ...context,
+          option: { ...option, grid: grids },
+          hints: { ...context.hints, heatmap }
+        },
         ...height === void 0 ? {} : { height }
       };
     };
@@ -13041,7 +13025,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         data.map((cell) => String(cell.label?.formatter ?? "").replace(/\d/g, "0"))
       );
       const { height } = echarts.format.getTextRect("0", font);
-      const fits = (text) => echarts.format.getTextRect(text, font).width <= x;
+      const fits = (text) => echarts.format.getTextRect(text, font).width + LEVEL_SPACE <= x;
       return height <= y && [...patterns].every(fits);
     };
     const place = () => {
@@ -13452,7 +13436,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       const r = g.coordinateSystem?.getRect?.();
       if (r && r.width > 0) plotRight = Math.max(plotRight, r.x + r.width);
     });
-    const x = vertical ? inside ? right ? grid.x + grid.width - box.width - gap : grid.x + gap : right ? plotRight + KEY_GAP - (barX - native.x) - (title ? 0 : native.x) : gap + dx : left ? grid.x + (inside ? gap : 0) : right ? grid.x + grid.width - box.width - (inside ? gap : 0) : grid.x + (grid.width - box.width) / 2;
+    const anchor = vertical ? inside ? right ? grid.x + grid.width - box.width - gap : grid.x + gap : right ? plotRight + KEY_GAP - (barX - native.x) - (title ? 0 : native.x) : gap + dx : left ? grid.x + (inside ? gap : 0) : right ? grid.x + grid.width - box.width - (inside ? gap : 0) : grid.x + (grid.width - box.width) / 2;
+    const x = vertical ? anchor : Math.max(gap, Math.min(anchor, width - gap - box.width));
     const y = vertical ? grid.y + (grid.height - box.height) / 2 : inside ? lower ? grid.y + grid.height - box.height - gap : grid.y + gap : lower ? height - (context.foot ?? 0) - gap - box.height : header;
     if (title) {
       drawLegendTitle(

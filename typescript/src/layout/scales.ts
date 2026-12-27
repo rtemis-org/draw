@@ -170,7 +170,7 @@ export function layoutColorScale(
     const r = g.coordinateSystem?.getRect?.();
     if (r && r.width > 0) plotRight = Math.max(plotRight, r.x + r.width);
   });
-  const x = vertical
+  const anchor = vertical
     ? inside
       ? right
         ? grid.x + grid.width - box.width - gap
@@ -183,6 +183,8 @@ export function layoutColorScale(
       : right
         ? grid.x + grid.width - box.width - (inside ? gap : 0)
         : grid.x + (grid.width - box.width) / 2;
+  // A horizontal scale wider than the plot stays on the surface.
+  const x = vertical ? anchor : Math.max(gap, Math.min(anchor, width - gap - box.width));
   const y = vertical
     ? grid.y + (grid.height - box.height) / 2
     : inside

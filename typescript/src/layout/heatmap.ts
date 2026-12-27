@@ -3,9 +3,8 @@
  * deep as the labels drawn, column labels level or turned, and the values of
  * the cells where each one fits its cell.
  */
-import { CAPTION_ID } from "../shared/caption.ts";
 import { CATEGORY_LABEL_ANGLE } from "../shared/category.ts";
-import { measureLabels, placeLabels } from "./axes.ts";
+import { LEVEL_SPACE, measureLabels, placeLabels } from "./axes.ts";
 import type { FitContext } from "./fit.ts";
 import { resizeSurface } from "./hold.ts";
 import type { EChartsInstance, EChartsModule, LooseOption } from "./instance.ts";
@@ -93,11 +92,6 @@ export function heatmapLabels(
       ...(grid.width == null ? { left: grid.left + left } : {}),
       ...(grid.height == null ? { [side]: grid[side] + deep } : {}),
     }));
-    const titles = list(option.title).map((title) =>
-      title.id !== CAPTION_ID && typeof title.left === "number"
-        ? { ...title, left: title.left + left }
-        : title,
-    );
     const key = side === "top" ? "topPx" : "botPx";
     const heatmap = {
       ...hints,
@@ -111,30 +105,24 @@ export function heatmapLabels(
         ? { width: null, overflow: null }
         : { width: (columnRoom - columns.height * cos) / sin, overflow: "truncate" }),
     });
-    chart.setOption({
-      grid: grids,
-      ...(titles.length > 0
-        ? { title: titles.map(({ id, left: at }) => ({ ...(id ? { id } : {}), left: at })) }
-        : {}),
-    });
+    chart.setOption({ grid: grids });
     let height: number | undefined;
     const { leftPx = 0, rightPx = 0, topPx = 0, botPx = 0, nRows = 1, nCols = 1 } = heatmap;
     if (isFree && width > leftPx + rightPx) {
       height = Math.round((nRows * (width - leftPx - rightPx)) / nCols + topPx + botPx);
       if (height !== chart.getHeight()) resizeSurface(chart, { width, height });
     }
-    const sized = {
-      ...option,
-      grid: grids,
-      ...(titles.length > 0 ? { title: Array.isArray(option.title) ? titles : titles[0] } : {}),
-    };
     return {
-      context: { ...context, option: sized, hints: { ...context.hints, heatmap } },
+      context: {
+        ...context,
+        option: { ...option, grid: grids },
+        hints: { ...context.hints, heatmap },
+      },
       ...(height === undefined ? {} : { height }),
     };
   };
 
-  /** Whether each value that the cells hold is at most as wide and as high as a cell. */
+  /** Whether each value that the cells hold fits its cell, as far from the next one as level labels are. */
   const valuesFit = (model: EChartsInstance, data: LooseOption[], x: number, y: number) => {
     const font = model.getModel("label").getFont();
     // Digits share one width, so each pattern of digits and signs is measured once.
@@ -142,7 +130,7 @@ export function heatmapLabels(
       data.map((cell) => String(cell.label?.formatter ?? "").replace(/\d/g, "0")),
     );
     const { height } = echarts.format.getTextRect("0", font);
-    const fits = (text: string) => echarts.format.getTextRect(text, font).width <= x;
+    const fits = (text: string) => echarts.format.getTextRect(text, font).width + LEVEL_SPACE <= x;
     return height <= y && [...patterns].every(fits);
   };
 

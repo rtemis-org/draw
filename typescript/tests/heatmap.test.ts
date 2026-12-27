@@ -13,6 +13,7 @@ import {
   heatmapMargins,
 } from "../src/charts/heatmap/config.ts";
 import { fit as fitChart } from "../src/layout/fit.ts";
+import { measureLayout } from "../src/layout/measure.ts";
 import { channelsOf, colorRamp, dark3, divergingRamp, withAlpha } from "../src/shared/color.ts";
 import { lightThemeTokens, themeOption } from "../src/theme/tokens.ts";
 
@@ -76,6 +77,9 @@ describe("buildHeatmapOption against rtemis.draw's heatmap_option()", () => {
       expect(heatmap).toMatchObject({ animation: false, emphasis: { disabled: true } });
       delete heatmap.animation;
       delete heatmap.emphasis;
+      // The title is centered, as ECharts places that of every chart, where R's
+      // option set it at the left edge of the cells.
+      if (expected.title) delete expected.title.left;
       for (const key of ["grid", "xAxis", "yAxis", "visualMap", "series", "title"]) {
         expect(rounded(option[key]), key).toEqual(rounded(expected[key]));
       }
@@ -472,6 +476,60 @@ describe("the labels and values of a heatmap at the size of its surface", () => 
     for (const name of names) expect(narrow.texts).toContain(name);
     expect(narrow.texts).not.toContain("-0.25");
     expect(drawn([300], { category_label_angle: 45 }).rotate).toBe(45);
+  });
+
+  it("draws the values where each one is 4 pixels from the next", () => {
+    const { width } = echarts.format.getTextRect("-0.25", "12px sans-serif");
+    const widths = Array.from({ length: 30 }, (_, i) => 300 + 10 * i);
+    const fits = widths.map((at) => {
+      const { cell, texts } = drawn([at], { square_cells: false });
+      expect(texts.has("-0.25"), `${at} pixels`).toBe((cell[0] as number) >= width + 4);
+      return texts.has("-0.25");
+    });
+    expect(new Set(fits).size).toBe(2);
+  });
+
+  it("keeps a horizontal color scale and its title on a narrow surface", () => {
+    const config = { zlim: [-1, 1] as [number, number], square_cells: true };
+    const option = { ...buildHeatmapOption(data, config), animation: false };
+    for (const width of [240, 300, 560]) {
+      for (const position of ["top", "top-left", "top-right", "bottom", "bottom-left"]) {
+        for (const title of ["Correlation", "Correlation of the measurements"]) {
+          const chart = echarts.init(null, null, {
+            renderer: "svg",
+            ssr: true,
+            width,
+            height: 420,
+          });
+          chart.setOption(option);
+          fitChart(echarts, chart, {
+            type: "heatmap",
+            option,
+            hints: { heatmap: heatmapHints(data, config) },
+            members: { target: "visualMap", position, placement: "outside", title },
+          });
+          const { colorScale } = measureLayout(chart);
+          const texts = chart
+            .getZr()
+            .storage.getDisplayList(true)
+            .filter((el: any) => title.startsWith(String(el.style?.text ?? "?").slice(0, 5)));
+          const boxes = [
+            colorScale,
+            ...texts.map((el: any) => {
+              const rect = el.getBoundingRect().clone();
+              rect.applyTransform(el.getComputedTransform());
+              return rect;
+            }),
+          ] as any[];
+          expect(boxes.length).toBeGreaterThan(1);
+          for (const box of boxes) {
+            expect(box.x, `${position} at ${width}`).toBeGreaterThanOrEqual(0);
+            expect(box.x + box.width, `${position} at ${width}`).toBeLessThanOrEqual(width);
+          }
+          chart.dispose();
+        }
+      }
+    }
   });
 
   it("draws level names and every value where they fit, whatever the width before", () => {
