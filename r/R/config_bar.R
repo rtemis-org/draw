@@ -368,6 +368,9 @@ method(compile, BarConfig) <- function(config, data = NULL, theme = NULL, ...) {
       config@aggregate
     )
   }
+  if (!is.null(config@y)) {
+    check_one_row(config, data)
+  }
   BuildRequest(
     type = "bar",
     data = tabular_json(data, columns, frequency = frequency),

@@ -72,6 +72,7 @@ Collate:
     'chart_config.R'
     'build_request.R'
     'measure.R'
+    'check_data.R'
     'config_constraints.R'
     'config_scatter.R'
     'config_bar.R'

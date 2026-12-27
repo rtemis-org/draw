@@ -533,6 +533,7 @@ heatmap_data <- function(
 #' @noRd
 heatmap_request <- function(config, x, ..., theme = NULL) {
   data <- heatmap_data(config, x, ...)
+  check_tree_cut(config, data)
   appearance <- list()
   if (S7::S7_inherits(theme, Theme)) {
     sign <- theme_sign_colors(theme)

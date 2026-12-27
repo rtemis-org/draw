@@ -211,6 +211,15 @@ method(boxplot_option, class_any) <- function(
   } else {
     group_layout
   }
+  # Two categories of one name would share a place on the axis.
+  repeated <- anyDuplicated(names(variables))
+  if (repeated && layout != "x-axis") {
+    abort_data(
+      "`labels` must hold a different label for each column of `x`. It held '",
+      names(variables)[[repeated]],
+      "' more than once."
+    )
+  }
   rows_of <- function(variable, level) {
     if (is.null(level)) {
       seq_along(x[[variable]])

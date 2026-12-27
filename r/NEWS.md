@@ -30,7 +30,7 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * **A task of `draw_gantt()` that ends before it starts.** Correct its times. A task that ends at its start is drawn.
 
-* **A missing `label` or `group` in `draw_gantt()`, or a missing `source` or `target` in `draw_sankey()`.** Leave the row out, or name the category: `tasks$group[is.na(tasks$group)] <- "Unknown"`. The error is shown in place of the chart.
+* **A missing `label` or `group` in `draw_gantt()`, or a missing `source` or `target` in `draw_sankey()`.** Leave the row out, or name the category: `tasks$group[is.na(tasks$group)] <- "Unknown"`.
 
 ## Changes
 
@@ -69,6 +69,8 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 * A drawing lays out its legend, axes, and color scale before it draws its series and paints, so a chart of 100,000 points in groups appears in about half the time.
 
 * The tooltips of `draw_spectrogram()` and `draw_scatter3d()` write axis titles, column names, and group names as text, so HTML in a name is shown and never run.
+
+* Data that a line, scatter, bar, box, pie, funnel, treemap, sunburst, radar, Sankey, Gantt, heatmap, or time series chart cannot draw stops the call, with an error that names the argument, the column, and the row: two rows of one x in a line, a negative share of a pie, links that form a cycle, `xlim` or `equal_axes` with categories, `row_cut` without a tree. The call returned, and the chart showed the reason in its place, so a script or a report went on.
 
 * A chart whose data cannot be drawn shows the reason in its place, and the later charts of the page are drawn. A chart or a figure of `draw_panels()` in a hidden tab or a collapsed section is drawn when it is shown; a heatmap, a confusion matrix, or a figure there stopped the page.
 

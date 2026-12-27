@@ -68,8 +68,8 @@ test_that("independent time samples stack into one table without interpolating",
     list(list(1, 10), list(2, NULL), list(3, 30))
   )
   expect_error(
-    built_option(draw_ts(c(NA_real_, NA_real_), 1:2)),
-    "at least one time"
+    draw_ts(c(NA_real_, NA_real_), 1:2),
+    "at least one common row"
   )
 })
 

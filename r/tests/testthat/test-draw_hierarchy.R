@@ -59,15 +59,16 @@ test_that("draw_treemap nests and sums the rows in the built option", {
   )
 })
 
-test_that("a treemap row ending at an inner node stops the build", {
+test_that("a treemap row ending at an inner node stops the call", {
   ragged <- data.frame(
     region = c("Europe", "Europe"),
     country = c("France", NA),
     n = c(1, 2)
   )
-  w <- draw_treemap(ragged, levels = c("region", "country"), value = "n")
-  skip_if_no_node()
-  expect_error(built_option(w), "Node 'Europe' has children")
+  expect_error(
+    draw_treemap(ragged, levels = c("region", "country"), value = "n"),
+    "Row 2 held a missing value in column 'country'"
+  )
 })
 
 # -- SunburstConfig ------------------------------------------------------------
@@ -144,9 +145,10 @@ test_that("draw_radar combines a group's rows by the aggregate", {
   expect_equal(vapply(data, `[[`, character(1L), "name"), c("b", "a"))
   expect_equal(unlist(data[[1L]][["value"]]), c(5, 3))
   expect_equal(unlist(option[["legend"]][["data"]]), c("b", "a"))
-  w_none <- draw_radar(teams, indicators = c("speed", "power"), group = "team")
-  skip_if_no_node()
-  expect_error(built_option(w_none), "both belong to series 'b'")
+  expect_error(
+    draw_radar(teams, indicators = c("speed", "power"), group = "team"),
+    "'b' was in rows"
+  )
 })
 
 # -- FunnelConfig --------------------------------------------------------------

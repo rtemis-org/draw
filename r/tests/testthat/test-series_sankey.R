@@ -299,18 +299,14 @@ test_that("draw_sankey sums repeated links and stops on bad values and cycles", 
     value = c(2, 3)
   )
   expect_equal(sankey_series(draw_sankey(links))[["links"]][[1L]][["value"]], 5)
-  skip_if_no_node()
+  expect_error(draw_sankey(transform(links, value = c(2, NA))), "row 2")
   expect_error(
-    built_option(draw_sankey(transform(links, value = c(2, NA)))),
-    "row 2"
-  )
-  expect_error(
-    built_option(draw_sankey(data.frame(
+    draw_sankey(data.frame(
       source = c("A", "B"),
       target = c("B", "A"),
       value = 1
-    ))),
-    "cycle"
+    )),
+    "'A' to 'B' to 'A'"
   )
 })
 

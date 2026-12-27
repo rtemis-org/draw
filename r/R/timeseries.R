@@ -428,6 +428,7 @@ timeseries_request <- function(config, data) {
       columns <- c(columns, name)
     }
   }
+  check_times(config, data)
   BuildRequest(
     type = "timeseries",
     data = tabular_json(data, unique(columns)),

@@ -196,8 +196,8 @@ test_that("draw_line: blocks on a time axis are placed in milliseconds", {
 test_that("draw_line: equal_axes rejects a time x", {
   d <- as.Date("2025-09-07") + 0:2
   expect_error(
-    node_option(draw_line(d, 1:3, equal_axes = TRUE)),
-    "date or time"
+    draw_line(d, 1:3, equal_axes = TRUE),
+    "dates or times"
   )
 })
 
@@ -401,10 +401,7 @@ test_that("aggregate combines the rows of each x and group, and names the axis",
 
 test_that("a line holds one row per x, and draw_line() takes aggregate", {
   skip_if_no_node()
-  expect_error(
-    node_option(draw_line(c(1, 1, 2), c(3, 5, 4))),
-    "Several rows hold x = 1"
-  )
+  expect_error(draw_line(c(1, 1, 2), c(3, 5, 4)), "1 was in rows 1 and 2")
   opt <- node_option(draw_line(c(1, 1, 2), c(3, 5, 4), aggregate = "mean"))
   expect_equal(opt$series[[1]]$data, list(c(1, 4), c(2, 4)))
 })

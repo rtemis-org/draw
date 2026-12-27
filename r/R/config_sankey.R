@@ -241,6 +241,7 @@ method(compile, SankeyConfig) <- function(
   for (role in c("source", "target", "value")) {
     config_column(data, prop(config, role), role)
   }
+  check_links(config, data)
   BuildRequest(
     type = "sankey",
     data = tabular_json(data, unique(columns)),

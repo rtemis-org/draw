@@ -237,6 +237,10 @@ method(compile, GanttConfig) <- function(
       columns <- c(columns, column)
     }
   }
+  if (!length(data[[config@label]])) {
+    abort_data("The table of tasks must have at least one row. It was empty.")
+  }
+  check_named(data, config@label, "label", "the task")
   # A missing time has no place on the axis.
   if (anyNA(data[[config@start]]) || anyNA(data[[config@end]])) {
     abort(

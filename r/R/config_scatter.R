@@ -533,6 +533,7 @@ method(compile, ScatterConfig) <- function(
   for (name in columns) {
     config_column(data, name, if (name %in% config@y) "y" else "x")
   }
+  check_points(config, data)
   given <- measure_columns(data, config@y, keep_infinite = TRUE)
   data <- measure_columns(data, config@y)
   report_left_out(list(

@@ -150,7 +150,7 @@ hierarchy_request <- function(config, data) {
   if (is.null(config@levels)) {
     abort(
       "A ",
-      class(config)[[1L]],
+      S7::S7_class(config)@name,
       " needs `levels` set to draw.",
       class = c("rtemis_null_input", "rtemis_input_error")
     )
@@ -159,6 +159,7 @@ hierarchy_request <- function(config, data) {
     config_column(data, level, "levels")
   }
   config_column(data, config@value, "value")
+  check_hierarchy(config, data)
   BuildRequest(
     type = config@type,
     data = tabular_json(data, c(config@levels, config@value)),

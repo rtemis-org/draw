@@ -534,6 +534,7 @@ method(compile, LineConfig) <- function(
     config_column(data, name, if (name %in% config@y) "y" else "x")
   }
   rows <- line_rows(config, data)
+  check_line(config, rows)
   report_line_omissions(config, data, rows)
   BuildRequest(
     type = "line",

@@ -1042,6 +1042,7 @@ draw_line <- function(
   # when `xlab` or `ylab` is given.
   given <- data
   data <- line_rows(config, given)
+  check_line(config, data)
   report_line_omissions(config, given, data)
   resolved <- resolve(config, data = data)
   config@xlim <- resolved@xlim

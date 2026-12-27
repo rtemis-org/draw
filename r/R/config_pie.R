@@ -176,8 +176,8 @@ method(compile, PieConfig) <- function(config, data = NULL, theme = NULL, ...) {
       class = c("rtemis_null_input", "rtemis_input_error")
     )
   }
-  config_column(data, config@values, "values")
-  config_column(data, config@labels, "labels")
+  check_named(data, config@labels, "labels", "a part")
+  check_parts(data, config@values, "values")
   BuildRequest(
     type = "pie",
     data = tabular_json(data, unique(c(config@labels, config@values))),

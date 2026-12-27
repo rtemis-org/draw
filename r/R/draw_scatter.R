@@ -435,6 +435,7 @@ scatter_request <- function(
     legend_title = legend_title
   )
   data <- as.data.frame(data, stringsAsFactors = FALSE)
+  check_points(config, data)
   BuildRequest(
     type = "scatter",
     data = tabular_json(

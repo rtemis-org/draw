@@ -170,6 +170,7 @@ method(compile, RadarConfig) <- function(
   for (indicator in config@indicators) {
     config_column(data, indicator, "indicators")
   }
+  check_polygons(config, data)
   report_left_out(list(group = config_column(data, config@group, "group")))
   BuildRequest(
     type = "radar",
@@ -331,8 +332,8 @@ method(compile, FunnelConfig) <- function(
       class = c("rtemis_null_input", "rtemis_input_error")
     )
   }
-  config_column(data, config@values, "values")
-  config_column(data, config@labels, "labels")
+  check_named(data, config@labels, "labels", "a part")
+  check_parts(data, config@values, "values")
   BuildRequest(
     type = "funnel",
     data = tabular_json(data, unique(c(config@labels, config@values))),

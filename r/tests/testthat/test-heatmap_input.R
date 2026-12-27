@@ -123,12 +123,8 @@ test_that("heatmap annotation validation rejects ambiguity and malformed trees",
   expect_error(draw_heatmap(x, row_names = "A"), "display label")
   expect_error(setup_HeatmapConfig(row_cut = 0))
   expect_error(setup_HeatmapConfig(show_notes = NA))
-  skip_if_no_node()
-  expect_error(built_option(draw_heatmap(x, row_cut = 2L)), "row tree")
-  expect_error(
-    built_option(draw_heatmap(x, row_tree = tree, row_cut = 5L)),
-    "tree cut"
-  )
+  expect_error(draw_heatmap(x, row_cut = 2L), "row tree")
+  expect_error(draw_heatmap(x, row_tree = tree, row_cut = 5L), "from 1 to 4")
 })
 
 test_that("empty-row slots and column slots remain aligned with dendrogram leaves", {
