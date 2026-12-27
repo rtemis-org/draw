@@ -1807,16 +1807,17 @@ var RtemisDraw = (() => {
       categories = distinct(xs, levelsOf(data, config.x));
       const groups = groupValues ? distinct(groupValues, levelsOf(data, config.group)) : [null];
       const at = new Map(categories.map((c, i) => [c, i]));
+      const rowsOf = rowsByValue(groupValues ?? xs.map(() => null));
+      const measured = measures.map((y) => ({ y, values: valuesOf(y) }));
       series = groups.flatMap(
-        (g) => measures.map((y) => {
-          const values = valuesOf(y);
+        (g) => measured.map(({ y, values }) => {
           const cells = categories.map(() => null);
-          xs.forEach((x, row) => {
-            const i = at.get(x);
-            if (i === void 0 || groupValues && groupValues[row] !== g) return;
+          for (const row of rowsOf.get(g) ?? []) {
+            const i = at.get(xs[row]);
+            if (i === void 0) continue;
             const value2 = values[row] ?? null;
             cells[i] = counting ? (cells[i] ?? 0) + (value2 ?? 0) : value2;
-          });
+          }
           const name = g !== null && groups.length > 1 ? measures.length > 1 ? `${y} / ${g}` : g : y ?? "Count";
           return { name, data: cells };
         })

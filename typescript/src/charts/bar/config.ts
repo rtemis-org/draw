@@ -9,6 +9,7 @@ import {
   distinct,
   levelsOf,
   numberOrNull,
+  rowsByValue,
   type TabularData,
   textColumn,
 } from "../../shared/source.ts";
@@ -154,16 +155,17 @@ export function buildBarOption(
       ? distinct(groupValues, levelsOf(data, config.group as string))
       : [null];
     const at = new Map(categories.map((c, i) => [c, i]));
+    const rowsOf = rowsByValue(groupValues ?? xs.map(() => null));
+    const measured = measures.map((y) => ({ y, values: valuesOf(y) }));
     series = groups.flatMap((g) =>
-      measures.map((y) => {
-        const values = valuesOf(y);
+      measured.map(({ y, values }) => {
         const cells: (number | null)[] = categories.map(() => null);
-        xs.forEach((x, row) => {
-          const i = at.get(x);
-          if (i === undefined || (groupValues && groupValues[row] !== g)) return;
+        for (const row of rowsOf.get(g) ?? []) {
+          const i = at.get(xs[row] as string);
+          if (i === undefined) continue;
           const value = values[row] ?? null;
           cells[i] = counting ? (cells[i] ?? 0) + (value ?? 0) : value;
-        });
+        }
         const name =
           g !== null && groups.length > 1
             ? measures.length > 1
