@@ -191,8 +191,9 @@ export interface PanelBox {
 /**
  * Whether `box`, such as that of a legend, covers a region of a map as it
  * opens in a panel of `width` by `height` pixels ({@link choroplethView}). A
- * region counts by the points of its boundary within the bounds of the
- * resolution, which lie closer together than the sides of a legend.
+ * region counts by the points of its boundary, which lie closer together than
+ * the sides of a legend. Antarctica, south of the bounds of the world, does not
+ * count.
  */
 export function coversRegion(
   { features }: MapFeatures["features"],
@@ -202,13 +203,13 @@ export function coversRegion(
   box: PanelBox,
 ): boolean {
   const { center, zoom } = choroplethView(resolution, width, height);
-  const [west, south, east, north] = CHOROPLETH_GEOMETRY[resolution].bounds;
+  const south = resolution === "country" ? CHOROPLETH_GEOMETRY.country.bounds[1] : -90;
   // MapLibre fills the height of a panel with the world.
   const world = Math.max(WORLD_SIZE * 2 ** zoom, height);
   const covers = (coordinates: unknown[]): boolean => {
     if (typeof coordinates[0] !== "number") return (coordinates as unknown[][]).some(covers);
     const [lon, lat] = coordinates as [number, number];
-    if (lon < west || lon > east || lat < south || lat > north) return false;
+    if (lat < south) return false;
     const x = width / 2 + ((lon - center[0]) / 360) * world - box.x;
     const y = height / 2 + (mercator(center[1]) - mercator(lat)) * world - box.y;
     return x > 0 && x < box.width && y > 0 && y < box.height;
@@ -295,6 +296,27 @@ export function mapFeatures(
     }
   }
   return { features: collection, ids };
+}
+
+// The FIPS codes of American Samoa, Guam, the Northern Mariana Islands, Puerto
+// Rico, and the U.S. Virgin Islands.
+const US_TERRITORIES: ReadonlySet<string> = new Set(["60", "66", "69", "72", "78"]);
+
+/**
+ * The regions that a map draws: all of a resolution, except a territory of the
+ * United States without a value in `values`, the joined values by region id.
+ * The map opens on the states, and a wide panel shows the sea around them.
+ */
+export function drawnRegions(
+  { features }: MapFeatures,
+  resolution: MapResolution,
+  values: ReadonlyMap<string, number>,
+): MapFeatures["features"] {
+  if (resolution === "country") return features;
+  // A county's id begins with that of its state.
+  const isDrawn = ({ properties: { joinId } }: MapFeature) =>
+    values.has(joinId) || !US_TERRITORIES.has(joinId.slice(0, 2));
+  return { ...features, features: features.features.filter(isDrawn) };
 }
 
 /** A tooltip line: a field's name and its value as text. */
@@ -542,7 +564,9 @@ function jenksBreaks(values: readonly number[], classes: number): number[] {
   return breaks.reverse();
 }
 
-const boundText = (v: number) => String(formatNumber(v));
+// Thousands are separated as on the axes of the other charts ("18,076").
+const boundText = (v: number) =>
+  String(formatNumber(v)).replace(/^-?\d+$/, (n) => Number(n).toLocaleString("en-US"));
 
 /**
  * The classes of a choropleth over the values of its joined regions:

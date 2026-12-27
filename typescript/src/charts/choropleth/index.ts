@@ -27,6 +27,7 @@ export {
   choroplethFillExpression,
   choroplethView,
   coversRegion,
+  drawnRegions,
   joinChoropleth,
   mapFeatures,
 } from "./config.ts";

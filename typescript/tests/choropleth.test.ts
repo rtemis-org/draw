@@ -11,6 +11,7 @@ import {
   choroplethFillExpression,
   choroplethView,
   coversRegion,
+  drawnRegions,
   joinChoropleth,
   type MapClassification,
   type MapFeature,
@@ -151,7 +152,7 @@ describe("buildChoroplethScale", () => {
       {},
       chromatic,
     );
-    expect(scale.legend.map((e) => e.label)).toEqual(["0.123 – 617", "617 – 1235"]);
+    expect(scale.legend.map((e) => e.label)).toEqual(["0.123 – 617", "617 – 1,235"]);
     expect(scale.legend.map((e) => e.color)).toEqual(scale.colors);
   });
 
@@ -326,14 +327,25 @@ const boxOf = ({ geometry }: MapFeature) => {
 };
 
 describe.skipIf(!existsSync(usAtlas))("coversRegion", () => {
-  it("finds Florida under the legend of a narrow panel, and no territory under that of a wide one", () => {
+  it("finds Florida under the legend of a narrow panel, and no state under that of a wide one", () => {
     const topology = JSON.parse(readFileSync(usAtlas, "utf8"));
-    const { features } = mapFeatures(topology, "state", feature);
+    const features = drawnRegions(mapFeatures(topology, "state", feature), "state", new Map());
     const covers = (width: number, height: number, x: number, y: number) =>
       coversRegion(features, "state", width, height, { x, y, width: 125, height: 130 });
     expect(covers(420, 320, 283, 178)).toBe(true);
-    // The point of Puerto Rico in this box lies outside the bounds of the view.
     expect(covers(720, 420, 583, 278)).toBe(false);
+  });
+});
+
+describe.skipIf(!existsSync(usAtlas))("drawnRegions", () => {
+  it("draws a territory where it has a value, which a legend then covers", () => {
+    const regions = mapFeatures(JSON.parse(readFileSync(usAtlas, "utf8")), "state", feature);
+    const drawn = (values: [string, number][]) => drawnRegions(regions, "state", new Map(values));
+    expect(regions.features.features.length - drawn([["06", 1]]).features.length).toBe(5);
+    // Puerto Rico, under the legend at the lower right of a wide panel.
+    const box = { x: 663, y: 458, width: 125, height: 130 };
+    expect(coversRegion(drawn([["06", 1]]), "state", 800, 600, box)).toBe(false);
+    expect(coversRegion(drawn([["72", 1]]), "state", 800, 600, box)).toBe(true);
   });
 });
 

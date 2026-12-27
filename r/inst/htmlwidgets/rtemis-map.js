@@ -126,10 +126,11 @@ HTMLWidgets.widget({
       el.style.fontFamily = theme.fontFamily;
 
       // A geometry or join error replaces the map with its message.
-      let regions, joined;
+      let regions, joined, drawn;
       try {
         regions = draw.mapFeatures(JSON.parse(geo.topojson), resolution, topojsonFeature);
         joined = draw.joinChoropleth({ ...model, resolution }, regions.ids, s.aggregate);
+        drawn = draw.drawnRegions(regions, resolution, joined.values);
       } catch (err) {
         // Thrown on, it would leave the later widgets of the page undrawn.
         container.textContent = "Map error: " + err.message;
@@ -150,7 +151,7 @@ HTMLWidgets.widget({
       if (!view) isMoved = false;
       renderLegend(s, valueLabel, scale, oc);
       const place = () => placeLegend(s, oc, x.title, (box) => draw.coversRegion(
-        regions.features, resolution, el.clientWidth, el.clientHeight, box
+        drawn, resolution, el.clientWidth, el.clientHeight, box
       ));
       place();
       map = new maplibregl.Map({
@@ -178,7 +179,7 @@ HTMLWidgets.widget({
       map.on("load", () => {
         map.addSource(SOURCE_ID, {
           type: "geojson",
-          data: regions.features,
+          data: drawn,
           promoteId: "joinId",
         });
         map.addLayer({

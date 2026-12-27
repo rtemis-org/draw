@@ -108,6 +108,7 @@ export {
   choroplethFillExpression,
   choroplethView,
   coversRegion,
+  drawnRegions,
   joinChoropleth,
   mapFeatures,
   normalizeLocation,

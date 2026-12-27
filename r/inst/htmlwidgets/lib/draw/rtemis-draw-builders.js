@@ -139,6 +139,7 @@ var RtemisDraw = (() => {
     diagramTheme: () => diagramTheme,
     divergingRamp: () => divergingRamp,
     drawLegendTitle: () => drawLegendTitle,
+    drawnRegions: () => drawnRegions,
     fit: () => fit,
     fitA3: () => fitA3,
     fitAspectAxes: () => fitAspectAxes,
@@ -12555,12 +12556,12 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
   function coversRegion({ features }, resolution, width, height, box) {
     const { center, zoom } = choroplethView(resolution, width, height);
-    const [west, south, east, north] = CHOROPLETH_GEOMETRY[resolution].bounds;
+    const south = resolution === "country" ? CHOROPLETH_GEOMETRY.country.bounds[1] : -90;
     const world = Math.max(WORLD_SIZE * 2 ** zoom, height);
     const covers = (coordinates2) => {
       if (typeof coordinates2[0] !== "number") return coordinates2.some(covers);
       const [lon, lat] = coordinates2;
-      if (lon < west || lon > east || lat < south || lat > north) return false;
+      if (lat < south) return false;
       const x = width / 2 + (lon - center[0]) / 360 * world - box.x;
       const y = height / 2 + (mercator(center[1]) - mercator(lat)) * world - box.y;
       return x > 0 && x < box.width && y > 0 && y < box.height;
@@ -12599,6 +12600,12 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       }
     }
     return { features: collection, ids };
+  }
+  var US_TERRITORIES = /* @__PURE__ */ new Set(["60", "66", "69", "72", "78"]);
+  function drawnRegions({ features }, resolution, values) {
+    if (resolution === "country") return features;
+    const isDrawn = ({ properties: { joinId } }) => values.has(joinId) || !US_TERRITORIES.has(joinId.slice(0, 2));
+    return { ...features, features: features.features.filter(isDrawn) };
   }
   var fieldText = (v) => typeof v === "number" ? String(formatNumber(v)) : v;
   function combine(values, aggregate) {
@@ -12743,7 +12750,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     }
     return breaks.reverse();
   }
-  var boundText = (v) => String(formatNumber(v));
+  var boundText = (v) => String(formatNumber(v)).replace(/^-?\d+$/, (n) => Number(n).toLocaleString("en-US"));
   function buildChoroplethScale(values, config, appearance, interpolators) {
     const dark = appearance.scheme === "dark";
     const missingColor2 = CHOROPLETH_COLORS.missing[dark ? "dark" : "light"];

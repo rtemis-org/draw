@@ -132,8 +132,9 @@ function mapSVG(x) {
   const resolution=model.resolution || s.resolution || 'country';
   const regions=builders.mapFeatures(JSON.parse((x.geo || {}).topojson), resolution, mapDeps.topojsonFeature);
   const joined=builders.joinChoropleth({...model, resolution}, regions.ids, s.aggregate);
+  const drawn=builders.drawnRegions(regions, resolution, joined.values);
   const scale=builders.buildChoroplethScale(joined.values.values(), s, {scheme: t.dark ? 'dark' : 'light'}, mapDeps.chromatic);
-  const legend=mapLegend(x,t,scale,box=>builders.coversRegion(regions.features,resolution,x.width,x.height,box));
+  const legend=mapLegend(x,t,scale,box=>builders.coversRegion(drawn,resolution,x.width,x.height,box));
   const height=x.height-legend.top-legend.bottom;
   const camera=mapCamera({...x,height});
   const {world,cx,cy}=camera;
@@ -144,7 +145,7 @@ function mapSVG(x) {
     const polygon={type:'Polygon',coordinates};
     return mapDeps.geoArea(polygon)>2*Math.PI ? coordinates.map(r=>[...r].reverse()) : coordinates;
   };
-  const features=regions.features.features.map(f=>({...f,geometry:{...f.geometry,coordinates:
+  const features=drawn.features.map(f=>({...f,geometry:{...f.geometry,coordinates:
     f.geometry.type==='MultiPolygon' ? f.geometry.coordinates.map(orient) : orient(f.geometry.coordinates)}}));
   let content='<defs><clipPath id="map-viewport"><rect width="'+x.width+'" height="'+height+'"/></clipPath></defs><g transform="translate(0,'+legend.top+')" clip-path="url(#map-viewport)">';
   // Geographic preclipping handles dateline crossings and holes before the
