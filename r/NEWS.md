@@ -162,6 +162,8 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * A map opens with its regions inside its panel: a panel narrower than about 520 pixels cut the coasts of the United States, and one narrower than 675 the world. A panel that changes size fits the map again, until the reader moves it. A message names the territories, such as Puerto Rico, that have values, since the map opens without them.
 
+* The legend of a map stands in a row above or below the map where it would cover a region in its corner, as it covered Florida in a panel narrower than about 560 pixels. A legend in a corner at the top stands under the title.
+
 * A map of the United States draws Alaska, reduced in size, and Hawaii as insets at the lower left, in the browser and in an exported file. They stood far outside the view.
 
 * The labels of the medians and the landmarks of a survival chart have an outline in the color of the background, so they are legible where a curve crosses them.

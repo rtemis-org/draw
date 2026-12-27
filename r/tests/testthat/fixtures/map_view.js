@@ -27,7 +27,12 @@ class ResizeObserver {
   observe() {}
   disconnect() {}
 }
-const element = () => ({style: {}, appendChild() {}, clientWidth: 420, clientHeight: 320});
+// The panel's size, which its map container takes over.
+const panel = {width: 420, height: 320};
+const element = () => ({
+  style: {setProperty() {}}, children: [], appendChild(child) {this.children.push(child);},
+  get clientWidth() {return panel.width;}, get clientHeight() {return panel.height;},
+});
 const context = {
   document: {createElement: element, body: {classList: {contains: () => false}}},
   HTMLWidgets: {widget(definition) {context.definition = definition;}},
@@ -35,7 +40,7 @@ const context = {
 };
 context.window = context;
 context.RtemisDraw = builders;
-context.RtemisMap = {maplibregl: {Map: Map_}, topojsonFeature: () => ({type: 'FeatureCollection', features: []}), chromatic: new Proxy({}, {get: () => () => '#336699'})};
+context.RtemisMap = {maplibregl: {Map: Map_}, topojsonFeature: () => ({type: 'FeatureCollection', features: [{id: '06', geometry: {type: 'Polygon', coordinates: []}}]}), chromatic: new Proxy({}, {get: () => () => '#336699'})};
 context.RtemisThemeWatch = {isDark: () => isDark, watch(_, change) {themeChanged = change;}};
 vm.createContext(context);
 vm.runInContext(fs.readFileSync(path.join(widgets, 'lib/draw/vector_theme.js'), 'utf8'), context);
@@ -56,14 +61,14 @@ same(maps[0].options, view(420, 320));
 
 // A narrower panel, after a move without an event, which is not of the reader.
 maps[0].handlers.movestart({});
-el.clientWidth = 300;
+panel.width = 300;
 resized();
 same(maps[0].jumps.at(-1), view(300, 320));
 assert(view(300, 320).zoom < view(420, 320).zoom);
 
 // The reader moves the map: a new size and a new theme leave it there.
 maps[0].handlers.movestart({originalEvent: {}});
-el.clientWidth = 700;
+panel.width = 700;
 resized();
 assert.equal(maps[0].jumps.length, 1);
 Object.assign(maps[0], {center: [-120, 40], zoom: 5});
@@ -78,4 +83,12 @@ widget.renderValue(payload);
 same(maps[2].options, view(700, 320));
 resized();
 assert.equal(maps[2].jumps.length, 1);
+
+// A legend over a state becomes a row, and the map ends above it.
+const container = el.children[0], legend = el.children[1];
+Object.assign(legend, {offsetLeft: 180, offsetTop: 90, offsetWidth: 108, offsetHeight: 34});
+context.RtemisDraw = {...builders, coversRegion: () => true};
+widget.renderValue({...payload, title: 'T', model: {...payload.model, rows: [{location: 'CA', value: 1}]}});
+assert.equal(legend.style.display, 'flex');
+assert.deepEqual([container.style.top, container.style.bottom], ['30px', '50px']);
 console.log('Map view checks passed');

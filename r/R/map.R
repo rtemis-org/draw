@@ -215,7 +215,8 @@ S7::method(to_list, MapModel) <- function(x, ...) {
 #' @param outline_width Numeric \[0, Inf): Region outline width in pixels.
 #' @param show_legend Logical: Whether to show the legend.
 #' @param legend_position Character \{"top-left", "top-right", "bottom-left",
-#'   "bottom-right"\}: Legend corner.
+#'   "bottom-right"\}: Legend corner. Where the legend would cover a region
+#'   there, it stands in a row above or below the map.
 #' @param tooltip_position Character \{"top-left", "top-right", "bottom-left",
 #'   "bottom-right"\}: Hover tooltip corner.
 #' @param title Optional Character: Title drawn at the map's top left.

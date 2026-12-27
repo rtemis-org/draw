@@ -120,8 +120,8 @@ export interface MapGeometry {
   readonly center: readonly [number, number];
   /** The initial zoom, the closest at which {@link choroplethView} opens the map. */
   readonly zoom: number;
-  /** West, south, east, and north of the regions that open in view; `null` for the whole width of the world. */
-  readonly bounds: readonly [number, number, number, number] | null;
+  /** West, south, east, and north of the regions that open in view. */
+  readonly bounds: readonly [number, number, number, number];
 }
 
 // The bounds are those of the contiguous United States, within which the
@@ -134,7 +134,13 @@ const UNITED_STATES = {
 
 /** The TopoJSON object and the initial view of each resolution. */
 export const CHOROPLETH_GEOMETRY: Readonly<Record<MapResolution, MapGeometry>> = Object.freeze({
-  country: { object: "countries", center: [0, 20], zoom: 0.4, bounds: null },
+  country: {
+    object: "countries",
+    center: [0, 20],
+    zoom: 0.4,
+    // Without Antarctica, which a map of values can leave behind its legend.
+    bounds: [-180, -56, 180, 84],
+  },
   state: { object: "states", ...UNITED_STATES },
   county: { object: "counties", ...UNITED_STATES },
 });
@@ -163,7 +169,7 @@ export function choroplethView(
   const [x, y] = center;
   // The largest world, in pixels, that leaves the regions in the panel.
   let world = width;
-  if (bounds) {
+  if (resolution !== "country") {
     const [west, south, east, north] = bounds;
     const across = Math.max(x - west, east - x) / 360;
     const up = Math.max(mercator(north) - mercator(y), mercator(y) - mercator(south));
@@ -172,6 +178,42 @@ export function choroplethView(
   // A panel without a size, such as one of a hidden tab, takes the initial zoom.
   const fitted = world > 0 ? Math.log2(world / WORLD_SIZE) : zoom;
   return { center: [x, y], zoom: Math.min(zoom, fitted) };
+}
+
+/** A rectangle in pixels of a panel. */
+export interface PanelBox {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/**
+ * Whether `box`, such as that of a legend, covers a region of a map as it
+ * opens in a panel of `width` by `height` pixels ({@link choroplethView}). A
+ * region counts by the points of its boundary within the bounds of the
+ * resolution, which lie closer together than the sides of a legend.
+ */
+export function coversRegion(
+  { features }: MapFeatures["features"],
+  resolution: MapResolution,
+  width: number,
+  height: number,
+  box: PanelBox,
+): boolean {
+  const { center, zoom } = choroplethView(resolution, width, height);
+  const [west, south, east, north] = CHOROPLETH_GEOMETRY[resolution].bounds;
+  // MapLibre fills the height of a panel with the world.
+  const world = Math.max(WORLD_SIZE * 2 ** zoom, height);
+  const covers = (coordinates: unknown[]): boolean => {
+    if (typeof coordinates[0] !== "number") return (coordinates as unknown[][]).some(covers);
+    const [lon, lat] = coordinates as [number, number];
+    if (lon < west || lon > east || lat < south || lat > north) return false;
+    const x = width / 2 + ((lon - center[0]) / 360) * world - box.x;
+    const y = height / 2 + (mercator(center[1]) - mercator(lat)) * world - box.y;
+    return x > 0 && x < box.width && y > 0 && y < box.height;
+  };
+  return features.some((f) => covers((f.geometry as { coordinates: unknown[] }).coordinates));
 }
 
 /** The latitude of a share of the world's width north of the equator, {@link mercator} inverted. */

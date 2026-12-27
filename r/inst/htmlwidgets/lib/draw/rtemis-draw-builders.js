@@ -129,6 +129,7 @@ var RtemisDraw = (() => {
     confusionHeight: () => confusionHeight,
     confusionLayout: () => confusionLayout,
     confusionRates: () => confusionRates,
+    coversRegion: () => coversRegion,
     curveAspect: () => curveAspect,
     curveLabel: () => curveLabel,
     curveLegendTitle: () => curveLegendTitle,
@@ -12526,7 +12527,13 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     bounds: [-124.8, 24.5, -66.9, 49.4]
   };
   var CHOROPLETH_GEOMETRY = Object.freeze({
-    country: { object: "countries", center: [0, 20], zoom: 0.4, bounds: null },
+    country: {
+      object: "countries",
+      center: [0, 20],
+      zoom: 0.4,
+      // Without Antarctica, which a map of values can leave behind its legend.
+      bounds: [-180, -56, 180, 84]
+    },
     state: { object: "states", ...UNITED_STATES },
     county: { object: "counties", ...UNITED_STATES }
   });
@@ -12537,7 +12544,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const { center, zoom, bounds } = CHOROPLETH_GEOMETRY[resolution];
     const [x, y] = center;
     let world = width;
-    if (bounds) {
+    if (resolution !== "country") {
       const [west, south, east, north] = bounds;
       const across = Math.max(x - west, east - x) / 360;
       const up = Math.max(mercator(north) - mercator(y), mercator(y) - mercator(south));
@@ -12545,6 +12552,20 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     }
     const fitted = world > 0 ? Math.log2(world / WORLD_SIZE) : zoom;
     return { center: [x, y], zoom: Math.min(zoom, fitted) };
+  }
+  function coversRegion({ features }, resolution, width, height, box) {
+    const { center, zoom } = choroplethView(resolution, width, height);
+    const [west, south, east, north] = CHOROPLETH_GEOMETRY[resolution].bounds;
+    const world = Math.max(WORLD_SIZE * 2 ** zoom, height);
+    const covers = (coordinates2) => {
+      if (typeof coordinates2[0] !== "number") return coordinates2.some(covers);
+      const [lon, lat] = coordinates2;
+      if (lon < west || lon > east || lat < south || lat > north) return false;
+      const x = width / 2 + (lon - center[0]) / 360 * world - box.x;
+      const y = height / 2 + (mercator(center[1]) - mercator(lat)) * world - box.y;
+      return x > 0 && x < box.width && y > 0 && y < box.height;
+    };
+    return features.some((f) => covers(f.geometry.coordinates));
   }
   var latitudeOf = (share) => Math.atan(Math.sinh(2 * Math.PI * share)) * 180 / Math.PI;
   var US_INSETS = {

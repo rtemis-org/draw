@@ -10,6 +10,7 @@ import {
   choroplethColor,
   choroplethFillExpression,
   choroplethView,
+  coversRegion,
   joinChoropleth,
   type MapClassification,
   type MapFeature,
@@ -323,6 +324,18 @@ const boxOf = ({ geometry }: MapFeature) => {
   const [lon, lat] = [0, 1].map((k) => flat.filter((_, i) => i % 2 === k)) as [number[], number[]];
   return [Math.min(...lon), Math.min(...lat), Math.max(...lon), Math.max(...lat)] as const;
 };
+
+describe.skipIf(!existsSync(usAtlas))("coversRegion", () => {
+  it("finds Florida under the legend of a narrow panel, and no territory under that of a wide one", () => {
+    const topology = JSON.parse(readFileSync(usAtlas, "utf8"));
+    const { features } = mapFeatures(topology, "state", feature);
+    const covers = (width: number, height: number, x: number, y: number) =>
+      coversRegion(features, "state", width, height, { x, y, width: 125, height: 130 });
+    expect(covers(420, 320, 283, 178)).toBe(true);
+    // The point of Puerto Rico in this box lies outside the bounds of the view.
+    expect(covers(720, 420, 583, 278)).toBe(false);
+  });
+});
 
 describe.skipIf(!existsSync(usAtlas))("mapFeatures", () => {
   it("draws Alaska and Hawaii as insets that cover no other state", () => {

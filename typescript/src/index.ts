@@ -96,6 +96,7 @@ export type {
   MapResolution,
   MapRow,
   MapTooltipField,
+  PanelBox,
 } from "./charts/choropleth/index.ts";
 export {
   buildChoroplethScale,
@@ -106,6 +107,7 @@ export {
   choroplethColor,
   choroplethFillExpression,
   choroplethView,
+  coversRegion,
   joinChoropleth,
   mapFeatures,
   normalizeLocation,

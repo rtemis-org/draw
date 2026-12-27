@@ -92,13 +92,50 @@ function mapCamera(x) {
   const cy=(180-180/Math.PI*Math.log(Math.tan(Math.PI/4+lat*Math.PI/360)))/360;
   return {world, cx:(center[0]+180)/360, cy:Math.max(x.height/2/world,Math.min(1-x.height/2/world,cy))};
 }
+// The legend as the widget's `placeLegend()` puts it, and the pixels above and
+// below the map that a row of it leaves to the title and to itself.
+function mapLegend(x, t, scale, covers) {
+  const s=x.config || {}, label=s.value_label || (x.model || {}).valueLabel;
+  if (s.show_legend===false || !scale.legend.length) return {content:'',top:0,bottom:0};
+  const font=`12px ${t.fontFamily}`, line=16.8;
+  const entries=[...scale.legend,{label:'No data',color:scale.missingColor}]
+    .map(e=>({...e,width:textWidth(e.label,font)+20}));
+  const labelWidth=label?textWidth(label,`500 ${font}`):0;
+  const name=(left,top)=>`<text x="${number(left)}" y="${number(top+12)}" font-weight="500">${esc(label)}</text>`;
+  const mark=(e,left,top)=>`<rect x="${number(left)}" y="${number(top+2)}" width="12" height="12" rx="2" fill="${esc(e.color)}"/><text x="${number(left+20)}" y="${number(top+12)}" opacity="0.7">${esc(e.label)}</text>`;
+  const corner=s.legend_position || 'bottom-right', isTop=corner.startsWith('top');
+  const under=x.title?30:0, inset=isTop&&x.title?under+4:12;
+  const width=Math.min(x.width-24,Math.max(labelWidth,...entries.map(e=>e.width))+20);
+  const height=12+entries.length*line+(label?20.8:0)+4;
+  const box={x:corner.endsWith('left')?12:x.width-width-12,y:isTop?inset:x.height-height-inset,width,height};
+  if (!covers(box)) {
+    let y=6, content=`<g transform="translate(${number(box.x)},${number(box.y)})"><rect width="${number(width)}" height="${number(height)}" rx="6" fill="${t.dark?'#282828':'#ffffff'}" opacity="0.85"/>`;
+    if (label) {content+=name(10,y);y+=20.8;}
+    entries.forEach((e,i)=>{if(i===entries.length-1)y+=4;content+=mark(e,10,y);y+=line;});
+    return {content:content+'</g>',top:0,bottom:0};
+  }
+  const rows=[];
+  for (const item of [...(label?[{width:labelWidth}]:[]),...entries]) {
+    const row=rows.at(-1);
+    if (row && row.width+16+item.width<=x.width-24) {row.items.push(item);row.width+=16+item.width;}
+    else rows.push({items:[item],width:item.width});
+  }
+  const taken=inset+rows.length*line, start=isTop?inset:x.height-taken;
+  const content=rows.map((row,i)=>{
+    let left=(x.width-row.width)/2;
+    return row.items.map(item=>{const at=left;left+=16+item.width;return item.color?mark(item,at,start+i*line):name(at,start+i*line);}).join('');
+  }).join('');
+  return {content:`<g>${content}</g>`,top:isTop?taken+4:under,bottom:isTop?0:taken+4};
+}
 function mapSVG(x) {
   const t=themeUtils.resolve(x.theme), s=x.config || {}, model=x.model || {};
   const resolution=model.resolution || s.resolution || 'country';
   const regions=builders.mapFeatures(JSON.parse((x.geo || {}).topojson), resolution, mapDeps.topojsonFeature);
   const joined=builders.joinChoropleth({...model, resolution}, regions.ids, s.aggregate);
   const scale=builders.buildChoroplethScale(joined.values.values(), s, {scheme: t.dark ? 'dark' : 'light'}, mapDeps.chromatic);
-  const camera=mapCamera(x);
+  const legend=mapLegend(x,t,scale,box=>builders.coversRegion(regions.features,resolution,x.width,x.height,box));
+  const height=x.height-legend.top-legend.bottom;
+  const camera=mapCamera({...x,height});
   const {world,cx,cy}=camera;
   // d3-geo's spherical winding convention is the reverse of GeoJSON. Reverse
   // entire polygons (including holes) only when the exterior covers > half
@@ -109,13 +146,13 @@ function mapSVG(x) {
   };
   const features=regions.features.features.map(f=>({...f,geometry:{...f.geometry,coordinates:
     f.geometry.type==='MultiPolygon' ? f.geometry.coordinates.map(orient) : orient(f.geometry.coordinates)}}));
-  let content='<defs><clipPath id="map-viewport"><rect width="'+x.width+'" height="'+x.height+'"/></clipPath></defs><g clip-path="url(#map-viewport)">';
+  let content='<defs><clipPath id="map-viewport"><rect width="'+x.width+'" height="'+height+'"/></clipPath></defs><g transform="translate(0,'+legend.top+')" clip-path="url(#map-viewport)">';
   // Geographic preclipping handles dateline crossings and holes before the
   // SVG viewport clip. Include every world copy intersecting the viewport.
   const start=Math.floor(cx-x.width/2/world), end=Math.floor(cx+x.width/2/world);
   for (let copy=start;copy<=end;copy++) {
     const projection=mapDeps.geoMercator().scale(world/(2*Math.PI))
-      .translate([x.width/2+(0.5-cx+copy)*world,x.height/2+(0.5-cy)*world]);
+      .translate([x.width/2+(0.5-cx+copy)*world,height/2+(0.5-cy)*world]);
     const path=mapDeps.geoPath(projection).digits(4);
     for (const f of features) {
       const d=path(f); if (!d) continue;
@@ -124,20 +161,7 @@ function mapSVG(x) {
     }
   }
   content+='</g>';
-  if (s.show_legend!==false && scale.legend.length) {
-    const label=s.value_label || model.valueLabel;
-    const entries=[...scale.legend,{label:'No data',color:scale.missingColor}];
-    const width=Math.min(x.width-24,Math.max(label?textWidth(label,`500 12px ${t.fontFamily}`):0,...entries.map(e=>textWidth(e.label,`12px ${t.fontFamily}`)+20))+20);
-    const height=12+entries.length*16.8+(label?20.8:0)+4;
-    const corner=s.legend_position || 'bottom-right';
-    const left=corner.includes('left')?12:x.width-width-12;
-    const top=corner.startsWith('top')?12:x.height-height-12;
-    content+=`<g transform="translate(${number(left)},${number(top)})"><rect width="${number(width)}" height="${number(height)}" rx="6" fill="${t.dark?'#282828':'#ffffff'}" opacity="0.85"/>`;
-    let y=6;
-    if(label){content+=`<text x="10" y="${y+12}" font-weight="500">${esc(label)}</text>`;y+=20.8;}
-    entries.forEach((e,i)=>{if(i===entries.length-1)y+=4;content+=`<rect x="10" y="${number(y+2)}" width="12" height="12" rx="2" fill="${esc(e.color)}"/><text x="30" y="${number(y+12)}" opacity="0.7">${esc(e.label)}</text>`;y+=16.8;});
-    content+='</g>';
-  }
+  content+=legend.content;
   return frame(x,content);
 }
 module.exports={graphSVG,mapSVG,graphGeometry,mapCamera};

@@ -15,6 +15,7 @@ export type {
   MapModel,
   MapRow,
   MapTooltipField,
+  PanelBox,
 } from "./config.ts";
 export {
   buildChoroplethScale,
@@ -25,6 +26,7 @@ export {
   choroplethColor,
   choroplethFillExpression,
   choroplethView,
+  coversRegion,
   joinChoropleth,
   mapFeatures,
 } from "./config.ts";

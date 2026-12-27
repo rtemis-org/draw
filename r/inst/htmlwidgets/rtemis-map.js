@@ -67,6 +67,8 @@ HTMLWidgets.widget({
       return d;
     };
     const legendEl = makeOverlay();
+    // Of the row that `placeLegend()` makes of it.
+    legendEl.style.cssText += "flex-wrap:wrap;justify-content:center;column-gap:16px;";
     const tooltipEl = makeOverlay();
     tooltipEl.style.pointerEvents = "none";
     const titleEl = makeOverlay();
@@ -143,8 +145,14 @@ HTMLWidgets.widget({
 
       // The map opens with its regions inside the panel, and is fitted again
       // when the panel changes size, until the reader moves it.
-      const fitted = () => draw.choroplethView(resolution, el.clientWidth, el.clientHeight);
+      const fitted = () =>
+        draw.choroplethView(resolution, container.clientWidth, container.clientHeight);
       if (!view) isMoved = false;
+      renderLegend(s, valueLabel, scale, oc);
+      const place = () => placeLegend(s, oc, x.title, (box) => draw.coversRegion(
+        regions.features, resolution, el.clientWidth, el.clientHeight, box
+      ));
+      place();
       map = new maplibregl.Map({
         container: container,
         ...(isMoved ? view : fitted()),
@@ -196,7 +204,6 @@ HTMLWidgets.widget({
           map.setFeatureState({ source: SOURCE_ID, id: id }, { v: v });
         }
 
-        renderLegend(s, valueLabel, scale, oc);
         // Processing diagnostics belong in the console, not on the figure.
         if (joined.unmatched) console.warn("rtemis-map: unmatched locations:", joined.unmatchedKeys);
         if (x.title) {
@@ -260,6 +267,7 @@ HTMLWidgets.widget({
       if (resizeObserver) resizeObserver.disconnect();
       resizeObserver = new ResizeObserver(() => {
         if (!map) return;
+        place();
         map.resize();
         if (!isMoved) map.jumpTo(fitted());
       });
@@ -274,7 +282,7 @@ HTMLWidgets.widget({
       let html = "";
       if (valueLabel) {
         html +=
-          '<div style="font-weight:500;margin-bottom:4px">' +
+          '<div style="font-weight:500;margin-bottom:var(--gap)">' +
           escapeHtml(valueLabel) +
           "</div>";
       }
@@ -293,18 +301,40 @@ HTMLWidgets.widget({
           "</span></div>";
       }
       html +=
-        '<div style="display:flex;align-items:center;gap:8px;margin-top:4px;color:' +
+        '<div style="display:flex;align-items:center;gap:8px;margin-top:var(--gap);color:' +
         oc.muted +
         '">' +
         swatch(scale.missingColor) +
         "<span>No data</span></div>";
-      legendEl.style.cssText =
-        legendEl.style.cssText.replace(/top:[^;]*;|bottom:[^;]*;|left:[^;]*;|right:[^;]*;/g, "") +
-        cornerStyle(s.legend_position || "bottom-right");
-      legendEl.style.backgroundColor = oc.bg;
       legendEl.style.color = oc.fg;
       legendEl.innerHTML = html;
       legendEl.style.display = "block";
+    };
+
+    // Puts the legend in its corner or, where its box there covers a region, in
+    // a row above or below the map, which takes the height that remains between
+    // the row and the title.
+    const placeLegend = (s, oc, title, covers) => {
+      container.style.inset = "0px";
+      if (legendEl.style.display === "none") return;
+      const [side, end] = (s.legend_position || "bottom-right").split("-");
+      const under = title ? 30 : 0;
+      const inset = side === "top" && title ? under + 4 : 12;
+      Object.assign(legendEl.style, {
+        display: "block", inset: "auto", [side]: inset + "px", [end]: "12px",
+        padding: "6px 10px", backgroundColor: oc.bg,
+      });
+      legendEl.style.setProperty("--gap", "4px");
+      if (!covers({
+        x: legendEl.offsetLeft, y: legendEl.offsetTop,
+        width: legendEl.offsetWidth, height: legendEl.offsetHeight,
+      })) return;
+      Object.assign(legendEl.style, {
+        display: "flex", left: "12px", right: "12px", padding: "0", backgroundColor: "transparent",
+      });
+      legendEl.style.setProperty("--gap", "0px");
+      container.style.top = under + "px";
+      container.style[side] = inset + legendEl.offsetHeight + 4 + "px";
     };
 
     // Re-render in the new theme when the host switches between light and

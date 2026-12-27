@@ -45,4 +45,11 @@ assert.equal(camera.world,800); assert.equal(camera.cy,0.5);
 const narrow=v.mapCamera({width:420,height:320,model:{resolution:'state'}});
 assert(Math.abs(narrow.world-512*2**builders.choroplethView('state',420,320).zoom)<1e-6);
 assert(narrow.world<v.mapCamera({width:800,height:600,model:{resolution:'state'}}).world);
+// The legend covers no state: a row under the map of a narrow export, wrapped
+// inside its width, and the corner of a wide one.
+const states={geo:{topojson:fs.readFileSync(path.join(root,'htmlwidgets/lib/geo/us-10m.topo.json'),'utf8')},title:'T',
+  model:{resolution:'state',rows:[{location:'CA',value:1},{location:'TX',value:2}],valueLabel:'Rate'},config:{}};
+const small=v.mapSVG({...states,width:420,height:320}), large=v.mapSVG({...states,width:720,height:420});
+assert.match(small,/height="257\.\d+"\/><\/clipPath><\/defs><g transform="translate\(0,30\)"/);
+assert(!small.includes('rx="6"')); assert(large.includes('rx="6"'));
 console.log('Vector contracts passed');

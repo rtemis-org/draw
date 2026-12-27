@@ -47,7 +47,8 @@ schemes \code{"rdbu"}, \code{"rdylgn"}, \code{"spectral"}, \code{"brbg"}.}
 \item{show_legend}{Logical: Whether to show the legend.}
 
 \item{legend_position}{Character \{"top-left", "top-right", "bottom-left",
-"bottom-right"\}: Legend corner.}
+"bottom-right"\}: Legend corner. Where the legend would cover a region
+there, it stands in a row above or below the map.}
 
 \item{tooltip_position}{Character \{"top-left", "top-right", "bottom-left",
 "bottom-right"\}: Hover tooltip corner.}
