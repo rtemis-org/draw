@@ -214,6 +214,27 @@ var RtemisDraw = (() => {
     zoomSliderStyle: () => zoomSliderStyle
   });
 
+  // src/shared/caption.ts
+  var CAPTION_ID = "rtemis-caption";
+  var CAPTION_MARGIN = 8;
+  function titleAndCaption(title, { caption }) {
+    if (!caption) return title ? { title } : {};
+    const line = {
+      id: CAPTION_ID,
+      // An empty text would take a line of its own over the subtext.
+      text: "",
+      textStyle: { lineHeight: 0 },
+      subtext: caption,
+      itemGap: 0,
+      left: "left",
+      bottom: "bottom",
+      textAlign: "left",
+      textVerticalAlign: "top",
+      padding: [0, CAPTION_MARGIN, CAPTION_MARGIN, CAPTION_MARGIN]
+    };
+    return { title: title ? [title, line] : [line] };
+  }
+
   // src/theme/tokens.ts
   var A3_THEME_MEMBERS = Object.freeze([
     "region_palette",
@@ -297,6 +318,7 @@ var RtemisDraw = (() => {
       scheme: "light",
       base_font_size: 12,
       palette: RTEMIS_PALETTE,
+      title_position: "left",
       ...THEME_SPACING,
       bg_color: "#ffffff",
       fg_color: "rgba(0, 0, 0, 0.7)",
@@ -314,6 +336,7 @@ var RtemisDraw = (() => {
       scheme: "dark",
       base_font_size: 12,
       palette: RTEMIS_PALETTE,
+      title_position: "left",
       ...THEME_SPACING,
       bg_color: "#181818",
       fg_color: "rgba(255, 255, 255, 0.7)",
@@ -469,6 +492,9 @@ var RtemisDraw = (() => {
       backgroundColor: tokens.bg_color,
       textStyle,
       title: {
+        left: tokens.title_position ?? "left",
+        // The text is as far from the edge as that of a caption.
+        padding: [5, CAPTION_MARGIN],
         textStyle: withText(
           present({
             color: tokens.title_color,
@@ -528,6 +554,7 @@ var RtemisDraw = (() => {
     "color_scale_font_size",
     "font_weight",
     "title_font_weight",
+    "title_position",
     "palette",
     "bg_color",
     "fg_color",
@@ -1194,7 +1221,6 @@ var RtemisDraw = (() => {
       ...options.title ? {
         title: {
           text: options.title,
-          left: "5.5%",
           top: titleTop
         }
       } : {},
@@ -1628,27 +1654,6 @@ var RtemisDraw = (() => {
         )
       }))
     });
-  }
-
-  // src/shared/caption.ts
-  var CAPTION_ID = "rtemis-caption";
-  var CAPTION_MARGIN = 8;
-  function titleAndCaption(title, { caption }) {
-    if (!caption) return title ? { title } : {};
-    const line = {
-      id: CAPTION_ID,
-      // An empty text would take a line of its own over the subtext.
-      text: "",
-      textStyle: { lineHeight: 0 },
-      subtext: caption,
-      itemGap: 0,
-      left: "left",
-      bottom: "bottom",
-      textAlign: "left",
-      textVerticalAlign: "top",
-      padding: [0, CAPTION_MARGIN, CAPTION_MARGIN, CAPTION_MARGIN]
-    };
-    return { title: title ? [title, line] : [line] };
   }
 
   // src/shared/category.ts
@@ -2866,7 +2871,7 @@ var RtemisDraw = (() => {
     });
     return {
       ...progressive(series),
-      ...titleAndCaption(config.title ? { text: config.title, left: "center" } : null, config),
+      ...titleAndCaption(config.title ? { text: config.title } : null, config),
       legend: {
         show: config.legend ?? true,
         orient: "horizontal",
@@ -3005,7 +3010,7 @@ var RtemisDraw = (() => {
     const cols = Math.min(config.ncol ?? 2, panels.length);
     const rows = Math.ceil(panels.length / cols);
     const topOffset = config.title ? 7 : 0;
-    const titles = config.title ? [{ text: config.title, left: "center", top: 0 }] : [];
+    const titles = config.title ? [{ text: config.title, top: 0 }] : [];
     const grids = [];
     const xAxes = [];
     const yAxes = [];
@@ -3588,10 +3593,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const xlab = config.xlab === void 0 ? kind.xlab : config.xlab;
     const ylab = config.ylab === void 0 ? kind.ylab : config.ylab;
     return {
-      ...titleAndCaption(
-        config.title ? { text: config.title, left: "center", textAlign: "center" } : null,
-        config
-      ),
+      ...titleAndCaption(config.title ? { text: config.title } : null, config),
       grid: {
         left: 70,
         right: 24,
@@ -3951,7 +3953,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     );
     const outer = config.radius ?? "75%";
     return {
-      ...config.title ? { title: { text: config.title, left: "center" } } : {},
+      ...config.title ? { title: { text: config.title } } : {},
       tooltip: { trigger: "item", valueFormatter: tooltipValue },
       ...slices.length > 1 ? { legend: { data: slices.map((s) => s.name) } } : {},
       series: [
@@ -4001,7 +4003,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const own = asArray(config.palette);
     const palette = own.length > 0 ? own : appearance.palette ?? [];
     return {
-      ...config.title ? { title: { text: config.title, left: "center" } } : {},
+      ...config.title ? { title: { text: config.title } } : {},
       tooltip: { trigger: "item", valueFormatter: tooltipValue },
       ...stages.length > 1 ? { legend: { data: stages.map((s) => s.name) } } : {},
       series: [
@@ -4144,7 +4146,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const time = config.axis_type === "time" || isTime(data, config.start ?? "start") || isTime(data, config.end ?? "end");
     const controls = zoom ? xyZoom(true) : null;
     return {
-      ...config.title ? { title: { text: config.title, left: "center" } } : {},
+      ...config.title ? { title: { text: config.title } } : {},
       ...time ? { useUTC: true } : {},
       tooltip: { trigger: "item", confine: true, formatter: "{b}" },
       legend: { show: groups !== null, data: groups ? levels : [] },
@@ -7711,7 +7713,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       return { name, max: max > 0 ? max : 1, ...min < 0 ? { min } : { min: 0 } };
     });
     return {
-      ...config.title ? { title: { text: config.title, left: "center" } } : {},
+      ...config.title ? { title: { text: config.title } } : {},
       tooltip: { trigger: "item", valueFormatter: tooltipValue },
       ...series.length > 1 ? { legend: { data: series.map((s) => s.name) } } : {},
       // A legend or title above the chart lowers and narrows the radar so the
@@ -7840,7 +7842,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       })
     );
     return {
-      ...config.title ? { title: { text: config.title, left: "center" } } : {},
+      ...config.title ? { title: { text: config.title } } : {},
       tooltip: { trigger: "item", valueFormatter: tooltipValue },
       series: [
         {
@@ -8517,8 +8519,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       ...titleAndCaption(
         config.title || note ? {
           ...config.title ? { text: config.title } : {},
-          ...note ? { subtext: note } : {},
-          left: "center"
+          ...note ? { subtext: note } : {}
         } : null,
         config
       ),
@@ -10994,7 +10995,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const tree = hierarchyOf(data, config, "A treemap");
     const palette = hierarchyPalette(config, appearance);
     return {
-      ...config.title ? { title: { text: config.title, left: "center" } } : {},
+      ...config.title ? { title: { text: config.title } } : {},
       ...palette.length > 0 ? { color: [...palette] } : {},
       tooltip: { trigger: "item", valueFormatter: tooltipValue },
       series: [
@@ -11048,7 +11049,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       label: { show: i > 0 && i <= labelDepth, rotate, minAngle }
     }));
     return {
-      ...config.title ? { title: { text: config.title, left: "center" } } : {},
+      ...config.title ? { title: { text: config.title } } : {},
       ...palette.length > 0 ? { color: [...palette] } : {},
       tooltip: { trigger: "item", valueFormatter: tooltipValue },
       series: [
@@ -11625,10 +11626,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const legendShown = (config.legend ?? true) && !(curves.length === 1 && curves[0]?.name == null);
     const riskTimes = risk ? [...risk.time] : null;
     return layoutSurvivalRisk({
-      ...titleAndCaption(
-        config.title ? { text: config.title, left: "center", textAlign: "center" } : null,
-        config
-      ),
+      ...titleAndCaption(config.title ? { text: config.title } : null, config),
       grid,
       xAxis: {
         type: "value",

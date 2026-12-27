@@ -80,8 +80,8 @@ describe("buildHeatmapOption against rtemis.draw's heatmap_option()", () => {
       delete heatmap.emphasis;
       // The missing cells have a series of their own, where R's option left them blank.
       option.series = option.series.filter((s: any) => s.id !== MISSING_CELLS_ID);
-      // The title is centered, as ECharts places that of every chart, where R's
-      // option set it at the left edge of the cells.
+      // The theme places the title, where R's option set it at the left edge of
+      // the cells.
       if (expected.title) delete expected.title.left;
       for (const key of ["grid", "xAxis", "yAxis", "visualMap", "series", "title"]) {
         expect(rounded(option[key]), key).toEqual(rounded(expected[key]));

@@ -390,10 +390,7 @@ function buildCurveOption(
   const xlab = config.xlab === undefined ? kind.xlab : config.xlab;
   const ylab = config.ylab === undefined ? kind.ylab : config.ylab;
   return {
-    ...titleAndCaption(
-      config.title ? { text: config.title, left: "center", textAlign: "center" } : null,
-      config,
-    ),
+    ...titleAndCaption(config.title ? { text: config.title } : null, config),
     grid: {
       left: 70,
       right: 24,

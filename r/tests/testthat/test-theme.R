@@ -282,6 +282,19 @@ test_that("a theme record resolves the derived tokens and validates", {
   expect_false(any(unlist(automatic[["origin"]]) == "user"))
 })
 
+test_that("title_position places the title of a chart at its top", {
+  expect_identical(to_list(theme_light())[["title_position"]], "left")
+  expect_identical(
+    to_list(theme_dark(title_position = "right"))[["title_position"]],
+    "right"
+  )
+  expect_error(Theme(title_position = "middle"), "title_position")
+  skip_if_no_node()
+  out <- project_themes(list(Theme(), theme_light(title_position = "center")))
+  expect_identical(out[[1L]][["title"]][["left"]], "left")
+  expect_identical(out[[2L]][["title"]][["left"]], "center")
+})
+
 test_that("R's resolve_theme() equals @rtemis/draw's resolveTheme()", {
   skip_if_no_node()
   themes <- list(
@@ -291,7 +304,8 @@ test_that("R's resolve_theme() equals @rtemis/draw's resolveTheme()", {
       font_family = "Geist",
       legend_color = "#cccccc"
     ),
-    Theme(scheme = "dark", base_font_size = 13, title_font_size = 21)
+    Theme(scheme = "dark", base_font_size = 13, title_font_size = 21),
+    theme_light(title_position = "center")
   )
   path <- tempfile(fileext = ".json")
   on.exit(unlink(path), add = TRUE)

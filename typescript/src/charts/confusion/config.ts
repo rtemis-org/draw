@@ -244,9 +244,7 @@ export function buildConfusionOption(
   const cols = Math.min(config.ncol ?? 2, panels.length);
   const rows = Math.ceil(panels.length / cols);
   const topOffset = config.title ? 7 : 0;
-  const titles: Record<string, unknown>[] = config.title
-    ? [{ text: config.title, left: "center", top: 0 }]
-    : [];
+  const titles: Record<string, unknown>[] = config.title ? [{ text: config.title, top: 0 }] : [];
   const grids: Record<string, unknown>[] = [];
   const xAxes: Record<string, unknown>[] = [];
   const yAxes: Record<string, unknown>[] = [];

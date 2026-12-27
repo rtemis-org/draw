@@ -381,7 +381,6 @@ export function createA3EChartsOption(
       ? {
           title: {
             text: options.title,
-            left: "5.5%",
             top: titleTop,
           },
         }

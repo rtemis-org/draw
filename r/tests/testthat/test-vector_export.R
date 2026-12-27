@@ -59,3 +59,25 @@ test_that("network and map exports retain vector geometry, themes, and labels", 
   expect_error(save_drawing(map, path), class = "rtemis_export_error")
   expect_identical(readLines(path), "existing figure")
 })
+
+test_that("the theme places the title of an exported network", {
+  skip_if_no_node()
+  title_of <- function(position) {
+    path <- tempfile(fileext = ".svg")
+    on.exit(unlink(path), add = TRUE)
+    draw_network(
+      data.frame(source = c("A", "B"), target = c("B", "C")),
+      layout = "circular",
+      title = "Network",
+      theme = theme_light(title_position = position),
+      filename = path,
+      width = 600,
+      height = 400
+    )
+    svg <- paste(readLines(path, warn = FALSE), collapse = "\n")
+    regmatches(svg, regexpr("<text[^>]*>(?=Network<)", svg, perl = TRUE))
+  }
+  expect_match(title_of("left"), 'x="8".*text-anchor="start"')
+  expect_match(title_of("center"), 'x="300".*text-anchor="middle"')
+  expect_match(title_of("right"), 'x="592".*text-anchor="end"')
+})

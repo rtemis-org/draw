@@ -493,10 +493,7 @@ export function buildSurvivalOption(
   const legendShown = (config.legend ?? true) && !(curves.length === 1 && curves[0]?.name == null);
   const riskTimes = risk ? [...risk.time] : null;
   return layoutSurvivalRisk({
-    ...titleAndCaption(
-      config.title ? { text: config.title, left: "center", textAlign: "center" } : null,
-      config,
-    ),
+    ...titleAndCaption(config.title ? { text: config.title } : null, config),
     grid,
     xAxis: {
       type: "value",

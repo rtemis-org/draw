@@ -90,7 +90,7 @@ describe("buildRadarOption", () => {
       lineStyle: { color: "#222222", width: 1 },
       itemStyle: { color: "#222222" },
     });
-    expect(option.title).toEqual({ text: "R", left: "center" });
+    expect(option.title).toEqual({ text: "R" });
   });
 
   it("leaves out the legend of one series", () => {

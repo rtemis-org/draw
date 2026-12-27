@@ -24,6 +24,8 @@
     "fontSize": 16
   },
   "title": {
+    "left": "left",
+    "padding": [5, 8],
     "textStyle": {
       "color": "rgba(255, 255, 255, 0.9)",
       "fontFamily": "Geist, sans-serif",

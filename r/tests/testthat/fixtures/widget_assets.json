@@ -564,7 +564,7 @@
       "vector_theme.js"
     ],
     "md5": [
-      "ca7759887b971a3dbc3bd1f8886f7680"
+      "a73a678ef34c79c162046c9a1837b55b"
     ]
   },
   "rtemis-diagram-theme-2.0.0": {
@@ -572,7 +572,7 @@
       "diagram_theme.js"
     ],
     "md5": [
-      "1b808ec38a176b99151ddb0453b9a05e"
+      "699424c92b49d5bda728f1e6f116ef85"
     ]
   },
   "rtemis-draw-builders-0.10.1": {
@@ -628,7 +628,7 @@
       "rtemis-draw-builders.js"
     ],
     "md5": [
-      "b2daa7ac919339db6a64128f448345bf"
+      "2e0c177342206a3064d97b3fdaad5837"
     ]
   },
   "rtemis-draw-binding-0.6.0": {
@@ -644,7 +644,7 @@
       "rtemis-graph.js"
     ],
     "md5": [
-      "0f3a91420b1cfc8570c015f4c9565b47"
+      "f41c15992a0c34d6ff121b466290b7e8"
     ]
   },
   "rtemis-map-binding-0.6.0": {
@@ -652,7 +652,7 @@
       "rtemis-map.js"
     ],
     "md5": [
-      "83f638ea6adf346c58cc70126bc9f777"
+      "515bf11dc4d353f277ae7ff0393799c5"
     ]
   },
   "rtemis-diagram-binding-0.6.0": {
@@ -660,7 +660,7 @@
       "rtemis-diagram.js"
     ],
     "md5": [
-      "9cd7371a8dcae5fe582418022323a619"
+      "bd05b7e8fe456cd1b1eb1da6b7b936d0"
     ]
   }
 }

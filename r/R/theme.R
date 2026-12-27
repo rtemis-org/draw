@@ -250,6 +250,9 @@ a3_theme_tokens <- function(scheme, a3 = NULL) {
 #'   pixels of color scale labels. `NULL` uses `base_font_size`.
 #' @param font_weight Optional Numeric `[1, 1000]`: Weight of all text; 400 is
 #'   normal, 700 bold. `NULL` uses ECharts' default, 400.
+#' @param title_position Character \{"left", "center", "right"\}: Where the
+#'   title of a chart stands at its top: at the left edge, in the middle, or at
+#'   the right edge of the whole chart.
 #' @param title_font_weight Optional Numeric `[1, 1000]`: Weight of titles.
 #'   `NULL` uses ECharts' default, 700.
 #' @param palette Character: Categorical palette.
@@ -337,6 +340,11 @@ Theme <- S7::new_class(
       min = 1,
       max = 1000,
       description = "Weight of titles."
+    ),
+    title_position = prop_string(
+      "left",
+      enum = c("left", "center", "right"),
+      description = "Where the title of a chart stands, at its top."
     ),
     palette = prop_array(
       prop_string(),
@@ -465,6 +473,7 @@ Theme <- S7::new_class(
     color_scale_font_size = NULL,
     font_weight = NULL,
     title_font_weight = NULL,
+    title_position = "left",
     palette = palette_colors(rtemis_colors),
     bg_color = "#ffffff",
     fg_color = "rgba(0, 0, 0, 0.7)",
@@ -565,6 +574,7 @@ Theme <- S7::new_class(
       color_scale_font_size = color_scale_font_size,
       font_weight = font_weight,
       title_font_weight = title_font_weight,
+      title_position = title_position,
       palette = palette_colors(palette),
       bg_color = bg_color,
       fg_color = fg_color,
@@ -903,6 +913,7 @@ theme_light <- function(
   positive_color = SIGN_COLORS[["positive"]],
   font_weight = NULL,
   title_font_weight = NULL,
+  title_position = "left",
   grid_opacity = NULL,
   grid_style = NULL,
   axis_label_gap = 2 / 3,
@@ -925,6 +936,7 @@ theme_light <- function(
     tooltip_font_size = tooltip_font_size,
     font_weight = font_weight,
     title_font_weight = title_font_weight,
+    title_position = title_position,
     palette = color,
     bg_color = bg_color,
     fg_color = fg_color,
@@ -991,6 +1003,7 @@ theme_dark <- function(
   positive_color = SIGN_COLORS[["positive"]],
   font_weight = NULL,
   title_font_weight = NULL,
+  title_position = "left",
   grid_opacity = NULL,
   grid_style = NULL,
   axis_label_gap = 2 / 3,
@@ -1013,6 +1026,7 @@ theme_dark <- function(
     tooltip_font_size = tooltip_font_size,
     font_weight = font_weight,
     title_font_weight = title_font_weight,
+    title_position = title_position,
     palette = color,
     bg_color = bg_color,
     fg_color = fg_color,

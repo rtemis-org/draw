@@ -160,7 +160,7 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * `draw_heatmap()` keeps margins as deep as its labels are, so a chart 300 pixels wide has room for its cells. Column labels that do not fit side by side are turned by 90 degrees, or by 45 with `category_label_angle = 45`, as those of a bar chart are; they were turned by 45 degrees where one had more than four letters. `show_values` prints no value where the widest one does not fit its cell, where the values ran over each other.
 
-* The title of `draw_heatmap()` stands in the middle of the chart, as that of a bar chart does. It stood at the left edge of the cells.
+* The title of every chart stands at the top left of the chart. `title_position = "center"` or `"right"` of `theme_light()`, `theme_dark()`, and `Theme()` places it in the middle or at the right. Most charts centered their title, and that of a heatmap stood at the left edge of the cells.
 
 * A color scale at the top or the bottom of a narrow chart stays within the chart, its title included. Its right end was cut off.
 

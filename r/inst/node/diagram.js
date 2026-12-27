@@ -67,7 +67,8 @@ function diagramSVG(x) {
   const result = load().render(x.source, {...options, responsive: false});
   const style = x.style || {};
   const colored = diagramTheme.colorNodes(result.svg, style.nodeColor, style.fillAlpha);
-  let svg = diagramTheme.inline(colored, values);
+  const titled = diagramTheme.placeTitle(colored, x.theme?.title_position, style.padding);
+  let svg = diagramTheme.inline(titled, values);
   if (values.bg) {
     const fill = String(values.bg).replace(/[&<>"]/g, c =>
       ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));

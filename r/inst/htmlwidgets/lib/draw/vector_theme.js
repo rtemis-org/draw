@@ -15,12 +15,13 @@
   function escape(value) {
     return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
   }
-  // The background, text color, font stack, and scheme of a theme document;
-  // without one (`theme = NA` in R), neutral defaults.
+  // The background, text color, font stack, scheme, and title position of a
+  // theme document; without one (`theme = NA` in R), neutral defaults.
   function resolve(doc) {
-    if (!doc) return {bg:'#ffffff', dark:false, fg:'#1a1a1a', fontFamily:'sans-serif'};
+    if (!doc) return {bg:'#ffffff', dark:false, fg:'#1a1a1a', fontFamily:'sans-serif', titlePosition:'left'};
     const t = globalThis.RtemisDraw.choroplethTheme(doc);
-    return {bg:t.background, dark:t.scheme === 'dark', fg:t.foreground, fontFamily:t.font_family};
+    return {bg:t.background, dark:t.scheme === 'dark', fg:t.foreground, fontFamily:t.font_family,
+      titlePosition:doc.title_position || 'left'};
   }
   return {isDark, escape, resolve};
 });

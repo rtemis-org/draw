@@ -237,7 +237,7 @@ export function buildCalibrationOption(
   });
   return {
     ...progressive(series),
-    ...titleAndCaption(config.title ? { text: config.title, left: "center" } : null, config),
+    ...titleAndCaption(config.title ? { text: config.title } : null, config),
     legend: {
       show: config.legend ?? true,
       orient: "horizontal",

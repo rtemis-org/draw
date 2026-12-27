@@ -99,7 +99,7 @@ describe("buildPieOption", () => {
     expect(series.percentPrecision).toBe(2);
     expect(series.roseType).toBe("area");
     expect(series.radius).toEqual(["40%", "70%"]);
-    expect(option.title).toEqual({ text: "Kinds", left: "center" });
+    expect(option.title).toEqual({ text: "Kinds" });
   });
 
   it("colors the slices from the palette member, then the host's", () => {

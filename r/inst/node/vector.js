@@ -19,7 +19,9 @@ function textWidth(text, font) {
 }
 function frame(x, content) {
   const t = themeUtils.resolve(x.theme);
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${x.width}" height="${x.height}" viewBox="0 0 ${x.width} ${x.height}"><rect width="100%" height="100%" fill="${esc(t.bg)}"/><g font-family="${esc(t.fontFamily)}" font-size="12" fill="${esc(t.fg)}">${content}${x.title ? `<text x="12" y="24" font-size="14" font-weight="600">${esc(x.title)}</text>` : ''}</g></svg>`;
+  const [titleX, anchor] = {left: [8, 'start'], center: [x.width / 2, 'middle'],
+    right: [x.width - 8, 'end']}[t.titlePosition];
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${x.width}" height="${x.height}" viewBox="0 0 ${x.width} ${x.height}"><rect width="100%" height="100%" fill="${esc(t.bg)}"/><g font-family="${esc(t.fontFamily)}" font-size="12" fill="${esc(t.fg)}">${content}${x.title ? `<text x="${titleX}" y="24" text-anchor="${anchor}" font-size="14" font-weight="600">${esc(x.title)}</text>` : ''}</g></svg>`;
 }
 // Reuse Sigma v4's normalization and camera matrix, including its graph aspect
 // correction and 30px stage padding. Screen-referenced sizes remain pixels.

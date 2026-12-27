@@ -433,7 +433,6 @@ export function buildSignificanceOption(
         ? {
             ...(config.title ? { text: config.title } : {}),
             ...(note ? { subtext: note } : {}),
-            left: "center",
           }
         : null,
       config,

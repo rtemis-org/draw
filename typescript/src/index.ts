@@ -437,6 +437,7 @@ export type {
   ThemeDocument,
   ThemeOrigin,
   ThemeTokens,
+  TitlePosition,
 } from "./theme/tokens.ts";
 export {
   DEFAULT_FONT_FAMILY,

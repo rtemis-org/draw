@@ -184,7 +184,7 @@ export function buildGanttOption(
     isTime(data, config.end ?? "end");
   const controls = zoom ? xyZoom(true) : null;
   return {
-    ...(config.title ? { title: { text: config.title, left: "center" } } : {}),
+    ...(config.title ? { title: { text: config.title } } : {}),
     ...(time ? { useUTC: true } : {}),
     tooltip: { trigger: "item", confine: true, formatter: "{b}" },
     legend: { show: groups !== null, data: groups ? levels : [] },

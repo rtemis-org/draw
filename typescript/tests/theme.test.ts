@@ -87,6 +87,15 @@ describe("themeOption's weight, gridline, and axis spacing tokens", () => {
     expect(option.valueAxis).toMatchObject({ axisLabel: { fontWeight: 500 } });
   });
 
+  it("places the title at the left, unset included, or where `title_position` says", () => {
+    const left = (theme: Partial<ThemeTokens>) =>
+      (themeOption(lightThemeTokens(theme)).title as Record<string, unknown>).left;
+    expect(left({})).toBe("left");
+    expect(left({ title_position: null })).toBe("left");
+    expect(left({ title_position: "center" })).toBe("center");
+    expect(left({ title_position: "right" })).toBe("right");
+  });
+
   it("projects gridline opacity and style", () => {
     expect(option.valueAxis).toMatchObject({
       splitLine: { lineStyle: { color: "#808080", opacity: 0.5, type: "dashed" } },

@@ -4,6 +4,8 @@
  * The token document is generated from rtemis.draw's `Theme` class.
  */
 
+import { CAPTION_MARGIN } from "../shared/caption.ts";
+
 /** Light or dark: which set of neutral control colors the projection uses. */
 export type ColorScheme = "light" | "dark";
 
@@ -93,6 +95,9 @@ export function a3ThemeTokens(
   return Object.freeze({ ...defaults, ...present(a3 ?? {}) } as A3ThemeTokens);
 }
 
+/** The edge of the chart that its title stands at, or the middle. */
+export type TitlePosition = "left" | "center" | "right";
+
 /** A theme's tokens. Unset text sizes follow `base_font_size`; unset text colors follow `fg_color`. */
 export interface ThemeTokens {
   readonly scheme: ColorScheme;
@@ -111,6 +116,8 @@ export interface ThemeTokens {
   readonly font_weight?: FontWeight | null;
   /** Weight of titles; unset is ECharts' default, bold (700). */
   readonly title_font_weight?: FontWeight | null;
+  /** Where the title of a chart stands on its surface, at the top; unset is `left`. */
+  readonly title_position?: TitlePosition | null;
   /** Categorical palette. */
   readonly palette: readonly string[];
   readonly bg_color: string;
@@ -200,6 +207,7 @@ export function lightThemeTokens(overrides: Partial<ThemeTokens> = {}): ThemeTok
     scheme: "light",
     base_font_size: 12,
     palette: RTEMIS_PALETTE,
+    title_position: "left",
     ...THEME_SPACING,
     bg_color: "#ffffff",
     fg_color: "rgba(0, 0, 0, 0.7)",
@@ -219,6 +227,7 @@ export function darkThemeTokens(overrides: Partial<ThemeTokens> = {}): ThemeToke
     scheme: "dark",
     base_font_size: 12,
     palette: RTEMIS_PALETTE,
+    title_position: "left",
     ...THEME_SPACING,
     bg_color: "#181818",
     fg_color: "rgba(255, 255, 255, 0.7)",
@@ -438,6 +447,9 @@ export function themeOption(tokens: ThemeTokens): Json {
     backgroundColor: tokens.bg_color,
     textStyle,
     title: {
+      left: tokens.title_position ?? "left",
+      // The text is as far from the edge as that of a caption.
+      padding: [5, CAPTION_MARGIN],
       textStyle: withText(
         present({
           color: tokens.title_color,
@@ -514,6 +526,7 @@ export const THEME_DOCUMENT_MEMBERS = Object.freeze([
   "color_scale_font_size",
   "font_weight",
   "title_font_weight",
+  "title_position",
   "palette",
   "bg_color",
   "fg_color",

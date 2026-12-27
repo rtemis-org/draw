@@ -51,7 +51,7 @@ HTMLWidgets.widget({
 
     const titleEl = document.createElement("div");
     titleEl.style.cssText =
-      "position:absolute;left:12px;top:10px;z-index:20;pointer-events:none;" +
+      "position:absolute;left:8px;right:8px;top:10px;z-index:20;pointer-events:none;" +
       "font-weight:600;font-size:14px;display:none;";
     el.appendChild(titleEl);
 
@@ -81,6 +81,7 @@ HTMLWidgets.widget({
       if (x.title) {
         titleEl.textContent = x.title;
         titleEl.style.color = theme.fg;
+        titleEl.style.textAlign = theme.titlePosition;
         titleEl.style.display = "block";
       } else {
         titleEl.style.display = "none";

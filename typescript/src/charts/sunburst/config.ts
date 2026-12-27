@@ -75,7 +75,7 @@ export function buildSunburstOption(
     label: { show: i > 0 && i <= labelDepth, rotate, minAngle },
   }));
   return {
-    ...(config.title ? { title: { text: config.title, left: "center" } } : {}),
+    ...(config.title ? { title: { text: config.title } } : {}),
     ...(palette.length > 0 ? { color: [...palette] } : {}),
     tooltip: { trigger: "item", valueFormatter: tooltipValue },
     series: [

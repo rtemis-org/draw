@@ -15,7 +15,7 @@ export interface FunnelChartConfig extends LegendMembers {
   readonly values?: string | null;
   /** Column holding the stage labels. */
   readonly labels?: string | null;
-  /** Stage order: by value, largest or smallest first, or the data's order. Default `"descending"`. */
+  /** Stage order: largest value first, smallest value first, or the data's order. Default `"descending"`. */
   readonly sort?: "descending" | "ascending" | "none";
   /** Whether each stage carries its label. Default `true`. */
   readonly show_labels?: boolean;
@@ -78,7 +78,7 @@ export function buildFunnelOption(
   const own = asArray(config.palette);
   const palette = own.length > 0 ? own : (appearance.palette ?? []);
   return {
-    ...(config.title ? { title: { text: config.title, left: "center" } } : {}),
+    ...(config.title ? { title: { text: config.title } } : {}),
     tooltip: { trigger: "item", valueFormatter: tooltipValue },
     ...(stages.length > 1 ? { legend: { data: stages.map((s) => s.name) } } : {}),
     series: [

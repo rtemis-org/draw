@@ -70,7 +70,7 @@ HTMLWidgets.widget({
     const tooltipEl = makeOverlay();
     tooltipEl.style.pointerEvents = "none";
     const titleEl = makeOverlay();
-    titleEl.style.cssText += "left:12px;top:10px;font-size:14px;font-weight:600;padding:0;pointer-events:none;";
+    titleEl.style.cssText += "left:8px;right:8px;top:10px;font-size:14px;font-weight:600;padding:0;pointer-events:none;";
 
     const overlayColors = (theme) => ({
       bg: theme.dark ? "rgba(40,40,40,0.85)" : "rgba(255,255,255,0.85)",
@@ -190,7 +190,7 @@ HTMLWidgets.widget({
         renderLegend(s, valueLabel, scale, oc);
         // Processing diagnostics belong in the console, not on the figure.
         if (joined.unmatched) console.warn("rtemis-map: unmatched locations:", joined.unmatchedKeys);
-        if (x.title) { titleEl.textContent = x.title; titleEl.style.color = theme.fg; titleEl.style.display = "block"; }
+        if (x.title) { titleEl.textContent = x.title; titleEl.style.color = theme.fg; titleEl.style.textAlign = theme.titlePosition; titleEl.style.display = "block"; }
       });
 
       // Hover tooltip.

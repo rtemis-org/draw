@@ -98,7 +98,7 @@ describe("buildSankeyOption", () => {
       left: 12,
     });
     expect(series.data.every((n) => n.itemStyle.color === "#333")).toBe(true);
-    expect(option.title).toEqual({ text: "Flows", left: "center" });
+    expect(option.title).toEqual({ text: "Flows" });
   });
 
   it("holds the longest target-only label in a horizontal diagram's right margin", () => {

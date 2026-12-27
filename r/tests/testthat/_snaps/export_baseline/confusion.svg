@@ -48,7 +48,7 @@
 <text dominant-baseline="central" text-anchor="middle" style="font-size:12px;font-family:system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;" y="6" transform="translate(485.36 354)" fill="rgb(0,0,0)" fill-opacity="0.7">0.90</text>
 <text dominant-baseline="central" text-anchor="middle" style="font-size:12px;font-family:system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;" y="-6" transform="translate(485.36 390)" fill="rgb(0,0,0)" fill-opacity="0.7">BA</text>
 <text dominant-baseline="central" text-anchor="middle" style="font-size:12px;font-family:system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;" y="6" transform="translate(485.36 390)" fill="rgb(0,0,0)" fill-opacity="0.7">0.90</text>
-<path d="M-5 -5l10 0l0 10l-10 0Z" transform="translate(305.52 9)" fill="rgb(0,0,0)" fill-opacity="0" stroke="#3c3c41" stroke-width="0" class="zr-cls-0"></path>
+<path d="M-8 -5l16 0l0 10l-16 0Z" transform="translate(308.52 9)" fill="rgb(0,0,0)" fill-opacity="0" stroke="#3c3c41" stroke-width="0" class="zr-cls-0"></path>
 <style ><![CDATA[
 .zr-cls-0:hover {
 pointer-events:none;

@@ -28,6 +28,7 @@ theme_dark(
   positive_color = SIGN_COLORS[["positive"]],
   font_weight = NULL,
   title_font_weight = NULL,
+  title_position = "left",
   grid_opacity = NULL,
   grid_style = NULL,
   axis_label_gap = 2/3,
@@ -75,6 +76,10 @@ normal, 700 bold. \code{NULL} uses ECharts' default, 400.}
 
 \item{title_font_weight}{Optional Numeric \verb{[1, 1000]}: Weight of titles.
 \code{NULL} uses ECharts' default, 700.}
+
+\item{title_position}{Character \{"left", "center", "right"\}: Where the
+title of a chart stands at its top: at the left edge, in the middle, or at
+the right edge of the whole chart.}
 
 \item{grid_opacity}{Optional Numeric \verb{[0, 1]}: Opacity of gridlines.}
 

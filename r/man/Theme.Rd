@@ -16,6 +16,7 @@ Theme(
   color_scale_font_size = NULL,
   font_weight = NULL,
   title_font_weight = NULL,
+  title_position = "left",
   palette = palette_colors(rtemis_colors),
   bg_color = "#ffffff",
   fg_color = "rgba(0, 0, 0, 0.7)",
@@ -79,6 +80,10 @@ normal, 700 bold. \code{NULL} uses ECharts' default, 400.}
 
 \item{title_font_weight}{Optional Numeric \verb{[1, 1000]}: Weight of titles.
 \code{NULL} uses ECharts' default, 700.}
+
+\item{title_position}{Character \{"left", "center", "right"\}: Where the
+title of a chart stands at its top: at the left edge, in the middle, or at
+the right edge of the whole chart.}
 
 \item{palette}{Character: Categorical palette.}
 

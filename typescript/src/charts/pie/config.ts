@@ -155,7 +155,7 @@ export function buildPieOption(
   );
   const outer = config.radius ?? "75%";
   return {
-    ...(config.title ? { title: { text: config.title, left: "center" } } : {}),
+    ...(config.title ? { title: { text: config.title } } : {}),
     tooltip: { trigger: "item", valueFormatter: tooltipValue },
     ...(slices.length > 1 ? { legend: { data: slices.map((s) => s.name) } } : {}),
     series: [

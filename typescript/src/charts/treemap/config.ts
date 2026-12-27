@@ -76,7 +76,7 @@ export function buildTreemapOption(
   const tree = hierarchyOf(data, config, "A treemap");
   const palette = hierarchyPalette(config, appearance);
   return {
-    ...(config.title ? { title: { text: config.title, left: "center" } } : {}),
+    ...(config.title ? { title: { text: config.title } } : {}),
     ...(palette.length > 0 ? { color: [...palette] } : {}),
     tooltip: { trigger: "item", valueFormatter: tooltipValue },
     series: [

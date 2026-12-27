@@ -161,7 +161,7 @@ export function buildRadarOption(
     return { name, max: max > 0 ? max : 1, ...(min < 0 ? { min } : { min: 0 }) };
   });
   return {
-    ...(config.title ? { title: { text: config.title, left: "center" } } : {}),
+    ...(config.title ? { title: { text: config.title } } : {}),
     tooltip: { trigger: "item", valueFormatter: tooltipValue },
     ...(series.length > 1 ? { legend: { data: series.map((s) => s.name) } } : {}),
     // A legend or title above the chart lowers and narrows the radar so the

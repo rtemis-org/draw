@@ -188,7 +188,7 @@ export function buildSankeyOption(
     }),
   );
   return {
-    ...(config.title ? { title: { text: config.title, left: "center" } } : {}),
+    ...(config.title ? { title: { text: config.title } } : {}),
     tooltip: { trigger: "item", valueFormatter: tooltipValue },
     series: [
       {

@@ -93,6 +93,20 @@
     return out + svg.slice(last);
   }
 
+  // The title at the left or the right edge of a Pele SVG, `padding` pixels
+  // inside it; Pele centers the title over the diagram.
+  function placeTitle(svg, position, padding) {
+    if (position === 'center') return svg;
+    const right = position === 'right';
+    const width = Number((/<svg\b[^>]*\bwidth="([\d.]+)"/.exec(svg)
+      || /<svg\b[^>]*\bviewBox="[\d.-]+ [\d.-]+ ([\d.]+)/.exec(svg) || [])[1]);
+    const inset = padding == null ? 8 : padding;
+    if (right && !Number.isFinite(width)) return svg;
+    return svg.replace(/<text\b[^>]*\bclass="pele-title"[\s\S]*?<\/text>/, text => text
+      .replace(/ x="[^"]*"/g, ` x="${right ? width - inset : inset}"`)
+      .replace('text-anchor="middle"', `text-anchor="${right ? 'end' : 'start'}"`));
+  }
+
   // Replace every CSS variable reference in a Pele SVG with a literal value:
   // `--pele-*` references take the theme value or their fallback, and the
   // `--_*` aliases Pele declares on the root element take what they alias.
@@ -117,5 +131,5 @@
       aliases[name] !== undefined ? aliases[name] : all);
   }
 
-  return {SERIES, vars, options, colorNodes, inline};
+  return {SERIES, vars, options, colorNodes, placeTitle, inline};
 });

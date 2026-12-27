@@ -277,6 +277,43 @@ test_that("SVG export writes literal theme colors at the natural size", {
   expect_false(grepl("width=\"800\"", width, fixed = TRUE))
 })
 
+test_that("the theme places the title of an exported diagram", {
+  skip_if_no_node()
+  # The attributes `x` and `text-anchor` of the title, and the width of the SVG.
+  title_of <- function(position, padding = NULL) {
+    path <- tempfile(fileext = ".svg")
+    on.exit(unlink(path), add = TRUE)
+    draw_mermaid(
+      c(flow, "  B --> C[Report]"),
+      title = "Workflow",
+      padding = padding,
+      theme = theme_light(title_position = position),
+      filename = path
+    )
+    svg <- paste(readLines(path, warn = FALSE), collapse = "\n")
+    text <- regmatches(
+      svg,
+      regexpr("<text class=\"pele-title\"[^>]*><tspan[^>]*>", svg)
+    )
+    list(
+      x = as.numeric(sub(".* x=\"([^\"]*)\".*", "\\1", text)),
+      anchor = sub(".*text-anchor=\"([^\"]*)\".*", "\\1", text),
+      width = as.numeric(
+        sub(".*?<svg\\b[^>]*\\bwidth=\"([0-9.]+)\".*", "\\1", svg, perl = TRUE)
+      )
+    )
+  }
+  left <- title_of("left")
+  expect_identical(left[c("x", "anchor")], list(x = 8, anchor = "start"))
+  expect_identical(title_of("left", padding = 20)[["x"]], 20)
+  center <- title_of("center")
+  expect_identical(center[["anchor"]], "middle")
+  expect_equal(center[["x"]], center[["width"]] / 2, tolerance = 0.01)
+  right <- title_of("right")
+  expect_identical(right[["anchor"]], "end")
+  expect_equal(right[["x"]], right[["width"]] - 8)
+})
+
 test_that("SVG export names the fonts of Pele's width table", {
   skip_if_no_node()
   old <- options(rtemis.font_family = NULL)

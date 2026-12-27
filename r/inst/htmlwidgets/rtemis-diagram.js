@@ -88,8 +88,10 @@ HTMLWidgets.widget({
         x.style, theme, el.id ? el.id + "-" : null
       );
       const style = x.style || {};
-      const colorNodes = (svg) => window.RtemisDiagramTheme.colorNodes(
-        svg, style.nodeColor, style.fillAlpha
+      // Colors the named nodes and places the title.
+      const finish = (svg) => window.RtemisDiagramTheme.placeTitle(
+        window.RtemisDiagramTheme.colorNodes(svg, style.nodeColor, style.fillAlpha),
+        theme?.title_position, style.padding
       );
       if (style.fit) {
         stage.style.cssText = "width:100%;";
@@ -97,11 +99,10 @@ HTMLWidgets.widget({
           ...options,
           zoom: "auto",
           onError: (error) => console.error("rtemis-diagram:", error),
-          // mount() inserts each render through `sanitize`, which colors the
-          // named nodes before insertion.
+          // mount() inserts each render through `sanitize`.
           sanitize: (svg) => {
             const template = document.createElement("template");
-            template.innerHTML = colorNodes(svg);
+            template.innerHTML = finish(svg);
             return template.content;
           },
         });
@@ -111,7 +112,7 @@ HTMLWidgets.widget({
         stage.style.cssText = "width:max-content;margin:0 auto;";
         try {
           const result = window.pele.render(x.source, {...options, responsive: false});
-          stage.innerHTML = colorNodes(result.svg);
+          stage.innerHTML = finish(result.svg);
         } catch (error) {
           showError(error);
         }
