@@ -76,8 +76,6 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * The labels of the medians and of the landmarks in `draw_survival()` and `draw_survfit()` lay over the curves and over each other; each moves to a free place beside its line or its point, or to the one that covers least where the chart is narrow.
 
-* The rows of the risk table in `draw_survival()` and `draw_survfit()` were told apart by color alone; each names its group at the left of its counts.
-
 * A square scatter chart with `color` or `size` drew the labels of its horizontal axis outside the chart.
 
 * `draw_scatter()` with `color`, `size`, and `legend_position = "top"` or `"bottom"` cut off the keys at the edges of a narrow chart; the size key stands below the color scale where a row of both is too wide.
@@ -119,6 +117,8 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 * `draw_gantt()` drew tasks with dates on an axis of numbers from 1970 unless `axis_type = "time"` was set; it draws them on a time axis.
 
 * Line, scatter, and bar charts of a config whose `y` holds durations or logical values drew nothing; they draw them as numbers.
+
+* `show_risk_names = TRUE` in `draw_survival()`, `draw_survfit()`, and `SurvivalConfig` writes the name of each group at the left of its row of the risk table, for which the left margin widens up to 30% of the chart's width. By default the color of a row names its group and the margin keeps its width.
 
 * `draw_scatter()` takes dates and date-times for `x`, as `draw_line()` does.
 

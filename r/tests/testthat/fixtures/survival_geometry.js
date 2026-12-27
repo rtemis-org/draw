@@ -41,8 +41,9 @@ for (const payload of input.charts) {
       // Risk counts are text marks aligned to their time coordinates below the
       // time axis, including a literal NA rather than a blank or invented zero.
       const data = models[8].getData();
-      // The last mark of a row is the name of its group.
-      assert.equal(data.getItemGraphicEl(3).style.text, 'A', 'risk row name');
+      // With names, the last mark of a row is the name of its group.
+      assert.equal(data.count(), payload.named ? 4 : 3, 'marks of a risk row');
+      if (payload.named) assert.equal(data.getItemGraphicEl(3).style.text, 'A', 'risk row name');
       for (let i = 0; i < 3; i++) {
         const el = data.getItemGraphicEl(i);
         const rect = el.getBoundingRect().clone(); rect.applyTransform(el.getComputedTransform());

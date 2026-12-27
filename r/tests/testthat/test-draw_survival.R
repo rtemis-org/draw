@@ -131,6 +131,36 @@ test_that("risk records are explicit and share the curve groups", {
   }
 })
 
+test_that("the rows of the risk table state their groups on request", {
+  d <- data.frame(
+    time = c(0, 1, 0, 1),
+    survival = c(1, .5, 1, .7),
+    arm = c("a", "a", "b", "b")
+  )
+  risk <- data.frame(time = 0, group = c("a", "b"), n_risk = c(4, 5))
+  names_of <- function(...) {
+    o <- raw_option(draw_survival(
+      list(curves = d, risk = risk),
+      group = "arm",
+      ...
+    ))
+    rows <- Filter(
+      function(x) identical(x[["renderItem"]], "rtemis.survival_risk.v1"),
+      o[["series"]]
+    )
+    lapply(rows, function(x) x[["itemPayload"]][["name"]])
+  }
+  expect_false(setup_SurvivalConfig()@show_risk_names)
+  expect_equal(names_of(risk_table = TRUE), list(NULL, NULL, NULL))
+  expect_equal(
+    names_of(risk_table = TRUE, show_risk_names = TRUE),
+    list("a", "b", "")
+  )
+  # Without the table there are no rows to name.
+  expect_length(names_of(show_risk_names = TRUE), 0L)
+  expect_error(setup_SurvivalConfig(show_risk_names = NA))
+})
+
 test_that("survival SVG retains correct step, band, censor, landmark and risk geometry", {
   skip_if_no_node()
   d <- data.frame(
@@ -143,13 +173,19 @@ test_that("survival SVG retains correct step, band, censor, landmark and risk ge
   )
   risk <- data.frame(time = c(0, 1, 5), group = "A", n_risk = c(10, NA, 1))
   charts <- lapply(list(theme_light(), theme_dark()), function(theme) {
-    built_payload(draw_survival(
-      list(curves = d, risk = risk),
-      landmarks = c(1, 4),
-      risk_table = TRUE,
-      theme = theme
-    ))
+    lapply(c(FALSE, TRUE), function(named) {
+      payload <- built_payload(draw_survival(
+        list(curves = d, risk = risk),
+        group = "group",
+        landmarks = c(1, 4),
+        risk_table = TRUE,
+        show_risk_names = named,
+        theme = theme
+      ))
+      c(payload, list(named = named))
+    })
   })
+  charts <- unlist(charts, recursive = FALSE)
   path <- tempfile(fileext = ".json")
   on.exit(unlink(path), add = TRUE)
   jsonlite::write_json(

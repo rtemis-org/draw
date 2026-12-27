@@ -163,9 +163,19 @@ describe.skipIf(!echarts)("the labels of a drawn survival chart", () => {
     }
   });
 
+  it("leave the margin of the plot and the upright heading without the names", () => {
+    const { chart } = draw({ risk_table: true }, 450);
+    const plot = chart.getModel().getComponent("grid").coordinateSystem.getRect() as Box;
+    expect(plot.x).toBe(70);
+    const heading = texts(chart).find(({ text }) => text === "At risk")?.box as Box;
+    expect(heading.height).toBeGreaterThan(heading.width);
+    expect(texts(chart).some(({ text }) => text.endsWith("maintained"))).toBe(false);
+    chart.dispose();
+  });
+
   it("write the group of each row at risk, whole where it has room", () => {
     for (const width of [300, 450, 1000]) {
-      const { chart } = draw({ risk_table: true }, width);
+      const { chart } = draw({ risk_table: true, show_risk_names: true }, width);
       const drawn = texts(chart);
       const plot = chart.getModel().getComponent("grid").coordinateSystem.getRect() as Box;
       for (const name of ["maintained", "not maintained"]) {

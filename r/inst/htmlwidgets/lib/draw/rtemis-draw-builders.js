@@ -11034,6 +11034,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     "show_median",
     "landmarks",
     "risk_table",
+    "show_risk_names",
     "ci_opacity",
     "line_width",
     "censor_size",
@@ -11306,7 +11307,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         headingOffset: 0,
         textColor: appearance.textColor ?? (appearance.dark ? darkThemeTokens() : lightThemeTokens()).fg_color
       };
-      const isNamed = curves.length > 1 || curves[0]?.name != null;
+      const isNamed = config.show_risk_names === true && (curves.length > 1 || curves[0]?.name != null);
       curves.forEach((_, i) => {
         const payload = {
           ...base,

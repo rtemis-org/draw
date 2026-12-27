@@ -42,6 +42,10 @@ export interface SurvivalChartConfig extends LegendMembers {
   readonly landmarks?: readonly number[] | null;
   /** Draw the number-at-risk strip from the host's risk records. Default `false`. */
   readonly risk_table?: boolean;
+  /** Write each curve's name at the left of its row of the strip, whose left
+   *  margin `fit()` widens to the names. Without names the heading stands
+   *  upright beside the rows. No effect without `risk_table`. Default `false`. */
+  readonly show_risk_names?: boolean;
   /** Confidence band opacity. Default 0.15. */
   readonly ci_opacity?: number;
   /** Curve stroke width in pixels. Default 2. */
@@ -80,6 +84,7 @@ export const SURVIVAL_CHART_CONFIG_MEMBERS = Object.freeze([
   "show_median",
   "landmarks",
   "risk_table",
+  "show_risk_names",
   "ci_opacity",
   "line_width",
   "censor_size",
@@ -449,7 +454,8 @@ export function buildSurvivalOption(
     };
     // One row per curve, under the curve's name, so its legend entry hides
     // the row with the curve and the row takes the curve's color.
-    const isNamed = curves.length > 1 || curves[0]?.name != null;
+    const isNamed =
+      config.show_risk_names === true && (curves.length > 1 || curves[0]?.name != null);
     curves.forEach((_, i) => {
       const payload: RiskPayload = {
         ...base,

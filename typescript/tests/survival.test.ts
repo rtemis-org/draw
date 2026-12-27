@@ -92,7 +92,7 @@ describe("buildSurvivalOption", () => {
           ],
         },
       },
-      { risk_table: true, palette: ["#111111", "#222222"] },
+      { risk_table: true, show_risk_names: true, palette: ["#111111", "#222222"] },
     );
     const rows = seriesOf(option).filter((s) => s.renderItem === "rtemis.survival_risk.v1");
     expect(rows.map((s) => s.name)).toEqual(["A", "B", undefined]);
@@ -188,7 +188,7 @@ describe("the risk strip renderer", () => {
 describe("layoutSurvivalRisk", () => {
   it("follows a restyled time axis", () => {
     const option = buildSurvivalOption(
-      { curves: [{ ...curve, name: null }], risk: { time: [0, 5], counts: [[10, 1]] } },
+      { curves: [curve], risk: { time: [0, 5], counts: [[10, 1]] } },
       { risk_table: true },
     );
     const x = option.xAxis as Record<string, unknown>;
@@ -204,7 +204,7 @@ describe("layoutSurvivalRisk", () => {
 
   it("takes text sizes and the name margin from tokens the option leaves to the theme", () => {
     const option = buildSurvivalOption(
-      { curves: [{ ...curve, name: null }], risk: { time: [0, 5], counts: [[10, 1]] } },
+      { curves: [curve], risk: { time: [0, 5], counts: [[10, 1]] } },
       { risk_table: true },
     );
     const tokens = lightThemeTokens({ base_font_size: 16, axis_name_gap: 0.625 });
@@ -219,10 +219,29 @@ describe("layoutSurvivalRisk", () => {
     });
   });
 
+  it("draws rows without names by default, in the builder's margins", () => {
+    const risk = { time: [0, 5], counts: [[10, 1]] };
+    const strip = (config: Record<string, unknown>) => {
+      const option = buildSurvivalOption({ curves: [curve], risk }, config);
+      const rows = seriesOf(option).filter((s) => s.renderItem);
+      return { rows, bottom: (option.grid as { bottom: number }).bottom };
+    };
+    const plain = strip({ risk_table: true });
+    const named = strip({ risk_table: true, show_risk_names: true });
+    expect(plain.rows.map((s) => (s.itemPayload as { name: string | null }).name)).toEqual([
+      null,
+      null,
+    ]);
+    expect(plain.rows[0]?.data).toHaveLength(2);
+    // The heading over the names takes a row of its own.
+    expect(named.bottom - plain.bottom).toBe(19);
+    expect(strip({ show_risk_names: true }).rows).toEqual([]);
+  });
+
   it("places the heading of rows without names where the y axis name sits", () => {
     const headingOffset = (yAxis: Record<string, unknown> | null) => {
       const option = buildSurvivalOption(
-        { curves: [{ ...curve, name: null }], risk: { time: [0, 5], counts: [[10, 1]] } },
+        { curves: [curve], risk: { time: [0, 5], counts: [[10, 1]] } },
         { risk_table: true },
       );
       if (yAxis) Object.assign(option.yAxis as object, yAxis);
