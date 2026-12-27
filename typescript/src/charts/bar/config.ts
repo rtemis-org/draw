@@ -1,4 +1,5 @@
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
+import { type CategoryLabelMember, categoryLabels } from "../../shared/category.ts";
 import { tooltipValue } from "../../shared/format.ts";
 import { axisZoom, cartesianGrid, type MarginMembers } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
@@ -18,7 +19,11 @@ import {
  * An instance of the `chart/bar/v1` schema, written by rtemis.draw's
  * `BarConfig` class. Every member is optional.
  */
-export interface BarChartConfig extends CaptionMember, MarginMembers, LegendMembers {
+export interface BarChartConfig
+  extends CaptionMember,
+    CategoryLabelMember,
+    MarginMembers,
+    LegendMembers {
   readonly type?: "bar";
   /** Column holding the categories. */
   readonly x?: string | null;
@@ -82,6 +87,7 @@ export const BAR_CHART_CONFIG_MEMBERS = Object.freeze([
   "ylab",
   "title",
   "caption",
+  "category_label_angle",
   "margin_top",
   "margin_right",
   "margin_bottom",
@@ -212,7 +218,7 @@ export function buildBarOption(
     type: "category",
     data: categories,
     axisPointer: { type: "none" },
-    ...(horizontal ? { inverse: true } : {}),
+    ...(horizontal ? { inverse: true } : categoryLabels(config)),
   };
   const value: Record<string, unknown> = {
     type: "value",

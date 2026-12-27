@@ -768,7 +768,7 @@ is_time_axis <- function(x) {
 #'   in R whatever timezone the chart is viewed in. Anything else gets a
 #'   category axis with one slot per distinct value: a factor's levels that
 #'   occur, in level order, or other values in order of appearance; see
-#'   "Category names" in [draw_bar()].
+#'   "Category labels" in [draw_bar()].
 #' @param y Numeric or named list: Y values.
 #' @param names Optional Character: Series names used when `y` is an unnamed list.
 #' @param group Optional Atomic vector or single-column data frame: Grouping
@@ -823,6 +823,10 @@ is_time_axis <- function(x) {
 #' @param caption Optional Character: Text drawn below the plot, at the left, in
 #'   the subtitle color and size of the theme. It wraps to the width of the
 #'   chart, and the bottom margin grows by its height. `NULL` draws none.
+#' @param category_label_angle Numeric \{90, 45\}: Angle in degrees of the labels
+#'   under a horizontal category axis where they do not all fit level. Labels
+#'   that fit stay level, and so do those of a vertical axis. See "Category
+#'   labels" in [draw_bar()].
 #' @param theme Optional [Theme]: Theme override. The palette inside the theme can be
 #'   overridden per-chart with the `color` argument.
 #' @param zoom Logical: Enable x-axis zoom. `TRUE` adds a slider below the
@@ -909,7 +913,8 @@ draw_line <- function(
   n_fit = 200L,
   fit_alpha = 0.25,
   fit_name = NULL,
-  caption = NULL
+  caption = NULL,
+  category_label_angle = 90
 ) {
   x <- as_doubles(x)
   y <- as_doubles(y)
@@ -1021,6 +1026,7 @@ draw_line <- function(
     ylab = ylab,
     title = title,
     caption = caption,
+    category_label_angle = category_label_angle,
     margin_top = margin[["top"]],
     margin_right = margin[["right"]],
     margin_bottom = margin[["bottom"]],
@@ -1340,14 +1346,17 @@ build_block_mark_area <- function(x, blocks, block_color, block_opacity) {
 #'
 #' Bar chart from x/y data.
 #'
-#' @section Category names:
-#' The names under a horizontal category axis are level where they all fit side
-#' by side. Otherwise they are turned by 45 degrees, and every category is named
-#' where it takes at least 20 pixels of the axis at a text size of 12. On a
-#' narrower category, names are left out at even steps, each one that is drawn
-#' under its own category; the tooltip names every category. An exported image
-#' has no tooltip: give it a larger `width`, or draw the bars horizontally.
-#' [draw_line()] and [draw_boxplot()] place their names the same way.
+#' @section Category labels:
+#' The labels under a horizontal category axis are level where they all fit side
+#' by side. Otherwise they are turned by `category_label_angle`, and every
+#' category has its label where it takes at least 14 pixels of the axis at 90
+#' degrees, or 20 at 45, at a text size of 12. On narrower categories, labels are
+#' left out at even steps, each one that is drawn under its own category; the
+#' tooltip names every category. An exported image has no tooltip: give it a
+#' larger `width`, or draw the bars horizontally. Labels at 90 degrees take their
+#' full length from the height of the plot, and those at 45 degrees 71% of it.
+#' [draw_line()], [draw_boxplot()], and [draw_violin()] place their labels the
+#' same way.
 #'
 #' @param x Character or Numeric: Category labels, or values when y is omitted.
 #'   A matrix or two-dimensional table supplies categories in rows and series
@@ -1385,7 +1394,7 @@ build_block_mark_area <- function(x, blocks, block_color, block_opacity) {
 #'
 #' @examples
 #' draw_bar(x = c("A", "B", "C"), y = c(3, 7, 2), title = "Counts")
-#' @inheritParams draw_line caption legend_position legend_placement legend_title
+#' @inheritParams draw_line caption category_label_angle legend_position legend_placement legend_title
 draw_bar <- function(
   x,
   y = NULL,
@@ -1407,7 +1416,8 @@ draw_bar <- function(
   legend_placement = "outside",
   legend_title = NULL,
   zoom = FALSE,
-  caption = NULL
+  caption = NULL,
+  category_label_angle = 90
 ) {
   x <- as_doubles(x)
   y <- as_doubles(y)
@@ -1438,6 +1448,7 @@ draw_bar <- function(
     ylab = ylab,
     title = title,
     caption = caption,
+    category_label_angle = category_label_angle,
     margin_top = margin[["top"]],
     margin_right = margin[["right"]],
     margin_bottom = margin[["bottom"]],

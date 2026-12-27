@@ -36,7 +36,7 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 ## Changes
 
-* The names under the bars, boxes, or categories of a line are turned by 45 degrees where they do not all fit side by side, so every one is drawn down to 20 pixels a category; below that, names are left out at even steps. A bar or a line chart left out names, and those of a box plot ran over each other. See "Category names" in `?draw_bar`.
+* The labels of the categories under bars, boxes, or a line are turned by 90 degrees where they do not all fit side by side, so every one is drawn down to 14 pixels a category; below that, labels are left out at even steps. `category_label_angle = 45` turns them by 45 degrees, down to 20 pixels. A bar or a line chart left out labels, and those of a box plot ran over each other. See "Category labels" in `?draw_bar`.
 
 * `fit = "gam"` fits a cubic regression spline of basis dimension 10 whose smoothness REML selects, `mgcv::gam(y ~ s(x, bs = "cr", k = 10), method = "REML")`, in place of a thin plate spline selected by GCV; surfaces of `draw_scatter3d()` take the same. `fit_params = list(bs = "tp", method = "GCV.Cp")` gives the earlier curve.
 

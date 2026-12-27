@@ -16,7 +16,7 @@ import { fitPieLabels } from "../charts/pie/fit.ts";
 import { fitSankey } from "../charts/sankey/fit.ts";
 import { fitRiskNames, fitSurvivalLabels } from "../charts/survival/fit.ts";
 import { aspectGrid, fitAspectAxes } from "./aspect.ts";
-import { fitCategoryNames, fitEndpointLabels, fitTimeTicks, fitValueTicks } from "./axes.ts";
+import { fitCategoryLabels, fitEndpointLabels, fitTimeTicks, fitValueTicks } from "./axes.ts";
 import { fitCaption } from "./caption.ts";
 import { holdSeries } from "./hold.ts";
 import {
@@ -117,8 +117,8 @@ const OWN_LAYOUT = new Set(["a3"]);
  * heatmap cells, the scatter chart's keys at `placement` or any other chart's
  * vertical color scale, and the legend row aligned with the plot area. Both
  * give a date axis the ticks that its width holds, a histogram's axis ticks on
- * the edges of its bins, a category axis its names level or turned
- * (`fitCategoryNames()`), the symbols of a scatter chart's `size` a largest
+ * the edges of its bins, a category axis its labels level or turned
+ * (`fitCategoryLabels()`), the symbols of a scatter chart's `size` a largest
  * diameter by the plot's width, unless `point_size` is set, and a step line the
  * path that keeps its corners (`fitSteps()`). Call after `setOption` and after a
  * resize, outside ECharts' own render pass. Without members, an A3 diagram's
@@ -153,7 +153,7 @@ function layOut(
     else fitWithoutMembers(echarts, chart, context);
     const placed = plotArea(instance);
     fitTimeTicks(instance, { option });
-    fitCategoryNames(echarts, instance, { option });
+    fitCategoryLabels(echarts, instance, { option });
     fitBinTicks(instance, { option });
     if (members) fitValueTicks(instance, { option });
     if (plotArea(instance) === placed) break;

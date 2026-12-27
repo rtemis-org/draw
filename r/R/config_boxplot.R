@@ -38,7 +38,7 @@
 #' @param xlab,ylab Optional Character: Axis labels. `""` draws no label.
 #' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer
 #'   `[0, Inf)`: Plot margins in pixels.
-#' @inheritParams draw_line caption legend_position legend_placement legend_title
+#' @inheritParams draw_line caption category_label_angle legend_position legend_placement legend_title
 #' @inheritParams ChartConfig
 #'
 #' @return `BoxplotConfig` object.
@@ -55,6 +55,7 @@ BoxplotConfig <- new_class(
   properties = c(
     legend_properties(),
     caption_properties(),
+    category_label_properties(),
     list(
       type = prop_chart_type("boxplot"),
       # -- data binding ------------------------------------------------------
@@ -336,7 +337,8 @@ setup_BoxplotConfig <- function(
   group_layout = "auto",
   color_by_group = FALSE,
   ylim = NULL,
-  caption = NULL
+  caption = NULL,
+  category_label_angle = 90
 ) {
   clean_integer_args(BoxplotConfig)
   origin <- origin %||% chart_origin(match.call(), BOXPLOT_ORIGIN_NAMES)
@@ -375,6 +377,7 @@ setup_BoxplotConfig <- function(
     ylab = ylab,
     title = title,
     caption = caption,
+    category_label_angle = category_label_angle,
     margin_top = margin_top,
     margin_right = margin_right,
     margin_bottom = margin_bottom,
@@ -446,6 +449,7 @@ method(compile, BoxplotConfig) <- function(
     ylab = config@ylab,
     title = config@title,
     caption = config@caption,
+    category_label_angle = config@category_label_angle,
     margins = config_margins(config) %||% DEFAULT_MARGINS,
     zoom = config@zoom,
     group_layout = config@group_layout,

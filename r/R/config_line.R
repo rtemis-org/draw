@@ -65,7 +65,7 @@
 #' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer
 #'   `[0, Inf)`: Plot margins in pixels.
 #' @inheritParams ScatterConfig fit fit_params fit_per_group se se_times rsq n_fit fit_alpha fit_name
-#' @inheritParams draw_line caption legend_position legend_placement legend_title
+#' @inheritParams draw_line caption category_label_angle legend_position legend_placement legend_title
 #' @inheritParams ChartConfig
 #'
 #' @return `LineConfig` object.
@@ -82,6 +82,7 @@ LineConfig <- new_class(
   properties = c(
     legend_properties(),
     caption_properties(),
+    category_label_properties(),
     fit_properties(),
     list(
       type = prop_chart_type("line"),
@@ -412,7 +413,8 @@ setup_LineConfig <- function(
   n_fit = 200L,
   fit_alpha = 0.25,
   fit_name = NULL,
-  caption = NULL
+  caption = NULL,
+  category_label_angle = 90
 ) {
   clean_integer_args(LineConfig)
   origin <- origin %||% chart_origin(match.call(), LINE_ORIGIN_NAMES)
@@ -450,6 +452,7 @@ setup_LineConfig <- function(
     ylab = ylab,
     title = title,
     caption = caption,
+    category_label_angle = category_label_angle,
     margin_top = margin_top,
     margin_right = margin_right,
     margin_bottom = margin_bottom,

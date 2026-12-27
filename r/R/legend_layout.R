@@ -55,6 +55,23 @@ caption_properties <- function() {
   )
 }
 
+#' Category label property of a chart with a category axis
+#' @return Named list with one validated S7 property and its schema metadata.
+#' @keywords internal
+#' @noRd
+category_label_properties <- function() {
+  list(
+    category_label_angle = prop_number(
+      90,
+      enum = c(45, 90),
+      description = paste(
+        "Angle in degrees of the labels of a horizontal category axis where",
+        "they do not all fit level."
+      )
+    )
+  )
+}
+
 #' Validated semantic legend layout
 #' @return S7 layout object. These settings are not native ECharts fields.
 #' @keywords internal

@@ -1,4 +1,5 @@
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
+import { type CategoryLabelMember, categoryLabels } from "../../shared/category.ts";
 import {
   FIT_MEMBERS,
   type FitCurve,
@@ -43,7 +44,12 @@ export type LineDash = "solid" | "dashed" | "dotted";
  * An instance of the `chart/line/v1` schema, written by rtemis.draw's
  * `LineConfig` class. Every member is optional.
  */
-export interface LineChartConfig extends CaptionMember, MarginMembers, LegendMembers, FitMembers {
+export interface LineChartConfig
+  extends CaptionMember,
+    CategoryLabelMember,
+    MarginMembers,
+    LegendMembers,
+    FitMembers {
   readonly type?: "line";
   /**
    * Column along the horizontal axis. A numeric column gets a value axis, a
@@ -150,6 +156,7 @@ export const LINE_CHART_CONFIG_MEMBERS = Object.freeze([
   "ylab",
   "title",
   "caption",
+  "category_label_angle",
   "margin_top",
   "margin_right",
   "margin_bottom",
@@ -327,7 +334,7 @@ export function buildLineOption(
     ...(categories ? { data: categories } : {}),
     ...(xType === "value" ? { scale: true } : {}),
     ...(xLim ? { min: xLim[0], max: xLim[1] } : {}),
-    ...(xType === "category" ? {} : { splitLine: NO_CORNER_LINES }),
+    ...(xType === "category" ? categoryLabels(config) : { splitLine: NO_CORNER_LINES }),
     ...(xType === "time" ? { axisLabel: { ...TIME_AXIS_LABEL } } : {}),
     ...(yLim ? { axisLine: zeroAxisLine(yLim) } : {}),
   };

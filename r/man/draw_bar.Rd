@@ -25,7 +25,8 @@ draw_bar(
   legend_placement = "outside",
   legend_title = NULL,
   zoom = FALSE,
-  caption = NULL
+  caption = NULL,
+  category_label_angle = 90
 )
 }
 \arguments{
@@ -96,6 +97,11 @@ panning; double-click resets the view.}
 \item{caption}{Optional Character: Text drawn below the plot, at the left, in
 the subtitle color and size of the theme. It wraps to the width of the
 chart, and the bottom margin grows by its height. \code{NULL} draws none.}
+
+\item{category_label_angle}{Numeric \{90, 45\}: Angle in degrees of the labels
+under a horizontal category axis where they do not all fit level. Labels
+that fit stay level, and so do those of a vertical axis. See "Category
+labels" in \code{\link[=draw_bar]{draw_bar()}}.}
 }
 \value{
 htmlwidget: Widget object.
@@ -103,15 +109,18 @@ htmlwidget: Widget object.
 \description{
 Bar chart from x/y data.
 }
-\section{Category names}{
+\section{Category labels}{
 
-The names under a horizontal category axis are level where they all fit side
-by side. Otherwise they are turned by 45 degrees, and every category is named
-where it takes at least 20 pixels of the axis at a text size of 12. On a
-narrower category, names are left out at even steps, each one that is drawn
-under its own category; the tooltip names every category. An exported image
-has no tooltip: give it a larger \code{width}, or draw the bars horizontally.
-\code{\link[=draw_line]{draw_line()}} and \code{\link[=draw_boxplot]{draw_boxplot()}} place their names the same way.
+The labels under a horizontal category axis are level where they all fit side
+by side. Otherwise they are turned by \code{category_label_angle}, and every
+category has its label where it takes at least 14 pixels of the axis at 90
+degrees, or 20 at 45, at a text size of 12. On narrower categories, labels are
+left out at even steps, each one that is drawn under its own category; the
+tooltip names every category. An exported image has no tooltip: give it a
+larger \code{width}, or draw the bars horizontally. Labels at 90 degrees take their
+full length from the height of the plot, and those at 45 degrees 71\% of it.
+\code{\link[=draw_line]{draw_line()}}, \code{\link[=draw_boxplot]{draw_boxplot()}}, and \code{\link[=draw_violin]{draw_violin()}} place their labels the
+same way.
 }
 
 \examples{

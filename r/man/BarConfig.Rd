@@ -15,6 +15,7 @@ BarConfig(
   legend_placement = "outside",
   legend_title = NULL,
   caption = NULL,
+  category_label_angle = 90,
   x = NULL,
   y = NULL,
   group = NULL,
@@ -72,6 +73,11 @@ title. A title does not add a missing legend.}
 \item{caption}{Optional Character: Text drawn below the plot, at the left, in
 the subtitle color and size of the theme. It wraps to the width of the
 chart, and the bottom margin grows by its height. \code{NULL} draws none.}
+
+\item{category_label_angle}{Numeric \{90, 45\}: Angle in degrees of the labels
+under a horizontal category axis where they do not all fit level. Labels
+that fit stay level, and so do those of a vertical axis. See "Category
+labels" in \code{\link[=draw_bar]{draw_bar()}}.}
 
 \item{x}{Optional Character: Column holding the categories.}
 

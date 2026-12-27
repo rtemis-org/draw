@@ -1,4 +1,5 @@
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
+import { type CategoryLabelMember, categoryLabels } from "../../shared/category.ts";
 import { withAlpha } from "../../shared/color.ts";
 import { tooltipValue } from "../../shared/format.ts";
 import { axisZoom, cartesianGrid, type MarginMembers } from "../../shared/layout.ts";
@@ -22,7 +23,11 @@ import {
  * `bandwidth`, `adjust`, `density_points`, `comparisons`, `observation`) are
  * applied by the host, which computes {@link BoxplotData}.
  */
-export interface BoxplotChartConfig extends CaptionMember, MarginMembers, LegendMembers {
+export interface BoxplotChartConfig
+  extends CaptionMember,
+    CategoryLabelMember,
+    MarginMembers,
+    LegendMembers {
   readonly type?: "boxplot";
   /** Columns to summarize, one box each. */
   readonly x?: ColumnNames | null;
@@ -133,6 +138,7 @@ export const BOXPLOT_CHART_CONFIG_MEMBERS = Object.freeze([
   "ylab",
   "title",
   "caption",
+  "category_label_angle",
   "margin_top",
   "margin_right",
   "margin_bottom",
@@ -503,8 +509,8 @@ export function buildBoxplotOption(
     type: "category",
     data: categories,
     // A horizontal chart lists its categories top to bottom, in reading order,
-    // and names every box; `fitCategoryNames()` places the names of a vertical one.
-    ...(horizontal ? { inverse: true, axisLabel: { interval: 0 } } : {}),
+    // and labels every box; `fitCategoryLabels()` places the labels of a vertical one.
+    ...(horizontal ? { inverse: true, axisLabel: { interval: 0 } } : categoryLabels(config)),
     axisLine: { show: axisLimits[0] <= 0 && axisLimits[1] >= 0, onZero: true },
   };
   const valueAxis: Record<string, unknown> = {

@@ -9,6 +9,7 @@
  */
 import { GANTT_BAR } from "../charts/gantt/renderers.ts";
 import { fitBinTicks } from "../charts/histogram/fit.ts";
+import { CATEGORY_LABEL_ANGLE } from "../shared/category.ts";
 import type { EChartsInstance, EChartsModule, LooseOption, OptionRecord } from "./instance.ts";
 
 export function fitEndpointLabels(
@@ -143,25 +144,24 @@ export function fitValueTicks(
   }
 }
 
-/** Gaps in pixels between two level names and between the lines of two turned ones. */
-const NAME_SPACE = 4;
+/** Gaps in pixels between two level labels and between the lines of two turned ones. */
+const LEVEL_SPACE = 4;
 const LINE_SPACE = 2;
-/** Angle in degrees of turned names. */
-const TURN = 45;
-/** The most names measured on an axis whose bands are too narrow to name each one. */
-const NAME_SAMPLE = 200;
-/** The members of `axisLabel` that place the names; an option that sets one keeps its own. */
-const NAME_MEMBERS = ["interval", "rotate", "customValues", "width", "overflow"];
+/** The most labels measured on an axis whose bands are too narrow to label each one. */
+const LABEL_SAMPLE = 200;
+/** The members of `axisLabel` that place the labels; an option that sets one keeps its own. */
+const LABEL_MEMBERS = ["interval", "rotate", "customValues", "width", "overflow"];
 
 /**
- * Names every category of the horizontal axis where the plot has room for it.
- * Names that all fit side by side are level. Others are turned by 45 degrees,
+ * Labels every category of the horizontal axis where the plot has room for it.
+ * Labels that all fit side by side are level. Others are turned by the angle
+ * that the builder writes on the axis (`rtemisLabelAngle`), else by 90 degrees,
  * where every band holds the height of a turned line; on narrower bands ECharts
- * leaves out names at even steps, turned where the widest name takes more than
- * the room of two turned ones, so years and other short names stay level. A
- * heatmap's own builder turns its names.
+ * leaves out labels at even steps, turned where the widest one takes more than
+ * the room of two turned ones, so years and other short labels stay level. A
+ * heatmap's own builder turns its labels.
  */
-export function fitCategoryNames(
+export function fitCategoryLabels(
   echarts: EChartsModule,
   chart: EChartsInstance,
   context: { readonly option?: OptionRecord | null },
@@ -171,7 +171,7 @@ export function fitCategoryNames(
   if (typeof chart?.getModel !== "function" || !defined || Array.isArray(defined)) return;
   if (defined.type !== "category" || defined.show === false) return;
   const label = defined.axisLabel ?? {};
-  if (label.show === false || NAME_MEMBERS.some((name) => label[name] != null)) return;
+  if (label.show === false || LABEL_MEMBERS.some((member) => label[member] != null)) return;
   const series: LooseOption[] = ([] as LooseOption[]).concat(source?.series ?? []);
   if (series.some((s) => s?.type === "heatmap")) return;
   const model = () => chart.getModel().getComponent("xAxis");
@@ -180,15 +180,18 @@ export function fitCategoryNames(
     if ((atInterval ?? "auto") === interval && (atRotate ?? 0) === rotate) return;
     chart.setOption({ xAxis: { axisLabel: { interval, rotate } } });
   };
-  // The names move the edges of the plot, so its bands are measured in every
-  // pass over the names that ECharts itself draws.
+  // The labels move the edges of the plot, so its bands are measured in every
+  // pass over the labels that ECharts itself draws.
   place("auto", 0);
   const { axis } = model();
   const band = axis.getBandWidth();
   const font = model().getModel("axisLabel").getFont();
   const ticks: { value: number }[] = axis.scale.getTicks();
-  const line = (echarts.format.getTextRect("Mg", font).height + LINE_SPACE) * Math.SQRT2;
-  const step = band < line ? Math.ceil(ticks.length / NAME_SAMPLE) : 1;
+  const angle: number = defined.rtemisLabelAngle ?? CATEGORY_LABEL_ANGLE;
+  // The part of the axis that a turned line takes grows as its angle falls.
+  const height = echarts.format.getTextRect("Mg", font).height + LINE_SPACE;
+  const line = height / Math.sin((angle * Math.PI) / 180);
+  const step = band < line ? Math.ceil(ticks.length / LABEL_SAMPLE) : 1;
   const widths = ticks
     .filter((_, i) => i % step === 0)
     .map((tick) => {
@@ -201,8 +204,8 @@ export function fitCategoryNames(
       return echarts.format.getTextRect(text, font).width;
     });
   const fits = (width: number, i: number) =>
-    i === 0 || (width + (widths[i - 1] as number)) / 2 + NAME_SPACE <= band;
+    i === 0 || (width + (widths[i - 1] as number)) / 2 + LEVEL_SPACE <= band;
   if (step === 1 && widths.every(fits)) place(0, 0);
-  else if (band >= line) place(0, TURN);
-  else place("auto", Math.max(...widths) > 2 * line ? TURN : 0);
+  else if (band >= line) place(0, angle);
+  else place("auto", Math.max(...widths) > 2 * line ? angle : 0);
 }

@@ -46,7 +46,8 @@ draw_line(
   n_fit = 200L,
   fit_alpha = 0.25,
   fit_name = NULL,
-  caption = NULL
+  caption = NULL,
+  category_label_angle = 90
 )
 }
 \arguments{
@@ -57,7 +58,7 @@ months, then days, down to seconds), and they read as the timestamps do
 in R whatever timezone the chart is viewed in. Anything else gets a
 category axis with one slot per distinct value: a factor's levels that
 occur, in level order, or other values in order of appearance; see
-"Category names" in \code{\link[=draw_bar]{draw_bar()}}.}
+"Category labels" in \code{\link[=draw_bar]{draw_bar()}}.}
 
 \item{y}{Numeric or named list: Y values.}
 
@@ -213,6 +214,11 @@ fitted series.}
 \item{caption}{Optional Character: Text drawn below the plot, at the left, in
 the subtitle color and size of the theme. It wraps to the width of the
 chart, and the bottom margin grows by its height. \code{NULL} draws none.}
+
+\item{category_label_angle}{Numeric \{90, 45\}: Angle in degrees of the labels
+under a horizontal category axis where they do not all fit level. Labels
+that fit stay level, and so do those of a vertical axis. See "Category
+labels" in \code{\link[=draw_bar]{draw_bar()}}.}
 }
 \value{
 htmlwidget: Widget object.

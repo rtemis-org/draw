@@ -47,7 +47,8 @@ draw_boxplot(
   group_layout = "auto",
   color_by_group = FALSE,
   ylim = NULL,
-  caption = NULL
+  caption = NULL,
+  category_label_angle = 90
 )
 }
 \arguments{
@@ -56,7 +57,7 @@ category labels. With \code{group}, every vector must match its length.}
 
 \item{labels}{Optional Character: One category label per vector. A single
 grouped vector uses group labels instead. Labels that do not fit side by
-side are turned; see "Category names" in \code{\link[=draw_bar]{draw_bar()}}.}
+side are turned; see "Category labels" in \code{\link[=draw_bar]{draw_bar()}}.}
 
 \item{group}{Optional Atomic vector or single-column data frame: Group
 identities, ordered by factor level, or by first appearance for other
@@ -175,6 +176,11 @@ the drawn marks.}
 \item{caption}{Optional Character: Text drawn below the plot, at the left, in
 the subtitle color and size of the theme. It wraps to the width of the
 chart, and the bottom margin grows by its height. \code{NULL} draws none.}
+
+\item{category_label_angle}{Numeric \{90, 45\}: Angle in degrees of the labels
+under a horizontal category axis where they do not all fit level. Labels
+that fit stay level, and so do those of a vertical axis. See "Category
+labels" in \code{\link[=draw_bar]{draw_bar()}}.}
 }
 \value{
 htmlwidget: ECharts boxes with optional vector point overlays.

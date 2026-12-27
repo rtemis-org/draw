@@ -128,7 +128,8 @@ method(boxplot_option, class_any) <- function(
   legend_position = "top",
   legend_placement = "outside",
   legend_title = NULL,
-  caption = NULL
+  caption = NULL,
+  category_label_angle = 90
 ) {
   check_zoom_flag(zoom)
   margin <- pixel_margins(margins)
@@ -392,6 +393,7 @@ method(boxplot_option, class_any) <- function(
     ylab = ylab %||% if (!horizontal) value_name,
     title = title,
     caption = caption,
+    category_label_angle = category_label_angle,
     margin_top = margin[["top"]],
     margin_right = margin[["right"]],
     margin_bottom = margin[["bottom"]],
@@ -471,7 +473,7 @@ method(boxplot_option, class_any) <- function(
 #'   category labels. With `group`, every vector must match its length.
 #' @param labels Optional Character: One category label per vector. A single
 #'   grouped vector uses group labels instead. Labels that do not fit side by
-#'   side are turned; see "Category names" in [draw_bar()].
+#'   side are turned; see "Category labels" in [draw_bar()].
 #' @param group Optional Atomic vector or single-column data frame: Group
 #'   identities, ordered by factor level, or by first appearance for other
 #'   vectors. The column name does not add a legend or heading; both input forms
@@ -530,7 +532,7 @@ method(boxplot_option, class_any) <- function(
 #' draw_boxplot(list(Training = c(.8, .9, .85), Test = c(.7, .8, .75)),
 #'   boxpoints = "all", observation = c("Fold1", "Fold2", "Fold3"))
 #' draw_boxplot(iris["Sepal.Length"], group = iris["Species"])
-#' @inheritParams draw_line caption legend_position legend_placement legend_title
+#' @inheritParams draw_line caption category_label_angle legend_position legend_placement legend_title
 draw_boxplot <- function(
   x,
   labels = NULL,
@@ -574,7 +576,8 @@ draw_boxplot <- function(
   group_layout = "auto",
   color_by_group = FALSE,
   ylim = NULL,
-  caption = NULL
+  caption = NULL,
+  category_label_angle = 90
 ) {
   x <- as_doubles(x)
   request <- boxplot_option(
@@ -589,6 +592,7 @@ draw_boxplot <- function(
     ylab = ylab,
     title = title,
     caption = caption,
+    category_label_angle = category_label_angle,
     margins = margins,
     verbosity = verbosity,
     observation = observation,
