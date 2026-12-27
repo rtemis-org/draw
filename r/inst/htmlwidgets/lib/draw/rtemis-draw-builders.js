@@ -4092,8 +4092,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       };
       const titleBox = bounds(title);
       const toolsBox = bounds(toolbox);
-      const overlap = titleBox && toolsBox && titleBox.x < toolsBox.x + toolsBox.width + 8 && toolsBox.x < titleBox.x + titleBox.width + 8;
-      const top = overlap && titleBox ? Math.max(source.toolbox.top, titleBox.y + titleBox.height + 8) : source.toolbox.top;
+      const overlap2 = titleBox && toolsBox && titleBox.x < toolsBox.x + toolsBox.width + 8 && toolsBox.x < titleBox.x + titleBox.width + 8;
+      const top = overlap2 && titleBox ? Math.max(source.toolbox.top, titleBox.y + titleBox.height + 8) : source.toolbox.top;
       update.toolbox = { top };
       update.grid.top = Math.max(source.grid.top, top + (toolsBox?.height || 14) + 12);
     }
@@ -10787,6 +10787,139 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     };
   }
 
+  // src/charts/survival/fit.ts
+  var GAP2 = 3;
+  var LANDMARK_RADIUS = 3;
+  var STEP = 8;
+  var LANDMARK_STEPS = 4;
+  var LANDMARK_OFFSET = [LANDMARK_RADIUS + GAP2, 0];
+  var MEDIAN_OFFSET = [GAP2 + 1, -GAP2];
+  var UNREADABLE = 10;
+  var overlap = (a, b) => Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
+  function clearest(boxes, obstacles, bounds) {
+    let best = 0;
+    let least = Number.POSITIVE_INFINITY;
+    boxes.forEach((box, i) => {
+      const outside = box.width * box.height - overlap(box, bounds);
+      const covered = obstacles.reduce(
+        (sum, o) => sum + (o.weight ?? 1) * overlap(box, o),
+        UNREADABLE * outside
+      );
+      if (covered < least - 1e-6) {
+        best = i;
+        least = covered;
+      }
+    });
+    return best;
+  }
+  function blankOf(height, font) {
+    const size = Number(/([\d.]+)px/.exec(font)?.[1] ?? height);
+    return 1 + Math.max(0, height - size) / 2;
+  }
+  function lineBox(a, b, width) {
+    const [ax, ay, bx, by] = [...a, ...b];
+    return {
+      x: Math.min(ax, bx) - width / 2,
+      y: Math.min(ay, by) - width / 2,
+      width: Math.abs(ax - bx) + width,
+      height: Math.abs(ay - by) + width
+    };
+  }
+  function stepBoxes(points, width) {
+    return points.slice(1).flatMap((next, i) => {
+      const point = points[i];
+      const corner = [next[0], point[1]];
+      return [lineBox(point, corner, width), lineBox(corner, next, width)];
+    });
+  }
+  function fitSurvivalLabels(echarts, chart, context) {
+    const series = [].concat(context.option.series ?? []);
+    if (!series.some((s) => s?.rtemisSurvivalLabel) || typeof chart?.getModel !== "function") return;
+    const model = chart.getModel();
+    const plot = model.getComponent("grid").coordinateSystem.getRect();
+    const beside = { ...plot, width: chart.getWidth() - plot.x };
+    const obstacles = [];
+    const labels = [];
+    series.forEach((s, index) => {
+      const drawn = model.getSeriesByIndex(index);
+      if (!drawn || model.isSeriesFiltered(drawn)) return;
+      const pixel = (value) => drawn.coordinateSystem.dataToPoint(value);
+      if (s.rtemisSurvivalLabel) {
+        s.data.forEach(({ value, name }, item) => {
+          const at = pixel(value);
+          labels.push({ kind: s.rtemisSurvivalLabel, index, item, at, text: name });
+          if (s.rtemisSurvivalLabel === "landmark") {
+            obstacles.push(lineBox(at, at, 2 * LANDMARK_RADIUS));
+          }
+        });
+      } else if (s.type === "line" && s.step && !s.stack) {
+        const points = s.data.map((d) => pixel(d.slice(0, 2)));
+        obstacles.push(...stepBoxes(points, s.lineStyle?.width ?? 2));
+      }
+      for (const mark of s.markLine?.data ?? []) {
+        if (mark.xAxis === void 0) continue;
+        const [x] = pixel([mark.xAxis, 0]);
+        obstacles.push(lineBox([x, plot.y], [x, plot.y + plot.height], 1));
+      }
+    });
+    labels.sort(
+      (a, b) => Number(a.kind === "landmark") - Number(b.kind === "landmark") || a.at[0] - b.at[0]
+    );
+    const update = series.map(() => ({}));
+    let isChanged = false;
+    for (const { kind, index, item, at, text } of labels) {
+      const datum = model.getSeriesByIndex(index).getData().getItemModel(item);
+      const font = datum.getModel("label").getFont();
+      const { width, height } = echarts.format.getTextRect(text, font);
+      const blank2 = blankOf(height, font);
+      const [x, y] = at;
+      const offsets = [];
+      let box;
+      if (kind === "median") {
+        box = ([above, beside2]) => ({
+          x: x + beside2 - height + blank2,
+          y: y - above - width,
+          width: height - 2 * blank2,
+          height: width
+        });
+        const [foot, side] = MEDIAN_OFFSET;
+        const left = side + blank2 - 1;
+        const top = plot.height / 2 - width;
+        for (let up = 0; up === 0 || up <= top; up += STEP) {
+          offsets.push([foot + up, left], [foot + up, height - left]);
+        }
+      } else {
+        box = ([dx, dy]) => ({
+          x: x + dx,
+          y: y - LANDMARK_RADIUS + dy - height + blank2,
+          width,
+          height: height - 2 * blank2
+        });
+        const [right, above] = LANDMARK_OFFSET;
+        const left = -right - width;
+        const below = 2 * LANDMARK_RADIUS - above + height;
+        for (let k = 0; k <= LANDMARK_STEPS; k++) {
+          const out = k * STEP;
+          offsets.push(
+            [right + out, above - out],
+            [left - out, below + out],
+            [left - out, above - out],
+            [right + out, below + out]
+          );
+        }
+      }
+      const boxes = offsets.map(box);
+      const chosen = clearest(boxes, obstacles, kind === "median" ? plot : beside);
+      const offset = offsets[chosen];
+      obstacles.push({ ...boxes[chosen], weight: UNREADABLE });
+      const row = update[index];
+      row.data ?? (row.data = series[index].data.map((d) => ({ ...d })));
+      row.data[item].label = { offset };
+      if (String(datum.get(["label", "offset"])) !== String(offset)) isChanged = true;
+    }
+    if (isChanged) chart.setOption({ series: update });
+  }
+
   // src/charts/survival/renderers.ts
   var SURVIVAL_RISK = "rtemis.survival_risk.v1";
   var survivalRenderers = {
@@ -11001,9 +11134,9 @@ ${rate(r.balancedAccuracy)}`, summary2) }
           name,
           data: [
             [domain[0], 0.5],
-            [median, 0.5],
             [median, 0]
           ],
+          step: "end",
           showSymbol: false,
           silent: true,
           legendHoverLink: false,
@@ -11020,12 +11153,14 @@ ${rate(r.balancedAccuracy)}`, summary2) }
           legendHoverLink: false,
           clip: false,
           itemStyle: styled(color),
-          // Upright beside the vertical dropline, rising from the time axis, so
-          // the labels of different medians stay apart.
+          rtemisSurvivalLabel: "median",
+          // Upright beside the vertical dropline, rising from the time axis;
+          // `fitSurvivalLabels()` keeps the labels of close medians apart.
           label: {
             show: true,
             position: "top",
-            distance: 4,
+            distance: 0,
+            offset: MEDIAN_OFFSET,
             rotate: 90,
             align: "left",
             verticalAlign: "bottom",
@@ -11050,10 +11185,23 @@ ${rate(r.balancedAccuracy)}`, summary2) }
             });
             return { value: [t, s], name: `${Math.round(s * 100)}%` };
           }),
-          symbolSize: 6,
+          symbolSize: 2 * LANDMARK_RADIUS,
           clip: false,
           itemStyle: styled(color),
-          label: { show: true, position: "top", formatter: "{b}", color: "inherit" },
+          rtemisSurvivalLabel: "landmark",
+          // Above the point and to its right: the curve comes from the left at
+          // or above the point, and leaves at or below it. `fitSurvivalLabels()`
+          // moves a label that another curve or label covers there.
+          label: {
+            show: true,
+            position: "top",
+            distance: 0,
+            offset: LANDMARK_OFFSET,
+            align: "left",
+            verticalAlign: "bottom",
+            formatter: "{b}",
+            color: "inherit"
+          },
           z: 5
         });
       }
@@ -12847,6 +12995,70 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     if (changed) chart.setOption({ visualMap: updates });
   }
 
+  // src/layout/steps.ts
+  var TOLERANCE = 0.25;
+  function drawSteps(sink, points, from, to, isStart) {
+    const direction = to < from ? -1 : 1;
+    let penX = points[2 * from];
+    let penY = points[2 * from + 1];
+    if (isStart) sink.moveTo(penX, penY);
+    else sink.lineTo(penX, penY);
+    for (let i = from; i !== to; ) {
+      i += direction;
+      const x = points[2 * i];
+      const y = points[2 * i + 1];
+      const isNear = Math.abs(x - penX) <= TOLERANCE && Math.abs(y - penY) <= TOLERANCE;
+      if (isNear && i !== to || x === penX && y === penY) continue;
+      if (x !== penX && y !== penY) {
+        const isHorizontal = points[2 * (i - direction) + 1] === y;
+        if (isHorizontal) sink.lineTo(penX, y);
+        else sink.lineTo(x, penY);
+      }
+      sink.lineTo(x, y);
+      penX = x;
+      penY = y;
+    }
+  }
+  function drawStepPath(sink, shape) {
+    const { points, stackedOnPoints } = shape;
+    const count2 = points.length / 2;
+    const isKnown = (i) => Number.isFinite(points[2 * i]) && Number.isFinite(points[2 * i + 1]);
+    for (let start = 0; start < count2; start++) {
+      if (!isKnown(start)) continue;
+      let end = start;
+      while (end + 1 < count2 && isKnown(end + 1)) end++;
+      drawSteps(sink, points, start, end, true);
+      if (stackedOnPoints) {
+        drawSteps(sink, stackedOnPoints, end, start, false);
+        sink.closePath();
+      }
+      start = end;
+    }
+  }
+  function stepElements(chart) {
+    const elements = [];
+    if (typeof chart?.getViewOfSeriesModel !== "function") return elements;
+    chart.getModel().eachSeriesByType("line", (model) => {
+      if (!model.get("step")) return;
+      chart.getViewOfSeriesModel(model)?.group.traverse((el) => {
+        if (el.type === "ec-polyline" || el.type === "ec-polygon") elements.push(el);
+      });
+    });
+    return elements;
+  }
+  var isFitted = (el) => el.buildPath === drawStepPath;
+  function hasUnfittedSteps(chart) {
+    return !stepElements(chart).every(isFitted);
+  }
+  function fitSteps(chart) {
+    for (const el of stepElements(chart)) {
+      if (isFitted(el)) continue;
+      el.buildPath = drawStepPath;
+      el.segmentIgnoreThreshold = Number.MIN_VALUE;
+      el.dirtyShape();
+    }
+  }
+
   // src/layout/fit.ts
   var FIT_EVENTS = Object.freeze([
     "legendselectchanged",
@@ -12856,7 +13068,9 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   ]);
   var OWN_LAYOUT = /* @__PURE__ */ new Set(["a3"]);
   function fit(echarts, chart, context) {
-    return holdSeries(chart, () => layOut(echarts, chart, context));
+    const { height } = holdSeries(chart, () => layOut(echarts, chart, context));
+    fitSteps(chart);
+    return { state: fitState(chart), ...height === void 0 ? {} : { height } };
   }
   var MAX_PASSES = 3;
   function layOut(echarts, chart, context) {
@@ -12873,7 +13087,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       if (plotArea(instance) === placed) break;
     }
     if (members) fitEndpointLabels(instance, { option });
-    return { state: fitState(chart), ...height === void 0 ? {} : { height } };
+    fitSurvivalLabels(echarts, instance, { option });
+    return { height };
   }
   function plotArea(chart) {
     const rect = chart.getModel?.().getComponent("grid")?.coordinateSystem?.getRect();
@@ -12971,7 +13186,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     fitHeatmap(chart, option, hints);
   }
   function fitState(chart) {
-    return keyState(chart);
+    return hasUnfittedSteps(chart) ? `${keyState(chart)} steps` : keyState(chart);
   }
 
   // src/layout/measure.ts

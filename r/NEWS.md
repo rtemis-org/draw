@@ -72,6 +72,10 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * A chart that `draw()` makes from a config without margins takes narrower side margins below 600 pixels, 8 pixels in place of 36 at 300 pixels and below. Below a height of 300 pixels it takes narrower margins above and below, 8 pixels at 150 pixels and below, and keeps the margin under a title.
 
+* The steps of a survival curve, its confidence band, and a precision-recall curve were slanted in a narrow chart; each is horizontal or vertical at every width.
+
+* The labels of the medians and of the landmarks in `draw_survival()` and `draw_survfit()` lay over the curves and over each other; each moves to a free place beside its line or its point, or to the one that covers least where the chart is narrow.
+
 * A square scatter chart with `color` or `size` drew the labels of its horizontal axis outside the chart.
 
 * `draw_scatter()` with `color`, `size`, and `legend_position = "top"` or `"bottom"` cut off the keys at the edges of a narrow chart; the size key stands below the color scale where a row of both is too wide.

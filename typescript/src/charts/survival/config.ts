@@ -9,6 +9,7 @@ import {
   type ThemeTokens,
   themeFontSizes,
 } from "../../theme/tokens.ts";
+import { LANDMARK_OFFSET, LANDMARK_RADIUS, MEDIAN_OFFSET, type SurvivalLabel } from "./fit.ts";
 import { type RiskPayload, SURVIVAL_RISK } from "./renderers.ts";
 
 /**
@@ -310,9 +311,9 @@ export function buildSurvivalOption(
         name,
         data: [
           [domain[0], 0.5],
-          [median, 0.5],
           [median, 0],
         ],
+        step: "end",
         showSymbol: false,
         silent: true,
         legendHoverLink: false,
@@ -329,12 +330,14 @@ export function buildSurvivalOption(
         legendHoverLink: false,
         clip: false,
         itemStyle: styled(color),
-        // Upright beside the vertical dropline, rising from the time axis, so
-        // the labels of different medians stay apart.
+        rtemisSurvivalLabel: "median" satisfies SurvivalLabel,
+        // Upright beside the vertical dropline, rising from the time axis;
+        // `fitSurvivalLabels()` keeps the labels of close medians apart.
         label: {
           show: true,
           position: "top",
-          distance: 4,
+          distance: 0,
+          offset: MEDIAN_OFFSET,
           rotate: 90,
           align: "left",
           verticalAlign: "bottom",
@@ -359,10 +362,23 @@ export function buildSurvivalOption(
           });
           return { value: [t, s], name: `${Math.round(s * 100)}%` };
         }),
-        symbolSize: 6,
+        symbolSize: 2 * LANDMARK_RADIUS,
         clip: false,
         itemStyle: styled(color),
-        label: { show: true, position: "top", formatter: "{b}", color: "inherit" },
+        rtemisSurvivalLabel: "landmark" satisfies SurvivalLabel,
+        // Above the point and to its right: the curve comes from the left at
+        // or above the point, and leaves at or below it. `fitSurvivalLabels()`
+        // moves a label that another curve or label covers there.
+        label: {
+          show: true,
+          position: "top",
+          distance: 0,
+          offset: LANDMARK_OFFSET,
+          align: "left",
+          verticalAlign: "bottom",
+          formatter: "{b}",
+          color: "inherit",
+        },
         z: 5,
       });
     }

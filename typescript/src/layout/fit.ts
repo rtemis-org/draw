@@ -14,6 +14,7 @@ import type { AspectHint } from "../charts/line/config.ts";
 import { fitPairs } from "../charts/pairs/fit.ts";
 import { fitPieLabels } from "../charts/pie/fit.ts";
 import { fitSankey } from "../charts/sankey/fit.ts";
+import { fitSurvivalLabels } from "../charts/survival/fit.ts";
 import { aspectGrid, fitAspectAxes } from "./aspect.ts";
 import { fitEndpointLabels, fitTimeTicks, fitValueTicks } from "./axes.ts";
 import { holdSeries } from "./hold.ts";
@@ -29,6 +30,7 @@ import {
 import { layoutLegend } from "./legend.ts";
 import { fitMargins, narrowedAspect } from "./margins.ts";
 import { centerColorScales, layoutColorScale } from "./scales.ts";
+import { fitSteps, hasUnfittedSteps } from "./steps.ts";
 import { fitSymbolsAndKeys } from "./symbols.ts";
 
 /** The ECharts module, for text measurement. */
@@ -114,13 +116,17 @@ const OWN_LAYOUT = new Set(["a3"]);
  * heatmap cells, the scatter chart's keys at `placement` or any other chart's
  * vertical color scale, and the legend row aligned with the plot area. Both
  * give a date axis the ticks that its width holds, a histogram's axis ticks on
- * the edges of its bins, and the symbols of a scatter
- * chart's `size` a largest diameter by the plot's width, unless `point_size` is
- * set. Call after `setOption` and after a resize, outside ECharts' own render
- * pass. Without members, an A3 diagram's hints run the A3 fit and nothing else.
+ * the edges of its bins, the symbols of a scatter chart's `size` a largest
+ * diameter by the plot's width, unless `point_size` is set, and a step line the
+ * path that keeps its corners (`fitSteps()`). Call after `setOption` and after a
+ * resize, outside ECharts' own render pass. Without members, an A3 diagram's
+ * hints run the A3 fit and nothing else.
  */
 export function fit(echarts: FitECharts, chart: FitChart, context: FitContext): FitResult {
-  return holdSeries(chart, () => layOut(echarts, chart, context));
+  const { height } = holdSeries(chart, () => layOut(echarts, chart, context));
+  // The end of the layout draws the series, whose elements the steps change.
+  fitSteps(chart);
+  return { state: fitState(chart), ...(height === undefined ? {} : { height }) };
 }
 
 /** The most passes a fit takes: each one places the keys beside the plot that the last ticks left. */
@@ -131,7 +137,11 @@ const MAX_PASSES = 3;
  * overhang the plot, so other ticks can move it; the layout then runs again
  * around the plot where it is.
  */
-function layOut(echarts: FitECharts, chart: FitChart, context: FitContext): FitResult {
+function layOut(
+  echarts: FitECharts,
+  chart: FitChart,
+  context: FitContext,
+): { height: number | undefined } {
   // biome-ignore lint/suspicious/noExplicitAny: the steps read ECharts' untyped model API.
   const instance = chart as any;
   const { members, option } = context;
@@ -146,7 +156,8 @@ function layOut(echarts: FitECharts, chart: FitChart, context: FitContext): FitR
     if (plotArea(instance) === placed) break;
   }
   if (members) fitEndpointLabels(instance, { option });
-  return { state: fitState(chart), ...(height === undefined ? {} : { height }) };
+  fitSurvivalLabels(echarts, instance, { option });
+  return { height };
 }
 
 /** The first plotting area's rectangle in whole pixels, as a string; empty without one. */
@@ -285,5 +296,5 @@ export function fitSquareCells(
  * means nothing moved it since. Hosts compare it to skip a redundant fit.
  */
 export function fitState(chart: FitChart): string {
-  return keyState(chart);
+  return hasUnfittedSteps(chart) ? `${keyState(chart)} steps` : keyState(chart);
 }

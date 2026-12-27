@@ -70,7 +70,7 @@ test_that("confidence, censor and annotation layers preserve their records", {
   expect_equal(s[[3L]][["data"]][[3L]], list(3, .4))
   expect_null(s[[3L]][["data"]][[4L]][[2L]])
   expect_equal(s[[4L]][["data"]][[1L]][[7L]], "2.5")
-  expect_equal(s[[5L]][["data"]], list(list(0, .5), list(3, .5), list(3, 0)))
+  expect_equal(s[[5L]][["data"]], list(list(0, .5), list(3, 0)))
   expect_identical(s[[6L]][["data"]][[1L]][["name"]], "Median 3")
   expect_equal(
     lapply(s[[7L]][["data"]], `[[`, "value"),

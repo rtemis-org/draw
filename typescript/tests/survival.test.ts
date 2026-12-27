@@ -62,9 +62,9 @@ describe("buildSurvivalOption", () => {
     expect(series[3]?.data).toHaveLength(2);
     expect(series[4]?.data).toEqual([
       [0, 0.5],
-      [5, 0.5],
       [5, 0],
     ]);
+    expect(series[4]).toMatchObject({ step: "end" });
     expect(series[5]?.data).toEqual([{ value: [5, 0], name: "Median 5" }]);
   });
 
