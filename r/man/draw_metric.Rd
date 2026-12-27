@@ -24,12 +24,14 @@ draw_metric(
 }
 \arguments{
 \item{data}{Data frame: Long records with character \code{fold}, \code{split}, and
-\code{metric} identities, and numeric \code{value} scores (finite or NA).}
+\code{metric} identities, and numeric \code{value} scores. A value that is missing
+or infinite draws no point and no part of a box.}
 
 \item{metric}{Optional Character: Metric to select. May be omitted when the
 table contains one metric.}
 
-\item{boxpoints}{Character \{"none", "all", "outliers"\}: Values to overlay.}
+\item{boxpoints}{Character \{"none", "all", "outliers"\}: Values to overlay, at
+most 10,000 in a chart.}
 
 \item{horizontal}{Logical: Draw horizontal distributions.}
 

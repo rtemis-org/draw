@@ -148,6 +148,12 @@ and diagram widgets, in the browser and in SVG export. \code{\link[=theme_light]
 \code{\link[=theme_dark]{theme_dark()}} build the two built-in themes.
 }
 \details{
+A theme, a chart, a layer, and an option take each color as a hex code, a name
+of CSS or of \code{\link[grDevices:colors]{grDevices::colors()}}, "transparent", or \code{rgb()} or \code{rgba()}
+text with commas. CSS and R give "gray" (in both spellings), "green",
+"maroon", and "purple" different colors, and the CSS color is drawn: "green"
+is \verb{#008000}, and "green1" is R's \verb{#00FF00}. Any other value is an error.
+
 Corresponds to \code{ThemeTokens} and \code{ThemeDocument} in \verb{@rtemis/draw}
 \code{src/theme/tokens.ts}.
 

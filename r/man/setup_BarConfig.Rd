@@ -28,7 +28,9 @@ setup_BarConfig(
   legend_position = "top",
   legend_placement = "outside",
   legend_title = NULL,
-  zoom = FALSE
+  zoom = FALSE,
+  caption = NULL,
+  category_label_angle = 90
 )
 }
 \arguments{
@@ -42,7 +44,13 @@ into one series per group, over the distinct categories.}
 
 \item{aggregate}{Character \{"none", "sum", "mean", "median"\}: How the \code{y}
 values of rows sharing a category and group combine into one bar.
-\code{"none"} draws one bar per row; the other values require \code{y}.}
+\code{"none"} draws one bar per row; the other values require \code{y}. Missing
+values are left out of each summary, and a bar without a value is not
+drawn. Numbers of \code{x} are one where they agree when rounded to 15
+significant digits; two neighbors that round apart stay two bars. Two
+times that read the same on the clock, an hour apart at the end of daylight
+saving time, stop the call where \code{y} is set; a bar that counts rows holds
+those of both.}
 
 \item{ylim}{Optional Numeric: Value axis minimum and maximum. \code{NULL} fits
 the data.}
@@ -95,6 +103,15 @@ title. A title does not add a missing legend.}
 
 \item{zoom}{Logical: Enable a slider, Shift+wheel zoom, and drag panning on
 the category axis.}
+
+\item{caption}{Optional Character: Text drawn below the plot, at the left, in
+the subtitle color and size of the theme. It wraps to the width of the
+chart, and the bottom margin grows by its height. \code{NULL} draws none.}
+
+\item{category_label_angle}{Numeric \{90, 45\}: Angle in degrees of the labels
+under a horizontal category axis where they do not all fit level. Labels
+that fit stay level, and so do those of a vertical axis. See "Category
+labels" in \code{\link[=draw_bar]{draw_bar()}}.}
 }
 \value{
 \link{BarConfig} object.

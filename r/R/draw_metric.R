@@ -1,5 +1,4 @@
 # draw_metric.R
-# spec: draw/first-cran-release#metric-distributions
 
 #' Materialize a selected metric as aligned sample columns
 #' @inheritParams draw_metric
@@ -33,7 +32,7 @@ method(metric_data, class_data.frame) <- function(data, metric = NULL) {
         class = c("rtemis_value_error", "rtemis_input_error")
       )
     }
-    data[[column]] <- as.character(values)
+    data[[column]] <- chart_text(values)
   }
   measures <- unique(data[["metric"]])
   if (is.null(metric) && length(measures) != 1L) {
@@ -65,8 +64,8 @@ method(metric_data, class_data.frame) <- function(data, metric = NULL) {
       class = c("rtemis_value_error", "rtemis_input_error")
     )
   }
-  # Validate before widening: no coercion of strings, infinite scores, or
-  # list columns, and no assumption that an unavailable score equals zero.
+  # Validate before widening: no coercion of strings or list
+  # columns, and no assumption that an unavailable score equals zero.
   boxplot_values(data[["value"]])
   splits <- unique(data[["split"]])
   folds <- unique(data[["fold"]])
@@ -110,10 +109,12 @@ method(metric_data, class_data.frame) <- function(data, metric = NULL) {
 #' R callback, or attribute is needed to render it in another interface.
 #'
 #' @param data Data frame: Long records with character `fold`, `split`, and
-#'   `metric` identities, and numeric `value` scores (finite or NA).
+#'   `metric` identities, and numeric `value` scores. A value that is missing
+#'   or infinite draws no point and no part of a box.
 #' @param metric Optional Character: Metric to select. May be omitted when the
 #'   table contains one metric.
-#' @param boxpoints Character \{"none", "all", "outliers"\}: Values to overlay.
+#' @param boxpoints Character \{"none", "all", "outliers"\}: Values to overlay, at
+#'   most 10,000 in a chart.
 #' @param horizontal Logical: Draw horizontal distributions.
 #' @param xlab,ylab Optional Character: Axis labels. The value axis derives its
 #'   label from the selected metric when omitted; explicit NULL omits it.

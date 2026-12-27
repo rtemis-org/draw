@@ -7,7 +7,6 @@
 // classes and the fill expression, as for rtemislive's MapCanvas; this binding
 // owns the MapLibre instance, the legend, tooltip, and title overlays, and
 // theme changes. No basemap tiles: boundaries render on the theme background.
-// spec: draw/shared-builders#choropleth
 //
 // maplibregl, topojson-client, and d3-scale-chromatic come from the vendored
 // bundle (window.RtemisMap), built from r/tools/map-bundle.
@@ -105,6 +104,7 @@ HTMLWidgets.widget({
         map.remove();
         map = null;
       }
+      container.textContent = "";
       legendEl.style.display = "none";
       tooltipEl.style.display = "none";
       titleEl.style.display = "none";
@@ -126,8 +126,10 @@ HTMLWidgets.widget({
         regions = draw.mapFeatures(JSON.parse(geo.topojson), resolution, topojsonFeature);
         joined = draw.joinChoropleth({ ...model, resolution }, regions.ids, s.aggregate);
       } catch (err) {
-        container.textContent = "rtemis-map: " + err.message;
-        throw err;
+        // Thrown on, it would leave the later widgets of the page undrawn.
+        container.textContent = "Map error: " + err.message;
+        console.error("rtemis-map:", err);
+        return;
       }
       const scale = draw.buildChoroplethScale(
         joined.values.values(), s, { scheme: theme.dark ? "dark" : "light" }, chromatic

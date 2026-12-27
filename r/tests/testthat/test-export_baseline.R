@@ -4,7 +4,7 @@
 # A3, confusion panels, panel compositions) is visible in them. zrender's
 # element ids and the package version are normalized out, so a change in the
 # number of setOption passes leaves a snapshot equal and a change of geometry
-# does not. spec: draw/chart-appearance#build-and-fit
+# does not.
 
 # The SVG with zrender's ids renumbered in order of appearance and the
 # version comment removed.

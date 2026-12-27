@@ -29,7 +29,9 @@ draw_ts(
 \item{group}{Optional vector: Group identities for one series, ordered by
 factor level, or by first appearance for other vectors.}
 
-\item{roll_fn}{Character \verb{\{"none", "mean", "median", "min", "max", "sum"\}}: Summary.}
+\item{roll_fn}{Character \verb{\{"none", "mean", "median", "min", "max", "sum"\}}: Summary.
+\code{draw_ts()} draws a rolling mean by default; a \link{TimeSeriesConfig}, which
+\code{\link[=draw_xt]{draw_xt()}} uses as well, draws none.}
 
 \item{align}{Character \verb{\{"center", "left", "right"\}}: Window alignment.}
 

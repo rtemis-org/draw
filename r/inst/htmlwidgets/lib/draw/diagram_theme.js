@@ -1,6 +1,5 @@
 // Pele CSS variables from a theme document, shared by the rtemis-diagram widget
 // and SVG export. No DOM dependency.
-// spec: draw/mermaid-diagrams#theme-mapping
 (function(root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.RtemisDiagramTheme = factory();
@@ -71,7 +70,6 @@
   // color and the neutral fill becomes the color at `alpha` opacity; labels
   // keep the theme text color. Fills and borders set in the source are not
   // neutral references and are kept.
-  // spec: draw/mermaid-diagrams#node-colors
   function colorNodes(svg, colors, alpha) {
     if (!colors || !Object.keys(colors).length) return svg;
     const opacity = alpha == null ? 0.1 : alpha;

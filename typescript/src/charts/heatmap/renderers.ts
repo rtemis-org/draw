@@ -2,7 +2,6 @@
  * Custom-series renderers of the heatmap's dendrograms and color tracks,
  * registered by name so the built option stays JSON. See
  * CustomSeriesRenderItem in ECharts src/chart/custom/CustomSeries.ts.
- * spec: draw/shared-builders#heatmap
  */
 
 interface Api {

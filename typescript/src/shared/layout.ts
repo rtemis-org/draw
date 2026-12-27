@@ -1,6 +1,5 @@
 /**
  * Grid margins and zoom presets shared by the cartesian builders.
- * spec: draw/shared-builders#appearance
  */
 
 /** The four plot-margin members of a config. */
@@ -15,6 +14,56 @@ export interface MarginMembers {
 export const DEFAULT_MARGIN = 36;
 
 /**
+ * Marks a grid whose config sets no margin, whose margins a fit narrows with
+ * the surface ({@link sideMargin}, {@link endMargin}). ECharts and JSON leave a symbol out.
+ */
+const DEFAULT_MARGINS = Symbol("default margins");
+
+/** Whether a built option's grid has the default margins of {@link cartesianGrid}. */
+export function hasDefaultMargins(grid: object): boolean {
+  return DEFAULT_MARGINS in grid;
+}
+
+/** The least default margin, on a surface of {@link NARROW_WIDTH} or {@link SHORT_HEIGHT}. */
+const LEAST_MARGIN = 8;
+/** Width in pixels up to which the default side margins are {@link LEAST_MARGIN}. */
+const NARROW_WIDTH = 300;
+/** Width in pixels from which the default side margins are {@link DEFAULT_MARGIN}. */
+const FULL_WIDTH = 600;
+
+/** Height in pixels up to which the default margins above and below are {@link LEAST_MARGIN}. */
+const SHORT_HEIGHT = 150;
+/** Height in pixels from which the default margins above and below are {@link DEFAULT_MARGIN}. */
+const FULL_HEIGHT = 300;
+
+/** The default margin of an extent, which grows from the least one at `from` to the full one at `to`. */
+function marginBetween(extent: number, from: number, to: number): number {
+  const within = Math.max(0, Math.min(1, (extent - from) / (to - from)));
+  return Math.round(LEAST_MARGIN + within * (DEFAULT_MARGIN - LEAST_MARGIN));
+}
+
+/** The default margin in pixels at the left and the right of a surface `width` pixels wide. */
+export function sideMargin(width: number): number {
+  return marginBetween(width, NARROW_WIDTH, FULL_WIDTH);
+}
+
+/** The default margin in pixels above and below the plot of a surface `height` pixels high. */
+export function endMargin(height: number): number {
+  return marginBetween(height, SHORT_HEIGHT, FULL_HEIGHT);
+}
+
+/**
+ * The tick labels of a date axis: its ends, which are data limits rather than
+ * ticks, stay unlabeled, and a label that would overlap another is left out.
+ * `fitTimeTicks()` first gives the axis the ticks that its width holds.
+ */
+export const TIME_AXIS_LABEL = Object.freeze({
+  showMinLabel: false,
+  showMaxLabel: false,
+  hideOverlap: true,
+});
+
+/**
  * The glyphs of a horizontal axis's tick labels start this many em inside
  * their text box, so they read that much farther from the plot than their
  * label margin.
@@ -24,7 +73,6 @@ export const AXIS_LABEL_INSET_EM = 0.09;
 /**
  * Pixels a vertical axis's tick label margin adds at `fontSize`, so the tick
  * labels of both axes read at one distance from the plot.
- * spec: draw/chart-appearance#the-theme
  */
 export function axisLabelInset(fontSize: number): number {
   return fontSize * AXIS_LABEL_INSET_EM;
@@ -37,15 +85,20 @@ type Side = (typeof SIDES)[number];
  * The grid of a cartesian chart. With no margin member set, every side takes
  * {@link DEFAULT_MARGIN}; otherwise only the sides set are fixed. The grid's
  * outer bounds hold the axis labels, and the axis names when an axis has one.
+ * {@link DEFAULT_MARGINS} marks a grid without a margin member.
  */
-export function cartesianGrid(config: MarginMembers, axisNames: boolean): Record<string, unknown> {
+export function cartesianGrid(
+  config: MarginMembers,
+  axisNames: boolean,
+): Record<string | symbol, unknown> {
   const set = SIDES.filter((side) => typeof config[`margin_${side}`] === "number");
-  const grid: Record<string, unknown> = {};
+  const grid: Record<string | symbol, unknown> = {};
   for (const side of SIDES) {
     const value = config[`margin_${side}`];
     if (set.length === 0) grid[side] = DEFAULT_MARGIN;
     else if (typeof value === "number") grid[side] = value;
   }
+  if (set.length === 0) grid[DEFAULT_MARGINS] = true;
   grid.outerBoundsMode = "same";
   grid.outerBoundsContain = axisNames ? "all" : "axisLabel";
   return grid;
@@ -66,7 +119,6 @@ const SLIDER_GAP = 8;
  * plain wheel scrolls the host page. `filterMode: "none"` keeps marks that
  * cross the window edge whole, clipped by the grid. Mutates `grid` to
  * reserve the band.
- * spec: draw/zoom-controls#design
  */
 export function axisZoom(
   axis: "x" | "y",
@@ -119,7 +171,7 @@ export function placeZoomSlider(option: Record<string, unknown>): void {
  * Wheel zoom and panning scale both axes by one factor; box zoom sets each
  * axis independently, so `boxZoom` is `false` for a square or equally scaled
  * plot. Fits stay continuous to the window edge (`filterMode: "none"`), and
- * the grid clips them. spec: draw/zoom-controls#design
+ * the grid clips them.
  */
 export function xyZoom(boxZoom: boolean): {
   dataZoom: Record<string, unknown>[];

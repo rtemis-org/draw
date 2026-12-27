@@ -23,6 +23,8 @@
 #'   are aligned along the flow.
 #' @param node_width Optional Numeric `[0, Inf)`: Node thickness in pixels.
 #' @param node_gap Optional Numeric `[0, Inf)`: Gap between nodes in pixels.
+#'   `NULL` takes 8, and more in a vertical diagram whose nodes are narrower than
+#'   the words of their labels.
 #' @param palette Optional Character: Node colors, overriding the theme palette
 #'   for this chart. `NULL` uses the theme's.
 #' @param link_color Character: Link color, `"gradient"` from the source node's
@@ -229,7 +231,6 @@ method(resolve, SankeyConfig) <- function(config, data = NULL, ...) {
 # The option is built in JavaScript by @rtemis/draw, so compiling a Sankey
 # config gives the request the widget and SVG export pass to
 # `RtemisDraw.builders.sankey`: the bound link columns and the config.
-# spec: draw/shared-builders#sankey
 method(compile, SankeyConfig) <- function(
   config,
   data = NULL,
@@ -240,6 +241,7 @@ method(compile, SankeyConfig) <- function(
   for (role in c("source", "target", "value")) {
     config_column(data, prop(config, role), role)
   }
+  check_links(config, data)
   BuildRequest(
     type = "sankey",
     data = tabular_json(data, unique(columns)),

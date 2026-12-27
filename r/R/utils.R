@@ -83,6 +83,7 @@ method(group_values, class_any) <- function(group, sizes = NULL) {
     }
     group <- group[[1L]]
   }
+  group <- as_doubles(group)
   if (!is.atomic(group) || !is.null(dim(group))) {
     abort(
       "Supply `group` as an atomic vector or a data frame containing one atomic vector column.",
@@ -114,7 +115,7 @@ method(group_levels, class_factor) <- function(group) {
   levels(droplevels(group[!is.na(group)]))
 }
 method(group_levels, class_any) <- function(group) {
-  unique(as.character(group[!is.na(group)]))
+  unique(chart_text(group[!is.na(group)]))
 }
 
 # -- List utilities --------------------------------------------------------------
@@ -205,7 +206,10 @@ props_to_list <- function(obj, rename = NULL) {
 to_list <- S7::new_generic("to_list", "x")
 
 # -- Type validators for S7 properties -------------------------------------------
-# These return validator functions or S7 class unions.
+# These return validator functions or S7 class unions. They declare the
+# properties of the classes that hold the options and data of a rendering
+# library and that no published schema describes. Every other class declares its
+# properties with the rtemis.core `prop_*` factories.
 
 #' Property that accepts a non-negative numeric scalar, with a default
 #'
@@ -286,9 +290,10 @@ map_enum_default <- function(choices, default) {
 }
 
 #' Property that accepts a number or NULL
+#' @param finite Logical: If TRUE, an infinite number is refused.
 #' @keywords internal
 #' @noRd
-numeric_or_null_property <- function(default = NULL) {
+numeric_or_null_property <- function(default = NULL, finite = FALSE) {
   S7::new_property(
     class = S7::class_any,
     default = default,
@@ -297,7 +302,10 @@ numeric_or_null_property <- function(default = NULL) {
         return(NULL)
       }
       if (!is.numeric(value) || length(value) != 1L) {
-        "must be a single number or NULL"
+        return("must be a single number or NULL")
+      }
+      if (finite && is.infinite(value)) {
+        return(paste0("must be finite or missing, not ", value))
       }
     }
   )
@@ -372,6 +380,139 @@ auto_alpha <- function(n) {
 DEFAULT_PAD <- 0.04
 
 
+# %% JSON_DIGITS ----
+# The significant digits of numbers in JSON. 16 write every whole number up to
+# 2^53, such as an ID or a time in microseconds, without loss, and 0.1 as 0.1;
+# 15, the most of `digits = NA`, lose the last digit from 10^15 on.
+JSON_DIGITS <- I(16)
+
+
+# %% chart_numbers ----
+#' Numbers as a chart holds them
+#'
+#' A chart holds 15 significant digits of a number, and every digit of a whole
+#' number up to 2^53, so two doubles that differ by rounding, such as 0.3 and
+#' 0.1 + 0.2, are one number. `tabular_json()` writes these values, and R code
+#' that compares the rows of a chart compares them, so R and the browser agree
+#' on which rows share an x or a group. A second application changes nothing.
+#'
+#' @param x Vector: Any type. Only plain doubles change; -0 becomes 0.
+#'
+#' @return Vector: `x` with its numbers rounded.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+chart_numbers <- function(x) {
+  if (!is.double(x) || is.object(x)) {
+    return(x)
+  }
+  out <- signif(x, 15L)
+  if (largest_size(x) >= 1e15) {
+    long <- which(abs(x) >= 1e15 & abs(x) <= 2^53)
+    out[long] <- round(x[long])
+  }
+  out + 0
+} # /rtemis.draw::chart_numbers
+
+
+# %% largest_size ----
+#' The largest absolute value of a numeric vector
+#'
+#' Reads the two ends of the values, and makes no vector as long as `x`.
+#'
+#' @param x Numeric: Any values.
+#'
+#' @return Numeric: `Inf` where a value is infinite, and 0 without a value.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+largest_size <- function(x) {
+  max(0, x, -min(0, x, na.rm = TRUE), na.rm = TRUE)
+} # /rtemis.draw::largest_size
+
+
+# %% chart_text ----
+#' A vector as the text that names its values in a chart
+#'
+#' A number is written as JavaScript writes the number of `chart_numbers()`,
+#' so a name is the same wherever it is written: 1e5 is "100000", an ID of 16
+#' digits has each of them, and 1e-7 is "1e-7". Numbers that differ in a chart
+#' have different names; `as.character()` writes 1e15 + 1 and 1e15 + 2 alike.
+#'
+#' @param x Vector or factor: Any type; other than doubles, as
+#'   `as.character()` writes it.
+#'
+#' @return Character: One element per value, `NA` where missing.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+chart_text <- function(x) {
+  if (!is.double(x) || is.object(x)) {
+    return(as.character(x))
+  }
+  x <- chart_numbers(as.vector(x))
+  size <- abs(x)
+  out <- sub("e-0", "e-", sprintf("%.15g", x), fixed = TRUE)
+  exact <- which(size >= 1e15 & size <= 2^53)
+  out[exact] <- sprintf("%.0f", x[exact])
+  # JavaScript writes an exponent below 1e-6 and from 1e21 on.
+  padded <- which((size > 2^53 & size < 1e21) | (size >= 1e-6 & size < 1e-4))
+  if (length(padded)) {
+    parts <- strsplit(sprintf("%.14e", size[padded]), "e", fixed = TRUE)
+    digits <- sub(".", "", vapply(parts, `[[`, "", 1L), fixed = TRUE)
+    power <- as.integer(vapply(parts, `[[`, "", 2L))
+    out[padded] <- paste0(
+      ifelse(x[padded] < 0, "-", ""),
+      ifelse(
+        power > 0L,
+        paste0(digits, strrep("0", pmax(0L, power - 14L))),
+        paste0("0.", strrep("0", pmax(0L, -power - 1L)), sub("0+$", "", digits))
+      )
+    )
+  }
+  out[is.na(x)] <- NA_character_
+  out
+} # /rtemis.draw::chart_text
+
+
+# %% group_keys ----
+#' The groups of a chart as its builder tells them apart
+#'
+#' A group is sent as the value of its column and never as text written in R:
+#' the builder turns both into text in one way, where R writes 1e-07 and
+#' JavaScript 1e-7.
+#'
+#' @param group Vector or factor: The group of each row.
+#' @param keep Logical: The rows drawn.
+#'
+#' @return Named list: `key`, one value per row, and `levels`, the list of the
+#'   distinct keys among the rows drawn, in level order for a factor and in
+#'   order of first appearance otherwise.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+group_keys <- function(group, keep) {
+  group <- as_doubles(group)
+  key <- if (is.logical(group)) {
+    group
+  } else if (is.numeric(group)) {
+    chart_numbers(group)
+  } else {
+    chart_text(group)
+  }
+  levels <- if (is.factor(group)) {
+    group_levels(group[keep])
+  } else {
+    unique(key[keep & !is.na(key)])
+  }
+  list(key = key, levels = as.list(levels))
+} # /rtemis.draw::group_keys
+
+
 #' Calculate padded axis limits from data
 #'
 #' Computes `c(min, max)` from `values` with symmetric padding as a fraction
@@ -386,8 +527,13 @@ calc_limits <- function(values, pad = DEFAULT_PAD) {
   rng <- range(values, na.rm = TRUE)
   span <- rng[2] - rng[1]
   if (span == 0) {
-    span <- abs(rng[1]) * 0.1
-  } # handle constant data
+    # One value has no range to pad: a tenth of its size, or 1 at zero, stands
+    # in for it, and an axis needs some room also where `pad` is 0.
+    span <- if (rng[1] == 0) 1 else abs(rng[1]) * 0.1
+    if (pad == 0) {
+      pad <- DEFAULT_PAD
+    }
+  }
   c(rng[1] - pad * span, rng[2] + pad * span)
 }
 
@@ -396,7 +542,8 @@ calc_limits <- function(values, pad = DEFAULT_PAD) {
 #'
 #' For an axis read as magnitudes from zero, such as a filled area's: the range
 #' of `values` and zero, extended by `pad` times that range on each side away
-#' from zero. Zero is an end of the axis when the values do not cross it. The
+#' from zero. Zero is an end of the axis when the values do not cross it, and
+#' values of zero alone take the axis from 0 to 1. The
 #' `@rtemis/draw` builders derive the same limits (`calcLimitsFromZero()`).
 #'
 #' @param values Numeric: Data values. `NA` values are ignored.
@@ -408,6 +555,9 @@ calc_limits <- function(values, pad = DEFAULT_PAD) {
 calc_limits_from_zero <- function(values, pad = DEFAULT_PAD) {
   rng <- range(c(values, 0), na.rm = TRUE)
   span <- rng[2] - rng[1]
+  if (span == 0) {
+    return(c(0, 1))
+  }
   c(
     if (rng[1] == 0) 0 else rng[1] - pad * span,
     if (rng[2] == 0) 0 else rng[2] + pad * span

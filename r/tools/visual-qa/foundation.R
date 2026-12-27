@@ -597,8 +597,10 @@ tryCatch(
               ))
             )
           }
-          expected_series <- if (name %in% names(extra_labels)) {
-            length(widget[["x"]][["option"]][["series"]])
+          # The option as Node.js builds it, beside the browser's.
+          option <- echarts_option(widget, simplify = FALSE)
+          expected_series <- if (name %in% c("survival", names(extra_labels))) {
+            length(option[["series"]])
           } else if (name %in% c("pie", "rose", "sankey", "spectrogram")) {
             1L
           } else if (name %in% c("histogram", "density", "density_kernel")) {
@@ -611,8 +613,6 @@ tryCatch(
             9L
           } else if (startsWith(name, "paired")) {
             5L
-          } else if (name == "survival") {
-            17L
           } else if (name == "calibration") {
             5L
           } else if (
@@ -663,7 +663,7 @@ tryCatch(
           } else if (name == "spectrogram") {
             expected <- character()
           } else if (name %in% c("calibration", "survival")) {
-            expected <- unlist(widget[["x"]][["option"]][["legend"]][["data"]])
+            expected <- unlist(option[["legend"]][["data"]])
           }
           if (name %in% names(extra_labels)) {
             expected <- extra_labels[[name]]
@@ -790,7 +790,8 @@ tryCatch(
             result[["curve_tooltip"]] <- evaluate("foundationQA.tooltip()")
           }
 
-          # Only line/area expose zoom here; wheel and double-click use real input.
+          # Only line/area expose zoom here; Shift+wheel, which zooms, and
+          # double-click use real input.
           if (name %in% c("line", "area")) {
             point <- evaluate("foundationQA.center()")
             b$Input$dispatchMouseEvent(
@@ -798,7 +799,8 @@ tryCatch(
               x = point[["x"]],
               y = point[["y"]],
               deltaX = 0,
-              deltaY = -240
+              deltaY = -240,
+              modifiers = 8L
             )
             wait_for("foundationQA.zoom().some(r=>r[1]-r[0] < 99)")
             result[["zoomed"]] <- evaluate("foundationQA.zoom()")

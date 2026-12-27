@@ -218,3 +218,48 @@ test_that("one grouped column names the value axis only when its levels are the 
   expect_null(axis_name(group_layout = "legend"))
   expect_identical(axis_name(group_layout = "legend", ylab = "Score"), "Score")
 })
+
+test_that("a box draws its outliers by default, and a violin alone no points", {
+  values <- c(1:9, 100)
+  points <- function(widget) {
+    chart_data(widget)[["cells"]][["points"]][[1L]]
+  }
+  expect_equal(points(draw_boxplot(values))[["value"]], 100)
+  expect_equal(
+    points(draw_violin(values, show_box = TRUE))[["value"]],
+    100
+  )
+  expect_length(points(draw_violin(values)), 0L)
+  expect_identical(setup_BoxplotConfig()@boxpoints, "outliers")
+  expect_identical(setup_BoxplotConfig(geometry = "violin")@boxpoints, "none")
+  expect_identical(setup_BoxplotConfig()@origin[["boxpoints"]], "default")
+})
+
+test_that("a chart draws at most 10,000 observations as points", {
+  local_mocked_bindings(MOST_BOXPLOT_POINTS = 3L)
+  values <- c(rep(1:9, 20L), 101:104)
+  for (boxpoints in list(NULL, "outliers")) {
+    args <- c(
+      list(values),
+      if (!is.null(boxpoints)) list(boxpoints = boxpoints)
+    )
+    expect_message(
+      widget <- do.call(draw_boxplot, args),
+      "Drew the boxes without their 4 outliers: a chart draws at most 3\\."
+    )
+    expect_length(chart_data(widget)[["cells"]][["points"]][[1L]], 0L)
+  }
+  expect_error(
+    draw_boxplot(1:4, boxpoints = "all"),
+    "must draw at most 3 values, not 4",
+    class = "rtemis_value_error"
+  )
+})
+
+test_that("an infinite value of a box plot counts as a missing one", {
+  expect_message(
+    widget <- draw_boxplot(c(1:9, Inf)),
+    "Removed 1 NA or infinite value"
+  )
+  expect_identical(chart_data(widget)[["cells"]][["n"]], 9L)
+})

@@ -3,7 +3,7 @@
   "source_sha256": "6866c877d39cba9c357620878839b336d569f8c662d3cfab4cb1dbe2d39c977f",
   "dataset": "Natural Earth 5.1.2, 1:110m admin-0 countries",
   "license": "Public domain",
-  "build_tool": "mapshaper 0.7.68",
+  "build_tool": "mapshaper 0.7.101",
   "commands": [
     "-filter",
     "ISO_A3_EH != '-99'",

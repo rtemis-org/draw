@@ -2,7 +2,7 @@
 # ::rtemis.draw::
 # 2026- EDG rtemis.org
 
-# Serialization tests need the JSON that htmlwidgets actually sends to the
+# Serialization tests need the JSON that htmlwidgets sends to the
 # browser, which R objects cannot show (e.g. a named palette becomes a JSON
 # object). htmlwidgets does not export its serializer, and `:::` into another
 # package breaks whenever its internals change, so these helpers render the
@@ -46,4 +46,9 @@ widget_payload_json <- function(w) {
 #' @noRd
 widget_wire <- function(w) {
   jsonlite::fromJSON(widget_payload_json(w), simplifyVector = FALSE)[["x"]]
+}
+
+# The data that a widget hands to the builder in the browser.
+chart_data <- function(widget) {
+  jsonlite::fromJSON(widget[["x"]][["build"]][["data"]])
 }

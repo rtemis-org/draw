@@ -48,7 +48,13 @@
 #' @param landmarks Optional Numeric vector: Finite times at which each curve's
 #'   survival is marked and labeled as a percent, with a dashed line at each time.
 #' @param risk_table Logical: Draw supplied risk records beneath the curves, one
-#'   row per group in its color; the time axis then labels the risk times.
+#'   row per group in its color, headed "At risk"; the time axis then labels the
+#'   risk times.
+#' @param show_risk_names Logical: Write each group's name at the left of its row
+#'   of the risk table. The left margin widens to the longest name, up to 30% of
+#'   the chart's width, and a longer name is shortened. Without names, the heading
+#'   "At risk" is rotated and stands beside the rows, and the margin keeps its
+#'   width. It has no effect with `risk_table = FALSE`.
 #' @param ci_opacity Numeric `[0, 1]`: Confidence band opacity.
 #' @param censor_size Numeric `(0, Inf)`: Censor tick height in pixels.
 #' @inheritParams ROCConfig
@@ -64,6 +70,7 @@ SurvivalConfig <- new_class(
   package = "rtemis.draw",
   properties = c(
     legend_properties(),
+    caption_properties(),
     list(
       type = prop_chart_type("survival"),
       time = prop_string(
@@ -119,6 +126,10 @@ SurvivalConfig <- new_class(
       risk_table = prop_boolean(
         FALSE,
         description = "Draw supplied risk records beneath the curve."
+      ),
+      show_risk_names = prop_boolean(
+        FALSE,
+        description = "Write each group's name at the left of its row of the risk table."
       ),
       ci_opacity = prop_number(
         .15,
@@ -209,6 +220,7 @@ setup_SurvivalConfig <- function(
   show_median = TRUE,
   landmarks = NULL,
   risk_table = FALSE,
+  show_risk_names = FALSE,
   ci_opacity = .15,
   line_width = 2,
   censor_size = 8,
@@ -223,7 +235,8 @@ setup_SurvivalConfig <- function(
   title = NULL,
   dat_path = NULL,
   origin = NULL,
-  writer = NULL
+  writer = NULL,
+  caption = NULL
 ) {
   clean_integer_args(SurvivalConfig)
   origin <- origin %||% chart_origin(match.call(), SURVIVAL_ORIGIN_NAMES)
@@ -240,6 +253,7 @@ setup_SurvivalConfig <- function(
     show_median = show_median,
     landmarks = landmarks,
     risk_table = risk_table,
+    show_risk_names = show_risk_names,
     ci_opacity = ci_opacity,
     line_width = line_width,
     censor_size = censor_size,
@@ -252,6 +266,7 @@ setup_SurvivalConfig <- function(
     legend_placement = legend_placement,
     legend_title = legend_title,
     title = title,
+    caption = caption,
     dat_path = dat_path,
     origin = origin,
     writer = writer

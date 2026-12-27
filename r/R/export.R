@@ -1,6 +1,5 @@
 # export.R
 # Offline export of draw widgets to static image files.
-# spec: draw/first-cran-release#current-static-export-boundary
 #
 # Currently supports SVG via a small Node.js SSR script that loads the
 # same bundled echarts.min.js used by the htmlwidget and calls
@@ -535,8 +534,10 @@ save_svg_ssr <- function(
     auto_unbox = TRUE,
     null = "null",
     na = "null",
-    digits = NA,
-    force = TRUE
+    digits = JSON_DIGITS,
+    force = TRUE,
+    # A graph's tables are JSON text already; see graph_json().
+    json_verbatim = TRUE
   )
 
   tmp_in <- tempfile(fileext = ".json")
@@ -733,7 +734,7 @@ node_build <- function(build, dark = FALSE, simplify = TRUE, what = "option") {
     auto_unbox = TRUE,
     null = "null",
     na = "null",
-    digits = NA
+    digits = JSON_DIGITS
   )
   out <- suppressWarnings(system2(
     node,

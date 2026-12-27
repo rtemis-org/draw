@@ -185,11 +185,11 @@ test_that("draw_line blocks attaches markArea to the first series", {
   expect_equal(length(s$markArea$data), 3L)
   expect_equal(s$markArea$data[[1]][[1]]$xAxis, 1)
   expect_equal(s$markArea$data[[1]][[2]]$xAxis, 4) # extended to B's start
-  expect_equal(s$markArea$data[[1]][[1]]$itemStyle$color, "red")
+  expect_equal(s$markArea$data[[1]][[1]]$itemStyle$color, "#FF0000")
   expect_equal(s$markArea$data[[1]][[1]]$itemStyle$opacity, 0.3)
   expect_equal(s$markArea$data[[2]][[1]]$xAxis, 4)
   expect_equal(s$markArea$data[[2]][[2]]$xAxis, 6) # extended to next A's start
-  expect_equal(s$markArea$data[[2]][[1]]$itemStyle$color, "blue")
+  expect_equal(s$markArea$data[[2]][[1]]$itemStyle$color, "#0000FF")
   expect_equal(s$markArea$data[[3]][[1]]$xAxis, 6)
   expect_equal(s$markArea$data[[3]][[2]]$xAxis, 8) # last run: own end
 })
@@ -237,7 +237,7 @@ test_that("draw_line blocks skips NA-level and transparent entries", {
   expect_equal(length(data), 1L)
   expect_equal(data[[1]][[1]]$xAxis, 1)
   expect_equal(data[[1]][[2]]$xAxis, 2)
-  expect_equal(data[[1]][[1]]$itemStyle$color, "red")
+  expect_equal(data[[1]][[1]]$itemStyle$color, "#FF0000")
 })
 
 test_that("draw_line blocks accepts positional block_color", {
@@ -251,10 +251,10 @@ test_that("draw_line blocks accepts positional block_color", {
   expect_equal(length(data), 2L)
   expect_equal(data[[1]][[1]]$xAxis, "Mon")
   expect_equal(data[[1]][[2]]$xAxis, "Tue")
-  expect_equal(data[[1]][[1]]$itemStyle$color, "#111")
+  expect_equal(data[[1]][[1]]$itemStyle$color, "#111111")
   expect_equal(data[[2]][[1]]$xAxis, "Wed")
   expect_equal(data[[2]][[2]]$xAxis, "Thu")
-  expect_equal(data[[2]][[1]]$itemStyle$color, "#222")
+  expect_equal(data[[2]][[1]]$itemStyle$color, "#222222")
 })
 
 test_that("draw_line blocks errors on length / missing color", {
@@ -804,8 +804,11 @@ test_that("draw_boxplot with group computes stats in a single series", {
   )
   w <- draw_boxplot(x = vals, group = g, color_by_group = TRUE)
   expect_s3_class(w, "htmlwidget")
-  # Single BoxplotSeries with one data item per group
-  expect_equal(length(node_option(w)$series), 1L)
+  # One box series with one data item per group, and one series of outliers
+  expect_equal(
+    vapply(node_option(w)$series, `[[`, character(1), "type"),
+    c("boxplot", "custom")
+  )
   expect_equal(node_option(w)$series[[1]]$type, "boxplot")
   # Category axis uses group labels
   expect_equal(node_option(w)$xAxis$data, c("Control", "Treatment"))
@@ -1080,8 +1083,8 @@ test_that("draw_histogram with groups", {
 test_that("draw_histogram respects breaks parameter", {
   set.seed(1)
   w <- draw_histogram(rnorm(200), breaks = 20)
-  # hist() treats the requested bin count as a suggestion for pretty breaks.
-  expect_true(length(raw_option(w)$series[[1]]$data) >= 15L)
+  bins <- length(raw_option(w)$series[[1]]$data)
+  expect_true(bins > 5L && bins <= 20L)
 })
 
 # -- margins -------------------------------------------------------------------
@@ -1488,8 +1491,8 @@ test_that("draw_line takes the same two arguments", {
 
 test_that("equal_axes needs a numeric x", {
   expect_error(
-    node_option(draw_line(x = c("a", "b"), y = c(1, 2), equal_axes = TRUE)),
-    "numeric x"
+    draw_line(x = c("a", "b"), y = c(1, 2), equal_axes = TRUE),
+    "`x` must hold numbers"
   )
 })
 test_that("Shiny output wrappers retain identifiers and dimensions", {

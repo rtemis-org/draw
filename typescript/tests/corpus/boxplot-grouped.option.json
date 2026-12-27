@@ -9,9 +9,6 @@
       "versicolor",
       "virginica"
     ],
-    "axisLabel": {
-      "interval": 0
-    },
     "axisLine": {
       "show": false,
       "onZero": true
@@ -106,5 +103,8 @@
         }
       ]
     }
-  ]
+  ],
+  "progressive": 10000,
+  "progressiveThreshold": 10000,
+  "progressiveChunkMode": "sequential"
 }

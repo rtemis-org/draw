@@ -5,7 +5,6 @@
 # Every pair of variables of a data frame, drawn by the @rtemis/draw pairs
 # builder, which computes the boxplots and the counts. The densities and the
 # associations are computed here.
-# spec: draw/pairs
 
 # %% PAIRS_MAX_CATEGORIES ----
 # Largest number of categories a cell of the default size shows legibly.
@@ -370,13 +369,13 @@ check_pairs_points <- function(x, n, mirror) {
 #' @keywords internal
 #' @noRd
 pairs_request <- function(x, group, config) {
-  x <- pairs_columns(as.list(x))
+  x <- pairs_columns(as_doubles(as.list(x)))
   n <- length(x[[1L]])
   group <- group_values(group, n)
   grouped <- !is.null(group)
   rows <- if (grouped) {
     names <- as.character(group_levels(group))
-    label <- as.character(group)
+    label <- chart_text(group)
     stats::setNames(
       lapply(names, function(name) which(label == name)),
       names
@@ -402,7 +401,7 @@ pairs_request <- function(x, group, config) {
     key <- config@group %||% "group"
     key <- utils::tail(make.unique(c(names(x), key)), 1L)
     config@group <- key
-    columns[[key]] <- I(as.character(group))
+    columns[[key]] <- I(chart_text(group))
     levels[[key]] <- I(names(rows))
   }
   data <- list(
@@ -420,7 +419,7 @@ pairs_request <- function(x, group, config) {
       auto_unbox = FALSE,
       na = "null",
       null = "null",
-      digits = NA
+      digits = JSON_DIGITS
     )),
     config = config_members(config),
     appearance = list()

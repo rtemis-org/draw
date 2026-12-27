@@ -70,7 +70,9 @@ factor-level order when unnamed. Multiclass curves are one-versus-rest.
 Missing labels/scores are excluded separately for each curve and disclosed.
 Scores must be probabilities in \verb{[0, 1]}; direction is fixed, and tied scores
 enter together. No observations are deduplicated, curves smoothed, or vertices
-downsampled.
+downsampled, and the average precision is computed from every vertex.
+Above 10,000 vertices, the line still runs through every vertex, and the
+hover shows one of the vertices that share a place.
 }
 \section{Legend placement}{
 

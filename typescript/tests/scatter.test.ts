@@ -137,9 +137,12 @@ describe("buildScatterOption", () => {
       { columns: { x: [1, 2, 3], y: [1, 2, 3], n: [1, 4, 16], c: [-2, 0, 1] } },
       { x: "x", y: "y", size: "n", color: "c", color_scale: "diverging" },
     );
-    const data = seriesOf(option)[0]?.data as { value: number[]; symbolSize: number }[];
-    expect(data.map((d) => d.symbolSize)).toEqual([7.5, 15, 30]);
-    // `point_size` scales the mapped symbols, keeping areas proportional.
+    const data = seriesOf(option)[0]?.data as number[][];
+    const { symbolSize } = seriesOf(option)[0] as unknown as {
+      symbolSize: (value: number[]) => number;
+    };
+    expect(data.map((value) => symbolSize(value))).toEqual([7.5, 15, 30]);
+    // `point_size` sets the symbols' diameters, keeping areas proportional.
     const doubled = buildScatterOption(
       { columns: { x: [1, 2, 3], y: [1, 2, 3], n: [1, 4, 16] } },
       { x: "x", y: "y", size: "n", point_size: 12 },
@@ -147,7 +150,7 @@ describe("buildScatterOption", () => {
     expect(
       ((seriesOf(doubled)[0]?.data ?? []) as { symbolSize: number }[]).map((d) => d.symbolSize),
     ).toEqual([15, 30, 60]);
-    expect(data[0]?.value).toEqual([1, 1, -2, 1]);
+    expect(data[0]).toEqual([1, 1, -2, 1]);
     expect(option.visualMap).toMatchObject({
       dimension: 2,
       min: -2,
@@ -165,6 +168,15 @@ describe("buildScatterOption", () => {
     expect(() =>
       buildScatterOption({ columns: { x: [1], y: [1], n: [-1] } }, { x: "x", y: "y", size: "n" }),
     ).toThrow(/nonnegative/);
+  });
+
+  it("sizes and colors more points than a call takes arguments", () => {
+    const n = Array.from({ length: 150_000 }, (_, i) => i);
+    const option = buildScatterOption(
+      { columns: { x: n, y: n } },
+      { x: "x", y: "y", size: "x", color: "y" },
+    );
+    expect(option.visualMap).toMatchObject({ min: 0, max: 149_999 });
   });
 
   it("rejects color with group, text x, and one colormap color", () => {
@@ -258,6 +270,8 @@ describe("fitLabel", () => {
   it("joins fit_name and appends R²", () => {
     expect(fitLabel("a", { fit_name: "Linear" }, 0.25)).toBe("a - Linear");
     expect(fitLabel(null, { rsq: true }, null)).toBe("Fit (R² = NA)");
+    // A fit without an R², such as a binomial one, states none.
+    expect(fitLabel("a", { rsq: true, fit_name: "GLM" }, undefined)).toBe("a - GLM");
     expect(fitLabel("a", {}, 0.25)).toBe("a");
   });
 });

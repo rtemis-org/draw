@@ -241,6 +241,20 @@ curve_data <- function(config, data, x, y, summary = NULL, reference = NULL) {
     class = cls[selected],
     stringsAsFactors = FALSE
   ))
+  # Factor columns give the order of the curves, their colors, and their line
+  # types; text is taken in order of appearance.
+  bound <- list(
+    split = config_column(data, config@split, "split"),
+    class = config_column(data, config@class_label, "class")
+  )
+  if (is.factor(bound[["split"]]) || is.factor(bound[["class"]])) {
+    place <- lapply(names(bound), function(name) {
+      label <- keys[[name]]
+      column <- bound[[name]]
+      match(label, if (is.factor(column)) levels(column) else unique(label))
+    })
+    keys <- keys[do.call(order, place), , drop = FALSE]
+  }
   curves <- groups <- list()
   undefined <- max_omitted <- 0L
   for (g in seq_len(nrow(keys))) {
@@ -332,7 +346,6 @@ curve_data <- function(config, data, x, y, summary = NULL, reference = NULL) {
 #' Reports undefined curves and excluded pairs, and hands the groups and the
 #' ordered curves to `@rtemis/draw`'s ROC or precision-recall builder, which
 #' names, colors, and draws them.
-#' spec: draw/shared-builders#curves
 #' @param type Character \{"roc", "pr"\}: Builder.
 #' @param config [ChartConfig]: Bound curve configuration.
 #' @param prepared List: Output of `curve_data()`.
@@ -378,7 +391,7 @@ curve_request <- function(type, config, prepared) {
       document,
       auto_unbox = FALSE,
       null = "null",
-      digits = NA
+      digits = JSON_DIGITS
     )),
     config = config_members(config),
     appearance = list()
@@ -486,7 +499,7 @@ draw_curve_config <- function(
   data = NULL
 ) {
   # A config read from a chart record draws with the record's theme unless
-  # the caller passes one. spec: draw/chart-appearance#the-theme
+  # the caller passes one.
   theme <- theme %||% option@theme
   built <- compile(option, data = data, theme = theme)
   # The legend title names the entries' values, which then read as numbers.

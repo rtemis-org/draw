@@ -14,6 +14,8 @@ BoxplotConfig(
   legend_position = "top",
   legend_placement = "outside",
   legend_title = NULL,
+  caption = NULL,
+  category_label_angle = 90,
   x = NULL,
   group = NULL,
   observation = NULL,
@@ -22,14 +24,14 @@ BoxplotConfig(
   geometry = "box",
   bandwidth = NULL,
   adjust = 1,
-  density_points = 128L,
+  density_points = 512L,
   paired = FALSE,
   pair_alpha = 0.35,
   pair_width = 1,
   comparisons = NULL,
   quartiles = "linear",
   whisker = 1.5,
-  boxpoints = "none",
+  boxpoints = "outliers",
   point_size = 5,
   point_alpha = 0.6,
   point_spread = 0.5,
@@ -83,6 +85,15 @@ colorbar: above left/right legends and vertical colorbars, before the
 first row of top/bottom legends and horizontal colorbars. \code{NULL} draws no
 title. A title does not add a missing legend.}
 
+\item{caption}{Optional Character: Text drawn below the plot, at the left, in
+the subtitle color and size of the theme. It wraps to the width of the
+chart, and the bottom margin grows by its height. \code{NULL} draws none.}
+
+\item{category_label_angle}{Numeric \{90, 45\}: Angle in degrees of the labels
+under a horizontal category axis where they do not all fit level. Labels
+that fit stay level, and so do those of a vertical axis. See "Category
+labels" in \code{\link[=draw_bar]{draw_bar()}}.}
+
 \item{x}{Optional Character: Columns to summarize, one box each.}
 
 \item{group}{Optional Character: Column that splits each box by level.}
@@ -119,7 +130,10 @@ bound data list. Its columns follow \code{\link[=draw_boxplot]{draw_boxplot()}}.
 \item{whisker}{Numeric \verb{[0, Inf)}: Finite IQR fence multiplier;
 zero uses full-range whiskers.}
 
-\item{boxpoints}{Character \{"none", "all", "outliers"\}: Values to overlay.}
+\item{boxpoints}{Character \{"none", "all", "outliers"\}: Values to overlay, at
+most 10,000 in a chart. A box draws its outliers by default, and a violin
+alone no points. Above 10,000 outliers the boxes stand alone, and a message
+gives the number; \code{"all"} stops the call above 10,000 values.}
 
 \item{point_size}{Numeric \verb{(0, Inf)}: Finite point diameter in pixels.}
 

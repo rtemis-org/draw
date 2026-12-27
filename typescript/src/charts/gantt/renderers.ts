@@ -2,7 +2,6 @@
  * Custom-series renderer of the Gantt chart's bars, registered by name so the
  * built option stays JSON. See CustomSeriesRenderItem in ECharts
  * src/chart/custom/CustomSeries.ts.
- * spec: draw/shared-builders#gantt
  */
 
 interface Api {

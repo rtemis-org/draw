@@ -183,12 +183,12 @@ test_that("comparisons resolve names without running tests or inventing empty en
     "available"
   )
   expect_error(
-    raw_option(boxplot_option(
+    boxplot_option(
       values,
       labels = c("A", "A"),
       comparisons = comparisons
-    )),
-    "unique"
+    ),
+    "different label"
   )
   expect_error(
     boxplot_option(values, group = c("G1", "G2"), comparisons = comparisons),

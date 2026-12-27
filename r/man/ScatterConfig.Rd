@@ -14,11 +14,12 @@ ScatterConfig(
   legend_position = "top",
   legend_placement = "outside",
   legend_title = NULL,
+  caption = NULL,
   fit = NULL,
   fit_params = NULL,
   fit_per_group = TRUE,
   se = TRUE,
-  se_times = 1.96,
+  se_times = NULL,
   rsq = FALSE,
   n_fit = 200L,
   fit_alpha = 0.25,
@@ -88,6 +89,10 @@ colorbar: above left/right legends and vertical colorbars, before the
 first row of top/bottom legends and horizontal colorbars. \code{NULL} draws no
 title. A title does not add a missing legend.}
 
+\item{caption}{Optional Character: Text drawn below the plot, at the left, in
+the subtitle color and size of the theme. It wraps to the width of the
+chart, and the bottom margin grows by its height. \code{NULL} draws none.}
+
 \item{fit}{Optional Character: Model fitted to each series: \code{"glm"},
 \code{"polynomial"}, \code{"loess"}, \code{"gam"}, or an rtemis supervised learning
 algorithm name such as \code{"LINAD"}, which requires the rtemis package.
@@ -100,12 +105,21 @@ algorithm name such as \code{"LINAD"}, which requires the rtemis package.
 \item{fit_per_group}{Logical: Fit each series. \code{FALSE} fits one curve over
 every group.}
 
-\item{se}{Logical: If TRUE, shade the interval of the fit's standard error.}
+\item{se}{Logical: Shade the pointwise 95\% confidence interval of each fit's
+mean. Algorithms without standard errors (every rtemis algorithm except
+GLM, GAM, and a few others) draw the curve alone, and so does a \code{"loess"}
+fit of more than 10,000 rows, counted for each fit, with a message:
+its standard errors take time and memory in proportion to the square of the
+rows. \code{"gam"} has a band at that size.}
 
-\item{se_times}{Numeric \verb{[0, Inf)}: Multiplier of the standard error bounding
-the interval.}
+\item{se_times}{Optional Numeric \verb{[0, Inf)}: Multiplier of the standard error
+that bounds the interval. \code{NULL} gives the 95\% confidence interval. See
+Details.}
 
-\item{rsq}{Logical: Add each fit's R-squared to its legend entry.}
+\item{rsq}{Logical: Add each fit's R-squared to its legend entry. This
+describes the fit, not predictive performance against the identity line.
+A constant response has undefined R-squared, labeled \code{NA}. A fit of a
+family other than the Gaussian has none, and its entry states none.}
 
 \item{n_fit}{Integer \verb{[2, Inf)}: Points each fitted curve is evaluated at.}
 
@@ -155,7 +169,9 @@ the \code{color} column's name.}
 
 \item{point_size}{Numeric \verb{(0, Inf)}: Symbol diameter in pixels of points
 without \code{size}; with \code{size}, the largest value's symbol is five times it
-across.}
+across. This function always sets it: a config document of another host
+that leaves it out draws the largest symbol of \code{size} at a twelfth of the
+plot's width, from 10 to 30 pixels.}
 
 \item{point_alpha}{Optional Numeric \verb{[0, 1]}: Point opacity. \code{NULL} sets it
 from the number of points drawn, falling from 0.9 for a handful of points

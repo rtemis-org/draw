@@ -40,7 +40,8 @@ setup_SignificanceConfig(
   legend_title = NULL,
   group = NULL,
   palette = NULL,
-  zoom = FALSE
+  zoom = FALSE,
+  caption = NULL
 )
 }
 \arguments{
@@ -134,6 +135,10 @@ order; unset uses the theme. Requires a group binding.}
 \item{zoom}{Logical: Enable Shift+wheel zoom and drag panning: on both axes
 with box-zoom, undo, and reset controls for volcano plots, and with a
 slider on the outcome axis for Manhattan plots.}
+
+\item{caption}{Optional Character: Text drawn below the plot, at the left, in
+the subtitle color and size of the theme. It wraps to the width of the
+chart, and the bottom margin grows by its height. \code{NULL} draws none.}
 }
 \value{
 A \link{SignificanceConfig} object.

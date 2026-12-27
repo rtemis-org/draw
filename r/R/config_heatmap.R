@@ -45,14 +45,18 @@
 #' @param row_cut,col_cut Optional Integer: Number of clusters for branch coloring,
 #'   requiring a computed or supplied tree.
 #' @param show_values Logical: Print each cell's value.
-#' @param value_digits Integer `[0, Inf)`: Decimal places for printed values,
-#'   written as [rtemis.core::ddSci()] writes them.
+#' @param value_digits Optional Integer `[0, Inf)`: Decimal places of the printed
+#'   values, the tooltip, and the color scale, written as
+#'   [rtemis.core::ddSci()] writes them. `NULL` takes 0 where the values and the
+#'   limits of the color scale are whole numbers, such as counts, and 2 otherwise.
 #' @param show_colorbar Logical: Draw the color bar.
 #' @param colorbar_orient Character \{"vertical", "horizontal"\}: Color bar
 #'   orientation.
+#' @param xlab,ylab Optional Character: Names of the columns' axis and the rows'
+#'   axis. `NULL` and `""` draw none.
 #' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer
 #'   `[0, Inf)`: Override the auto-computed margins, per side.
-#' @inheritParams draw_line legend_position legend_placement legend_title
+#' @inheritParams draw_line caption legend_position legend_placement legend_title
 #' @inheritParams ChartConfig
 #'
 #' @return `HeatmapConfig` object.
@@ -68,6 +72,7 @@ HeatmapConfig <- new_class(
   package = "rtemis.draw",
   properties = c(
     legend_properties("right"),
+    caption_properties(),
     list(
       type = prop_chart_type("heatmap"),
       # -- data binding: labels for the bound matrix --------------------------
@@ -182,15 +187,31 @@ HeatmapConfig <- new_class(
         description = "Print each cell's value."
       ),
       value_digits = prop_integer(
-        2L,
+        NULL,
         min = 0L,
-        description = "Digits for printed values."
+        nullable = TRUE,
+        description = paste(
+          "Decimals of the values, the tooltip, and the color scale. Unset is 0",
+          "where the values and the scale's limits are whole numbers, else 2."
+        )
       ),
       show_colorbar = prop_boolean(TRUE, description = "Draw the color bar."),
       colorbar_orient = prop_string(
         "vertical",
         enum = c("vertical", "horizontal"),
         description = "Color bar orientation."
+      ),
+      xlab = prop_string(
+        NULL,
+        min_length = 0L,
+        nullable = TRUE,
+        description = "Name of the columns' axis. Unset or empty draws none."
+      ),
+      ylab = prop_string(
+        NULL,
+        min_length = 0L,
+        nullable = TRUE,
+        description = "Name of the rows' axis. Unset or empty draws none."
       ),
       margin_top = prop_integer(
         NULL,
@@ -271,7 +292,7 @@ setup_HeatmapConfig <- function(
   row_cut = NULL,
   col_cut = NULL,
   show_values = FALSE,
-  value_digits = 2L,
+  value_digits = NULL,
   show_colorbar = TRUE,
   colorbar_orient = "vertical",
   title = NULL,
@@ -284,7 +305,10 @@ setup_HeatmapConfig <- function(
   writer = NULL,
   legend_position = if (colorbar_orient == "horizontal") "bottom" else "right",
   legend_placement = "outside",
-  legend_title = NULL
+  legend_title = NULL,
+  caption = NULL,
+  xlab = NULL,
+  ylab = NULL
 ) {
   clean_integer_args(HeatmapConfig)
   origin <- origin %||% chart_origin(match.call(), HEATMAP_ORIGIN_NAMES)
@@ -314,7 +338,10 @@ setup_HeatmapConfig <- function(
     value_digits = value_digits,
     show_colorbar = show_colorbar,
     colorbar_orient = colorbar_orient,
+    xlab = xlab,
+    ylab = ylab,
     title = title,
+    caption = caption,
     margin_top = margin_top,
     margin_right = margin_right,
     margin_bottom = margin_bottom,
@@ -341,7 +368,7 @@ method(resolve, HeatmapConfig) <- function(config, data = NULL, ...) {
 # The option is built in JavaScript by @rtemis/draw, so compiling a heatmap
 # config gives the request the widget and SVG export pass to
 # `RtemisDraw.builders.heatmap`: the prepared matrix, trees, notes, and
-# tracks, and the config. spec: draw/shared-builders#heatmap
+# tracks, and the config.
 method(compile, HeatmapConfig) <- function(
   config,
   data = NULL,
@@ -451,7 +478,7 @@ heatmap_data <- function(
     cn <- cn[cols_keep]
   }
   # A computed tree covers the rows (columns) with a value, by data index.
-  cluster <- function(m, cluster_it) {
+  cluster <- function(m, cluster_it, what, names) {
     if (!cluster_it || nrow(m) < 2L) {
       return(NULL)
     }
@@ -460,6 +487,24 @@ heatmap_data <- function(
       return(NULL)
     }
     d <- stats::dist(m[complete, , drop = FALSE], method = config@dist_method)
+    if (!all(is.finite(d))) {
+      pair <- which(!is.finite(as.matrix(d)), arr.ind = TRUE)[1L, ]
+      abort(
+        "Clustering must have a distance between every two ",
+        if (what == "rows") "rows" else "columns",
+        ". The ",
+        config@dist_method,
+        " distance of '",
+        names[complete][[min(pair)]],
+        "' and '",
+        names[complete][[max(pair)]],
+        "' was not a number. Leave one of them out, choose another ",
+        "`dist_method`, or set `cluster_",
+        what,
+        " = FALSE`.",
+        class = c("rtemis_value_error", "rtemis_input_error")
+      )
+    }
     h <- stats::hclust(d, method = config@hclust_method)
     list(
       merge = h[["merge"]],
@@ -472,30 +517,24 @@ heatmap_data <- function(
     if (is.null(h)) {
       return(NULL)
     }
-    # Lists keep one-element vectors as JSON arrays.
+    merge <- h[["merge"]]
+    # `I()` keeps one-element vectors as JSON arrays.
     list(
-      merge = lapply(seq_len(nrow(h[["merge"]])), function(i) {
-        as.list(as.integer(h[["merge"]][i, ]))
-      }),
-      height = as.list(as.numeric(h[["height"]])),
-      order = as.list(as.integer(h[["order"]])),
-      leaves = if (!is.null(h[["leaves"]])) as.list(as.integer(h[["leaves"]]))
+      merge = matrix(as.integer(merge), nrow(merge)),
+      height = I(as.numeric(h[["height"]])),
+      order = I(as.integer(h[["order"]])),
+      leaves = if (!is.null(h[["leaves"]])) I(as.integer(h[["leaves"]]))
     )
   }
-  row_h <- row_h %||% cluster(x, config@cluster_rows)
-  col_h <- col_h %||% cluster(t(x), config@cluster_cols)
-  by_row <- function(m) {
-    if (is.null(m)) {
-      return(NULL)
-    }
-    lapply(seq_len(nrow(m)), function(i) as.list(unname(m[i, ])))
-  }
+  row_h <- row_h %||% cluster(x, config@cluster_rows, "rows", rn)
+  col_h <- col_h %||% cluster(t(x), config@cluster_cols, "cols", cn)
+  # A matrix is written as an array of its rows. jsonlite refuses the class of a
+  # contingency table, which `as.matrix()` keeps.
+  by_row <- function(m) if (!is.null(m)) unname(unclass(as.matrix(m)))
   list(
-    values = lapply(seq_len(nrow(x)), function(i) {
-      lapply(unname(x[i, ]), function(v) if (is.na(v)) NULL else v)
-    }),
-    row_names = as.list(rn),
-    col_names = as.list(cn),
+    values = by_row(x),
+    row_names = I(rn),
+    col_names = I(cn),
     row_tree = tree_json(row_h),
     col_tree = tree_json(col_h),
     cell_notes = by_row(notes),
@@ -519,6 +558,7 @@ heatmap_data <- function(
 #' @noRd
 heatmap_request <- function(config, x, ..., theme = NULL) {
   data <- heatmap_data(config, x, ...)
+  check_tree_cut(config, data)
   appearance <- list()
   if (S7::S7_inherits(theme, Theme)) {
     sign <- theme_sign_colors(theme)
@@ -526,7 +566,7 @@ heatmap_request <- function(config, x, ..., theme = NULL) {
       negative = sign[["negative"]],
       positive = sign[["positive"]]
     )
-    appearance[["background"]] <- theme@bg_color
+    appearance[["background"]] <- web_color(theme@bg_color)
   }
   BuildRequest(
     type = "heatmap",
@@ -535,7 +575,7 @@ heatmap_request <- function(config, x, ..., theme = NULL) {
       auto_unbox = TRUE,
       null = "null",
       na = "null",
-      digits = NA
+      digits = JSON_DIGITS
     )),
     config = config_members(config),
     appearance = appearance

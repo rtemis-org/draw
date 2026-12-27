@@ -21,6 +21,8 @@ confusion_input <- new_generic(
   function(x, y = NULL, classes = NULL) S7_dispatch()
 )
 method(confusion_input, class_any) <- function(x, y = NULL, classes = NULL) {
+  x <- as_doubles(x)
+  y <- as_doubles(y)
   if (!is.null(y)) {
     values <- list(x, y)
     for (i in seq_along(values)) {
@@ -51,18 +53,14 @@ method(confusion_input, class_any) <- function(x, y = NULL, classes = NULL) {
         class = c("rtemis_dim_error", "rtemis_input_error")
       )
     }
-    labels <- classes %||%
-      unique(c(
-        levels(values[[1L]]),
-        levels(values[[2L]]),
-        as.character(values[[1L]]),
-        as.character(values[[2L]])
-      ))
+    text <- lapply(values[1:2], chart_text)
+    labels <- if (is.null(classes)) {
+      unique(c(levels(values[[1L]]), levels(values[[2L]]), unlist(text)))
+    } else {
+      chart_text(classes)
+    }
     labels <- labels[!is.na(labels)]
-    observed <- unique(c(
-      as.character(values[[1L]]),
-      as.character(values[[2L]])
-    ))
+    observed <- unique(unlist(text))
     if (
       !length(labels) ||
         any(!nzchar(labels)) ||
@@ -77,14 +75,14 @@ method(confusion_input, class_any) <- function(x, y = NULL, classes = NULL) {
     # Missing pairs remain frequency records with missing labels. They are
     # excluded from rates by the compiler, not silently lost in this adapter.
     counts <- table(
-      factor(values[[1L]], levels = labels),
-      factor(values[[2L]], levels = labels),
+      factor(text[[1L]], levels = labels),
+      factor(text[[2L]], levels = labels),
       useNA = "ifany"
     )
     out <- as.data.frame(counts, stringsAsFactors = FALSE)
     names(out) <- c("reference", "predicted", "n")
-    out[["reference"]] <- as.character(out[["reference"]])
-    out[["predicted"]] <- as.character(out[["predicted"]])
+    out[["reference"]] <- chart_text(out[["reference"]])
+    out[["predicted"]] <- chart_text(out[["predicted"]])
     return(out)
   }
   if (is.data.frame(x)) {
@@ -166,7 +164,6 @@ method(confusion_input, class_any) <- function(x, y = NULL, classes = NULL) {
 
 #' Compute confusion summaries from bound frequency records
 #'
-#' spec: draw/first-cran-release#classification-confusion-views
 #' Count records aggregate by class identity. An absent combination is zero;
 #' missing labels contribute only to the omitted-pair count. All rates use the
 #' complete declared class set, with explicit undefined denominators.
@@ -193,8 +190,8 @@ method(confusion_data, ConfusionConfig) <- function(config, data) {
       )
     }
   }
-  reference <- as.character(reference)
-  predicted <- as.character(predicted)
+  reference <- chart_text(reference)
+  predicted <- chart_text(predicted)
   if (
     !is.numeric(n) ||
       is.complex(n) ||
@@ -216,7 +213,7 @@ method(confusion_data, ConfusionConfig) <- function(config, data) {
     panel <- rep("Confusion matrix", length(n))
   }
   if (is.factor(panel)) {
-    panel <- as.character(panel)
+    panel <- chart_text(panel)
   }
   if (
     !is.character(panel) ||
@@ -284,7 +281,6 @@ method(confusion_data, ConfusionConfig) <- function(config, data) {
 #' which computes the rates and draws the matrix and its metric strips; the
 #' widget and SVG export fit the panels to the canvas (`fitConfusion()`).
 #' Cells fade toward the theme's sign colors unless the config sets colors.
-#' spec: draw/shared-builders#confusion
 #'
 #' @inheritParams confusion_data
 #' @param theme Optional [Theme]: The theme whose sign colors fill the cells.
@@ -326,7 +322,7 @@ method(confusion_option, ConfusionConfig) <- function(
     data = as.character(jsonlite::toJSON(
       document,
       auto_unbox = FALSE,
-      digits = NA
+      digits = JSON_DIGITS
     )),
     config = config_members(config),
     appearance = list(
@@ -361,7 +357,7 @@ method(draw, ConfusionConfig) <- function(
   data = NULL
 ) {
   # A config read from a chart record draws with the record's theme unless
-  # the caller passes one. spec: draw/chart-appearance#the-theme
+  # the caller passes one.
   theme <- theme %||% option@theme
   built <- compile(option, data = data, theme = theme)
   panels <- length(jsonlite::parse_json(built@data)[["panels"]])

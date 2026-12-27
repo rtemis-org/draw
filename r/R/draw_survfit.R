@@ -106,6 +106,30 @@ method(survfit_data, class_any) <- function(x, risk_times = NULL) {
   list(curves = curves, risk = risk)
 }
 
+#' Round times of a risk table
+#'
+#' The edges of at most 6 bins over the range, by the rule of a histogram
+#' (`decimal_edges()`), as far as the last time.
+#' @param time Numeric: The recorded times, whose type gives whole numbers whole
+#'   steps.
+#' @param range Numeric: First and last time of the curves.
+#' @return Numeric: At most 6 times within `range`, or its first time where no
+#'   round time lies in it.
+#' @keywords internal
+#' @noRd
+round_risk_times <- function(time, range) {
+  is_whole <- all(time == floor(time))
+  times <- decimal_edges(
+    length(time),
+    range[[1L]],
+    range[[2L]],
+    is_whole = is_whole,
+    bins = 6L
+  )
+  times <- times[times >= range[[1L]] & times <= range[[2L]]]
+  if (length(times)) times else range[[1L]]
+} # /rtemis.draw::round_risk_times
+
 #' Draw a Fitted Survival Curve
 #'
 #' Adapt single-state `survival::survfit` estimates to [draw_survival()]. Stratum
@@ -117,7 +141,8 @@ method(survfit_data, class_any) <- function(x, risk_times = NULL) {
 #'   Automatic counts require an ordinary right-censored fit. For delayed entry,
 #'   pass separately computed risk records through [draw_survival()].
 #' @param risk_table Logical: Draw risk counts. If requested without explicit
-#'   times, uses approximately five evenly spaced times within the fit's range.
+#'   times, uses at most 6 round times within the fit's range: multiples of 1, 2,
+#'   or 5 times a power of ten.
 #' @param ... Additional named arguments for [draw_survival()].
 #' @return An ECharts htmlwidget with native SVG export.
 #' @export
@@ -134,11 +159,7 @@ draw_survfit <- function(
   records <- survfit_data(x)
   if (risk_table) {
     times <- risk_times %||%
-      seq(
-        min(records[["curves"]][["time"]]),
-        max(records[["curves"]][["time"]]),
-        length.out = 5L
-      )
+      round_risk_times(x[["time"]], range(records[["curves"]][["time"]]))
     records <- survfit_data(x, times)
   }
   draw_survival(records, risk_table = risk_table, ...)

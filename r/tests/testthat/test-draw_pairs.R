@@ -1,7 +1,6 @@
 # test-draw_pairs.R
 # ::rtemis.draw::
 # 2026- EDG rtemis.org
-# spec: draw/pairs
 
 pairs_data <- function(widget) {
   jsonlite::parse_json(widget[["x"]][["build"]][["data"]])

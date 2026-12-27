@@ -2280,8 +2280,13 @@
       "colormap": "blues",
       "num_classes": 5,
       "dark": false,
-      "thresholds": [2, 3],
-      "colors": ["rgb(223, 236, 247)", "rgb(173, 208, 230)", "rgb(96, 166, 209)"],
+      "thresholds": [2, 3, 10],
+      "colors": [
+        "rgb(223, 236, 247)",
+        "rgb(173, 208, 230)",
+        "rgb(96, 166, 209)",
+        "rgb(36, 115, 181)"
+      ],
       "missingColor": "#e4e4e7",
       "min": 1,
       "max": 10
@@ -2292,8 +2297,8 @@
       "colormap": "viridis",
       "num_classes": 7,
       "dark": true,
-      "thresholds": [2, 3],
-      "colors": ["#355f8d", "#287c8e", "#1f988b"],
+      "thresholds": [2, 3, 10],
+      "colors": ["#355f8d", "#287c8e", "#1f988b", "#2fb47c"],
       "missingColor": "#3f3f46",
       "min": 1,
       "max": 10
@@ -2304,8 +2309,8 @@
       "colormap": "rdbu",
       "num_classes": 4,
       "dark": false,
-      "thresholds": [2, 3],
-      "colors": ["rgb(103, 0, 31)", "rgb(246, 182, 154)", "rgb(166, 207, 227)"],
+      "thresholds": [2, 3, 10],
+      "colors": ["rgb(103, 0, 31)", "rgb(246, 182, 154)", "rgb(166, 207, 227)", "rgb(5, 48, 97)"],
       "missingColor": "#e4e4e7",
       "min": 1,
       "max": 10
@@ -2336,8 +2341,8 @@
       "colormap": "ylorrd",
       "num_classes": 3,
       "dark": true,
-      "thresholds": [2],
-      "colors": ["rgb(254, 201, 101)", "rgb(245, 69, 40)"],
+      "thresholds": [2, 10],
+      "colors": ["rgb(254, 201, 101)", "rgb(245, 69, 40)", "rgb(128, 0, 38)"],
       "missingColor": "#3f3f46",
       "min": 1,
       "max": 10

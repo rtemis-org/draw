@@ -1,5 +1,4 @@
 // Endpoint labels of value axes appear only at tick multiples.
-// spec: draw/zoom-controls#endpoint-labels
 const assert = require('node:assert/strict'), fs = require('node:fs');
 const input = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 const echarts = require(input.echarts), layout = require(input.layout);

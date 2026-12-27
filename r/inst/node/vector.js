@@ -23,7 +23,6 @@ function frame(x, content) {
 }
 // Reuse Sigma v4's normalization and camera matrix, including its graph aspect
 // correction and 30px stage padding. Screen-referenced sizes remain pixels.
-// spec: draw/shared-builders#network
 function graphGeometry(x) {
   const t = themeUtils.resolve(x.theme), config = x.config || {}, model = x.model || {};
   const graph = builders.buildNetworkGraph({...model, nodes: model.nodes || [], edges: model.edges || []}, config, graphDeps);
@@ -89,7 +88,6 @@ function mapCamera(x) {
   const cy=(180-180/Math.PI*Math.log(Math.tan(Math.PI/4+lat*Math.PI/360)))/360;
   return {world, cx:(center[0]+180)/360, cy:Math.max(x.height/2/world,Math.min(1-x.height/2/world,cy))};
 }
-// spec: draw/shared-builders#choropleth
 function mapSVG(x) {
   const t=themeUtils.resolve(x.theme), s=x.config || {}, model=x.model || {};
   const resolution=model.resolution || s.resolution || 'country';

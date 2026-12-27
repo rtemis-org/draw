@@ -3,12 +3,12 @@
 // htmlwidgets loads plain <script> files that must attach their API to a
 // browser global (there is no module loader at runtime, unlike rtemislive's
 // bundler). MapLibre ships a UMD, but topojson-client and d3-scale-chromatic do
-// not expose a single convenient global, so we bundle all three here into one
+// not expose a single convenient global, so this module bundles all three into one
 // IIFE. esbuild's `--global-name=RtemisMap` assigns this module's exports to
 // `window.RtemisMap`, which rtemis-map.js then reads.
 //
 // Keep these versions in sync with rtemislive's MapCanvas.tsx / choroplethScale.ts
-// (~/Code/live) so both renderers behave identically.
+// so both renderers behave identically.
 
 import maplibregl from "maplibre-gl";
 import { feature as topojsonFeature } from "topojson-client";

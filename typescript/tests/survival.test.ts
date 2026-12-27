@@ -62,9 +62,9 @@ describe("buildSurvivalOption", () => {
     expect(series[3]?.data).toHaveLength(2);
     expect(series[4]?.data).toEqual([
       [0, 0.5],
-      [5, 0.5],
       [5, 0],
     ]);
+    expect(series[4]).toMatchObject({ step: "end" });
     expect(series[5]?.data).toEqual([{ value: [5, 0], name: "Median 5" }]);
   });
 
@@ -92,7 +92,7 @@ describe("buildSurvivalOption", () => {
           ],
         },
       },
-      { risk_table: true, palette: ["#111111", "#222222"] },
+      { risk_table: true, show_risk_names: true, palette: ["#111111", "#222222"] },
     );
     const rows = seriesOf(option).filter((s) => s.renderItem === "rtemis.survival_risk.v1");
     expect(rows.map((s) => s.name)).toEqual(["A", "B", undefined]);
@@ -100,9 +100,22 @@ describe("buildSurvivalOption", () => {
     expect(rows[1]?.itemPayload?.labels).toEqual(["9", "7", "2.5"]);
     expect(rows[2]?.data).toEqual([[0, -1]]);
     expect(option.xAxis).toMatchObject({ axisLabel: { customValues: [0, 1, 5] } });
-    // Under the axis name (gap 30, 12 px), rows of 1.6 × the 12 px labels.
-    const offset = 30 + Math.ceil(12 * 1.3) + 12;
-    expect(rows[0]?.itemPayload).toMatchObject({ offset, lineHeight: 19, fontSize: 12 });
+    // Under the axis name (gap 30, 12 px), the heading and rows of 1.6 × the 12 px labels.
+    const offset = 30 + Math.ceil(12 * 1.3) + 12 + 19;
+    expect(rows[0]?.itemPayload).toMatchObject({
+      offset,
+      lineHeight: 19,
+      fontSize: 12,
+      name: "A",
+      nameGap: 8 + Math.ceil(0.6 * 12),
+    });
+    // The row's name follows its counts, at the plot's left edge.
+    expect(rows[0]?.data).toEqual([
+      [0, 0],
+      [1, 0],
+      [5, 0],
+      [0, 0],
+    ]);
     expect((option.grid as { bottom: number }).bottom).toBe(offset + 2 * 19 + 10);
     expect(() => buildSurvivalOption(data, { risk_table: true })).toThrow("risk records");
   });
@@ -121,8 +134,10 @@ describe("the risk strip renderer", () => {
     rows: 2,
     fontSize: 12,
     labels: ["10", "8"],
-    caption: "At risk",
-    captionOffset: 41,
+    name: null as string | null,
+    nameGap: 15,
+    heading: "At risk",
+    headingOffset: 41,
     textColor: "#333333",
   };
   const api = (time: number, row: number) => ({
@@ -147,10 +162,26 @@ describe("the risk strip renderer", () => {
       fill: "#ff0000",
     });
   });
-  it("draws the caption rotated beside the rows, left of the plot's edge", () => {
+  it("draws the heading rotated beside rows without names, left of the plot's edge", () => {
     const el = render({ itemPayload: payload, dataIndex: 0 }, api(0, -1));
     expect(el).toMatchObject({ x: 100 - 41, rotation: Math.PI / 2 });
     expect(el.style).toMatchObject({ text: "At risk", fill: "#333333" });
+  });
+  it("writes a row's name left of its counts, in the space there is, under the heading", () => {
+    const named = { ...payload, name: "treated" };
+    const name = render({ itemPayload: named, dataIndex: 2 }, api(0, 1));
+    expect(name.style).toMatchObject({
+      x: 85,
+      y: 300 + 54 + 1.5 * 19,
+      text: "treated",
+      align: "right",
+      width: 81,
+      overflow: "truncate",
+      fill: "#ff0000",
+    });
+    const heading = render({ itemPayload: named, dataIndex: 0 }, api(0, -1));
+    expect(heading.rotation).toBeUndefined();
+    expect(heading.style).toMatchObject({ x: 85, y: 300 + 54 - 9.5, text: "At risk" });
   });
 });
 
@@ -181,36 +212,55 @@ describe("layoutSurvivalRisk", () => {
     // Name gap 30, its 10-pixel margins above and below, 16-pixel name text.
     const offset = 30 + 10 + Math.ceil(16 * 1.3) + 10 + 12;
     expect(rows[0]?.itemPayload).toMatchObject({ offset, lineHeight: 26, fontSize: 16 });
-    // The caption is centered on a 16-pixel centered y axis name, which the
+    // The heading is centered on a 16-pixel centered y axis name, which the
     // theme's 10-pixel margin keeps clear of the estimated tick labels.
     expect(rows[0]?.itemPayload).toMatchObject({
-      captionOffset: 8 + 4 * 0.6 * 16 + 10 + 8,
+      headingOffset: 8 + 4 * 0.6 * 16 + 10 + 8,
     });
   });
 
-  it("places the caption where the y axis name sits", () => {
-    const captionOffset = (yAxis: Record<string, unknown> | null) => {
+  it("draws rows without names by default, in the builder's margins", () => {
+    const risk = { time: [0, 5], counts: [[10, 1]] };
+    const strip = (config: Record<string, unknown>) => {
+      const option = buildSurvivalOption({ curves: [curve], risk }, config);
+      const rows = seriesOf(option).filter((s) => s.renderItem);
+      return { rows, bottom: (option.grid as { bottom: number }).bottom };
+    };
+    const plain = strip({ risk_table: true });
+    const named = strip({ risk_table: true, show_risk_names: true });
+    expect(plain.rows.map((s) => (s.itemPayload as { name: string | null }).name)).toEqual([
+      null,
+      null,
+    ]);
+    expect(plain.rows[0]?.data).toHaveLength(2);
+    // The heading over the names takes a row of its own.
+    expect(named.bottom - plain.bottom).toBe(19);
+    expect(strip({ show_risk_names: true }).rows).toEqual([]);
+  });
+
+  it("places the heading of rows without names where the y axis name sits", () => {
+    const headingOffset = (yAxis: Record<string, unknown> | null) => {
       const option = buildSurvivalOption(
         { curves: [curve], risk: { time: [0, 5], counts: [[10, 1]] } },
         { risk_table: true },
       );
       if (yAxis) Object.assign(option.yAxis as object, yAxis);
       const rows = seriesOf(layoutSurvivalRisk(option)).filter((s) => s.renderItem);
-      return (rows[0]?.itemPayload as { captionOffset: number } | undefined)?.captionOffset;
+      return (rows[0]?.itemPayload as { headingOffset: number } | undefined)?.headingOffset;
     };
     // The builder's centered name, its 12-pixel text 45 pixels left of the
     // plot: its center 51 pixels left.
-    expect(captionOffset(null)).toBe(51);
-    expect(captionOffset({ nameGap: 60 })).toBe(66);
-    expect(captionOffset({ nameGap: 80, nameTextStyle: { fontSize: 16 } })).toBe(88);
+    expect(headingOffset(null)).toBe(51);
+    expect(headingOffset({ nameGap: 60 })).toBe(66);
+    expect(headingOffset({ nameGap: 80, nameTextStyle: { fontSize: 16 } })).toBe(88);
     // A smaller gap: ECharts moves the name clear of the tick labels.
-    expect(captionOffset({ nameGap: 20 })).toBe(51);
+    expect(headingOffset({ nameGap: 20 })).toBe(51);
     // A name text margin keeps the name that far from the tick labels: their
     // margin 8 and "1.00" at 0.6 em of 12 pixels, plus 30.
-    expect(captionOffset({ nameGap: 20, nameTextStyle: { textMargin: [30, 3, 30, 3] } })).toBe(
+    expect(headingOffset({ nameGap: 20, nameTextStyle: { textMargin: [30, 3, 30, 3] } })).toBe(
       8 + 4 * 0.6 * 12 + 30 + 6,
     );
-    // A name at an end of the axis leaves the caption in its place.
-    expect(captionOffset({ nameGap: 60, nameLocation: "end" })).toBe(51);
+    // A name at an end of the axis leaves the heading in its place.
+    expect(headingOffset({ nameGap: 60, nameLocation: "end" })).toBe(51);
   });
 });

@@ -691,6 +691,13 @@ time_axis_ms <- function(x) {
     return(as.numeric(x) * 86400000)
   }
   if (inherits(x, "POSIXt")) {
+    # The wall clock is the instant plus the zone's offset from UTC at it.
+    instant <- as.POSIXct(x)
+    offset <- unclass(as.POSIXlt(instant))[["gmtoff"]]
+    if (!is.null(offset) && !anyNA(offset[!is.na(instant)])) {
+      return(round((as.numeric(instant) + offset) * 1000))
+    }
+    # A platform without offsets reads the clock back from its text.
     wall <- format(x, "%Y-%m-%d %H:%M:%OS6")
     utc <- as.POSIXct(wall, tz = "UTC", format = "%Y-%m-%d %H:%M:%OS")
     return(round(as.numeric(utc) * 1000))
@@ -711,36 +718,6 @@ time_axis_ms <- function(x) {
 is_time_axis <- function(x) {
   inherits(x, c("Date", "POSIXt"))
 } # /rtemis.draw::is_time_axis
-
-
-#' Tooltip value formatter for plain numbers
-#'
-#' Formats the value part of a tooltip row while leaving ECharts' own layout
-#' -- axis label header, series marker and name, right-aligned value -- in
-#' place. Integers print as they are; other numbers with three significant
-#' digits, keeping every digit of the integer part, or in exponent form below
-#' 1e-3 or from 1e15; anything that is not a finite number passes through.
-#' The same rule as `@rtemis/draw`'s `formatNumber()`, which formats the
-#' tooltips of the charts it builds.
-#'
-#' @return `JS` function: For `Tooltip(value_formatter = )`.
-#'
-#' @author EDG
-#' @keywords internal
-#' @noRd
-number_value_formatter <- function() {
-  htmlwidgets::JS(
-    "function (v) {
-      if (typeof v !== 'number' || !isFinite(v)) return v;
-      if (Number.isInteger(v)) return String(v);
-      var a = Math.abs(v);
-      if (a < 1e-3 || a >= 1e15) return v.toExponential(2);
-      var r = Number(v.toPrecision(3));
-      var d = Math.max(0, 2 - Math.floor(Math.log10(Math.abs(r))));
-      return r.toFixed(d);
-    }"
-  )
-} # /rtemis.draw::number_value_formatter
 
 
 #' Draw a Line Chart
@@ -790,7 +767,8 @@ number_value_formatter <- function() {
 #'   months, then days, down to seconds), and they read as the timestamps do
 #'   in R whatever timezone the chart is viewed in. Anything else gets a
 #'   category axis with one slot per distinct value: a factor's levels that
-#'   occur, in level order, or other values in order of appearance.
+#'   occur, in level order, or other values in order of appearance; see
+#'   "Category labels" in [draw_bar()].
 #' @param y Numeric or named list: Y values.
 #' @param names Optional Character: Series names used when `y` is an unnamed list.
 #' @param group Optional Atomic vector or single-column data frame: Grouping
@@ -842,6 +820,13 @@ number_value_formatter <- function() {
 #' @param xlab Optional Character: X-axis title. `""` draws no title.
 #' @param ylab Optional Character: Y-axis title. `""` draws no title.
 #' @param title Optional Character: Chart title.
+#' @param caption Optional Character: Text drawn below the plot, at the left, in
+#'   the subtitle color and size of the theme. It wraps to the width of the
+#'   chart, and the bottom margin grows by its height. `NULL` draws none.
+#' @param category_label_angle Numeric \{90, 45\}: Angle in degrees of the labels
+#'   under a horizontal category axis where they do not all fit level. Labels
+#'   that fit stay level, and so do those of a vertical axis. See "Category
+#'   labels" in [draw_bar()].
 #' @param theme Optional [Theme]: Theme override. The palette inside the theme can be
 #'   overridden per-chart with the `color` argument.
 #' @param zoom Logical: Enable x-axis zoom. `TRUE` adds a slider below the
@@ -923,12 +908,16 @@ draw_line <- function(
   fit_params = NULL,
   fit_per_group = TRUE,
   se = TRUE,
-  se_times = 1.96,
+  se_times = NULL,
   rsq = FALSE,
   n_fit = 200L,
   fit_alpha = 0.25,
-  fit_name = NULL
+  fit_name = NULL,
+  caption = NULL,
+  category_label_angle = 90
 ) {
+  x <- as_doubles(x)
+  y <- as_doubles(y)
   check_logical_scalar(points)
   check_zoom_flag(zoom)
   check_prob_scalar(block_opacity)
@@ -936,6 +925,17 @@ draw_line <- function(
   values <- if (is.list(y)) y else list(y = y)
   if (is.null(names(values))) {
     names(values) <- names %||% paste0("Series ", seq_along(values))
+  }
+  repeated <- unique(names(values)[duplicated(names(values))])
+  if (length(repeated)) {
+    abort(
+      "`y` must name each series once; '",
+      repeated[[1L]],
+      "' names ",
+      sum(names(values) == repeated[[1L]]),
+      " of them.",
+      class = c("rtemis_value_error", "rtemis_input_error")
+    )
   }
   for (name in names(values)) {
     if (length(values[[name]]) != length(x)) {
@@ -962,9 +962,16 @@ draw_line <- function(
   if (!is.null(block_color)) {
     block_color[is.na(block_color)] <- "transparent"
   }
-  data <- c(list(.x = x), values)
+  # The columns that hold `x`, `group`, and `blocks` beside the user's series.
+  own <- vapply(
+    c(x = ".x", group = ".group", blocks = ".blocks"),
+    internal_name,
+    character(1L),
+    taken = names(values)
+  )
+  data <- c(stats::setNames(list(x), own[["x"]]), values)
   if (!is.null(group)) {
-    data[[".group"]] <- group_values(group, length(x))
+    data[[own[["group"]]]] <- group_values(group, length(x))
   }
   if (!is.null(blocks)) {
     if (length(blocks) != length(x)) {
@@ -983,7 +990,7 @@ draw_line <- function(
         class = c("rtemis_value_error", "rtemis_input_error")
       )
     }
-    data[[".blocks"]] <- blocks
+    data[[own[["blocks"]]]] <- blocks
     if (!is.null(names(block_color))) {
       block_color <- block_colors_by_level(blocks, block_color)
     }
@@ -996,11 +1003,11 @@ draw_line <- function(
   validate_axis_lim(xlim, "xlim")
   validate_axis_lim(ylim, "ylim")
   config <- setup_LineConfig(
-    x = ".x",
+    x = own[["x"]],
     y = names(values),
-    group = if (!is.null(group)) ".group",
+    group = if (!is.null(group)) own[["group"]],
     aggregate = aggregate,
-    blocks = if (!is.null(blocks)) ".blocks",
+    blocks = if (!is.null(blocks)) own[["blocks"]],
     smooth = smooth,
     area = area,
     points = points,
@@ -1018,6 +1025,8 @@ draw_line <- function(
     xlab = xlab,
     ylab = ylab,
     title = title,
+    caption = caption,
+    category_label_angle = category_label_angle,
     margin_top = margin[["top"]],
     margin_right = margin[["right"]],
     margin_bottom = margin[["bottom"]],
@@ -1038,7 +1047,10 @@ draw_line <- function(
   # resolve() names the axes after the bound columns, which here are internal,
   # so the request carries only the limits it derives; the axes are named only
   # when `xlab` or `ylab` is given.
-  data <- line_rows(config, data)
+  given <- data
+  data <- line_rows(config, given)
+  check_line(config, data)
+  report_line_omissions(config, given, data)
   resolved <- resolve(config, data = data)
   config@xlim <- resolved@xlim
   config@ylim <- resolved@ylim
@@ -1048,7 +1060,8 @@ draw_line <- function(
       data = tabular_json(
         data,
         names(data),
-        fits = fit_curves(config, as.data.frame(data, check.names = FALSE))
+        fits = fit_curves(config, as.data.frame(data, check.names = FALSE)),
+        group = config@group
       ),
       config = config_members(config),
       appearance = list()
@@ -1131,7 +1144,7 @@ block_colors_by_level <- function(blocks, block_color) {
   levels <- if (is.factor(blocks)) {
     levels(droplevels(blocks))
   } else {
-    as.character(sort(unique(blocks[!is.na(blocks)])))
+    chart_text(sort(unique(chart_numbers(blocks[!is.na(blocks)]))))
   }
   missing <- setdiff(levels, names(block_color))
   if (length(missing) > 0L) {
@@ -1235,10 +1248,10 @@ build_block_mark_area <- function(x, blocks, block_color, block_opacity) {
   levels_vec <- if (is.factor(blocks)) {
     levels(droplevels(blocks))
   } else {
-    sort(unique(blocks[!is.na(blocks)]))
+    sort(unique(chart_numbers(blocks[!is.na(blocks)])))
   }
   k <- length(levels_vec)
-  as_key <- function(v) as.character(v)
+  as_key <- function(v) chart_text(v)
   level_keys <- as_key(levels_vec)
 
   # Resolve color-per-level lookup.
@@ -1333,6 +1346,18 @@ build_block_mark_area <- function(x, blocks, block_color, block_opacity) {
 #'
 #' Bar chart from x/y data.
 #'
+#' @section Category labels:
+#' The labels under a horizontal category axis are level where they all fit side
+#' by side. Otherwise they are turned by `category_label_angle`, and every
+#' category has its label where it takes at least 14 pixels of the axis at 90
+#' degrees, or 20 at 45, at a text size of 12. On narrower categories, labels are
+#' left out at even steps, each one that is drawn under its own category; the
+#' tooltip names every category. An exported image has no tooltip: give it a
+#' larger `width`, or draw the bars horizontally. Labels at 90 degrees take their
+#' full length from the height of the plot, and those at 45 degrees 71% of it.
+#' [draw_line()], [draw_boxplot()], and [draw_violin()] place their labels the
+#' same way.
+#'
 #' @param x Character or Numeric: Category labels, or values when y is omitted.
 #'   A matrix or two-dimensional table supplies categories in rows and series
 #'   in columns. A one-dimensional table supplies counts and category names.
@@ -1369,7 +1394,7 @@ build_block_mark_area <- function(x, blocks, block_color, block_opacity) {
 #'
 #' @examples
 #' draw_bar(x = c("A", "B", "C"), y = c(3, 7, 2), title = "Counts")
-#' @inheritParams draw_line legend_position legend_placement legend_title
+#' @inheritParams draw_line caption category_label_angle legend_position legend_placement legend_title
 draw_bar <- function(
   x,
   y = NULL,
@@ -1390,8 +1415,12 @@ draw_bar <- function(
   legend_position = "top",
   legend_placement = "outside",
   legend_title = NULL,
-  zoom = FALSE
+  zoom = FALSE,
+  caption = NULL,
+  category_label_angle = 90
 ) {
+  x <- as_doubles(x)
+  y <- as_doubles(y)
   check_zoom_flag(zoom)
   margin <- pixel_margins(margins)
   # The categories and value series, in `order`, as columns: `.category` and
@@ -1404,12 +1433,13 @@ draw_bar <- function(
   } else {
     list(.value = input[["y"]])
   }
-  data <- c(list(.category = input[["x"]]), values)
+  category <- internal_name(".category", names(values))
+  data <- c(stats::setNames(list(input[["x"]]), category), values)
   if (!is.list(input[["y"]]) && length(palette) > 1L) {
     palette <- rep_len(palette, length(input[["x"]]))[input[["index"]]]
   }
   config <- setup_BarConfig(
-    x = ".category",
+    x = category,
     y = names(values),
     stack = stack,
     horizontal = horizontal,
@@ -1417,6 +1447,8 @@ draw_bar <- function(
     xlab = xlab,
     ylab = ylab,
     title = title,
+    caption = caption,
+    category_label_angle = category_label_angle,
     margin_top = margin[["top"]],
     margin_right = margin[["right"]],
     margin_bottom = margin[["bottom"]],
@@ -1498,6 +1530,7 @@ draw_pie <- function(
   percent_digits = 1L,
   show_labels = TRUE
 ) {
+  values <- as_doubles(values)
   input <- pie_input(values, labels)
   if (
     !(is.character(radius) || is.numeric(radius)) ||
@@ -1549,7 +1582,8 @@ draw_pie <- function(
 #' and evaluation range extending three bandwidths beyond the data. Empty
 #' samples retain their identity without a curve. Singleton and constant
 #' samples require an explicit bandwidth; no spread is inferred for them.
-#' Missing groups are excluded, and infinite/nonnumeric observations rejected.
+#' Missing groups are excluded, nonnumeric observations are rejected, and an
+#' infinite value counts as a missing one.
 #'
 #' @param mode Character `{"overlap", "ridge"}`: Overlay samples or align rows
 #'   on common x and y scales. Ridge rows use sample names in place of a legend.
@@ -1599,7 +1633,7 @@ draw_pie <- function(
 #'
 #' @examples
 #' draw_density(iris[["Sepal.Length"]], xlab = "Sepal length")
-#' @inheritParams draw_line legend_position legend_placement legend_title
+#' @inheritParams draw_line caption legend_position legend_placement legend_title
 draw_density <- function(
   x,
   group = NULL,
@@ -1626,8 +1660,10 @@ draw_density <- function(
   fill_alpha = .25,
   mode = "overlap",
   order = "input",
-  zoom = FALSE
+  zoom = FALSE,
+  caption = NULL
 ) {
+  x <- as_doubles(x)
   opt <- density_option(
     x = x,
     group = group,
@@ -1638,6 +1674,7 @@ draw_density <- function(
     xlab = xlab,
     ylab = ylab,
     title = title,
+    caption = caption,
     margins = margins,
     verbosity = verbosity,
     bandwidth = bandwidth,
@@ -1666,11 +1703,18 @@ draw_density <- function(
 #' Draw a Histogram
 #'
 #' Histogram from numeric data, with optional grouping for multiple traces.
-#' Bins are computed using [graphics::hist()] with consistent break points
-#' across groups. Rectangles span their actual numeric intervals, including
-#' unequal widths. Grouped samples overlap with translucent fills. Intervals
-#' are right-closed, with the lowest edge included, using `hist()` boundary
-#' tolerance. Missing groups are excluded; empty samples have zero counts.
+#' All groups share one set of bins. Rectangles span their actual numeric
+#' intervals, including unequal widths. Grouped samples overlap with translucent
+#' fills. Missing groups are excluded; empty samples have zero counts.
+#'
+#' A bin holds its lower edge and not its upper one, so ages of 20 to 29 are one
+#' bin; [graphics::hist()] by default holds the upper edge. Where the largest
+#' value stands on an edge, a bin begins there.
+#'
+#' By default the edges are multiples of a round width: the smallest of 1, 2, or
+#' 5 times a power of ten that gives at most `bins` bins. `NULL` takes twice the
+#' square root of the number of values, between 5 and 20. Integer columns take a
+#' width of at least 1. `breaks` or `bin_edges` set other bins.
 #'
 #' Normalization is within each sample: `"count"` is the raw count;
 #' `"probability"` and `"percent"` divide by sample size (and multiply by 100
@@ -1689,13 +1733,17 @@ draw_density <- function(
 #' @param group Optional Atomic vector or single-column data frame: Grouping
 #'   variable for multiple series. Series, colors, and legend entries follow
 #'   factor level order, or first appearance for other vectors.
-#' @param breaks Numeric, Character, or Numeric vector: Binning method. A single number (number of bins), a character
-#'   string naming an algorithm (e.g. `"Sturges"`, `"Scott"`, `"FD"`), or a
-#'   numeric vector of break points. Numeric forms are normalized to `bins` or
-#'   `bin_edges` by the setup function. Bin counts are suggestions to `hist()`.
-#' @param bins Optional Integer `[1, 1000000]`: Suggested bin count.
+#' @param breaks Optional Character, Numeric, or Numeric vector: Binning method.
+#'   `NULL` puts the edges at multiples of a round width. A character string
+#'   names a class-count rule of [graphics::hist()]: `"Sturges"`, `"Scott"`, or
+#'   `"FD"`. A single number is the most bins, and a numeric vector gives the
+#'   edges; the setup function writes them as `bins` or `bin_edges`.
+#' @param bins Optional Integer `[2, 1000000]`: The most bins. The width is
+#'   round, so a histogram can have fewer. Values on both sides of 0 have an
+#'   edge at 0, which takes two bins. Overrides a rule named in `breaks`.
 #' @param bin_edges Optional Numeric vector: Finite, strictly increasing edges
-#'   spanning every retained observation. Overrides `breaks`; excludes `bins`.
+#'   spanning every retained observation. The last bin holds the last edge too.
+#'   Overrides `breaks`; excludes `bins`.
 #' @param normalization Character: `"count"`, `"probability"`, `"percent"`,
 #'   `"density"`, or `"count_density"`.
 #' @param bin_stat Character `{"count", "sum", "mean", "min", "max"}`: Statistic of
@@ -1736,11 +1784,11 @@ draw_density <- function(
 #'
 #' @examples
 #' draw_histogram(iris[["Sepal.Length"]], xlab = "Sepal length")
-#' @inheritParams draw_line legend_position legend_placement legend_title
+#' @inheritParams draw_line caption legend_position legend_placement legend_title
 draw_histogram <- function(
   x,
   group = NULL,
-  breaks = "Sturges",
+  breaks = NULL,
   palette = NULL,
   xlab = NULL,
   ylab = NULL,
@@ -1771,8 +1819,11 @@ draw_histogram <- function(
   order = "input",
   bin_stat = "count",
   bar_mode = "overlay",
-  zoom = FALSE
+  zoom = FALSE,
+  caption = NULL
 ) {
+  is_whole <- holds_whole_numbers(x)
+  x <- as_doubles(x)
   opt <- histogram_option(
     x = x,
     group = group,
@@ -1781,6 +1832,7 @@ draw_histogram <- function(
     xlab = xlab,
     ylab = ylab,
     title = title,
+    caption = caption,
     margins = margins,
     bins = bins,
     bin_edges = bin_edges,
@@ -1799,7 +1851,8 @@ draw_histogram <- function(
     order = order,
     bin_stat = bin_stat,
     bar_mode = bar_mode,
-    zoom = zoom
+    zoom = zoom,
+    is_whole = is_whole
   )
 
   draw(
@@ -1900,11 +1953,15 @@ draw_histogram <- function(
 #'   (or `dendro_color`); within-cluster branches share a deterministic color.
 #' @param show_values Logical: Whether to print the cell value as a label inside
 #'   each cell.
-#' @param value_digits Integer: Decimal places used in cell labels and the
-#'   tooltip, written as [rtemis.core::ddSci()] writes them.
+#' @param value_digits Optional Integer `[0, Inf)`: Decimal places of the printed
+#'   values, the tooltip, and the color scale, written as
+#'   [rtemis.core::ddSci()] writes them. `NULL` takes 0 where the values and the
+#'   limits of the color scale are whole numbers, such as counts, and 2 otherwise.
 #' @param show_colorbar Logical: Whether to display the continuous color-scale bar.
 #' @param colorbar_orient Character \{"vertical", "horizontal"\}: Orientation of the
 #'   color bar.
+#' @param xlab,ylab Optional Character: Names of the columns' axis and the rows'
+#'   axis. `NULL` and `""` draw none.
 #' @param title Optional Character: Chart title.
 #' @param theme Optional [Theme]: Theme override. `NULL` auto-detects light/dark mode.
 #' @param margins Optional Named numeric vector or named list: Override the
@@ -1923,8 +1980,17 @@ draw_histogram <- function(
 #' @export
 #'
 #' @examples
-#' draw_heatmap(cor(mtcars[, 1:5]), title = "Correlation")
-#' @inheritParams draw_line legend_position legend_placement legend_title
+#' draw_heatmap(cor(mtcars[, 1:5]), legend_title = "Correlation")
+#'
+#' # Counts are written as whole numbers
+#' draw_heatmap(
+#'   table(mtcars$cyl, mtcars$gear),
+#'   show_values = TRUE,
+#'   xlab = "Gears",
+#'   ylab = "Cylinders",
+#'   legend_title = "Cars"
+#' )
+#' @inheritParams draw_line caption legend_position legend_placement legend_title
 draw_heatmap <- function(
   x,
   row_names = NULL,
@@ -1946,7 +2012,7 @@ draw_heatmap <- function(
   colormap = NULL,
   zlim = NULL,
   show_values = FALSE,
-  value_digits = 2L,
+  value_digits = NULL,
   show_colorbar = TRUE,
   colorbar_orient = "vertical",
   title = NULL,
@@ -1966,8 +2032,12 @@ draw_heatmap <- function(
   col_colors = NULL,
   show_notes = FALSE,
   row_cut = NULL,
-  col_cut = NULL
+  col_cut = NULL,
+  caption = NULL,
+  xlab = NULL,
+  ylab = NULL
 ) {
+  x <- as_doubles(x)
   margin <- pixel_margins(margins)
   config <- setup_HeatmapConfig(
     row_names = row_names,
@@ -1995,7 +2065,10 @@ draw_heatmap <- function(
     value_digits = value_digits,
     show_colorbar = show_colorbar,
     colorbar_orient = colorbar_orient,
+    xlab = xlab,
+    ylab = ylab,
     title = title,
+    caption = caption,
     margin_top = margin[["top"]],
     margin_right = margin[["right"]],
     margin_bottom = margin[["bottom"]],
@@ -2040,7 +2113,9 @@ draw_heatmap <- function(
 #'   `target` (Character), and `value` (Numeric, nonnegative).
 #' @param orient Optional Character \{"horizontal", "vertical"\}: Flow direction.
 #' @param node_width Optional Numeric `[0, Inf)`: Node rectangle width in pixels.
-#' @param node_gap Optional Numeric `[0, Inf)`: Vertical gap between nodes in pixels.
+#' @param node_gap Optional Numeric `[0, Inf)`: Gap between nodes in pixels.
+#'   `NULL` takes 8, and more in a vertical diagram whose nodes are narrower than
+#'   the words of their labels.
 #' @param node_align Optional Character \{"justify", "left", "right"\}: Node
 #'   alignment within each column.
 #' @param title Optional Character: Chart title.
@@ -2091,6 +2166,7 @@ draw_sankey <- function(
   element_id = NULL,
   filename = NULL
 ) {
+  links <- as_doubles(links)
   rtemis.core::check_tabular(links)
   margin <- pixel_margins(margins)
   config <- setup_SankeyConfig(
@@ -2163,7 +2239,7 @@ method(bar_input, class_any) <- function(x, y = NULL, order = "input") {
     }
   }
   category_list <- is.list(x)
-  x <- as.character(x)
+  x <- chart_text(x)
   values <- if (is.list(y)) y else list(y)
   if (
     !length(x) ||
@@ -2177,8 +2253,7 @@ method(bar_input, class_any) <- function(x, y = NULL, order = "input") {
             is.numeric(v) &&
               !is.complex(v) &&
               is.null(dim(v)) &&
-              length(v) == length(x) &&
-              !any(is.infinite(v))
+              length(v) == length(x)
           },
           logical(1)
         )
@@ -2201,6 +2276,11 @@ method(bar_input, class_any) <- function(x, y = NULL, order = "input") {
       class = c("rtemis_value_error", "rtemis_input_error")
     )
   }
+  # An infinite value has no place on an axis: it counts as a missing one.
+  named <- if (is.list(y)) y else list(y = y)
+  report_infinite(named, names(named))
+  values <- lapply(values, function(v) replace(v, is.infinite(v), NA))
+  y <- if (is.list(y)) stats::setNames(values, names(y)) else values[[1L]]
   index <- if (order == "input") {
     seq_along(x)
   } else {
@@ -2255,6 +2335,6 @@ method(pie_input, class_any) <- function(values, labels = NULL) {
   }
   list(
     values = unname(values),
-    labels = if (is.factor(labels)) labels else as.character(labels)
+    labels = if (is.factor(labels)) labels else chart_text(labels)
   )
 }

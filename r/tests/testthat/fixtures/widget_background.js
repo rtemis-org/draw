@@ -52,8 +52,9 @@ for (const location of ['standalone', 'embedded', 'embedded-direct', 'embedded-h
     RtemisDraw: builders,
     rtemisA3: {fit() {}},
     rtemisPanels: {background: require(path.join(directory, 'panels.js')).background, cells: require(path.join(directory, 'panels.js')).cells, fitHeatmap() {}, fitGantt() {}, prepareLabels: require(path.join(directory, 'panels.js')).prepareLabels, fitAxes() {}, positionLegend() {}, centerVisualMaps() {}, fitChart() { return {}; }},
-    echarts: {registerTheme() {}, registerCustomSeries() {}, init() {return {setOption() {}, dispose() {}};}}
+    echarts: {registerTheme() {}, registerCustomSeries() {}, init() {return {setOption() {}, getZr: () => ({flush() {}}), dispose() {}};}}
   };
+  context.AbortController = AbortController;
   vm.createContext(context);
   // The binding's shared theme detection must see this context's stub DOM.
   vm.runInContext(fs.readFileSync(path.join(directory, 'theme_watch.js'), 'utf8'), context);

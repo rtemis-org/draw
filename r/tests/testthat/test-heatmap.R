@@ -188,6 +188,42 @@ test_that("draw_heatmap with 1 row does not add dendro panel", {
 })
 
 
+test_that("a heatmap writes whole numbers without decimals", {
+  # The formatter of each cell, and the precision of the color scale.
+  written <- function(x, ...) {
+    option <- raw_option(draw_heatmap(x, show_values = TRUE, ...))
+    list(
+      vapply(
+        option[["series"]][[1L]][["data"]],
+        function(p) p[["label"]][["formatter"]],
+        ""
+      ),
+      option[["visualMap"]][["precision"]]
+    )
+  }
+  counts <- matrix(c(12L, 0L, NA, 7L), 2L)
+  expect_equal(written(counts), list(c("12", "", "0", "7"), 0))
+  expect_identical(written(counts + 0), written(counts))
+  expect_equal(written(counts, value_digits = 2L)[[1L]][[1L]], "12.00")
+  # One value or one limit with a fraction gives every number two decimals.
+  expect_equal(written(replace(counts, 1L, 12.5))[[1L]][[4L]], "7.00")
+  expect_equal(written(counts, zlim = c(0, 12.5))[[2L]], 2)
+})
+
+test_that("xlab and ylab name the axes of a heatmap", {
+  m <- table(cyl = mtcars[["cyl"]], gear = mtcars[["gear"]])
+  named <- raw_option(draw_heatmap(m, xlab = "Gears", ylab = "Cylinders"))
+  expect_identical(named[["xAxis"]][["name"]], "Gears")
+  expect_identical(named[["yAxis"]][["name"]], "Cylinders")
+  unnamed <- raw_option(draw_heatmap(m))
+  expect_null(unnamed[["xAxis"]][["name"]])
+  expect_gt(named[["grid"]][["left"]], unnamed[["grid"]][["left"]])
+  expect_identical(raw_option(draw_heatmap(m, xlab = "", ylab = "")), unnamed)
+  config <- setup_HeatmapConfig(xlab = "Gears", ylab = "Cylinders")
+  expect_identical(raw_option(draw(config, data = m)), named)
+  expect_error(draw_heatmap(m, xlab = 1), "xlab")
+})
+
 test_that("heatmap labels default to two decimals without rounding source values", {
   m <- matrix(c(.5951098244376296, 1, -.2350528703555328, NA), 2L)
   defaults <- raw_option(draw_heatmap(m, show_values = TRUE))
@@ -197,7 +233,7 @@ test_that("heatmap labels default to two decimals without rounding source values
     c("0.60", "-0.24", "1.00", "")
   )
   expect_equal(items[[1L]][["value"]][[3L]], m[1L, 1L])
-  expect_identical(HeatmapConfig()@value_digits, 2L)
+  expect_null(HeatmapConfig()@value_digits)
   cfg <- setup_HeatmapConfig(show_values = TRUE, value_digits = 3L)
   explicit <- raw_option(draw(cfg, data = m))
   expect_identical(

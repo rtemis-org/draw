@@ -3,7 +3,7 @@
 # 2026- EDG rtemis.org
 
 # The radar and funnel configs, drawn by the @rtemis/draw radar and funnel
-# builders (spec: draw/shared-builders#radar, draw/shared-builders#funnel).
+# builders.
 
 # %% RadarConfig ----
 #' Radar Chart Configuration
@@ -170,7 +170,8 @@ method(compile, RadarConfig) <- function(
   for (indicator in config@indicators) {
     config_column(data, indicator, "indicators")
   }
-  config_column(data, config@group, "group")
+  check_polygons(config, data)
+  report_left_out(list(group = config_column(data, config@group, "group")))
   BuildRequest(
     type = "radar",
     data = tabular_json(data, c(config@indicators, config@group)),
@@ -331,8 +332,8 @@ method(compile, FunnelConfig) <- function(
       class = c("rtemis_null_input", "rtemis_input_error")
     )
   }
-  config_column(data, config@values, "values")
-  config_column(data, config@labels, "labels")
+  check_named(data, config@labels, "labels", "a part")
+  check_parts(data, config@values, "values")
   BuildRequest(
     type = "funnel",
     data = tabular_json(data, unique(c(config@labels, config@values))),

@@ -243,7 +243,7 @@ method(config_ordered_limits, class_any) <- function(config) {
 #'
 #' The members that name a fit and how it is drawn, shared by `ScatterConfig`
 #' and `LineConfig`. The host computes each fit; `@rtemis/draw` draws the
-#' curves. spec: draw/shared-builders#fits
+#' curves.
 #'
 #' @return Named list of S7 properties with schema metadata.
 #'
@@ -278,12 +278,16 @@ fit_properties <- function() {
     ),
     se = prop_boolean(
       TRUE,
-      description = "Shade the interval of the fit's standard error."
+      description = "Shade the confidence interval of the fit."
     ),
     se_times = prop_number(
-      1.96,
+      NULL,
       min = 0,
-      description = "Multiplier of the standard error bounding the interval."
+      nullable = TRUE,
+      description = paste(
+        "Multiplier of the standard error bounding the interval. Unset gives",
+        "the pointwise 95% confidence interval."
+      )
     ),
     rsq = prop_boolean(
       FALSE,

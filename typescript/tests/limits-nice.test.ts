@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { niceAxis } from "../src/shared/limits.ts";
+import { extent, niceAxis } from "../src/shared/limits.ts";
 
 describe("niceAxis", () => {
   it("spans the range with the least room among nice intervals", () => {
@@ -17,5 +17,17 @@ describe("niceAxis", () => {
 
   it("widens a single value", () => {
     expect(niceAxis(2, 2)).toMatchObject({ min: 1, max: 3 });
+  });
+});
+
+describe("extent", () => {
+  it("spans the values, from the bounds it is given", () => {
+    expect(extent([3, -1, 2])).toEqual([-1, 3]);
+    expect(extent([3, 2], 0, 0)).toEqual([0, 3]);
+    expect(extent([])).toEqual([Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]);
+  });
+
+  it("takes more values than a call takes arguments", () => {
+    expect(extent(Array.from({ length: 500_000 }, (_, i) => i))).toEqual([0, 499_999]);
   });
 });

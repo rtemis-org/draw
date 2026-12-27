@@ -6,8 +6,6 @@
  * functions join, classify, and color a MapLibre map with the
  * d3-scale-chromatic interpolators and topojson-client decoder it passes in.
  *
- * spec: draw/shared-builders#package
- *
  * @module
  */
 
@@ -394,6 +392,7 @@ export type { LayoutRect, MeasuredLayout } from "./layout/measure.ts";
 export { measureLayout } from "./layout/measure.ts";
 export type { ColorScaleFitContext } from "./layout/scales.ts";
 export { centerColorScales, layoutColorScale } from "./layout/scales.ts";
+export type { CaptionMember } from "./shared/caption.ts";
 export { colorRamp, dark3, divergingRamp, hcl } from "./shared/color.ts";
 export type { ColormapName } from "./shared/colormaps.ts";
 export { COLORMAPS } from "./shared/colormaps.ts";

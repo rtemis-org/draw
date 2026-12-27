@@ -14,6 +14,7 @@ SpectrogramConfig(
   legend_position = "right",
   legend_placement = "outside",
   legend_title = NULL,
+  caption = NULL,
   sample_rate = NULL,
   n_fft = 256L,
   window = "hanning",
@@ -74,6 +75,10 @@ inside placement overlays the data. Neither setting adds a missing legend.}
 colorbar: above left/right legends and vertical colorbars, before the
 first row of top/bottom legends and horizontal colorbars. \code{NULL} draws no
 title. A title does not add a missing legend.}
+
+\item{caption}{Optional Character: Text drawn below the plot, at the left, in
+the subtitle color and size of the theme. It wraps to the width of the
+chart, and the bottom margin grows by its height. \code{NULL} draws none.}
 
 \item{sample_rate}{Optional Numeric \verb{[0, Inf)}: Signal sample rate in Hz.}
 

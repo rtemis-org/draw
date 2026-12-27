@@ -4,7 +4,7 @@
 
 # The scatter chart's config, the setup function that builds it, and its
 # compile method, which returns the build request the @rtemis/draw scatter
-# builder draws. spec: draw/shared-builders#scatter
+# builder draws.
 
 # %% ScatterConfig ----
 #' Scatter Chart Configuration
@@ -50,17 +50,16 @@
 #'   fitted series.
 #' @param rug Logical: Show marginal marks along the x and y axes.
 #' @param hover Optional Character: Column containing per-observation tooltip labels.
-#' @param se Logical: If TRUE, shade the interval of the fit's standard error.
-#' @param se_times Numeric `[0, Inf)`: Multiplier of the standard error bounding
-#'   the interval.
-#' @param rsq Logical: Add each fit's R-squared to its legend entry.
+#' @inheritParams draw_scatter se se_times rsq
 #' @param diagonal Logical: Draw the identity line within the axis limits.
 #' @param diagonal_color Optional Character: Identity-line color.
 #' @param n_fit Integer `[2, Inf)`: Points each fitted curve is evaluated at.
 #' @param fit_alpha Numeric `[0, 1]`: Opacity of the interval.
 #' @param point_size Numeric `(0, Inf)`: Symbol diameter in pixels of points
 #'   without `size`; with `size`, the largest value's symbol is five times it
-#'   across.
+#'   across. This function always sets it: a config document of another host
+#'   that leaves it out draws the largest symbol of `size` at a twelfth of the
+#'   plot's width, from 10 to 30 pixels.
 #' @param color_title Optional Character: Title of the color scale. `NULL` uses
 #'   the `color` column's name.
 #' @param size_title Optional Character: Title of the size key. `NULL` uses the
@@ -90,7 +89,7 @@
 #'   `[0, Inf)`: Plot margins in pixels.
 #' @param dat_path Optional Character: Path to the data, read at draw time. The
 #'   serializable alternative to passing `data` to [draw()].
-#' @inheritParams draw_line legend_position legend_placement legend_title
+#' @inheritParams draw_line caption legend_position legend_placement legend_title
 #' @inheritParams ChartConfig
 #'
 #' @return `ScatterConfig` object.
@@ -107,6 +106,7 @@ ScatterConfig <- new_class(
   package = "rtemis.draw",
   properties = c(
     legend_properties(),
+    caption_properties(),
     fit_properties(),
     list(
       type = prop_chart_type("scatter"),
@@ -365,7 +365,7 @@ setup_ScatterConfig <- function(
   dat_path = NULL,
   origin = NULL,
   writer = NULL,
-  se_times = 1.96,
+  se_times = NULL,
   rsq = FALSE,
   diagonal = FALSE,
   diagonal_color = NULL,
@@ -376,7 +376,8 @@ setup_ScatterConfig <- function(
   rug = FALSE,
   hover = NULL,
   point_alpha = NULL,
-  zoom = FALSE
+  zoom = FALSE,
+  caption = NULL
 ) {
   clean_integer_args(ScatterConfig)
   # An explicit `origin` (from read_chart_config()) is carried through a round
@@ -417,6 +418,7 @@ setup_ScatterConfig <- function(
     xlab = xlab,
     ylab = ylab,
     title = title,
+    caption = caption,
     margin_top = margin_top,
     margin_right = margin_right,
     margin_bottom = margin_bottom,
@@ -437,6 +439,7 @@ setup_ScatterConfig <- function(
 # property the author set is kept. `palette` stays NULL, so each interface
 # applies its own.
 method(resolve, ScatterConfig) <- function(config, data = NULL, ...) {
+  data <- measure_columns(data, config@y)
   keep <- if (!is.null(data) && !is.null(config@x) && !is.null(config@y)) {
     scatter_keep(config, data)
   }
@@ -530,12 +533,29 @@ method(compile, ScatterConfig) <- function(
   for (name in columns) {
     config_column(data, name, if (name %in% config@y) "y" else "x")
   }
+  check_points(config, data)
+  given <- measure_columns(data, config@y, keep_infinite = TRUE)
+  data <- measure_columns(data, config@y)
+  report_left_out(list(
+    x = data[[config@x]],
+    # A row with a value in one of several `y` columns is drawn.
+    y = Reduce(
+      function(a, b) {
+        ifelse(is.finite(a), a, ifelse(is.finite(b) | is.na(a), b, a))
+      },
+      given[config@y]
+    ),
+    group = config_column(data, config@group, "group"),
+    size = config_column(data, config@size, "size"),
+    color = config_column(data, config@color, "color")
+  ))
   BuildRequest(
     type = "scatter",
     data = tabular_json(
       data,
       columns,
-      fits = fit_curves(config, data, keep = scatter_keep(config, data))
+      fits = fit_curves(config, data, keep = scatter_keep(config, data)),
+      group = config@group
     ),
     config = config_members(config),
     appearance = list()

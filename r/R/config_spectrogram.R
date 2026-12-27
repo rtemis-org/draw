@@ -35,7 +35,7 @@
 #' @param xlab,ylab Optional Character: Axis labels.
 #' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer
 #'   `[0, Inf)`: Override the auto-computed margins, per side.
-#' @inheritParams draw_line legend_position legend_placement legend_title
+#' @inheritParams draw_line caption legend_position legend_placement legend_title
 #' @inheritParams ChartConfig
 #'
 #' @return `SpectrogramConfig` object.
@@ -51,6 +51,7 @@ SpectrogramConfig <- new_class(
   package = "rtemis.draw",
   properties = c(
     legend_properties("right"),
+    caption_properties(),
     list(
       type = prop_chart_type("spectrogram"),
       # -- semantics: the transform ------------------------------------------
@@ -227,7 +228,8 @@ setup_SpectrogramConfig <- function(
   writer = NULL,
   legend_position = "right",
   legend_placement = "outside",
-  legend_title = NULL
+  legend_title = NULL,
+  caption = NULL
 ) {
   clean_integer_args(SpectrogramConfig)
   origin <- origin %||% chart_origin(match.call(), SPECTROGRAM_ORIGIN_NAMES)
@@ -253,6 +255,7 @@ setup_SpectrogramConfig <- function(
     xlab = xlab,
     ylab = ylab,
     title = title,
+    caption = caption,
     margin_top = margin_top,
     margin_right = margin_right,
     margin_bottom = margin_bottom,
@@ -276,7 +279,7 @@ method(resolve, SpectrogramConfig) <- function(config, data = NULL, ...) {
 
 
 # %% compile.SpectrogramConfig ----
-# The request for the spectrogram builder (spec: draw/shared-builders#spectrogram):
+# The request for the spectrogram builder:
 # R computes the spectrum, and the builder draws it.
 method(compile, SpectrogramConfig) <- function(
   config,

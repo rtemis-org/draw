@@ -2,7 +2,6 @@
  * Projections of a theme's tokens to the backends other than ECharts: the
  * Sigma.js network, the MapLibre choropleth, and Pele diagrams. Each reads the
  * stated scheme, colors, and font of the tokens.
- * spec: draw/chart-appearance#the-theme
  */
 
 import type { NetworkAppearance } from "../charts/network/config.ts";

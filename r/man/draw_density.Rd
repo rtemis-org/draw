@@ -30,7 +30,8 @@ draw_density(
   fill_alpha = 0.25,
   mode = "overlap",
   order = "input",
-  zoom = FALSE
+  zoom = FALSE,
+  caption = NULL
 )
 }
 \arguments{
@@ -113,6 +114,10 @@ orders are decreasing, retain ties in input order, and place empty samples last.
 \item{zoom}{Logical: Enable x-axis zoom: a slider below the axis title,
 Shift+wheel zoom, and drag panning. Ridge rows zoom together without a
 slider. Curves crossing the window edge stay whole, clipped by the plot.}
+
+\item{caption}{Optional Character: Text drawn below the plot, at the left, in
+the subtitle color and size of the theme. It wraps to the width of the
+chart, and the bottom margin grows by its height. \code{NULL} draws none.}
 }
 \value{
 htmlwidget: Widget object.
@@ -125,7 +130,8 @@ supplied. Curves use \code{\link[stats:density]{stats::density()}} with its band
 and evaluation range extending three bandwidths beyond the data. Empty
 samples retain their identity without a curve. Singleton and constant
 samples require an explicit bandwidth; no spread is inferred for them.
-Missing groups are excluded, and infinite/nonnumeric observations rejected.
+Missing groups are excluded, nonnumeric observations are rejected, and an
+infinite value counts as a missing one.
 }
 \examples{
 draw_density(iris[["Sepal.Length"]], xlab = "Sepal length")

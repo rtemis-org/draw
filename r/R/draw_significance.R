@@ -6,7 +6,6 @@
 #'
 #' Adjustment consumes the raw p-value column once, including its missing slots
 #' in the declared family size. Display filtering happens only afterward.
-#' spec: draw/first-cran-release#massglm-significance-views
 #'
 #' @param config [SignificanceConfig]: Statistical and display settings.
 #' @param data Data frame or named list: Bound estimate, p-value, and label columns.
@@ -53,7 +52,7 @@ method(significance_data, SignificanceConfig) <- function(config, data) {
     labels <- paste("Outcome", seq_along(p))
   }
   if (is.factor(labels)) {
-    labels <- as.character(labels)
+    labels <- chart_text(labels)
   }
   if (
     !is.character(labels) ||
@@ -151,7 +150,6 @@ method(significance_data, SignificanceConfig) <- function(config, data) {
 #' outcomes, and hands each hypothesis's label, estimate, and raw and adjusted
 #' p-values to `@rtemis/draw`'s significance builder, which transforms, caps,
 #' groups, labels, and draws them.
-#' spec: draw/shared-builders#significance
 #'
 #' @inheritParams significance_data
 #' @param theme Optional [Theme], list, or `NA`: Supplies the sign colors the
@@ -189,15 +187,14 @@ method(significance_request, SignificanceConfig) <- function(
       "tests in family"
     )
   }
-  na_null <- function(x) lapply(x, function(v) if (is.na(v)) NULL else v)
   document <- list(
     label = I(d[["label"]]),
-    estimate = na_null(d[["estimate"]]),
-    p_value = na_null(d[["p_value"]]),
-    p_adjusted = na_null(d[["p_adjusted"]])
+    estimate = I(d[["estimate"]]),
+    p_value = I(d[["p_value"]]),
+    p_adjusted = I(d[["p_adjusted"]])
   )
   if (!is.null(config@group)) {
-    document[["group"]] <- na_null(as.character(d[["display_group"]]))
+    document[["group"]] <- I(chart_text(d[["display_group"]]))
     document[["groups"]] <- I(group_levels(d[["display_group"]][d[["keep"]]]))
   }
   sign <- theme_sign_colors(theme)
@@ -206,8 +203,9 @@ method(significance_request, SignificanceConfig) <- function(
     data = as.character(jsonlite::toJSON(
       document,
       auto_unbox = TRUE,
+      na = "null",
       null = "null",
-      digits = NA
+      digits = JSON_DIGITS
     )),
     config = config_members(config),
     appearance = list(
@@ -236,6 +234,7 @@ method(significance_input, class_any) <- function(
   xnames = NULL,
   group = NULL
 ) {
+  x <- as_doubles(x)
   if (length(x) != length(pvals) || !length(x)) {
     abort(
       "Supply equally sized, nonempty estimate and p-value vectors.",

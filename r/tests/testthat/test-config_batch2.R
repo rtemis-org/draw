@@ -239,7 +239,12 @@ test_that("charts with nothing to derive resolve to themselves", {
 test_that("every config in the batch round-trips and draws the same", {
   cases <- list(
     list(
-      cfg = setup_LineConfig(x = "wt", y = c("mpg", "hp"), smooth = TRUE),
+      cfg = setup_LineConfig(
+        x = "wt",
+        y = c("mpg", "hp"),
+        aggregate = "mean",
+        smooth = TRUE
+      ),
       data = mtcars[order(mtcars[["wt"]]), ]
     ),
     list(

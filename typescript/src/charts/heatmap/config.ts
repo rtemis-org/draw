@@ -1,7 +1,9 @@
+import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { colorRamp, dark3, divergingRamp } from "../../shared/color.ts";
-import { ddSci } from "../../shared/format.ts";
+import { ddSci, escapeHtml } from "../../shared/format.ts";
 import type { MarginMembers } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
+import { progressive } from "../../shared/progressive.ts";
 import { asArray, type ColumnNames } from "../../shared/source.ts";
 import { darkThemeTokens, lightThemeTokens, SIGN_COLORS } from "../../theme/tokens.ts";
 import { DENDROGRAM, HEATMAP_TRACKS, TRACK_STEP } from "./renderers.ts";
@@ -11,9 +13,9 @@ import { DENDROGRAM, HEATMAP_TRACKS, TRACK_STEP } from "./renderers.ts";
  * `HeatmapConfig` class. Every member is optional. The host applies
  * `triangle`, `cluster_rows`, `cluster_cols`, `dist_method`, and
  * `hclust_method` to the data it passes ({@link HeatmapData}); the builder
- * draws the rest. spec: draw/shared-builders#heatmap
+ * draws the rest.
  */
-export interface HeatmapChartConfig extends MarginMembers, LegendMembers {
+export interface HeatmapChartConfig extends CaptionMember, MarginMembers, LegendMembers {
   readonly type?: "heatmap";
   /** Row labels, for data without them. */
   readonly row_names?: ColumnNames | null;
@@ -59,12 +61,19 @@ export interface HeatmapChartConfig extends MarginMembers, LegendMembers {
   readonly col_cut?: number | null;
   /** Write each cell's value. Default `false`. */
   readonly show_values?: boolean;
-  /** Decimals of the values written (`ddSci()`). Default 2. */
-  readonly value_digits?: number;
+  /**
+   * Decimals of the values written (`ddSci()`). Unset is 0 where the values and
+   * the color scale's limits are whole numbers, and 2 otherwise.
+   */
+  readonly value_digits?: number | null;
   /** Draw the color scale. Default `true`. */
   readonly show_colorbar?: boolean;
   /** Orientation of the color scale. Default `"vertical"`. */
   readonly colorbar_orient?: "vertical" | "horizontal";
+  /** Name of the columns' axis; unset or empty draws none. */
+  readonly xlab?: string | null;
+  /** Name of the rows' axis; unset or empty draws none. */
+  readonly ylab?: string | null;
   readonly title?: string | null;
 }
 
@@ -72,6 +81,7 @@ export interface HeatmapChartConfig extends MarginMembers, LegendMembers {
 export const HEATMAP_CHART_CONFIG_MEMBERS = Object.freeze([
   "type",
   "title",
+  "caption",
   "legend_position",
   "legend_placement",
   "legend_title",
@@ -100,6 +110,8 @@ export const HEATMAP_CHART_CONFIG_MEMBERS = Object.freeze([
   "value_digits",
   "show_colorbar",
   "colorbar_orient",
+  "xlab",
+  "ylab",
   "margin_top",
   "margin_right",
   "margin_bottom",
@@ -269,6 +281,9 @@ export function branchColors(
 
 const BRANCH_GRAY = "#99999988";
 
+/** Pixels that the name of an axis takes beyond its labels, the gap between them included. */
+const NAME_ROOM = 24;
+
 /** The layout every heatmap derives from its labels and members. */
 function layout(data: HeatmapData, config: HeatmapChartConfig) {
   const values = data.values;
@@ -311,11 +326,16 @@ function layout(data: HeatmapData, config: HeatmapChartConfig) {
   const colTracks = data.col_colors?.[0]?.length ?? 0;
   const rowTrackPx = rowTracks > 0 ? TRACK_STEP * rowTracks + 4 : 0;
   const colTrackPx = colTracks > 0 ? TRACK_STEP * colTracks + 4 : 0;
-  const left = set("left", Math.min(20 + longest(rowNames) * 8, 200)) + rowTrackPx;
+  const left =
+    set("left", Math.min(20 + longest(rowNames) * 8, 200) + (config.ylab ? NAME_ROOM : 0)) +
+    rowTrackPx;
   const right = set("right", showBar && vertical ? 90 : 20);
   const top = set("top", config.title ? 40 : 10);
   const bottom =
-    set("bottom", rotate > 0 ? Math.min(20 + longest(colNames) * 5, 140) : 36) + colTrackPx;
+    set(
+      "bottom",
+      (rotate > 0 ? Math.min(20 + longest(colNames) * 5, 140) : 36) + (config.xlab ? NAME_ROOM : 0),
+    ) + colTrackPx;
   const rows = axisOrder(nRows, data.row_tree, "row");
   const cols = axisOrder(nCols, data.col_tree, "column");
   const rowDendro = rows.tree !== null && (config.show_row_dendro ?? true);
@@ -408,7 +428,7 @@ export interface HeatmapChart {
  * remaining space, and every grid, the color scale, and the title shift with
  * it, so dendrograms stay aligned with the cells. Reads the margins from the
  * built `option`, so repeated fits do not accumulate. Hints without square
- * cells leave the chart as it is. spec: draw/shared-builders#heatmap
+ * cells leave the chart as it is.
  */
 export function fitHeatmap(
   chart: HeatmapChart,
@@ -456,8 +476,6 @@ export function fitHeatmap(
   chart.setOption(update);
 }
 
-const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-
 /**
  * The ECharts option of a heatmap from a host-prepared matrix: the cells in
  * the trees' display order, each colored on a continuous scale and written
@@ -466,9 +484,9 @@ const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.char
  * a color track per annotation column beside the rows or columns; and the
  * color scale. Without `colormap`, the scale runs from the negative sign color
  * through the background at zero to the positive sign color, or from the
- * background to the one sign the values take. Hovering a cell shows its row,
+ * background to the one sign the values take; a matrix of zeros takes the
+ * background. Hovering a cell shows its row,
  * column, value, and note.
- * spec: draw/shared-builders#heatmap
  */
 export function buildHeatmapOption(
   data: HeatmapData,
@@ -476,7 +494,6 @@ export function buildHeatmapOption(
   appearance: HeatmapAppearance = {},
 ): Record<string, unknown> {
   const l = layout(data, config);
-  const digits = config.value_digits ?? 2;
   const showValues = config.show_values ?? false;
   const showNotes = config.show_notes ?? false;
   const notes = data.cell_notes ?? null;
@@ -493,12 +510,14 @@ export function buildHeatmapOption(
   // the call stack.
   let lo = Number.POSITIVE_INFINITY;
   let hi = Number.NEGATIVE_INFINITY;
+  let whole = true;
   for (let i = 0; i < l.nRows; i++) {
     for (let j = 0; j < l.nCols; j++) {
       const v = cell(i, j);
       if (typeof v === "number" && Number.isFinite(v)) {
         if (v < lo) lo = v;
         if (v > hi) hi = v;
+        whole &&= Number.isInteger(v);
       }
     }
   }
@@ -507,6 +526,7 @@ export function buildHeatmapOption(
     config.zlim && config.zlim.length === 2
       ? [config.zlim[0] as number, config.zlim[1] as number]
       : [lo, hi];
+  const digits = config.value_digits ?? (whole && zlim.every(Number.isInteger) ? 0 : 2);
   const memberColors = asArray(config.colormap);
   let colormap: string[];
   if (memberColors.length > 0) {
@@ -518,9 +538,11 @@ export function buildHeatmapOption(
     colormap =
       zlim[0] < 0 && zlim[1] > 0
         ? divergingRamp(sign.negative, bg, sign.positive, zlim)
-        : zlim[1] <= 0
-          ? colorRamp([sign.negative, bg], 101)
-          : colorRamp([bg, sign.positive], 101);
+        : zlim[0] === 0 && zlim[1] === 0
+          ? [bg, bg]
+          : zlim[1] <= 0
+            ? colorRamp([sign.negative, bg], 101)
+            : colorRamp([bg, sign.positive], 101);
   }
 
   const labelled = showValues || notes !== null;
@@ -550,6 +572,7 @@ export function buildHeatmapOption(
     splitArea: { show: false },
     axisLine: { show: false },
     axisLabel: { rotate: l.rotate, margin: 8 + l.colTrackPx },
+    ...(config.xlab ? { name: config.xlab } : {}),
     boundaryGap: true,
     ...(l.labelsTop ? { position: "top" } : {}),
   };
@@ -560,6 +583,7 @@ export function buildHeatmapOption(
     splitArea: { show: false },
     axisLine: { show: false },
     axisLabel: { margin: 8 + l.rowTrackPx },
+    ...(config.ylab ? { name: config.ylab } : {}),
     boundaryGap: true,
   };
   const grids: Record<string, unknown>[] = [];
@@ -675,7 +699,10 @@ export function buildHeatmapOption(
   const vertical = (config.colorbar_orient ?? "vertical") === "vertical";
   const single = grids.length === 1;
   return {
-    ...(config.title ? { title: { text: config.title, left: dendro ? l.hm.left : m.left } } : {}),
+    ...titleAndCaption(
+      config.title ? { text: config.title, left: dendro ? l.hm.left : m.left } : null,
+      config,
+    ),
     tooltip: {
       trigger: "item",
       formatter: (p: {
@@ -687,7 +714,7 @@ export function buildHeatmapOption(
         let text = typeof v === "number" ? ddSci(v, digits) : "NA";
         if (showValues && p.data?.label?.formatter) text = p.data.label.formatter;
         const note = p.data?.note ? `<br>${escapeHtml(p.data.note)}` : "";
-        return `${escapeHtml(String(rowLabels[p.value[1] as number]))} × ${escapeHtml(String(colLabels[p.value[0] as number]))}: ${escapeHtml(text)}${note}`;
+        return `${escapeHtml(rowLabels[p.value[1] as number])} × ${escapeHtml(colLabels[p.value[0] as number])}: ${escapeHtml(text)}${note}`;
       },
     },
     grid: single ? grids[0] : grids,
@@ -710,6 +737,7 @@ export function buildHeatmapOption(
       seriesIndex: heatmapIndex,
     },
     series,
+    ...progressive(series),
   };
 }
 

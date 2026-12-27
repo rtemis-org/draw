@@ -27,7 +27,7 @@ correlation): \code{1} positive, \code{-1} negative. Drives edge color when pres
 }
 \description{
 One edge (link) in a network. The R analog of the \code{GraphEdge} TypeScript
-interface in rtemislive (\verb{~/Code/live/src/lib/types.ts}).
+interface in rtemislive.
 }
 \examples{
 GraphEdge(source = "a", target = "b", weight = 0.8)

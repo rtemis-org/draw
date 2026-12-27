@@ -4,6 +4,7 @@ __dev/
 specs/
 plan/
 AGENTS.md
+CLAUDE.md
 .style-scan-ignore
 
 # macOS

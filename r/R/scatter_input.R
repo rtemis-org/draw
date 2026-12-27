@@ -16,6 +16,11 @@ method(scatter_input, class_any) <- function(
   hover,
   color = NULL
 ) {
+  # A date-time held as a list of fields becomes a vector.
+  x <- if (inherits(x, "POSIXlt")) as.POSIXct(x) else as_doubles(x)
+  y <- as_doubles(y)
+  size <- as_doubles(size)
+  color <- as_doubles(color)
   if (is.list(x) || is.list(y)) {
     if (!is.null(size) || !is.null(hover) || !is.null(color)) {
       abort(
@@ -31,19 +36,18 @@ method(scatter_input, class_any) <- function(
     ))
   }
   if (
-    !is.numeric(x) ||
+    !(is.numeric(x) || is_time_axis(x)) ||
       !is.numeric(y) ||
       is.complex(x) ||
       is.complex(y) ||
       !is.null(dim(x)) ||
       !is.null(dim(y)) ||
       length(x) != length(y) ||
-      !length(x) ||
-      any(is.infinite(x)) ||
-      any(is.infinite(y))
+      !length(x)
   ) {
     abort(
-      "Supply equally sized numeric x/y vectors, allowing NA but not infinity.",
+      "Supply equally sized x and y vectors: numbers, or dates or date-times ",
+      "for x.",
       class = c("rtemis_value_error", "rtemis_input_error")
     )
   }
@@ -86,7 +90,8 @@ method(scatter_input, class_any) <- function(
       class = c("rtemis_value_error", "rtemis_input_error")
     )
   }
-  keep <- !is.na(x) & !is.na(y)
+  # An infinite position has no place on an axis: it counts as a missing one.
+  keep <- is.finite(x) & is.finite(y)
   if (!is.null(group)) {
     keep <- keep & !is.na(group)
   }
@@ -102,6 +107,9 @@ method(scatter_input, class_any) <- function(
       class = c("rtemis_null_input", "rtemis_input_error")
     )
   }
+  report_left_out(
+    list(x = x, y = y, group = group, size = size, color = color)
+  )
   list(
     x = x[keep],
     y = y[keep],

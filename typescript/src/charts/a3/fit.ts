@@ -10,7 +10,6 @@
  * residue spacing, never beyond it. Reads ECharts' GridOption (coord/cartesian/
  * GridModel.ts), LegendOption (component/legend/LegendModel.ts), and the
  * series symbol and label styles (util/types.ts).
- * spec: draw/first-cran-release#a3-responsive-surface-layout
  */
 import type { EChartsInstance, LooseOption, OptionRecord } from "../../layout/instance.ts";
 import type { A3SurfaceHints } from "./config.ts";

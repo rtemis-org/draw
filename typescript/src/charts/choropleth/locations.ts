@@ -2,7 +2,6 @@
  * Location keys of the choropleth geometry: ISO 3166-1 alpha-3 codes for
  * countries, two-digit FIPS codes for US states, and five-digit FIPS codes for
  * US counties, the `id` of each feature of the vendored TopoJSON files.
- * spec: draw/shared-builders#choropleth
  */
 
 /** A boundary set of the choropleth geometry. */

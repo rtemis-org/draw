@@ -3,9 +3,7 @@
 # 2026- EDG rtemis.org
 
 # Treemaps, sunbursts, radar charts, and funnels, drawn by the @rtemis/draw
-# builders from a config (spec: draw/shared-builders#treemap,
-# draw/shared-builders#sunburst, draw/shared-builders#radar,
-# draw/shared-builders#funnel).
+# builders from a config.
 
 # %% draw_treemap ----
 #' Draw a Treemap
@@ -250,6 +248,7 @@ draw_funnel <- function(
   legend_placement = "outside",
   legend_title = NULL
 ) {
+  values <- as_doubles(values)
   input <- pie_input(values, labels)
   config <- setup_FunnelConfig(
     values = ".value",

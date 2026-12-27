@@ -8,7 +8,7 @@
     "build": "node build.mjs"
   },
   "devDependencies": {
-    "mapshaper": "0.7.68"
+    "mapshaper": "0.7.101"
   },
   "engines": {
     "node": ">=20.11.0"

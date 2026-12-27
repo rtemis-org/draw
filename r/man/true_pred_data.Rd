@@ -26,7 +26,8 @@ A single-column matrix or a one-column data frame is one variable. Lists,
 including data frames of several columns, are sets: named lists are matched
 by name and unnamed lists by position. Each pair is checked before
 concatenation, so unequal split or fold lengths cannot silently shift
-observations. Missing pairs are removed together.
+observations. Missing pairs are removed together, and a message gives their
+number.
 }
 \examples{
 true_pred_data(1:3, c(1.1, 1.9, 3.2))

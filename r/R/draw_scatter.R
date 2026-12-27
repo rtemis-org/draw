@@ -4,7 +4,6 @@
 
 # The vector entry point of the scatter chart. It builds a ScatterConfig and a
 # build request for the @rtemis/draw scatter builder, the one rtemislive uses.
-# spec: draw/shared-builders#scatter
 
 # %% draw_scatter ----
 #' Draw a Scatter Plot
@@ -20,13 +19,28 @@
 #' `fit` names the model fitted to each series: `"glm"` ([stats::glm()]),
 #' `"polynomial"` (a GLM of a raw polynomial of `x` of degree
 #' `fit_params$degree`, default 3), `"loess"` ([stats::loess()] with span
-#' `fit_params$span`, default 0.75), or `"gam"` ([mgcv::gam()] with a smooth
-#' of `x`, its basis dimension `fit_params$k`). Any other name, matched
+#' `fit_params$span`, default 0.75), or `"gam"` ([mgcv::gam()] with a cubic
+#' regression spline of `x` of basis dimension `fit_params$k`, default 10, whose
+#' smoothness REML selects). Any other name, matched
 #' case-insensitively, is an rtemis supervised learning algorithm, such as
 #' `"LINAD"`, `"CART"`, or `"LightGBM"`, trained with its default
 #' hyperparameters; this requires the rtemis package (>= 1.4.1). With `group`,
 #' each group is fitted separately unless `fit_per_group = FALSE`, which fits
 #' one curve over all groups.
+#'
+#' A fit takes the rows with a finite `x` and `y`, at least 3 of them with two
+#' distinct `x` values, and for a GAM at least `k` distinct ones. One group of
+#' several without them keeps its points and has no curve, and a message names
+#' it; the call stops where no group has a fit.
+#'
+#' The shaded band is the pointwise 95% confidence interval of the mean. Its
+#' bounds are the prediction on the scale of the link plus and minus a multiple
+#' of the standard error, transformed to the scale of `y`, so the band of a
+#' binomial fit stays within 0 and 1. The multiple is the 0.975 quantile of the
+#' t distribution at the residual degrees of freedom where the dispersion is
+#' estimated, as for a Gaussian fit and loess, and 1.959964, the normal
+#' quantile, for binomial and Poisson fits and for rtemis learners. `se_times`
+#' sets another multiple.
 #'
 #' # Square and equally scaled plots
 #'
@@ -47,7 +61,7 @@
 #' The widget solves the box from the width of its container, and again on
 #' every resize.
 #'
-#' @param x Numeric vector or one-column data frame: X values. A data frame's
+#' @param x Numeric, Date, or POSIXct vector, or one-column data frame: X values. A data frame's
 #'   column name is the default `xlab`.
 #' @param y Numeric vector or one-column data frame: Y values. A data frame's
 #'   column name is the default `ylab`.
@@ -70,24 +84,29 @@
 #'   curve. See Details. `NULL` draws no fit.
 #' @param fit_params Optional Named list: Arguments of the model:
 #'   `list(degree = 2)` for `"polynomial"`, `list(span = 0.5)` for `"loess"`,
-#'   `list(k = 5)` for `"gam"`, arguments of [stats::glm()] for `"glm"`, e.g.
+#'   `list(k = 5)` for `"gam"`, whose `bs` and `method` it also sets, arguments of [stats::glm()] for `"glm"`, e.g.
 #'   `list(family = "poisson")`, and arguments of the rtemis setup function
 #'   otherwise, e.g. `list(max_leaves = 8)` for `"LINAD"` (see
 #'   `?rtemis::setup_LINAD`). `NULL` uses the model's defaults.
 #' @param fit_per_group Logical: Fit each group. `FALSE` fits one curve over
 #'   every group, drawn in gray under its own legend entry.
-#' @param se Logical: Shade the interval of `se_times` standard errors around
-#'   each fit. Algorithms without standard errors (every rtemis algorithm
-#'   except GLM, GAM, and a few others) draw the curve alone.
-#' @param se_times Numeric `[0, Inf)`: Standard-error multiplier for the
-#'   interval.
+#' @param se Logical: Shade the pointwise 95% confidence interval of each fit's
+#'   mean. Algorithms without standard errors (every rtemis algorithm except
+#'   GLM, GAM, and a few others) draw the curve alone, and so does a `"loess"`
+#'   fit of more than 10,000 rows, counted for each fit, with a message:
+#'   its standard errors take time and memory in proportion to the square of the
+#'   rows. `"gam"` has a band at that size.
+#' @param se_times Optional Numeric `[0, Inf)`: Multiplier of the standard error
+#'   that bounds the interval. `NULL` gives the 95% confidence interval. See
+#'   Details.
 #' @param fit_name Optional Character: Text added to the legend entry of each
 #'   fitted series.
 #' @param rug Logical: Draw marginal marks on both axes.
 #' @param hover Optional Character: One literal tooltip label per observation.
 #' @param rsq Logical: Add each fit's R-squared to its legend entry. This
 #'   describes the fit, not predictive performance against the identity line.
-#'   A constant response has undefined R-squared, labeled `NA`.
+#'   A constant response has undefined R-squared, labeled `NA`. A fit of a
+#'   family other than the Gaussian has none, and its entry states none.
 #' @param diagonal Logical: Draw a dashed identity line within the axis limits.
 #' @param diagonal_color Optional Character: Identity-line color.
 #' @param fit_alpha Numeric `[0, 1]`: Opacity of the interval.
@@ -131,7 +150,7 @@
 #'   container. `NULL` lets htmlwidgets generate one.
 #' @param filename Optional Character: If provided, save the widget to this file
 #'   via [save_drawing()].
-#' @inheritParams draw_line legend_position legend_placement legend_title
+#' @inheritParams draw_line caption legend_position legend_placement legend_title
 #'
 #' @return htmlwidget: Widget object.
 #'
@@ -183,7 +202,7 @@ draw_scatter <- function(
   height = NULL,
   element_id = NULL,
   filename = NULL,
-  se_times = 1.96,
+  se_times = NULL,
   rsq = FALSE,
   diagonal = FALSE,
   diagonal_color = NULL,
@@ -201,7 +220,8 @@ draw_scatter <- function(
   fit_per_group = TRUE,
   point_size = 6,
   color_title = NULL,
-  size_title = NULL
+  size_title = NULL,
+  caption = NULL
 ) {
   request <- scatter_request(
     x = x,
@@ -237,6 +257,7 @@ draw_scatter <- function(
     xlab = xlab,
     ylab = ylab,
     title = title,
+    caption = caption,
     margins = margins,
     zoom = zoom,
     legend_position = legend_position,
@@ -286,7 +307,7 @@ scatter_request <- function(
   rug = FALSE,
   hover = NULL,
   se = TRUE,
-  se_times = 1.96,
+  se_times = NULL,
   rsq = FALSE,
   diagonal = FALSE,
   diagonal_color = NULL,
@@ -307,7 +328,8 @@ scatter_request <- function(
   zoom = FALSE,
   legend_position = "top",
   legend_placement = "outside",
-  legend_title = NULL
+  legend_title = NULL,
+  caption = NULL
 ) {
   check_zoom_flag(zoom)
   margin <- pixel_margins(margins)
@@ -323,13 +345,18 @@ scatter_request <- function(
     hover,
     color
   )
+  # On a time axis, limits are epoch milliseconds, as positions are.
+  time_x <- is_time_axis(input[["x"]])
+  if (time_x && !is.null(xlim)) {
+    xlim <- time_axis_ms(xlim)
+  }
   validate_axis_lim(xlim, "xlim")
   validate_axis_lim(ylim, "ylim")
   # The fixed-aspect box is solved in the browser from the four margins, and
   # `square` with `equal_axes` puts both axes on one interval; both are
   # checked here so that an error stops the call rather than the render.
   equal_axis_limits(
-    input[["x"]],
+    if (!time_x) input[["x"]],
     input[["y"]],
     xlim,
     ylim,
@@ -354,7 +381,7 @@ scatter_request <- function(
       y = input[["y"]],
       # A logical group is labeled as R prints it: TRUE or FALSE.
       group = if (is.logical(input[["group"]])) {
-        as.character(input[["group"]])
+        chart_text(input[["group"]])
       } else {
         input[["group"]]
       },
@@ -398,6 +425,7 @@ scatter_request <- function(
     xlab = xlab,
     ylab = ylab,
     title = title,
+    caption = caption,
     margin_top = margin[["top"]],
     margin_right = margin[["right"]],
     margin_bottom = margin[["bottom"]],
@@ -407,9 +435,15 @@ scatter_request <- function(
     legend_title = legend_title
   )
   data <- as.data.frame(data, stringsAsFactors = FALSE)
+  check_points(config, data)
   BuildRequest(
     type = "scatter",
-    data = tabular_json(data, names(data), fits = fit_curves(config, data)),
+    data = tabular_json(
+      data,
+      names(data),
+      fits = fit_curves(config, data),
+      group = config@group
+    ),
     config = config_members(config),
     appearance = list()
   )

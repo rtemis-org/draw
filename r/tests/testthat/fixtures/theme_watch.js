@@ -5,15 +5,20 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const source = fs.readFileSync(process.argv[2], 'utf8');
 
-function load({classes = [], prefersDark = false, observer = true, media = true, bootstrap = null, bodyTheme = null} = {}) {
+function load({classes = [], prefersDark = false, observer = true, media = true, bootstrap = null, bodyTheme = null, shiny = false} = {}) {
   const state = {classes: new Set(classes), prefersDark, notify: null, mediaListener: null,
     disconnected: 0, removed: 0, bootstrap, bodyTheme, observed: []};
   const body = {classList: {contains: c => state.classes.has(c)},
     getAttribute: name => name === 'data-bs-theme' ? state.bodyTheme : null};
   const html = {getAttribute: name => name === 'data-bs-theme' ? state.bootstrap : null};
   class Observer {
-    constructor(fn) {state.notify = fn;}
+    constructor(fn) {this.fn = fn; state.notify ??= fn;}
     observe(target, options) {
+      if (options.childList) {
+        assert.ok(shiny && target === body && options.subtree);
+        state.remove = this.fn;
+        return;
+      }
       assert.ok(target === body || target === html);
       // Copy into this realm: the array was created inside the vm context.
       assert.deepEqual([...options.attributeFilter], target === body ? ['class', 'data-bs-theme'] : ['data-bs-theme']);
@@ -26,7 +31,7 @@ function load({classes = [], prefersDark = false, observer = true, media = true,
     addEventListener(type, fn) {assert.equal(type, 'change'); state.mediaListener = fn;},
     removeEventListener(type, fn) {assert.equal(fn, state.mediaListener); state.removed++;}
   };
-  const window = {};
+  const window = shiny ? {HTMLWidgets: {shinyMode: true}} : {};
   if (observer) window.MutationObserver = Observer;
   if (media) window.matchMedia = query => {
     assert.equal(query, '(prefers-color-scheme: dark)');
@@ -87,6 +92,20 @@ assert.equal(load({bootstrap: 'light', classes: ['vscode-dark']}).api.isDark(), 
   assert.equal(state.removed, 1);
   stop();
   assert.equal(state.disconnected, 1);
+}
+
+// A Shiny page reports a removed element at once, and no other change of the page.
+{
+  const {api, state} = load({shiny: true});
+  const el = {isConnected: true};
+  let changes = 0, detached = 0;
+  api.watch(el, () => changes++, () => detached++);
+  state.remove();
+  assert.deepEqual([changes, detached], [0, 0]);
+  el.isConnected = false;
+  state.remove();
+  assert.deepEqual([changes, detached], [0, 1]);
+  assert.equal(state.disconnected, 2);
 }
 
 // stop() removes both listeners; a missing API is skipped, not an error.

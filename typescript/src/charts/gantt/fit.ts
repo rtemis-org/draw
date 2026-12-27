@@ -6,7 +6,7 @@
  * 80 pixels. Reads ECharts' GridOption, LegendOption, and AxisLabelBaseOption
  * (coord/cartesian/GridModel.ts, component/legend/LegendModel.ts,
  * coord/axisCommonTypes.ts). Data, zoom, and the legend selection stay as
- * they are. spec: draw/first-cran-release#responsive-timelines
+ * they are.
  */
 import type {
   EChartsInstance,

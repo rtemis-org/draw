@@ -1,5 +1,4 @@
 # draw_panels.R
-# spec: draw/first-cran-release#panel-composition
 
 #' Rectangular Panel Layout
 #'

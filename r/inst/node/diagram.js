@@ -6,7 +6,6 @@
 // holds Helvetica metrics, and the file names Helvetica and the fonts
 // metric-compatible with it. Either way, every label fits the box Pele sized
 // for it.
-// spec: draw/mermaid-diagrams#svg-export
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');

@@ -12,8 +12,6 @@ import {
 import { fit as fitChart } from "../src/layout/fit.ts";
 import { lightThemeTokens, themeObject } from "../src/theme/tokens.ts";
 
-// spec: draw/pairs
-
 // biome-ignore lint/suspicious/noExplicitAny: options and ECharts models are read without declared shapes.
 type Loose = any;
 

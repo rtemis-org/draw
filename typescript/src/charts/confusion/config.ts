@@ -1,3 +1,4 @@
+import { channelsOf } from "../../shared/color.ts";
 import { ddSci } from "../../shared/format.ts";
 import { SIGN_COLORS } from "../../theme/tokens.ts";
 
@@ -6,7 +7,6 @@ import { SIGN_COLORS } from "../../theme/tokens.ts";
  * `ConfusionConfig` class. Every member is optional. The members that bind
  * and order the records (`reference`, `predicted`, `count`, `panel`,
  * `classes`) are applied by the host, which computes {@link ConfusionData}.
- * spec: draw/shared-builders#confusion
  */
 export interface ConfusionChartConfig {
   readonly type?: "confusion";
@@ -166,15 +166,9 @@ function percent(value: number): string {
   return `${+value.toPrecision(15)}%`;
 }
 
-/** `#rrggbb` as its three channels. */
-function channels(hex: string): [number, number, number] {
-  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
-  if (!m) return [255, 255, 255];
-  return [m[1], m[2], m[3]].map((h) => Number.parseInt(h as string, 16)) as [
-    number,
-    number,
-    number,
-  ];
+/** The three channels of a color, white for one that `channelsOf()` cannot read. */
+function channels(color: string): number[] {
+  return (channelsOf(color) ?? [255, 255, 255]).slice(0, 3);
 }
 
 /**

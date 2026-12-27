@@ -49,7 +49,7 @@ method(survival_data, SurvivalConfig) <- function(config, data) {
     )
   }
   labels <- group_levels(d[["group"]])
-  d[["group"]] <- as.character(d[["group"]])
+  d[["group"]] <- chart_text(d[["group"]])
   for (nm in setdiff(fields, "group")) {
     v <- d[[nm]]
     if (is.null(v)) {
@@ -124,7 +124,7 @@ method(survival_data, SurvivalConfig) <- function(config, data) {
         any(!is.finite(risk[["n_risk"]][!is.na(risk[["n_risk"]])])) ||
         any(risk[["n_risk"]] < 0, na.rm = TRUE) ||
         anyNA(risk[["group"]]) ||
-        !setequal(as.character(risk[["group"]]), labels) ||
+        !setequal(chart_text(risk[["group"]]), labels) ||
         anyDuplicated(risk[c("group", "time")])
     ) {
       abort(
@@ -180,7 +180,6 @@ method(survival_median, class_data.frame) <- function(x) {
 #' records and the risk counts to `@rtemis/draw`'s survival builder, which draws
 #' the steps, bands, censor ticks, median droplines, landmarks, and the
 #' number-at-risk strip.
-#' spec: draw/shared-builders#survival
 #' @inheritParams survival_data
 #' @return [BuildRequest] of type `survival`.
 #' @keywords internal
@@ -190,9 +189,7 @@ method(survival_request, SurvivalConfig) <- function(config, data) {
   records <- survival_data(config, data)
   groups <- records[["groups"]]
   labels <- vapply(groups, function(g) g[["group"]][[1L]], character(1))
-  values <- function(v) {
-    if (is.null(v)) NULL else lapply(v, function(x) if (is.na(x)) NULL else x)
-  }
+  values <- function(v) if (is.null(v)) NULL else I(v)
   curves <- lapply(groups, function(g) {
     list(
       # An ungrouped chart's one curve is unnamed and draws no legend.
@@ -216,7 +213,7 @@ method(survival_request, SurvivalConfig) <- function(config, data) {
     document[["risk"]] <- list(
       time = I(times),
       counts = lapply(labels, function(label) {
-        r <- risk[as.character(risk[["group"]]) == label, , drop = FALSE]
+        r <- risk[chart_text(risk[["group"]]) == label, , drop = FALSE]
         values(r[["n_risk"]][match(times, r[["time"]])])
       })
     )
@@ -226,8 +223,9 @@ method(survival_request, SurvivalConfig) <- function(config, data) {
     data = as.character(jsonlite::toJSON(
       document,
       auto_unbox = TRUE,
+      na = "null",
       null = "null",
-      digits = NA
+      digits = JSON_DIGITS
     )),
     config = config_members(config),
     appearance = list()

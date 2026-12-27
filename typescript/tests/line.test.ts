@@ -258,6 +258,16 @@ describe("lineAspect", () => {
   });
 });
 
+describe("axis limits", () => {
+  it("leave room around one value, zero included", () => {
+    expect(calcLimits([0, 0, 0])).toEqual([-0.04, 0.04]);
+    expect(calcLimits([5], 0)?.[0]).toBeCloseTo(4.98);
+    expect(calcLimits([null, Number.NaN])).toBeNull();
+    expect(calcLimitsFromZero([0, 0])).toEqual([0, 1]);
+    expect(calcLimitsFromZero([])).toBeNull();
+  });
+});
+
 describe("time values", () => {
   it("reads ISO dates and date-times by their wall clock", () => {
     expect(timeMs("2025-09-07")).toBe(Date.UTC(2025, 8, 7));
@@ -370,5 +380,63 @@ describe("stacked lines", () => {
     expect(axis(option, "yAxis")).toMatchObject({ min: 0 });
     const [, max] = calcLimitsFromZero([5, 1, 7, 4]) as [number, number];
     expect(axis(option, "yAxis").max).toBe(max);
+  });
+
+  it("add the values of one x where the lines hold different rows", () => {
+    // Line b has no row at x 1 and line a none at x 4.
+    const option = buildLineOption(
+      {
+        columns: {
+          x: [3, 1, 2, 2, 3, 4],
+          u: [30, 10, 20, 1, 2, 3],
+          g: ["a", "a", "a", "b", "b", "b"],
+        },
+      },
+      { x: "x", y: "u", group: "g", stack: true, area: true },
+    );
+    const [lower, upper] = seriesOf(option);
+    expect(lower?.data).toEqual([
+      [1, 10],
+      [2, 20],
+      [3, 30],
+      [4, null],
+    ]);
+    expect(upper?.data).toEqual([
+      [1, null],
+      [2, 1],
+      [3, 2],
+      [4, null],
+    ]);
+  });
+
+  it("join a line over an x that it holds no row of, and break it at a missing value", () => {
+    const build = (u: (number | null)[]) =>
+      seriesOf(
+        buildLineOption(
+          { columns: { x: [1, 2, 4, 1, 2, 3, 4], u, g: ["a", "a", "a", "b", "b", "b", "b"] } },
+          { x: "x", y: "u", group: "g", stack: true, area: true },
+        ),
+      )[0];
+    const joined = build([1, 2, 4, 1, 1, 1, 1]);
+    expect(joined).toMatchObject({ connectNulls: true, showSymbol: false });
+    expect(joined?.data).toEqual([
+      [1, 1],
+      [2, 2],
+      [3, null],
+      [4, 4],
+    ]);
+    expect(build([1, null, 4, 1, 1, 1, 1])).not.toHaveProperty("connectNulls");
+  });
+
+  it("names a repeated time as text", () => {
+    expect(() =>
+      buildLineOption(
+        {
+          columns: { t: [1793494800000, 1793494800000], y: [1, 2] },
+          types: { t: "time" },
+        },
+        { x: "t", y: "y" },
+      ),
+    ).toThrow("Several rows hold x = 2026-11-01 01:00:00 in line 'y'");
   });
 });

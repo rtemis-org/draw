@@ -28,7 +28,7 @@
 #'   the data, and `""` draws no label.
 #' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer
 #'   `[0, Inf)`: Plot margins in pixels.
-#' @inheritParams draw_line legend_position legend_placement legend_title
+#' @inheritParams draw_line caption legend_position legend_placement legend_title
 #' @inheritParams ChartConfig
 #'
 #' @return `DensityConfig` object.
@@ -44,6 +44,7 @@ DensityConfig <- new_class(
   package = "rtemis.draw",
   properties = c(
     legend_properties(),
+    caption_properties(),
     list(
       type = prop_chart_type("density"),
       # -- data binding ------------------------------------------------------
@@ -219,7 +220,8 @@ setup_DensityConfig <- function(
   fill_alpha = 0.25,
   mode = "overlap",
   order = "input",
-  zoom = FALSE
+  zoom = FALSE,
+  caption = NULL
 ) {
   clean_integer_args(DensityConfig)
   origin <- origin %||% chart_origin(match.call(), DENSITY_ORIGIN_NAMES)
@@ -254,6 +256,7 @@ setup_DensityConfig <- function(
     xlab = xlab,
     ylab = ylab,
     title = title,
+    caption = caption,
     margin_top = margin_top,
     margin_right = margin_right,
     margin_bottom = margin_bottom,
@@ -325,6 +328,7 @@ method(compile, DensityConfig) <- function(
     xlab = config@xlab,
     ylab = config@ylab,
     title = config@title,
+    caption = config@caption,
     margins = config_margins(config) %||% DEFAULT_MARGINS,
     zoom = config@zoom,
     legend_position = config@legend_position,

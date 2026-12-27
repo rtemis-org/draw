@@ -22,6 +22,7 @@ type Series = {
   data: Item[];
   itemStyle?: { color?: string };
   markLine?: { data: Record<string, unknown>[] };
+  symbol?: string;
   rtemisRepelLabels?: boolean;
   labelLayout?: unknown;
 };
@@ -131,6 +132,34 @@ describe("buildSignificanceOption", () => {
     };
     const bars = buildSignificanceOption(many, { view: "manhattan" });
     expect(bars.xAxis).toMatchObject({ axisLabel: { show: false } });
+  });
+});
+
+describe("display groups", () => {
+  const grouped = {
+    label: ["r", "s", "t", "u"],
+    estimate: [1, 2, 3, 4],
+    p_value: [0, 0.1, 0, 0.2],
+    p_adjusted: [0, 0.1, 0, 0.2],
+    group: ["2", "", "1", null],
+  };
+
+  it("take the given order, then first appearance, without a missing group", () => {
+    const names = (groups: string[] | null = null) =>
+      seriesOf(buildSignificanceOption({ ...grouped, groups }, { group: "g", view: "manhattan" }))
+        .filter((s) => s.type === "bar")
+        .map((s) => s.name);
+    expect(names()).toEqual(["2", "", "1"]);
+    expect(names(["1", "9"])).toEqual(["1", "2", ""]);
+  });
+
+  it("each have a triangle over their capped bars", () => {
+    const option = buildSignificanceOption(grouped, { group: "g", view: "manhattan" });
+    const caps = seriesOf(option).filter((s) => s.symbol === "triangle");
+    expect(caps.map((s) => [s.name, (s.data as unknown[]).length])).toEqual([
+      ["2", 1],
+      ["1", 1],
+    ]);
   });
 });
 

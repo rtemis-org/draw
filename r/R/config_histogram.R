@@ -28,7 +28,7 @@
 #'   the data, and `""` draws no label.
 #' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer
 #'   `[0, Inf)`: Plot margins in pixels.
-#' @inheritParams draw_line legend_position legend_placement legend_title
+#' @inheritParams draw_line caption legend_position legend_placement legend_title
 #' @inheritParams ChartConfig
 #'
 #' @return `HistogramConfig` object.
@@ -44,6 +44,7 @@ HistogramConfig <- new_class(
   package = "rtemis.draw",
   properties = c(
     legend_properties(),
+    caption_properties(),
     # Reuse the density declarations so shared controls have identical schemas.
     DensityConfig@properties[c(
       "mode",
@@ -70,16 +71,23 @@ HistogramConfig <- new_class(
       ),
       # -- semantics ---------------------------------------------------------
       breaks = prop_string(
-        "Sturges",
+        NULL,
+        nullable = TRUE,
         enum = c("Sturges", "Scott", "FD", "Freedman-Diaconis"),
-        description = "Binning rule."
+        description = paste(
+          "Class-count rule. Null puts the edges at multiples of a round",
+          "width, 1, 2, or 5 times a power of ten, in at most 20 bins."
+        )
       ),
       bins = prop_integer(
         NULL,
         nullable = TRUE,
-        min = 1L,
+        min = 2L,
         max = 1000000L,
-        description = "Suggested bin count, passed through hist's pretty breaks."
+        description = paste(
+          "The most bins. The edges are at multiples of the smallest width, 1,",
+          "2, or 5 times a power of ten, that gives at most this many."
+        )
       ),
       bin_edges = prop_array(
         prop_number(),
@@ -266,7 +274,7 @@ HISTOGRAM_ORIGIN_NAMES <- setdiff(
 setup_HistogramConfig <- function(
   x = NULL,
   group = NULL,
-  breaks = "Sturges",
+  breaks = NULL,
   palette = NULL,
   xlab = NULL,
   ylab = NULL,
@@ -297,7 +305,8 @@ setup_HistogramConfig <- function(
   order = "input",
   bin_stat = "count",
   bar_mode = "overlay",
-  zoom = FALSE
+  zoom = FALSE,
+  caption = NULL
 ) {
   clean_integer_args(HistogramConfig)
   origin <- origin %||% chart_origin(match.call(), HISTOGRAM_ORIGIN_NAMES)
@@ -315,7 +324,7 @@ setup_HistogramConfig <- function(
       bin_edges <- breaks
       origin[["bin_edges"]] <- "user"
     }
-    breaks <- "Sturges"
+    breaks <- NULL
     origin[["breaks"]] <- "default"
   }
   if (!is.null(bins)) {
@@ -359,6 +368,7 @@ setup_HistogramConfig <- function(
     xlab = xlab,
     ylab = ylab,
     title = title,
+    caption = caption,
     margin_top = margin_top,
     margin_right = margin_right,
     margin_bottom = margin_bottom,
@@ -466,10 +476,12 @@ method(compile, HistogramConfig) <- function(
     xlab = config@xlab,
     ylab = config@ylab %||% histogram_value_label(config),
     title = config@title,
+    caption = config@caption,
     margins = config_margins(config) %||% DEFAULT_MARGINS,
     zoom = config@zoom,
     legend_position = config@legend_position,
     legend_placement = config@legend_placement,
-    legend_title = config@legend_title
+    legend_title = config@legend_title,
+    is_whole = holds_whole_numbers(lapply(config@x, function(k) data[[k]]))
   )
 }

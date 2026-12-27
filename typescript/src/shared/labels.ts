@@ -1,6 +1,5 @@
 /**
  * Axis names a host derives from a config when the author sets none.
- * spec: draw/shared-builders#bar
  */
 import { asArray, type ColumnNames } from "./source.ts";
 

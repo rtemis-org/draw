@@ -17,7 +17,7 @@ draw_graph(
   color_by_group = FALSE,
   resolution = 1,
   blend_edges = FALSE,
-  palette = palette_colors(rtemis_colors),
+  palette = NULL,
   node_color = rtemis_colors[["teal"]],
   positive_color = NULL,
   negative_color = NULL,
@@ -62,7 +62,8 @@ smaller communities.}
 \item{blend_edges}{Logical: Color each edge as the blend of its two endpoint
 node colors instead of by sign.}
 
-\item{palette}{Character: Categorical colors for communities.}
+\item{palette}{Optional Character: Categorical colors for communities. \code{NULL}
+uses the theme's palette.}
 
 \item{node_color}{Character: Single node color used when \code{color_by_group} is
 \code{FALSE}.}

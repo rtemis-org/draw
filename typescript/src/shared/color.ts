@@ -1,18 +1,34 @@
 /**
  * Color computations shared by the builders, matching R's grDevices where a
  * builder reproduces an R palette.
- * spec: draw/shared-builders#heatmap
  */
 
-/** A `#rrggbb` or `#rrggbbaa` color as red, green, and blue in [0, 255]. */
-function rgbOf(hex: string): [number, number, number] {
-  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})(?:[0-9a-f]{2})?$/i.exec(hex);
-  if (!m) throw new Error(`'${hex}' is not a #rrggbb color.`);
-  return [
-    Number.parseInt(m[1] as string, 16),
-    Number.parseInt(m[2] as string, 16),
-    Number.parseInt(m[3] as string, 16),
-  ];
+/**
+ * The red, green, and blue channels in [0, 255] and the alpha in [0, 1] of a
+ * `#rgb`, `#rrggbb`, `#rrggbbaa`, `rgb()`, or `rgba()` color; null for any
+ * other text, a color name included.
+ */
+export function channelsOf(color: string): [number, number, number, number] | null {
+  const text = color.replace(/\s/g, "").replace(/^#(.)(.)(.)$/, "#$1$1$2$2$3$3");
+  const rgb = /^rgba?\(([\d.]+),([\d.]+),([\d.]+)(?:,([\d.]+))?\)$/i.exec(text);
+  if (rgb) return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3]), Number(rgb[4] ?? 1)];
+  const hex = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})?$/i.exec(text);
+  if (!hex) return null;
+  const [r, g, b, a] = hex.slice(1).map((h) => Number.parseInt(h ?? "ff", 16));
+  return [r as number, g as number, b as number, (a as number) / 255];
+}
+
+/** The red, green, and blue channels of a color that a scale mixes. */
+function rgbOf(color: string): [number, number, number] {
+  const c = channelsOf(color);
+  if (!c) throw new Error(`'${color}' is not a #rrggbb or rgb() color.`);
+  return [c[0], c[1], c[2]];
+}
+
+/** An opaque color with an alpha, as `rgba()`; any other color as it is. */
+export function withAlpha(color: string, alpha: number): string {
+  const c = channelsOf(color);
+  return c?.[3] === 1 ? `rgba(${c[0]}, ${c[1]}, ${c[2]}, ${alpha})` : color;
 }
 
 // A channel in [0, 255] as two hex digits, rounded (R's hcl()) or truncated

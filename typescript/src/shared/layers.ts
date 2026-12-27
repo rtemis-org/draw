@@ -2,7 +2,7 @@
  * Layers a host adds over a built option, such as rtemis.draw's supplied fits
  * (`draw_add_fit()`) and annotations (`draw_annotate()`). A layer travels with
  * the build request and is applied after every build, so it survives a
- * rebuild on a change of color scheme. spec: draw/shared-builders#layers
+ * rebuild on a change of color scheme.
  */
 
 import { fitSurfaceAxes } from "../charts/scatter3d/config.ts";

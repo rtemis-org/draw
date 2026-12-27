@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 import {
   buildHistogramOption,
@@ -6,7 +8,7 @@ import {
 } from "../src/charts/histogram/config.ts";
 import { HISTOGRAM, histogramRenderers } from "../src/charts/histogram/renderers.ts";
 import { tooltipValue } from "../src/shared/format.ts";
-import { RENDERER_NAMES } from "../src/shared/renderers.ts";
+import { RENDERER_NAMES, registerRenderers } from "../src/shared/renderers.ts";
 
 type Series = {
   type: string;
@@ -169,6 +171,78 @@ describe("buildHistogramOption", () => {
     expect(() =>
       buildHistogramOption({ edges: [0, 1], samples: [{ name: "x", n: 1, counts: [1, 0] }] }, {}),
     ).toThrow("one count per bin (1)");
+  });
+});
+
+describe("a histogram of times", () => {
+  const day = (text: string) => Date.parse(`${text}Z`);
+  // Three quarters, of 90, 91, and 92 days.
+  const quarters: HistogramData = {
+    types: { day: "time" },
+    edges: ["2026-01-01", "2026-04-01", "2026-07-01", "2026-10-01"].map((d) => day(`${d}T00:00`)),
+    samples: [{ n: 16, counts: [8, 5, 3] }],
+  };
+  const hours: HistogramData = {
+    types: { taken: "time" },
+    edges: ["06:00", "08:00", "10:00"].map((t) => day(`2026-01-12T${t}`)),
+    samples: [
+      { name: "A", n: 5, counts: [3, 2] },
+      { name: "B", n: 6, counts: [2, 4] },
+    ],
+  };
+
+  it("counts on a time axis in UTC, in bins of unequal width", () => {
+    const option = buildHistogramOption(quarters, { x: "day" });
+    expect(option.xAxis).toMatchObject({ type: "time", axisLabel: { hideOverlap: true } });
+    expect(option.xAxis).not.toHaveProperty("scale");
+    expect(option.useUTC).toBe(true);
+    expect(heightsOf(seriesOf(option)[0])).toEqual([8, 5, 3]);
+    const share = buildHistogramOption(quarters, { x: "day", normalization: "percent" });
+    expect(heightsOf(seriesOf(share)[0])).toEqual([50, 31.25, 18.75]);
+    // A column that the data does not declare a time keeps the rule of widths.
+    expect(() => buildHistogramOption(quarters, { x: "other" })).toThrow("unequal-width bins");
+  });
+
+  it("gives every row of a ridge the time axis", () => {
+    const option = buildHistogramOption(hours, { x: "taken", mode: "ridge" });
+    const [first, last] = [hours.edges[0], hours.edges.at(-1)];
+    for (const axis of option.xAxis as object[])
+      expect(axis).toMatchObject({ type: "time", min: first, max: last });
+  });
+
+  it("stops on what a time axis has no unit for", () => {
+    const build = (config: object) => () => buildHistogramOption(hours, { x: "taken", ...config });
+    expect(build({ density: true })).toThrow("`density` must be false for a time column");
+    expect(build({ normalization: "density" })).toThrow('not "density"');
+    expect(build({ normalization: "count_density" })).toThrow('not "count_density"');
+    expect(build({ bin_stat: "mean" })).toThrow('not "mean"');
+    expect(build({ x: ["taken", "age"] })).toThrow("must all be times or all be numbers");
+  });
+
+  const path = new URL("../../r/inst/htmlwidgets/lib/echarts/echarts.min.js", import.meta.url);
+  it.skipIf(!existsSync(path))("names the edges of a bin in the tooltip as times", () => {
+    const echarts = createRequire(import.meta.url)(path.pathname);
+    registerRenderers(echarts);
+    const tooltip = (data: HistogramData, config: object, series: number, bin: number) => {
+      const chart = echarts.init(null, null, {
+        renderer: "svg",
+        ssr: true,
+        width: 600,
+        height: 400,
+      });
+      const option = buildHistogramOption(data, { ...config });
+      chart.setOption(option);
+      const params = chart.getModel().getSeriesByIndex(series).getDataParams(bin);
+      chart.dispose();
+      const { formatter } = option.tooltip as { formatter: (params: unknown) => string };
+      return formatter({ ...params, marker: "" });
+    };
+    expect(tooltip(hours, { x: "taken", bar_mode: "group" }, 1, 1)).toBe(
+      "B<br/>Lower: 2026-01-12 08:00:00<br/>Upper: 2026-01-12 10:00:00<br/>Count: 4",
+    );
+    expect(tooltip(quarters, { x: "day", normalization: "percent" }, 0, 1)).toBe(
+      "Series 1<br/>Lower: 2026-04-01<br/>Upper: 2026-07-01<br/>Percent: 31.3<br/>Count: 5",
+    );
   });
 });
 

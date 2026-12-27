@@ -5,7 +5,7 @@
  * legend, vertical on the left or right and horizontal on the top or bottom;
  * its title is drawn above a vertical bar, and before a horizontal one when
  * both fit on one line. Reads ECharts' VisualMapOption (component/visualMap/
- * VisualMapModel.ts). spec: draw/shared-builders#keys
+ * VisualMapModel.ts).
  */
 import { fitHeatmap, type HeatmapHints } from "../charts/heatmap/config.ts";
 import type { EChartsInstance, EChartsModule, LooseOption, OptionRecord } from "./instance.ts";
@@ -23,6 +23,8 @@ export interface ColorScaleFitContext {
   readonly title?: string | null;
   /** A heatmap's hints: square cells and the right margin the builder reserved for the scale. */
   readonly heatmap?: Partial<HeatmapHints> | null;
+  /** Pixels at the bottom of the surface that the caption takes. Default 0. */
+  readonly foot?: number;
 }
 
 interface Box {
@@ -120,7 +122,7 @@ export function layoutColorScale(
   let header = gap;
   chart.getModel().eachComponent("title", (component: EChartsInstance) => {
     const t = bounds(component);
-    if (t.width && t.height) header = Math.max(header, t.y + t.height + gap);
+    if (t.width && t.height && t.y < height / 2) header = Math.max(header, t.y + t.height + gap);
   });
   const firstTop = Math.min(...grids.map((g) => px(g.top, height)));
   const extra = inside
@@ -186,7 +188,7 @@ export function layoutColorScale(
         ? grid.y + grid.height - box.height - gap
         : grid.y + gap
       : lower
-        ? height - gap - box.height
+        ? height - (context.foot ?? 0) - gap - box.height
         : header;
   if (title) {
     drawLegendTitle(

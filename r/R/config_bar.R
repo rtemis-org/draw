@@ -28,7 +28,13 @@
 #'   into one series per group, over the distinct categories.
 #' @param aggregate Character \{"none", "sum", "mean", "median"\}: How the `y`
 #'   values of rows sharing a category and group combine into one bar.
-#'   `"none"` draws one bar per row; the other values require `y`.
+#'   `"none"` draws one bar per row; the other values require `y`. Missing
+#'   values are left out of each summary, and a bar without a value is not
+#'   drawn. Numbers of `x` are one where they agree when rounded to 15
+#'   significant digits; two neighbors that round apart stay two bars. Two
+#'   times that read the same on the clock, an hour apart at the end of daylight
+#'   saving time, stop the call where `y` is set; a bar that counts rows holds
+#'   those of both.
 #' @param order Character `{"input", "increasing", "decreasing"}`: Order categories
 #'   by their total across series, retaining ties and placing missing totals last.
 #' @param stack Logical: If TRUE, stack the series instead of grouping them.
@@ -45,7 +51,7 @@
 #'   the data, and `""` draws no label.
 #' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer
 #'   `[0, Inf)`: Plot margins in pixels.
-#' @inheritParams draw_line legend_position legend_placement legend_title
+#' @inheritParams draw_line caption category_label_angle legend_position legend_placement legend_title
 #' @inheritParams ChartConfig
 #'
 #' @return `BarConfig` object.
@@ -61,6 +67,8 @@ BarConfig <- new_class(
   package = "rtemis.draw",
   properties = c(
     legend_properties(),
+    caption_properties(),
+    category_label_properties(),
     list(
       type = prop_chart_type("bar"),
       # -- data binding ------------------------------------------------------
@@ -260,7 +268,9 @@ setup_BarConfig <- function(
   legend_position = "top",
   legend_placement = "outside",
   legend_title = NULL,
-  zoom = FALSE
+  zoom = FALSE,
+  caption = NULL,
+  category_label_angle = 90
 ) {
   clean_integer_args(BarConfig)
   origin <- origin %||% chart_origin(match.call(), BAR_ORIGIN_NAMES)
@@ -280,6 +290,8 @@ setup_BarConfig <- function(
     xlab = xlab,
     ylab = ylab,
     title = title,
+    caption = caption,
+    category_label_angle = category_label_angle,
     margin_top = margin_top,
     margin_right = margin_right,
     margin_bottom = margin_bottom,
@@ -314,7 +326,6 @@ method(resolve, BarConfig) <- function(config, data = NULL, ...) {
 # The option is built in JavaScript by @rtemis/draw, so compiling a bar config
 # gives the request the widget and SVG export pass to `RtemisDraw.builders.bar`:
 # the bound columns with any factor levels, and the config.
-# spec: draw/shared-builders#bar
 method(compile, BarConfig) <- function(config, data = NULL, theme = NULL, ...) {
   if (is.null(config@x)) {
     abort(
@@ -331,6 +342,15 @@ method(compile, BarConfig) <- function(config, data = NULL, theme = NULL, ...) {
   columns <- unique(c(config@x, config@y, config@group))
   for (name in columns) {
     config_column(data, name, if (name %in% config@y) "y" else "x")
+  }
+  report_infinite(data, config@y)
+  data <- measure_columns(data, config@y)
+  report_left_out(list(
+    x = data[[config@x]],
+    group = config_column(data, config@group, "group")
+  ))
+  if (!is.null(config@y)) {
+    check_clock_times(data, config@x, config@group)
   }
   # With `y` unset each bar counts rows; they are counted here, and the
   # builder sums the counts as row frequencies.
@@ -350,6 +370,9 @@ method(compile, BarConfig) <- function(config, data = NULL, theme = NULL, ...) {
       config@y,
       config@aggregate
     )
+  }
+  if (!is.null(config@y)) {
+    check_one_row(config, data)
   }
   BuildRequest(
     type = "bar",

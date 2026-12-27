@@ -65,6 +65,7 @@ CalibrationConfig <- new_class(
   package = "rtemis.draw",
   properties = c(
     legend_properties(),
+    caption_properties(),
     list(
       type = prop_chart_type("calibration"),
       observed = prop_string(
@@ -216,7 +217,8 @@ setup_CalibrationConfig <- function(
   title = NULL,
   dat_path = NULL,
   origin = NULL,
-  writer = NULL
+  writer = NULL,
+  caption = NULL
 ) {
   clean_integer_args(CalibrationConfig)
   origin <- origin %||% chart_origin(match.call(), CALIBRATION_ORIGIN_NAMES)
@@ -246,6 +248,7 @@ setup_CalibrationConfig <- function(
     xlab = xlab,
     ylab = ylab,
     title = title,
+    caption = caption,
     dat_path = dat_path,
     origin = origin,
     writer = writer
@@ -254,7 +257,7 @@ setup_CalibrationConfig <- function(
 
 method(resolve, CalibrationConfig) <- function(config, data = NULL, ...) config
 method(to_list, CalibrationConfig) <- function(x) chart_config_to_list(x)
-# The request for the calibration builder (spec: draw/shared-builders#calibration):
+# The request for the calibration builder:
 # R bins the probabilities, and the builder draws the bins. The builder's
 # aspect hint keeps the plotting area square.
 method(compile, CalibrationConfig) <- function(

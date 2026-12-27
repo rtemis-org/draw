@@ -5,7 +5,6 @@
 // (window.RtemisDraw) builds the laid-out Graphology graph and the node and
 // edge reducers, which rtemislive's GraphCanvas also uses; this binding owns
 // the Sigma instance, the hover tooltip, the title, and theme changes.
-// spec: draw/shared-builders#network
 //
 // graphology, its algorithms, and sigma come from the vendored bundle
 // (window.RtemisGraph), built from r/tools/graph-bundle.
@@ -191,7 +190,18 @@ HTMLWidgets.widget({
 
     return {
       getRenderer: () => sigma,
-      renderValue: (x) => renderGraph(x),
+      // An error stays in this element: thrown on, it would leave the later
+      // widgets of the page undrawn. Its message is written as text.
+      renderValue: (x) => {
+        try {
+          renderGraph(x);
+        } catch (error) {
+          console.error("rtemis-graph:", error);
+          if (sigma) sigma.kill();
+          sigma = null;
+          surface.textContent = "Network error: " + (error?.message ?? error);
+        }
+      },
       resize: (newWidth, newHeight) => {
         if (sigma) {
           sigma.resize();

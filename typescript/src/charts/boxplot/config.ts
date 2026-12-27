@@ -1,7 +1,11 @@
+import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
+import { type CategoryLabelMember, categoryLabels } from "../../shared/category.ts";
+import { withAlpha } from "../../shared/color.ts";
 import { tooltipValue } from "../../shared/format.ts";
 import { axisZoom, cartesianGrid, type MarginMembers } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
-import { type AxisLimits, calcLimits } from "../../shared/limits.ts";
+import { type AxisLimits, calcLimits, finiteRange } from "../../shared/limits.ts";
+import { progressive } from "../../shared/progressive.ts";
 import { asArray, type ColumnNames } from "../../shared/source.ts";
 import { RTEMIS_PALETTE, SIGN_COLORS } from "../../theme/tokens.ts";
 import {
@@ -18,9 +22,12 @@ import {
  * the statistics (`order`, `transform`, `quartiles`, `whisker`, `na_rm`,
  * `bandwidth`, `adjust`, `density_points`, `comparisons`, `observation`) are
  * applied by the host, which computes {@link BoxplotData}.
- * spec: draw/shared-builders#boxplot
  */
-export interface BoxplotChartConfig extends MarginMembers, LegendMembers {
+export interface BoxplotChartConfig
+  extends CaptionMember,
+    CategoryLabelMember,
+    MarginMembers,
+    LegendMembers {
   readonly type?: "boxplot";
   /** Columns to summarize, one box each. */
   readonly x?: ColumnNames | null;
@@ -38,7 +45,7 @@ export interface BoxplotChartConfig extends MarginMembers, LegendMembers {
   readonly bandwidth?: number | null;
   /** Density bandwidth multiplier, used by the host. Default `1`. */
   readonly adjust?: number;
-  /** Density evaluation points, used by the host. Default `128`. */
+  /** Density evaluation points, used by the host. Default `512`. */
   readonly density_points?: number;
   /** Join matching observations in adjacent categories. Default `false`. */
   readonly paired?: boolean;
@@ -52,7 +59,10 @@ export interface BoxplotChartConfig extends MarginMembers, LegendMembers {
   readonly quartiles?: "linear" | "hinges";
   /** IQR multiplier for the whisker fences, applied by the host. Default `1.5`. */
   readonly whisker?: number;
-  /** Observed values drawn over the boxes. Default `"none"`. */
+  /**
+   * Observed values drawn over the boxes, at most 10,000 in a chart. Default
+   * `"outliers"`, and `"none"` for a violin alone.
+   */
   readonly boxpoints?: "none" | "all" | "outliers";
   /** Point diameter in pixels. Default `5`. */
   readonly point_size?: number;
@@ -127,6 +137,8 @@ export const BOXPLOT_CHART_CONFIG_MEMBERS = Object.freeze([
   "xlab",
   "ylab",
   "title",
+  "caption",
+  "category_label_angle",
   "margin_top",
   "margin_right",
   "margin_bottom",
@@ -245,8 +257,16 @@ export function buildBoxplotOption(
         ? "x-axis"
         : "legend"
       : config.group_layout;
-  const cell = (variable: string, level: string | null) =>
-    data.cells.find((c) => c.variable === variable && (c.level ?? null) === level) ?? null;
+  // One map per variable: names are free text, so a joined key could be that of
+  // two pairs. The first of two cells of one pair is drawn.
+  const cells = new Map<string, Map<string | null, BoxplotCell>>();
+  for (const c of data.cells) {
+    const own = cells.get(c.variable) ?? new Map<string | null, BoxplotCell>();
+    cells.set(c.variable, own);
+    const level = c.level ?? null;
+    if (!own.has(level)) own.set(level, c);
+  }
+  const cell = (variable: string, level: string | null) => cells.get(variable)?.get(level) ?? null;
 
   let categories: string[];
   let series: BoxSeries[];
@@ -281,7 +301,7 @@ export function buildBoxplotOption(
     (perBox ? palette[j % palette.length] : palette[s % palette.length]) as string;
   const fillAlpha = config.fill_alpha ?? 0.25;
   const geometry = config.geometry ?? "box";
-  const boxpoints = config.boxpoints ?? "none";
+  const boxpoints = config.boxpoints ?? (geometry === "violin" ? "none" : "outliers");
   const horizontal = config.horizontal ?? false;
   const spread = config.point_spread ?? 0.5;
   const boxSeries = series.map((_, s) => s);
@@ -457,7 +477,7 @@ export function buildBoxplotOption(
     for (const s of series)
       for (const c of s.cells) for (const v of rangeOf(c) ?? []) visible.push(v);
   }
-  let limits = calcLimits(visible, 0) ?? ([0, 1] as AxisLimits);
+  let limits = finiteRange(visible) ?? ([0, 1] as AxisLimits);
   const comparisons = data.comparisons ?? [];
   if (comparisons.length > 0) {
     const resolved = bracketRecords(comparisons, categories, series, limits);
@@ -478,17 +498,19 @@ export function buildBoxplotOption(
   }
   // Drawn marks beyond the box statistics get room at the axis ends.
   const padded =
-    boxpoints !== "none" || geometry !== "box" || config.paired || comparisons.length > 0;
+    overlays.some((o) => o.renderItem === BOXPLOT_POINTS) ||
+    geometry !== "box" ||
+    config.paired ||
+    comparisons.length > 0;
   const valueLimits = config.ylim ?? (padded ? calcLimits(limits, 0.05) : null);
   const axisLimits = valueLimits ?? limits;
 
   const categoryAxis: Record<string, unknown> = {
     type: "category",
     data: categories,
-    // Every box keeps its label; ECharts would otherwise thin them.
-    axisLabel: { interval: 0 },
-    // A horizontal chart lists its categories top to bottom, in reading order.
-    ...(horizontal ? { inverse: true } : {}),
+    // A horizontal chart lists its categories top to bottom, in reading order,
+    // and labels every box; `fitCategoryLabels()` places the labels of a vertical one.
+    ...(horizontal ? { inverse: true, axisLabel: { interval: 0 } } : categoryLabels(config)),
     axisLine: { show: axisLimits[0] <= 0 && axisLimits[1] >= 0, onZero: true },
   };
   const valueAxis: Record<string, unknown> = {
@@ -506,7 +528,7 @@ export function buildBoxplotOption(
   const named = series.filter((s) => s.name !== null);
 
   return {
-    ...(config.title ? { title: { text: config.title } } : {}),
+    ...titleAndCaption(config.title ? { text: config.title } : null, config),
     tooltip: { trigger: "item", valueFormatter: tooltipValue },
     ...(named.length > 0
       ? {
@@ -521,6 +543,7 @@ export function buildBoxplotOption(
     grid,
     ...(dataZoom ? { dataZoom } : {}),
     series: [...boxes, ...overlays, ...layers],
+    ...progressive([...overlays, ...layers]),
     ...(appearance.animation === undefined ? {} : { animation: appearance.animation }),
   };
 }
@@ -543,14 +566,6 @@ export function radicalInverse(index: number): number {
     weight /= 2;
   }
   return value - 0.5;
-}
-
-/** A `#rrggbb` color with an alpha, as `rgba()`; any other color as it is. */
-function withAlpha(color: string, alpha: number): string {
-  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(color);
-  if (!m) return color;
-  const [r, g, b] = [m[1], m[2], m[3]].map((h) => Number.parseInt(h as string, 16));
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
 /**
@@ -596,9 +611,10 @@ function bracketRecords(
     positions.push(position);
     return [from, to, position, fromSeries, toSeries, c.label];
   });
-  const extended = calcLimits(
-    [...limits, ...positions.map((p) => p - span * 0.04), ...positions.map((p) => p + span * 0.12)],
-    0,
-  );
+  const extended = finiteRange([
+    ...limits,
+    ...positions.map((p) => p - span * 0.04),
+    ...positions.map((p) => p + span * 0.12),
+  ]);
   return { records, limits: extended ?? limits };
 }

@@ -30,7 +30,11 @@ test_that("malformed pairs fail before concatenation or recycling", {
   expect_error(true_pred_data(list(1:3), list(1:3), group = 1:3), "list names")
   expect_error(true_pred_data(matrix(1:6, ncol = 2L), 1:6), "single-column")
   expect_error(true_pred_data(letters[1:3], 1:3), "numeric vectors")
-  expect_error(true_pred_data(c(1, Inf), c(1, 2)), "infinite")
+  expect_message(
+    pairs <- true_pred_data(c(1, Inf, 3), c(1, 2, 3)),
+    "Left out 1 row without a finite value"
+  )
+  expect_equal(pairs[["true"]], c(1, 3))
   expect_error(true_pred_data(c(NA_real_, 2), c(1, NA_real_)), "complete")
   expect_error(true_pred_data(1:3, 1:3, group = "a"), "one value")
   expect_error(true_pred_data(list(NULL), list(NULL)), "at least one set")

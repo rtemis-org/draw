@@ -1,12 +1,15 @@
-import { formatNumber } from "../../shared/format.ts";
+import { escapeHtml, formatNumber } from "../../shared/format.ts";
 import { DEFAULT_MARGIN, type MarginMembers } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { type AxisLimits, calcLimits, DEFAULT_PAD } from "../../shared/limits.ts";
+import { progressive } from "../../shared/progressive.ts";
 import {
   asArray,
   type ColumnNames,
+  categoryText,
   column,
   distinct,
+  levelsOf,
   numberOrNull,
   type TabularData,
 } from "../../shared/source.ts";
@@ -19,7 +22,6 @@ import { autoAlpha } from "../scatter/config.ts";
  * An instance of the `chart/pairs/v1` schema, written by rtemis.draw's
  * `PairsConfig` class. Every member is optional. `cor_method` is applied by
  * the host, which computes {@link PairsData}.
- * spec: draw/pairs#cells
  */
 export interface PairsChartConfig extends MarginMembers, LegendMembers {
   readonly type?: "pairs";
@@ -74,7 +76,7 @@ export type CorrelationMethod = "pearson" | "spearman" | "kendall";
 /**
  * An association: a correlation of two numeric variables, the correlation
  * ratio η of a categorical and a numeric variable, or Cramér's V of two
- * categorical variables. spec: draw/pairs#cells
+ * categorical variables.
  */
 export type AssociationStatistic = CorrelationMethod | "eta" | "cramer";
 
@@ -171,7 +173,6 @@ export const PAIRS_CATEGORY_WIDTH = 72;
  * Points over every scatterplot above which each series draws as one shape
  * (ECharts' large mode), which looks like normal mode on canvas and whose SVG
  * output is about a quarter of the size, without the darkening of overlaps.
- * spec: draw/pairs#rendering
  */
 export const PAIRS_LARGE_POINTS = 20000;
 
@@ -202,7 +203,6 @@ export function associationValue(value: number | null): string {
  * `grid[0]` holds no axes: it is the plotting area, which the legend layout
  * reads and narrows, and `fitPairs()` divides into the cells, `grid[1]`
  * onward in row order. The points of every cell read one dataset per group.
- * spec: draw/pairs#rendering
  */
 export function buildPairsOption(
   data: PairsData,
@@ -216,25 +216,25 @@ export function buildPairsOption(
   }
   const mirror = config.upper_panel === "mirror";
   const columns = variables.map((name) => column(data.columns, name, "variables"));
-  const levels = variables.map((name) => data.levels?.[name] ?? null);
+  const levels = variables.map((name) => levelsOf(data, name) ?? null);
   // A categorical variable's values are the indices of its categories.
   const values = columns.map((cells, i) => {
     const categories = levels[i];
     if (!categories) return cells.map((v) => numberOrNull(v));
     const index = new Map(categories.map((level, j) => [level, j]));
     return cells.map((v) =>
-      v === null || v === undefined ? null : (index.get(String(v)) ?? null),
+      v === null || v === undefined ? null : (index.get(categoryText(v)) ?? null),
     );
   });
   const rowGroups = config.group
     ? column(data.columns, config.group, "group").map((v) =>
-        v === null || v === undefined ? null : String(v),
+        v === null || v === undefined ? null : categoryText(v),
       )
     : null;
   const groups = rowGroups
     ? distinct(
         rowGroups.filter((v) => v !== null),
-        data.levels?.[config.group as string],
+        levelsOf(data, config.group as string),
       )
     : null;
   const names = groups ?? [ALL_ROWS];
@@ -436,20 +436,22 @@ export function buildPairsOption(
 
   const palette = asArray(config.palette);
   const colors = palette.length > 0 ? palette : appearance.palette;
+  const dataset = rowsOf.map((rows) => ({
+    dimensions: variables.map((_, i) => ({ name: `v${i}`, type: "number" })),
+    source: rows.map((row) => values.map((v, i) => (levels[i] ? null : v[row]))),
+  }));
   return {
     ...(config.title ? { title: { text: config.title } } : {}),
     ...(colors && colors.length > 0 ? { color: [...colors] } : {}),
     tooltip: { trigger: "item" },
     ...(groups ? { legend: { data: groups, itemStyle: { opacity: 1 } } } : {}),
-    dataset: rowsOf.map((rows) => ({
-      dimensions: variables.map((_, i) => ({ name: `v${i}`, type: "number" })),
-      source: rows.map((row) => values.map((v, i) => (levels[i] ? null : v[row]))),
-    })),
+    dataset,
     grid,
     xAxis,
     yAxis,
     ...(visualMap.length > 0 ? { visualMap } : {}),
     series: [...points, ...curves, ...summaries, ...texts],
+    ...progressive([...points, ...dataset]),
     ...(appearance.animation === undefined ? {} : { animation: appearance.animation }),
   };
 }
@@ -524,8 +526,8 @@ function boxSeries(
           const j = (params as { dataIndex: number }).dataIndex;
           const [low, q1, median, q3, high] = boxes[j]?.stats ?? [];
           return [
-            `${html(group)}: ${html(categories[j])}`,
-            `<b>${html(name)}</b>`,
+            `${escapeHtml(group)}: ${escapeHtml(categories[j])}`,
+            `<b>${escapeHtml(name)}</b>`,
             `Upper whisker: ${formatNumber(high)}`,
             `Q3: ${formatNumber(q3)}`,
             `Median: ${formatNumber(median)}`,
@@ -549,7 +551,7 @@ function boxSeries(
               formatter: (params: unknown) => {
                 const at = (params as { value: readonly number[] }).value;
                 const [j, v] = options.vertical ? at : [at[1], at[0]];
-                return `${html(group)}: ${html(categories[j as number])}<br/>${html(name)}: ${formatNumber(v)}`;
+                return `${escapeHtml(group)}: ${escapeHtml(categories[j as number])}<br/>${escapeHtml(name)}: ${formatNumber(v)}`;
               },
             },
           },
@@ -570,7 +572,9 @@ function countTooltip(
     const n = at[at.length - 1] as number;
     const share = total ? ` (${((100 * n) / total).toFixed(1)}%)` : "";
     return [
-      ...names.map((name, i) => `${html(name)}: ${html(categories[i]?.[at[i] as number])}`),
+      ...names.map(
+        (name, i) => `${escapeHtml(name)}: ${escapeHtml(categories[i]?.[at[i] as number])}`,
+      ),
       `n = ${formatCount(n)}${share}`,
     ].join("<br/>");
   };
@@ -677,12 +681,6 @@ function escapeFormatter(text: string): () => string {
   return () => text;
 }
 
-const html = (s: unknown) =>
-  String(s).replace(
-    /[&<>"]/g,
-    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] as string,
-  );
-
 function pointTooltip(
   c: number,
   r: number,
@@ -694,9 +692,9 @@ function pointTooltip(
     const p = params as { marker?: string; seriesName?: string; value?: unknown };
     const row = (Array.isArray(p.value) ? p.value : []) as unknown[];
     return [
-      ...(grouped ? [`${p.marker ?? ""}${html(p.seriesName)}`] : []),
-      `${html(x)}: ${html(formatNumber(row[c]))}`,
-      `${html(y)}: ${html(formatNumber(row[r]))}`,
+      ...(grouped ? [`${p.marker ?? ""}${escapeHtml(p.seriesName)}`] : []),
+      `${escapeHtml(x)}: ${escapeHtml(formatNumber(row[c]))}`,
+      `${escapeHtml(y)}: ${escapeHtml(formatNumber(row[r]))}`,
     ].join("<br/>");
   };
 }
@@ -712,10 +710,10 @@ const STATISTIC_NAMES: Readonly<Record<AssociationStatistic, string>> = Object.f
 function associationTooltip(association: PairAssociation): () => string {
   const symbol = ASSOCIATION_SYMBOLS[association.statistic];
   const line = (name: string, value: number | null, n: number) =>
-    `${html(name)}: ${symbol} = ${associationValue(value)}, n = ${n}`;
+    `${escapeHtml(name)}: ${symbol} = ${associationValue(value)}, n = ${n}`;
   return () =>
     [
-      `<b>${association.variables.map(html).join(", ")}</b>`,
+      `<b>${association.variables.map(escapeHtml).join(", ")}</b>`,
       STATISTIC_NAMES[association.statistic],
       line(ALL_ROWS, association.value, association.n),
       ...(association.groups ?? []).map((g) => line(g.name, g.value, g.n)),

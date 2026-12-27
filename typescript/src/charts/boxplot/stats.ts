@@ -1,7 +1,6 @@
 /**
  * Box statistics of one sample, as rtemis.draw's `boxplot_summary()` computes
  * them, for a host that summarizes values in memory.
- * spec: draw/shared-builders#boxplot
  */
 
 /** The quartile convention and the whisker fence multiplier. */

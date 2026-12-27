@@ -1,10 +1,13 @@
 # draw_boxplot.R
-# spec: draw/first-cran-release#metric-distributions
+
+# The most observations a box plot draws as points.
+MOST_BOXPLOT_POINTS <- 10000L
 
 #' Validate boxplot observations without computing quantiles
-#' @param x Numeric: Finite or missing observations.
+#' @param x Numeric: Observations, optionally missing.
 #' @inheritParams draw_boxplot
-#' @return Numeric: Validated observations, retaining missing values.
+#' @return Numeric: Validated observations, retaining missing values. An infinite
+#'   value has no place on an axis and is missing.
 #' @keywords internal
 #' @noRd
 boxplot_values <- new_generic("boxplot_values", "x")
@@ -12,14 +15,13 @@ method(boxplot_values, class_any) <- function(x, na_rm = TRUE) {
   if (is.logical(x) && all(is.na(x))) {
     x <- as.numeric(x)
   }
-  if (
-    !is.numeric(x) || is.complex(x) || !is.null(dim(x)) || any(is.infinite(x))
-  ) {
+  if (!is.numeric(x) || is.complex(x) || !is.null(dim(x))) {
     abort(
-      "Supply numeric boxplot values that are finite or NA.",
+      "`x` must hold numeric vectors.",
       class = c("rtemis_value_error", "rtemis_input_error")
     )
   }
+  x[is.infinite(x)] <- NA
   if (!na_rm && anyNA(x)) {
     abort(
       "Remove missing boxplot values or set `na_rm = TRUE`.",
@@ -83,7 +85,6 @@ method(boxplot_summary, class_any) <- function(
 #' and group level: the five plotting statistics, the count, the observed
 #' range, the drawn points, the violin profile, and, for `paired`, every value
 #' with its identifier. Orders the categories as `order` says.
-#' spec: draw/shared-builders#boxplot
 #' @inheritParams draw_boxplot
 #' @return [BuildRequest] of type `"boxplot"`.
 #' @keywords internal
@@ -105,7 +106,7 @@ method(boxplot_option, class_any) <- function(
   observation = NULL,
   quartiles = "linear",
   whisker = 1.5,
-  boxpoints = "none",
+  boxpoints = if (geometry == "violin") "none" else "outliers",
   point_size = 5,
   point_alpha = .6,
   point_spread = .5,
@@ -113,7 +114,7 @@ method(boxplot_option, class_any) <- function(
   geometry = "box",
   bandwidth = NULL,
   adjust = 1,
-  density_points = 128L,
+  density_points = 512L,
   paired = FALSE,
   pair_alpha = .35,
   pair_width = 1,
@@ -126,7 +127,9 @@ method(boxplot_option, class_any) <- function(
   ylim = NULL,
   legend_position = "top",
   legend_placement = "outside",
-  legend_title = NULL
+  legend_title = NULL,
+  caption = NULL,
+  category_label_angle = 90
 ) {
   check_zoom_flag(zoom)
   margin <- pixel_margins(margins)
@@ -146,8 +149,9 @@ method(boxplot_option, class_any) <- function(
       class = c("rtemis_null_input", "rtemis_input_error")
     )
   }
-  # Reject invalid values before filtering missing groups, including Inf in
-  # otherwise excluded rows. Group order follows `group_levels()`.
+  # Reject invalid values before filtering missing groups. Group order follows
+  # `group_levels()`.
+  infinite <- any(vapply(x, function(v) any(is.infinite(v)), logical(1L)))
   x <- lapply(x, boxplot_values, na_rm = na_rm)
   x <- lapply(x, boxplot_transform, transform = transform)
   sizes <- lengths(x)
@@ -174,6 +178,17 @@ method(boxplot_option, class_any) <- function(
   if (is.null(variables) || anyNA(variables) || any(!nzchar(variables))) {
     variables <- paste("Variable", seq_along(x))
   }
+  repeated <- unique(variables[duplicated(variables)])
+  if (length(repeated)) {
+    abort(
+      "`x` must name each column once; '",
+      repeated[[1L]],
+      "' names ",
+      sum(variables == repeated[[1L]]),
+      " of them.",
+      class = c("rtemis_value_error", "rtemis_input_error")
+    )
+  }
   names(x) <- variables
   if (!is.null(labels) && length(labels) != length(x)) {
     abort(
@@ -197,11 +212,20 @@ method(boxplot_option, class_any) <- function(
   } else {
     group_layout
   }
+  # Two categories of one name would share a place on the axis.
+  repeated <- anyDuplicated(names(variables))
+  if (repeated && layout != "x-axis") {
+    abort_data(
+      "`labels` must hold a different label for each column of `x`. It held '",
+      names(variables)[[repeated]],
+      "' more than once."
+    )
+  }
   rows_of <- function(variable, level) {
     if (is.null(level)) {
       seq_along(x[[variable]])
     } else {
-      which(!is.na(group) & as.character(group) == level)
+      which(!is.na(group) & chart_text(group) == level)
     }
   }
   # `order` sorts the categories by their values pooled across series.
@@ -237,7 +261,7 @@ method(boxplot_option, class_any) <- function(
       ids <- if (is.null(observation)) {
         as.character(rows)
       } else {
-        as.character(observation[rows])
+        chart_text(observation[rows])
       }
       if (paired && anyDuplicated(ids[at])) {
         abort(
@@ -251,14 +275,13 @@ method(boxplot_option, class_any) <- function(
         outliers = which(summary[["outlier"]]),
         integer()
       )
+      # A data frame is written as one JSON object per row.
       observations <- function(k) {
-        lapply(k, function(i) {
-          list(
-            value = jsonlite::unbox(values[[at[[i]]]]),
-            id = jsonlite::unbox(ids[[at[[i]]]]),
-            index = jsonlite::unbox(rows[[at[[i]]]])
-          )
-        })
+        data.frame(
+          value = values[at[k]],
+          id = ids[at[k]],
+          index = rows[at[k]]
+        )
       }
       cell <- list(
         variable = jsonlite::unbox(variable),
@@ -301,11 +324,38 @@ method(boxplot_option, class_any) <- function(
     msg(
       "Removed",
       missing,
-      "NA",
+      if (infinite) "NA or infinite" else "NA",
       ngettext(missing, "value", "values"),
       "from data",
       verbosity = verbosity
     )
+  }
+  n_points <- sum(vapply(cells, function(cell) nrow(cell[["points"]]), 1L))
+  if (n_points > MOST_BOXPLOT_POINTS) {
+    counted <- format(n_points, big.mark = ",")
+    most <- format(MOST_BOXPLOT_POINTS, big.mark = ",")
+    if (boxpoints == "all") {
+      abort(
+        "`boxpoints = \"all\"` must draw at most ",
+        most,
+        " values, not ",
+        counted,
+        ". Use `boxpoints = \"outliers\"`.",
+        class = c("rtemis_value_error", "rtemis_input_error")
+      )
+    }
+    msg(
+      "Drew the boxes without their",
+      counted,
+      "outliers: a chart draws at most",
+      paste0(most, "."),
+      verbosity = verbosity
+    )
+    boxpoints <- "none"
+    cells <- lapply(cells, function(cell) {
+      cell[["points"]] <- cell[["points"]][0L, ]
+      cell
+    })
   }
   # One column whose group levels are the categories names the value axis
   # after the column; in the legend layout the column is itself the category.
@@ -342,6 +392,8 @@ method(boxplot_option, class_any) <- function(
     xlab = xlab %||% if (horizontal) value_name,
     ylab = ylab %||% if (!horizontal) value_name,
     title = title,
+    caption = caption,
+    category_label_angle = category_label_angle,
     margin_top = margin[["top"]],
     margin_right = margin[["right"]],
     margin_bottom = margin[["bottom"]],
@@ -366,7 +418,7 @@ method(boxplot_option, class_any) <- function(
       auto_unbox = FALSE,
       na = "null",
       null = "null",
-      digits = NA
+      digits = JSON_DIGITS
     )),
     config = config_members(config),
     appearance = list()
@@ -420,7 +472,8 @@ method(boxplot_option, class_any) <- function(
 #' @param x Numeric or List: Numeric vectors, one per box; named lists supply
 #'   category labels. With `group`, every vector must match its length.
 #' @param labels Optional Character: One category label per vector. A single
-#'   grouped vector uses group labels instead.
+#'   grouped vector uses group labels instead. Labels that do not fit side by
+#'   side are turned; see "Category labels" in [draw_bar()].
 #' @param group Optional Atomic vector or single-column data frame: Group
 #'   identities, ordered by factor level, or by first appearance for other
 #'   vectors. The column name does not add a legend or heading; both input forms
@@ -440,7 +493,10 @@ method(boxplot_option, class_any) <- function(
 #' @param quartiles Character \{"linear", "hinges"\}: Quartile convention.
 #' @param whisker Numeric `[0, Inf)`: Finite IQR fence multiplier;
 #'   zero uses full-range whiskers.
-#' @param boxpoints Character \{"none", "all", "outliers"\}: Values to overlay.
+#' @param boxpoints Character \{"none", "all", "outliers"\}: Values to overlay, at
+#'   most 10,000 in a chart. A box draws its outliers by default, and a violin
+#'   alone no points. Above 10,000 outliers the boxes stand alone, and a message
+#'   gives the number; `"all"` stops the call above 10,000 values.
 #' @param point_size Numeric `(0, Inf)`: Finite point diameter in pixels.
 #' @param point_alpha Numeric `[0, 1]`: Point opacity.
 #' @param point_spread Numeric `[0, 1]`: Fraction of box width occupied by offsets.
@@ -476,7 +532,7 @@ method(boxplot_option, class_any) <- function(
 #' draw_boxplot(list(Training = c(.8, .9, .85), Test = c(.7, .8, .75)),
 #'   boxpoints = "all", observation = c("Fold1", "Fold2", "Fold3"))
 #' draw_boxplot(iris["Sepal.Length"], group = iris["Species"])
-#' @inheritParams draw_line legend_position legend_placement legend_title
+#' @inheritParams draw_line caption category_label_angle legend_position legend_placement legend_title
 draw_boxplot <- function(
   x,
   labels = NULL,
@@ -498,7 +554,7 @@ draw_boxplot <- function(
   observation = NULL,
   quartiles = "linear",
   whisker = 1.5,
-  boxpoints = "none",
+  boxpoints = if (geometry == "violin") "none" else "outliers",
   point_size = 5,
   point_alpha = .6,
   point_spread = .5,
@@ -509,7 +565,7 @@ draw_boxplot <- function(
   geometry = "box",
   bandwidth = NULL,
   adjust = 1,
-  density_points = 128L,
+  density_points = 512L,
   paired = FALSE,
   pair_alpha = .35,
   pair_width = 1,
@@ -519,8 +575,11 @@ draw_boxplot <- function(
   zoom = FALSE,
   group_layout = "auto",
   color_by_group = FALSE,
-  ylim = NULL
+  ylim = NULL,
+  caption = NULL,
+  category_label_angle = 90
 ) {
+  x <- as_doubles(x)
   request <- boxplot_option(
     x = x,
     labels = labels,
@@ -532,6 +591,8 @@ draw_boxplot <- function(
     xlab = xlab,
     ylab = ylab,
     title = title,
+    caption = caption,
+    category_label_angle = category_label_angle,
     margins = margins,
     verbosity = verbosity,
     observation = observation,

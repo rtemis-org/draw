@@ -25,7 +25,7 @@ draw_heatmap(
   colormap = NULL,
   zlim = NULL,
   show_values = FALSE,
-  value_digits = 2L,
+  value_digits = NULL,
   show_colorbar = TRUE,
   colorbar_orient = "vertical",
   title = NULL,
@@ -45,7 +45,10 @@ draw_heatmap(
   col_colors = NULL,
   show_notes = FALSE,
   row_cut = NULL,
-  col_cut = NULL
+  col_cut = NULL,
+  caption = NULL,
+  xlab = NULL,
+  ylab = NULL
 )
 }
 \arguments{
@@ -127,8 +130,10 @@ recommended.}
 \item{show_values}{Logical: Whether to print the cell value as a label inside
 each cell.}
 
-\item{value_digits}{Integer: Decimal places used in cell labels and the
-tooltip, written as \code{\link[rtemis.core:ddSci]{rtemis.core::ddSci()}} writes them.}
+\item{value_digits}{Optional Integer \verb{[0, Inf)}: Decimal places of the printed
+values, the tooltip, and the color scale, written as
+\code{\link[rtemis.core:ddSci]{rtemis.core::ddSci()}} writes them. \code{NULL} takes 0 where the values and the
+limits of the color scale are whole numbers, such as counts, and 2 otherwise.}
 
 \item{show_colorbar}{Logical: Whether to display the continuous color-scale bar.}
 
@@ -189,6 +194,13 @@ Long notes truncate to the cell width; hover retains the full text.}
 \item{row_cut, col_cut}{Optional Integer: Number of clusters for branch coloring.
 A cut requires a supplied or computed tree. Cross-cluster branches stay gray
 (or \code{dendro_color}); within-cluster branches share a deterministic color.}
+
+\item{caption}{Optional Character: Text drawn below the plot, at the left, in
+the subtitle color and size of the theme. It wraps to the width of the
+chart, and the bottom margin grows by its height. \code{NULL} draws none.}
+
+\item{xlab, ylab}{Optional Character: Names of the columns' axis and the rows'
+axis. \code{NULL} and \code{""} draw none.}
 }
 \value{
 htmlwidget: Widget object.
@@ -206,5 +218,14 @@ are reordered accordingly.  When \code{cluster_rows} or \code{cluster_cols} is \
 panel is rendered alongside the heatmap as an ECharts custom series.
 }
 \examples{
-draw_heatmap(cor(mtcars[, 1:5]), title = "Correlation")
+draw_heatmap(cor(mtcars[, 1:5]), legend_title = "Correlation")
+
+# Counts are written as whole numbers
+draw_heatmap(
+  table(mtcars$cyl, mtcars$gear),
+  show_values = TRUE,
+  xlab = "Gears",
+  ylab = "Cylinders",
+  legend_title = "Cars"
+)
 }

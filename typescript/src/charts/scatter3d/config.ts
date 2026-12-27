@@ -1,11 +1,13 @@
 import type { FitMembers } from "../../shared/fit.ts";
-import { formatNumber, tickLabel } from "../../shared/format.ts";
+import { escapeHtml, formatNumber, tickLabel } from "../../shared/format.ts";
 import { type NiceAxis, niceAxis } from "../../shared/limits.ts";
 import {
   asArray,
   type ColumnNames,
+  categoryText,
   column,
   distinct,
+  levelsOf,
   type TabularData,
 } from "../../shared/source.ts";
 import { autoAlpha } from "../scatter/config.ts";
@@ -16,7 +18,6 @@ import { autoAlpha } from "../scatter/config.ts";
  * numeric columns and are required to draw. `fit`, `fit_params`, and `n_fit`
  * name the surface the host fits; the builder draws the surfaces the data
  * carries.
- * spec: draw/shared-builders#scatter3d
  */
 export interface Scatter3DChartConfig extends Pick<FitMembers, "fit_params"> {
   readonly type?: "scatter3d";
@@ -113,7 +114,10 @@ export interface Surface3D {
 
 /** A 3D scatter chart's data: the bound columns and the surfaces the host computed. */
 export interface Scatter3DData extends TabularData {
-  readonly surfaces?: readonly Surface3D[];
+  /** Each named after its group, as the group's column holds it, or by a name of its own. */
+  readonly surfaces?: readonly (Omit<Surface3D, "name"> & {
+    readonly name: string | number | boolean;
+  })[];
 }
 
 /** Theme values the builder needs. */
@@ -224,7 +228,6 @@ function valueAxis(min: number, max: number): { min: number; max: number; interv
  * group column's level order, otherwise first appearance; rows missing a
  * coordinate or the group are left out, and break paths. The legend lists
  * the groups and the surfaces not named after one, when there are two or more.
- * spec: draw/shared-builders#scatter3d
  */
 export function buildScatter3DOption(
   data: Scatter3DData,
@@ -241,7 +244,7 @@ export function buildScatter3DOption(
   const group = xs.map((_, i) => {
     if (!rawGroup) return OBSERVATIONS;
     const g = rawGroup[i];
-    return isMissing(g) ? null : String(g);
+    return isMissing(g) ? null : categoryText(g);
   });
   const keep = xs.map(
     (x, i) => x !== null && ys[i] !== null && zs[i] !== null && group[i] !== null,
@@ -251,7 +254,7 @@ export function buildScatter3DOption(
     throw new Error("A 3D scatter chart needs at least one complete observation.");
   const groups = distinct(
     group.filter((g, i): g is string => keep[i] === true && g !== null),
-    config.group ? data.levels?.[config.group] : undefined,
+    config.group ? levelsOf(data, config.group) : undefined,
   );
   const mode = config.mode ?? "points";
   const opacity = config.opacity ?? (mode === "lines" ? 1 : autoAlpha(complete));
@@ -298,7 +301,7 @@ export function buildScatter3DOption(
   if (series.length === 0) {
     throw new Error("A 3D path needs at least two consecutive complete observations in a group.");
   }
-  const surfaces = data.surfaces ?? [];
+  const surfaces = (data.surfaces ?? []).map((s) => ({ ...s, name: categoryText(s.name) }));
   // A surface named after a group shares its entry; any other adds one.
   const legendNames = [...new Set([...groups, ...surfaces.map((surface) => surface.name)])];
   for (const surface of surfaces) series.push(surfaceSeries(surface, config.fit_alpha ?? 0.35));
@@ -331,8 +334,8 @@ export function buildScatter3DOption(
       trigger: "item",
       formatter: (p: { marker?: string; seriesName?: string; value?: unknown }) => {
         const v = Array.isArray(p.value) ? p.value : [];
-        const lines = labels.map((name, d) => `${name}: ${formatNumber(v[d])}`);
-        return [`${p.marker ?? ""}${p.seriesName ?? ""}`, ...lines].join("<br/>");
+        const lines = labels.map((name, d) => `${escapeHtml(name)}: ${formatNumber(v[d])}`);
+        return [`${p.marker ?? ""}${escapeHtml(p.seriesName ?? "")}`, ...lines].join("<br/>");
       },
     },
     legend: legendNames.length > 1 ? { data: legendNames } : { show: false },

@@ -35,4 +35,5 @@ docs/
 
 # testthat: reproductions of failed expectations, and snapshots not yet accepted
 tests/testthat/_problems/
+tests/testthat/testthat-problems.rds
 tests/testthat/_snaps/**/*.new.*

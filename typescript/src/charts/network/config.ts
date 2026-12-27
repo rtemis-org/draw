@@ -1,4 +1,5 @@
-import { asArray, type ColumnNames } from "../../shared/source.ts";
+import { channelsOf } from "../../shared/color.ts";
+import { asArray, type ColumnNames, isWhole } from "../../shared/source.ts";
 import { RTEMIS_PALETTE, SIGN_COLORS } from "../../theme/tokens.ts";
 
 /** A network layout: ForceAtlas2, a ring ordered by community, nested community circles, or random. */
@@ -9,7 +10,6 @@ export type NetworkLayout = "force" | "circular" | "circlepack" | "random";
  * `NetworkConfig` class. Every member is optional. `directed`, `threshold`,
  * and `self_loops` describe the graph the host builds from its data; the
  * other members describe its layout and its look.
- * spec: draw/shared-builders#network
  */
 export interface NetworkChartConfig {
   readonly type?: "network";
@@ -188,20 +188,36 @@ function seededRandom(start: number): () => number {
   };
 }
 
-const absWeight = (e: GraphEdge) => Math.abs(e.weight ?? 1);
+/** The weight of an edge, or `null` where it has none. */
+const weightOf = (e: GraphEdge) =>
+  e.weight === undefined || Number.isNaN(e.weight) ? null : e.weight;
+
+const absWeight = (e: GraphEdge) => Math.abs(weightOf(e) ?? 1);
+
+/**
+ * Whether two weights of one pair of nodes are the same: they differ by at most
+ * 1e-9 of the largest weight of the network, the rounding of a computed matrix,
+ * or, for two whole numbers up to 2^53, they are equal.
+ */
+function sameWeight(a: number | null, b: number | null, largest: number): boolean {
+  if (a === null || b === null || a === b) return a === b;
+  return !(isWhole(a) && isWhole(b)) && Math.abs(a - b) <= 1e-9 * largest;
+}
 
 /**
  * The Graphology graph of a network, laid out: nodes in model order with
- * their label, value, and normalized value; the first edge of each node
- * pair, in model order, keyed by its index, skipping an edge whose node is
- * missing, with its absolute weight over the largest among the edges kept;
+ * their label, value, and normalized value; one edge of each node pair, in
+ * model order, keyed by its index, skipping an edge whose node is missing,
+ * with its absolute weight over the largest among the edges kept. Edges of one
+ * pair are one edge where their weights ({@link sameWeight}) and signs agree,
+ * and an error where they differ; a weight too small to show has no sign. An
+ * infinite weight is an error;
  * Louvain communities at `cluster_resolution`, with edges of
  * negative sign weighted 0; and node positions from `layout`, ForceAtlas2
  * running 200 iterations from random starting positions. One generator,
  * seeded by `seed`, drives Louvain, the starting positions, and the
  * circlepack and random layouts, so the same model and config give the same
  * graph.
- * spec: draw/shared-builders#network
  */
 export function buildNetworkGraph<G extends NetworkGraph>(
   model: GraphModel,
@@ -226,14 +242,37 @@ export function buildNetworkGraph<G extends NetworkGraph>(
     });
   });
   const kept: GraphEdge[] = [];
-  const pairs = new Set<string>();
+  const pairs = new Map<string, GraphEdge>();
+  let largest = 0;
+  for (const e of model.edges) {
+    const weight = Math.abs(weightOf(e) ?? 0);
+    if (weight === Infinity) {
+      throw new Error(
+        `The weight of an edge must be finite or missing. The edge from '${e.source}' to '${e.target}' held ${e.weight}.`,
+      );
+    }
+    largest = Math.max(largest, weight);
+  }
   for (const e of model.edges) {
     if (!graph.hasNode(e.source) || !graph.hasNode(e.target)) continue;
     const pair = JSON.stringify(
       model.directed || e.source <= e.target ? [e.source, e.target] : [e.target, e.source],
     );
-    if (pairs.has(pair)) continue;
-    pairs.add(pair);
+    const drawn = pairs.get(pair);
+    if (drawn) {
+      const weight = weightOf(e);
+      const unsigned = weight !== null && Math.abs(weight) <= 1e-9 * largest;
+      if (
+        sameWeight(weightOf(drawn), weight, largest) &&
+        (unsigned || (drawn.sign ?? null) === (e.sign ?? null))
+      ) {
+        continue;
+      }
+      throw new Error(
+        `Each pair of nodes must have one edge. Two edges join '${e.source}' and '${e.target}' with different weights or signs. Combine them before building.`,
+      );
+    }
+    pairs.set(pair, e);
     kept.push(e);
   }
   const maxWeight = kept.reduce((m, e) => Math.max(m, absWeight(e)), 1e-9);
@@ -308,24 +347,23 @@ const FADED_ALPHA = 77;
 /** Color of an edge of neither sign. */
 export const NEUTRAL_EDGE_COLOR = "#9aa0a6";
 
-const HEX6 = /^#[0-9a-f]{6}$/i;
+/** Channels in [0, 255] as a hex color. */
+const hexOf = (channels: readonly number[]) =>
+  `#${channels.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`;
 
-/** A `#rrggbb` color with an alpha channel of 0 to 255; another color unchanged. */
+/** An opaque color with an alpha channel of 0 to 255; another color unchanged. */
 function withAlpha(color: string, alpha: number): string {
-  if (!HEX6.test(color)) return color;
-  const a = Math.max(0, Math.min(255, Math.round(alpha)));
-  return `${color}${a.toString(16).padStart(2, "0")}`;
+  const c = channelsOf(color);
+  if (c?.[3] !== 1) return color;
+  return hexOf([...c.slice(0, 3), Math.max(0, Math.min(255, alpha))]);
 }
 
-/** The channel-wise mean of two `#rrggbb` colors; the first color when either is not `#rrggbb`. */
-function blendHex(a: string, b: string): string {
-  if (!HEX6.test(a) || !HEX6.test(b)) return a;
-  const pa = Number.parseInt(a.slice(1), 16);
-  const pb = Number.parseInt(b.slice(1), 16);
-  const r = ((pa >> 16) + (pb >> 16)) >> 1;
-  const g = (((pa >> 8) & 0xff) + ((pb >> 8) & 0xff)) >> 1;
-  const bl = ((pa & 0xff) + (pb & 0xff)) >> 1;
-  return `#${((1 << 24) | (r << 16) | (g << 8) | bl).toString(16).slice(1)}`;
+/** The channel-wise mean of two colors; the first color when either cannot be read. */
+function blendColors(a: string, b: string): string {
+  const pa = channelsOf(a);
+  const pb = channelsOf(b);
+  if (!pa || !pb) return a;
+  return hexOf([0, 1, 2].map((i) => Math.floor(((pa[i] as number) + (pb[i] as number)) / 2)));
 }
 
 /** Sigma node and edge reducers: the display attributes of each node and edge. */
@@ -345,7 +383,6 @@ export interface NetworkReducers {
  * names a node, the node shows its label on a backdrop, every node outside
  * its neighborhood keeps 30% of its color without a label, and every edge
  * not touching it fades.
- * spec: draw/shared-builders#network
  */
 export function networkReducers(
   graph: NetworkGraph,
@@ -413,7 +450,7 @@ export function networkReducers(
       const attrs = edgeAttributes(graph, edge);
       const [source, target] = graph.extremities(edge);
       const color = config.blend_edges
-        ? blendHex(
+        ? blendColors(
             colorOf(nodeAttributes(graph, source).community),
             colorOf(nodeAttributes(graph, target).community),
           )

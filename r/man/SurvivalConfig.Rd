@@ -14,6 +14,7 @@ SurvivalConfig(
   legend_position = "top",
   legend_placement = "outside",
   legend_title = NULL,
+  caption = NULL,
   time = "time",
   survival = "survival",
   group = NULL,
@@ -26,6 +27,7 @@ SurvivalConfig(
   show_median = TRUE,
   landmarks = NULL,
   risk_table = FALSE,
+  show_risk_names = FALSE,
   ci_opacity = 0.15,
   line_width = 2,
   censor_size = 8,
@@ -68,6 +70,10 @@ colorbar: above left/right legends and vertical colorbars, before the
 first row of top/bottom legends and horizontal colorbars. \code{NULL} draws no
 title. A title does not add a missing legend.}
 
+\item{caption}{Optional Character: Text drawn below the plot, at the left, in
+the subtitle color and size of the theme. It wraps to the width of the
+chart, and the bottom margin grows by its height. \code{NULL} draws none.}
+
 \item{time}{Character: Time column in the curve records.}
 
 \item{survival}{Character: Survival probability column.}
@@ -92,7 +98,14 @@ when estimable.}
 survival is marked and labeled as a percent, with a dashed line at each time.}
 
 \item{risk_table}{Logical: Draw supplied risk records beneath the curves, one
-row per group in its color; the time axis then labels the risk times.}
+row per group in its color, headed "At risk"; the time axis then labels the
+risk times.}
+
+\item{show_risk_names}{Logical: Write each group's name at the left of its row
+of the risk table. The left margin widens to the longest name, up to 30\% of
+the chart's width, and a longer name is shortened. Without names, the heading
+"At risk" is rotated and stands beside the rows, and the margin keeps its
+width. It has no effect with \code{risk_table = FALSE}.}
 
 \item{ci_opacity}{Numeric \verb{[0, 1]}: Confidence band opacity.}
 

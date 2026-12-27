@@ -29,8 +29,10 @@ test_that("boxplot statistics state their quartile and whisker conventions", {
   expect_true(all(is.na(boxplot_summary(numeric())[["stats"]])))
   expect_equal(boxplot_summary(c(1, NA, 3))[["at"]], c(1L, 3L))
   expect_error(boxplot_summary(c(1, NA), na_rm = FALSE), "na_rm")
-  for (bad in list(c(1, Inf), "1", matrix(1), complex(1))) {
-    expect_error(boxplot_summary(bad), "numeric boxplot")
+  # An infinite value has no place on an axis and counts as missing.
+  expect_equal(boxplot_summary(c(1, Inf, 3))[["at"]], c(1L, 3L))
+  for (bad in list("1", matrix(1), complex(1))) {
+    expect_error(boxplot_summary(bad), "must hold numeric vectors")
   }
 })
 
@@ -124,7 +126,7 @@ test_that("metric records align folds and disclose missing values without zero f
   expect_true(all(vapply(w[["series"]][[1]][["data"]][[2]], is.null, TRUE)))
   expect_error(draw_metric(transform(d, value = NA_real_)), "available")
   expect_error(draw_metric(rbind(d, d[1, ])), "exactly one")
-  expect_error(draw_metric(transform(d, value = Inf)), "finite")
+  expect_error(draw_metric(transform(d, value = Inf)), "available")
   expect_error(draw_metric(transform(d, fold = NA_character_)), "identities")
   more <- rbind(d, transform(d, metric = "rmse"))
   expect_error(draw_metric(more), "Choose one")

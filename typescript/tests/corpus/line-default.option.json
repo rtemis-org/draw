@@ -20,7 +20,8 @@
     },
     "axisLabel": {
       "showMinLabel": false,
-      "showMaxLabel": false
+      "showMaxLabel": false,
+      "hideOverlap": true
     },
     "axisLine": {
       "show": false,

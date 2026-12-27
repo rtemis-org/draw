@@ -15,10 +15,10 @@
       "Before",
       "After"
     ],
+    "inverse": true,
     "axisLabel": {
       "interval": 0
     },
-    "inverse": true,
     "axisLine": {
       "show": false,
       "onZero": true
@@ -581,5 +581,8 @@
         ]
       ]
     }
-  ]
+  ],
+  "progressive": 10000,
+  "progressiveThreshold": 10000,
+  "progressiveChunkMode": "sequential"
 }

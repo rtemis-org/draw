@@ -4,7 +4,7 @@
  * It reads the rendered state of an ECharts instance only, and none of the
  * values the layout passes (`fitLegend()`, `fitKeys()`, `placeColorScale()`)
  * compute, so tests of the hosts measure the result of the layout independently
- * of the code that produces it. spec: draw/shared-builders#layout-measurement
+ * of the code that produces it.
  */
 
 /** A rectangle in pixels of the chart's surface. */

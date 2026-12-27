@@ -38,7 +38,8 @@ draw_spectrogram(
   verbosity = 1L,
   legend_position = "right",
   legend_placement = "outside",
-  legend_title = NULL
+  legend_title = NULL,
+  caption = NULL
 )
 }
 \arguments{
@@ -47,7 +48,10 @@ A matrix is used directly; \code{time} and \code{frequency} vectors supply axis
 values (defaults to sample indices when absent). A complex matrix (raw
 STFT output, e.g. from \code{\link[signal:specgram]{signal::specgram()}}\code{$S}) is also accepted.
 A vector triggers STFT computation via \code{\link[signal:specgram]{signal::specgram()}}; \code{sample_rate}
-is required.}
+is required. Each column is one window at the time of its center, from
+the window of the first sample, at 0 seconds, to the last whole one. The
+center is the mean time of the window's samples, half a sample before the
+\code{n_fft / 2} that some programs use.}
 
 \item{sample_rate}{Optional Numeric \verb{(0, Inf)}: Sampling frequency in Hz.
 Required when \code{x} is a raw signal vector.}
@@ -154,6 +158,10 @@ inside placement overlays the data. Neither setting adds a missing legend.}
 colorbar: above left/right legends and vertical colorbars, before the
 first row of top/bottom legends and horizontal colorbars. \code{NULL} draws no
 title. A title does not add a missing legend.}
+
+\item{caption}{Optional Character: Text drawn below the plot, at the left, in
+the subtitle color and size of the theme. It wraps to the width of the
+chart, and the bottom margin grows by its height. \code{NULL} draws none.}
 }
 \value{
 htmlwidget

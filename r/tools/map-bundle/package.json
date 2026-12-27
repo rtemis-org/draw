@@ -11,7 +11,7 @@
   "dependencies": {
     "d3-geo": "3.1.1",
     "d3-scale-chromatic": "3.1.0",
-    "maplibre-gl": "5.24.0",
+    "maplibre-gl": "5.24.2",
     "topojson-client": "3.1.0"
   },
   "devDependencies": {

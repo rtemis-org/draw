@@ -2,7 +2,6 @@
  * The package's custom-series renderers. Each builder that draws a custom
  * series names its renderer, so the option stays JSON; hosts register the
  * renderers once with their ECharts module before drawing.
- * spec: draw/shared-builders#package
  */
 import { boxplotRenderers } from "../charts/boxplot/renderers.ts";
 import { ganttRenderers } from "../charts/gantt/renderers.ts";

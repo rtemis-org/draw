@@ -4,7 +4,6 @@
  * `rtemisRepelLabels`. A label layout is a function, which JSON cannot carry,
  * so the host installs it on the built option before `setOption()`
  * ({@link applyRepelLabels}).
- * spec: draw/shared-builders#significance
  */
 
 interface Rect {

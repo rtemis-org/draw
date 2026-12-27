@@ -1,0 +1,48 @@
+/**
+ * The layout of a drawn chart without its series: each `setOption()` of a fit
+ * step runs ECharts' whole update, which visits every item of every series
+ * and paints the surface. A fit needs the axes, the legend, and the other
+ * components alone, so the series wait and are drawn once at its end.
+ */
+import type { EChartsInstance } from "./instance.ts";
+
+/** The methods through which ECharts draws a series. */
+const DRAWS = ["render", "incrementalPrepareRender", "incrementalRender"] as const;
+
+/**
+ * Runs `layout` with the drawing of `chart`'s series and its painting held,
+ * then draws the series where the layout leaves them, in one update. A layout
+ * that sets no option draws nothing. A chart without ECharts' views, as a
+ * host's stub, runs `layout` as it is.
+ */
+export function holdSeries<T>(chart: EChartsInstance, layout: () => T): T {
+  if (typeof chart?.getViewOfSeriesModel !== "function") return layout();
+  // biome-ignore lint/suspicious/noExplicitAny: ECharts' views have no published types.
+  const views = new Set<any>();
+  chart.getModel().eachSeries((model: EChartsInstance) => {
+    const view = chart.getViewOfSeriesModel(model);
+    if (view) views.add(view);
+  });
+  const zr = chart.getZr();
+  const flush = Object.getOwnPropertyDescriptor(zr, "flush");
+  let held = false;
+  // Own properties shadow the methods of the views' classes until released.
+  for (const view of views) {
+    for (const name of DRAWS) {
+      if (typeof view[name] === "function") {
+        view[name] = () => {
+          held = true;
+        };
+      }
+    }
+  }
+  zr.flush = () => {};
+  try {
+    return layout();
+  } finally {
+    for (const view of views) for (const name of DRAWS) delete view[name];
+    if (flush) Object.defineProperty(zr, "flush", flush);
+    else delete zr.flush;
+    if (held) chart.setOption({});
+  }
+}

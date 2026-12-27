@@ -54,7 +54,7 @@ rtemis renderers and bindings are shipped as readable source in
 | graphology-utils | 2.5.2 | [npm](https://www.npmjs.com/package/graphology-utils/v/2.5.2) | [graphology-utils@2.5.2.txt](graphology-utils@2.5.2.txt) |
 | graphology | 0.26.0 | [npm](https://www.npmjs.com/package/graphology/v/0.26.0) | [graphology@0.26.0.txt](graphology@0.26.0.txt) |
 | internmap | 2.0.3 | [npm](https://www.npmjs.com/package/internmap/v/2.0.3) | [internmap@2.0.3.txt](internmap@2.0.3.txt) |
-| maplibre-gl | 5.24.0 | [npm](https://www.npmjs.com/package/maplibre-gl/v/5.24.0) | [maplibre-gl@5.24.0.txt](maplibre-gl@5.24.0.txt) |
+| maplibre-gl | 5.24.2 | [npm](https://www.npmjs.com/package/maplibre-gl/v/5.24.2) | [maplibre-gl@5.24.2.txt](maplibre-gl@5.24.2.txt) |
 | mnemonist | 0.39.8 | [npm](https://www.npmjs.com/package/mnemonist/v/0.39.8) | [mnemonist@0.39.8.txt](mnemonist@0.39.8.txt) |
 | obliterator | 2.0.5 | [npm](https://www.npmjs.com/package/obliterator/v/2.0.5) | [obliterator@2.0.5.txt](obliterator@2.0.5.txt) |
 | pandemonium | 2.4.1 | [npm](https://www.npmjs.com/package/pandemonium/v/2.4.1) | [pandemonium@2.4.1.txt](pandemonium@2.4.1.txt) |

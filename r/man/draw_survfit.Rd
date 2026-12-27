@@ -16,7 +16,8 @@ Automatic counts require an ordinary right-censored fit. For delayed entry,
 pass separately computed risk records through \code{\link[=draw_survival]{draw_survival()}}.}
 
 \item{risk_table}{Logical: Draw risk counts. If requested without explicit
-times, uses approximately five evenly spaced times within the fit's range.}
+times, uses at most 6 round times within the fit's range: multiples of 1, 2,
+or 5 times a power of ten.}
 }
 \value{
 An ECharts htmlwidget with native SVG export.

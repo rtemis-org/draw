@@ -360,7 +360,8 @@ test_that("aggregate combines rows that share a category and group", {
       columns[["v"]],
       switch(
         fn,
-        sum = c(4, 0, 5),
+        # Missing values alone have no sum: 0 would read as a measured zero.
+        sum = c(4, NA, 5),
         mean = c(2, NA, 5),
         median = c(2, NA, 5)
       ),
@@ -375,4 +376,34 @@ test_that("aggregate combines rows that share a category and group", {
     "aggregate"
   )
   expect_error(setup_BarConfig(aggregate = "max"))
+})
+
+test_that("`aggregate` combines numbers that the chart holds as one", {
+  skip_if_no_node()
+  x <- c(0.3, 0.1 + 0.2, 0.5)
+  bars <- raw_option(draw(
+    setup_BarConfig(x = "x", y = "y", aggregate = "mean"),
+    data = data.frame(x = x, y = c(1, 3, 5))
+  ))
+  expect_identical(unlist(bars[["xAxis"]][["data"]]), c("0.3", "0.5"))
+  expect_equal(unlist(bars[["series"]][[1L]][["data"]]), c(2, 5))
+  line <- raw_option(draw_line(
+    c(seq(0, 1, 0.1), (0:10) / 10),
+    1:22,
+    aggregate = "mean"
+  ))
+  expect_length(line[["series"]][[1L]][["data"]], 11L)
+})
+
+test_that("a bar stops where two of its times read the same on the clock", {
+  start <- as.POSIXct("2024-11-03 00:30", tz = "America/New_York")
+  data <- data.frame(x = start + 3600 * 0:3, y = 1:4)
+  for (aggregate in c("none", "mean")) {
+    config <- setup_BarConfig(x = "x", y = "y", aggregate = aggregate)
+    expect_error(draw(config, data = data), "read 2024-11-03 01:30:00")
+  }
+  # A bar of counts holds the rows of both hours.
+  skip_if_no_node()
+  counts <- raw_option(draw(setup_BarConfig(x = "x"), data = data))
+  expect_equal(unlist(counts[["series"]][[1L]][["data"]]), c(1, 2, 1))
 })

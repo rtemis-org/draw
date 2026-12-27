@@ -25,7 +25,7 @@ draw_boxplot(
   observation = NULL,
   quartiles = "linear",
   whisker = 1.5,
-  boxpoints = "none",
+  boxpoints = if (geometry == "violin") "none" else "outliers",
   point_size = 5,
   point_alpha = 0.6,
   point_spread = 0.5,
@@ -36,7 +36,7 @@ draw_boxplot(
   geometry = "box",
   bandwidth = NULL,
   adjust = 1,
-  density_points = 128L,
+  density_points = 512L,
   paired = FALSE,
   pair_alpha = 0.35,
   pair_width = 1,
@@ -46,7 +46,9 @@ draw_boxplot(
   zoom = FALSE,
   group_layout = "auto",
   color_by_group = FALSE,
-  ylim = NULL
+  ylim = NULL,
+  caption = NULL,
+  category_label_angle = 90
 )
 }
 \arguments{
@@ -54,7 +56,8 @@ draw_boxplot(
 category labels. With \code{group}, every vector must match its length.}
 
 \item{labels}{Optional Character: One category label per vector. A single
-grouped vector uses group labels instead.}
+grouped vector uses group labels instead. Labels that do not fit side by
+side are turned; see "Category labels" in \code{\link[=draw_bar]{draw_bar()}}.}
 
 \item{group}{Optional Atomic vector or single-column data frame: Group
 identities, ordered by factor level, or by first appearance for other
@@ -103,7 +106,10 @@ original row numbers.}
 \item{whisker}{Numeric \verb{[0, Inf)}: Finite IQR fence multiplier;
 zero uses full-range whiskers.}
 
-\item{boxpoints}{Character \{"none", "all", "outliers"\}: Values to overlay.}
+\item{boxpoints}{Character \{"none", "all", "outliers"\}: Values to overlay, at
+most 10,000 in a chart. A box draws its outliers by default, and a violin
+alone no points. Above 10,000 outliers the boxes stand alone, and a message
+gives the number; \code{"all"} stops the call above 10,000 values.}
 
 \item{point_size}{Numeric \verb{(0, Inf)}: Finite point diameter in pixels.}
 
@@ -166,6 +172,15 @@ already names each box.}
 
 \item{ylim}{Optional Numeric [length 2]: Value axis limits. \code{NULL} fits
 the drawn marks.}
+
+\item{caption}{Optional Character: Text drawn below the plot, at the left, in
+the subtitle color and size of the theme. It wraps to the width of the
+chart, and the bottom margin grows by its height. \code{NULL} draws none.}
+
+\item{category_label_angle}{Numeric \{90, 45\}: Angle in degrees of the labels
+under a horizontal category axis where they do not all fit level. Labels
+that fit stay level, and so do those of a vertical axis. See "Category
+labels" in \code{\link[=draw_bar]{draw_bar()}}.}
 }
 \value{
 htmlwidget: ECharts boxes with optional vector point overlays.

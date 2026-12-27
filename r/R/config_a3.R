@@ -244,7 +244,6 @@ A3_APPEARANCE <- list(legendGap = 40)
 # %% compile.A3Config ----
 # The option is built in JavaScript by @rtemis/draw, so compiling an A3 config
 # gives the request the widget and SVG export pass to `RtemisDraw.builders.a3`.
-# spec: draw/shared-builders#r-widget
 method(compile, A3Config) <- function(
   config,
   data = NULL,
@@ -281,7 +280,7 @@ method(draw, A3Config) <- function(
   grid = NULL
 ) {
   # A config read from a chart record draws with the record's theme unless
-  # the caller passes one. spec: draw/chart-appearance#the-theme
+  # the caller passes one.
   theme <- theme %||% option@theme
   data <- config_data(option, data)
   if (!is.null(grid) && !S7::S7_inherits(grid, Grid)) {
