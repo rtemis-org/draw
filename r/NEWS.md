@@ -112,6 +112,8 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * Charts with a column named `toString`, `valueOf`, or another member of a JavaScript object stopped in the browser; they draw it as any other column.
 
+* A vertical Sankey diagram broke the words of a label over a node narrower than them, such as "Wit / hdr / ew"; the gap between its nodes grows until the words fit, up to half of the diagram's width.
+
 * A row with a missing category drew a bar, a Sankey node, or a radar series named "null", counted with the text "NA" where the data held it. Bar and radar charts leave such a row out, as line charts and scatterplots do. For bar, radar, line, and scatter charts, for `draw_scatter3d()`, and for `draw_fit()`, a message gives the number of rows and the column without a value.
 
 * Charts of a column made by `scale()`, a matrix of one column, drew axes without a line or bars; they draw its values.

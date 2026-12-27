@@ -5781,7 +5781,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   function titleHeight(text) {
     return Math.ceil(text.titleSize * 1.2) + text.titleGap;
   }
-  function sizeKeyElement(spec, orient, at, text = DEFAULT_KEY_TEXT, labelWidths, columns) {
+  function sizeKeyElement(spec, orient, at, text = DEFAULT_KEY_TEXT, labelWidths2, columns) {
     const largest = Math.max(...spec.items.map((i) => i.diameter), 1);
     const lead = titleHeight(text);
     const children = [
@@ -5831,7 +5831,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         }
       );
       if (orient === "vertical") y += largest + LABEL_GAP;
-      else x += largest + LABEL_GAP + (labelWidths?.[i] ?? textWidth(label, text.labelSize)) + GAP;
+      else x += largest + LABEL_GAP + (labelWidths2?.[i] ?? textWidth(label, text.labelSize)) + GAP;
     }
     return {
       id: SIZE_KEY_ID,
@@ -7732,54 +7732,141 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
 
   // src/charts/sankey/fit.ts
+  var LABEL_GAP3 = 16;
+  var EDGE_GAP = 4;
+  var NODE_GAP = 8;
+  var MOST_GAPS = 0.5;
+  var MOST_PASSES = 4;
+  var WORD_END = /(?<=[,&?/;\] ])/;
+  function labelWidths(labels, width) {
+    const extra = labels.map((label) => Math.max(0, label.wanted - label.least) / 2);
+    const between = (i) => {
+      const [a, b] = [labels[i], labels[i + 1]];
+      return Math.max(0, b.center - a.center - (a.least + b.least) / 2 - LABEL_GAP3);
+    };
+    const share = (room, other) => Math.max(room / 2, room - other);
+    return labels.map((label, i) => {
+      const edge = Math.min(label.center, width - label.center) - label.least / 2 - EDGE_GAP;
+      const left = i > 0 ? share(between(i - 1), extra[i - 1]) : edge;
+      const right = i < labels.length - 1 ? share(between(i), extra[i + 1]) : edge;
+      return label.least + 2 * Math.max(0, Math.min(extra[i], edge, left, right));
+    });
+  }
+  function shortage(row) {
+    return row.slice(1).reduce((most, b, i) => {
+      const a = row[i];
+      if (a.wanted <= a.least && b.wanted <= b.least) return most;
+      return Math.max(most, (a.wanted + b.wanted) / 2 + LABEL_GAP3 - (b.center - a.center));
+    }, Number.NEGATIVE_INFINITY);
+  }
+  var hasOwnLabel = (node) => node.label?.position != null || node.label?.width != null;
   function fitSankey(echarts, chart, context) {
     const option = context.option;
     const sources = Array.isArray(option.series) ? option.series : [option.series];
-    const updates = sources.map((source, index) => {
+    sources.forEach((source, index) => {
       if (source?.type !== "sankey" || source.orient !== "vertical" || source.label?.position != null || source.label?.width != null) {
-        return {};
+        return;
       }
-      const series = chart.getModel().getSeriesByIndex(index);
-      const data = series.getData();
-      const fontSize = series.getModel("label").get("fontSize") || 12;
-      const fontFamily = series.getModel("label").get("fontFamily") || "sans-serif";
-      const targets = new Set(source.links.map((edge) => edge.target));
+      const update = (series) => chart.setOption({ series: sources.map((_, i) => i === index ? series : {}) });
+      const pixels = (value, whole) => typeof value === "string" && value.endsWith("%") ? Number.parseFloat(value) * whole / 100 : Number(value) || 0;
+      const model = () => chart.getModel().getSeriesByIndex(index);
+      const fontSize = model().getModel("label").get("fontSize") || 12;
+      const fontFamily = model().getModel("label").get("fontFamily") || "sans-serif";
+      const sizeOf = (text, style = {}) => new echarts.graphic.Text({
+        style: { text, fontSize, fontFamily, ...style }
+      }).getBoundingRect();
+      const all = source.data;
       const origins = new Set(source.links.map((edge) => edge.source));
+      const targets = new Set(source.links.map((edge) => edge.target));
+      const texts = all.map((node) => {
+        const words = String(node.name).split(WORD_END);
+        return {
+          whole: Math.ceil(sizeOf(String(node.name)).width),
+          word: Math.max(...words.map((word) => Math.ceil(sizeOf(word.trimEnd()).width)))
+        };
+      });
+      const rowsOf = () => {
+        const series = model();
+        const data = series.getData();
+        const rows2 = /* @__PURE__ */ new Map();
+        all.forEach((node, i) => {
+          const { x, y, dx } = data.getItemLayout(i);
+          const { whole, word } = texts[i];
+          const least = Math.max(1, Math.min(dx - EDGE_GAP, whole));
+          const label = {
+            center: series.layoutInfo.x + x + dx / 2,
+            least,
+            wanted: hasOwnLabel(node) ? least : Math.max(least, word)
+          };
+          const row = rows2.get(Math.round(y));
+          if (row) row.push({ i, label });
+          else rows2.set(Math.round(y), [{ i, label }]);
+        });
+        for (const row of rows2.values()) row.sort((a, b) => a.label.center - b.label.center);
+        return [...rows2.values()];
+      };
+      const width = chart.getWidth();
+      const box = {
+        nodeGap: Number(source.nodeGap ?? NODE_GAP),
+        left: pixels(source.left, width),
+        right: pixels(source.right, width)
+      };
+      update(box);
+      let rows = rowsOf();
+      for (let pass = 1; pass < MOST_PASSES; pass++) {
+        const labels = rows.map((row) => row.map(({ label }) => label));
+        const most = Math.max(...labels.map((row) => row.length)) - 1;
+        const widest = MOST_GAPS * (width - box.left - box.right) / Math.max(1, most);
+        const wider = {
+          nodeGap: source.nodeGap == null ? Math.max(
+            box.nodeGap,
+            Math.min(widest, box.nodeGap + Math.max(...labels.map(shortage)))
+          ) : box.nodeGap,
+          left: Math.max(
+            box.left,
+            ...labels.map(([a]) => a ? box.left + a.wanted / 2 + EDGE_GAP - a.center : 0)
+          ),
+          right: Math.max(
+            box.right,
+            ...labels.map((row) => {
+              const b = row[row.length - 1];
+              return b ? box.right + b.center + b.wanted / 2 + EDGE_GAP - width : 0;
+            })
+          )
+        };
+        const grown = Object.keys(box);
+        if (grown.every((side) => wider[side] - box[side] < 0.5)) break;
+        Object.assign(box, wider);
+        update(box);
+        rows = rowsOf();
+      }
+      const widths = [];
+      for (const row of rows) {
+        const fitted = labelWidths(
+          row.map(({ label }) => label),
+          width
+        );
+        row.forEach(({ i }, k) => {
+          widths[i] = fitted[k];
+        });
+      }
       let top = 0;
       let bottom = 0;
-      const nodes = source.data.map((node, i) => {
-        if (node.label?.position != null || node.label?.width != null) return node;
-        const width = Math.max(1, data.getItemLayout(i).dx - 4);
+      const nodes = all.map((node, i) => {
+        if (hasOwnLabel(node)) return node;
+        const wrapped = { width: widths[i], overflow: "break", lineHeight: fontSize + 2 };
         const position = origins.has(node.name) ? "top" : "bottom";
-        const label = {
-          ...node.label,
-          position,
-          width,
-          overflow: "break",
-          lineHeight: fontSize + 2
-        };
-        const height = new echarts.graphic.Text({
-          style: {
-            text: node.name,
-            fontSize,
-            fontFamily,
-            width,
-            overflow: "break",
-            lineHeight: fontSize + 2
-          }
-        }).getBoundingRect().height + 12;
+        const height = sizeOf(node.name, wrapped).height + 12;
         if (!targets.has(node.name)) top = Math.max(top, height);
         if (!origins.has(node.name)) bottom = Math.max(bottom, height);
-        return { ...node, label };
+        return { ...node, label: { ...node.label, position, ...wrapped } };
       });
-      const px = (value) => typeof value === "string" && value.endsWith("%") ? Number.parseFloat(value) * chart.getHeight() / 100 : Number(value) || 0;
-      return {
+      update({
         data: nodes,
-        top: Math.max(px(source.top), top),
-        bottom: Math.max(px(source.bottom), bottom)
-      };
+        top: Math.max(pixels(source.top, chart.getHeight()), top),
+        bottom: Math.max(pixels(source.bottom, chart.getHeight()), bottom)
+      });
     });
-    if (updates.some((update) => "data" in update)) chart.setOption({ series: updates });
   }
 
   // src/charts/scatter3d/config.ts

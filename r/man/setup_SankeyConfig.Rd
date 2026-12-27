@@ -40,7 +40,9 @@ are aligned along the flow.}
 
 \item{node_width}{Optional Numeric \verb{[0, Inf)}: Node thickness in pixels.}
 
-\item{node_gap}{Optional Numeric \verb{[0, Inf)}: Gap between nodes in pixels.}
+\item{node_gap}{Optional Numeric \verb{[0, Inf)}: Gap between nodes in pixels.
+\code{NULL} takes 8, and more in a vertical diagram whose nodes are narrower than
+the words of their labels.}
 
 \item{palette}{Optional Character: Node colors, overriding the theme palette
 for this chart. \code{NULL} uses the theme's.}

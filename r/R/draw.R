@@ -2074,7 +2074,9 @@ draw_heatmap <- function(
 #'   `target` (Character), and `value` (Numeric, nonnegative).
 #' @param orient Optional Character \{"horizontal", "vertical"\}: Flow direction.
 #' @param node_width Optional Numeric `[0, Inf)`: Node rectangle width in pixels.
-#' @param node_gap Optional Numeric `[0, Inf)`: Vertical gap between nodes in pixels.
+#' @param node_gap Optional Numeric `[0, Inf)`: Gap between nodes in pixels.
+#'   `NULL` takes 8, and more in a vertical diagram whose nodes are narrower than
+#'   the words of their labels.
 #' @param node_align Optional Character \{"justify", "left", "right"\}: Node
 #'   alignment within each column.
 #' @param title Optional Character: Chart title.

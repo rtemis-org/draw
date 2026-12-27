@@ -31,7 +31,9 @@ draw_sankey(
 
 \item{node_width}{Optional Numeric \verb{[0, Inf)}: Node rectangle width in pixels.}
 
-\item{node_gap}{Optional Numeric \verb{[0, Inf)}: Vertical gap between nodes in pixels.}
+\item{node_gap}{Optional Numeric \verb{[0, Inf)}: Gap between nodes in pixels.
+\code{NULL} takes 8, and more in a vertical diagram whose nodes are narrower than
+the words of their labels.}
 
 \item{node_align}{Optional Character \{"justify", "left", "right"\}: Node
 alignment within each column.}
