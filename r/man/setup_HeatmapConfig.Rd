@@ -27,7 +27,7 @@ setup_HeatmapConfig(
   row_cut = NULL,
   col_cut = NULL,
   show_values = FALSE,
-  value_digits = 2L,
+  value_digits = NULL,
   show_colorbar = TRUE,
   colorbar_orient = "vertical",
   title = NULL,
@@ -41,7 +41,9 @@ setup_HeatmapConfig(
   legend_position = if (colorbar_orient == "horizontal") "bottom" else "right",
   legend_placement = "outside",
   legend_title = NULL,
-  caption = NULL
+  caption = NULL,
+  xlab = NULL,
+  ylab = NULL
 )
 }
 \arguments{
@@ -86,8 +88,10 @@ requiring a computed or supplied tree.}
 
 \item{show_values}{Logical: Print each cell's value.}
 
-\item{value_digits}{Integer \verb{[0, Inf)}: Decimal places for printed values,
-written as \code{\link[rtemis.core:ddSci]{rtemis.core::ddSci()}} writes them.}
+\item{value_digits}{Optional Integer \verb{[0, Inf)}: Decimal places of the printed
+values, the tooltip, and the color scale, written as
+\code{\link[rtemis.core:ddSci]{rtemis.core::ddSci()}} writes them. \code{NULL} takes 0 where the values and the
+limits of the color scale are whole numbers, such as counts, and 2 otherwise.}
 
 \item{show_colorbar}{Logical: Draw the color bar.}
 
@@ -127,6 +131,9 @@ title. A title does not add a missing legend.}
 \item{caption}{Optional Character: Text drawn below the plot, at the left, in
 the subtitle color and size of the theme. It wraps to the width of the
 chart, and the bottom margin grows by its height. \code{NULL} draws none.}
+
+\item{xlab, ylab}{Optional Character: Names of the columns' axis and the rows'
+axis. \code{NULL} and \code{""} draw none.}
 }
 \value{
 \link{HeatmapConfig} object.

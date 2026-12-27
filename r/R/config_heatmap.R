@@ -45,11 +45,15 @@
 #' @param row_cut,col_cut Optional Integer: Number of clusters for branch coloring,
 #'   requiring a computed or supplied tree.
 #' @param show_values Logical: Print each cell's value.
-#' @param value_digits Integer `[0, Inf)`: Decimal places for printed values,
-#'   written as [rtemis.core::ddSci()] writes them.
+#' @param value_digits Optional Integer `[0, Inf)`: Decimal places of the printed
+#'   values, the tooltip, and the color scale, written as
+#'   [rtemis.core::ddSci()] writes them. `NULL` takes 0 where the values and the
+#'   limits of the color scale are whole numbers, such as counts, and 2 otherwise.
 #' @param show_colorbar Logical: Draw the color bar.
 #' @param colorbar_orient Character \{"vertical", "horizontal"\}: Color bar
 #'   orientation.
+#' @param xlab,ylab Optional Character: Names of the columns' axis and the rows'
+#'   axis. `NULL` and `""` draw none.
 #' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer
 #'   `[0, Inf)`: Override the auto-computed margins, per side.
 #' @inheritParams draw_line caption legend_position legend_placement legend_title
@@ -183,15 +187,31 @@ HeatmapConfig <- new_class(
         description = "Print each cell's value."
       ),
       value_digits = prop_integer(
-        2L,
+        NULL,
         min = 0L,
-        description = "Digits for printed values."
+        nullable = TRUE,
+        description = paste(
+          "Decimals of the values, the tooltip, and the color scale. Unset is 0",
+          "where the values and the scale's limits are whole numbers, else 2."
+        )
       ),
       show_colorbar = prop_boolean(TRUE, description = "Draw the color bar."),
       colorbar_orient = prop_string(
         "vertical",
         enum = c("vertical", "horizontal"),
         description = "Color bar orientation."
+      ),
+      xlab = prop_string(
+        NULL,
+        min_length = 0L,
+        nullable = TRUE,
+        description = "Name of the columns' axis. Unset or empty draws none."
+      ),
+      ylab = prop_string(
+        NULL,
+        min_length = 0L,
+        nullable = TRUE,
+        description = "Name of the rows' axis. Unset or empty draws none."
       ),
       margin_top = prop_integer(
         NULL,
@@ -272,7 +292,7 @@ setup_HeatmapConfig <- function(
   row_cut = NULL,
   col_cut = NULL,
   show_values = FALSE,
-  value_digits = 2L,
+  value_digits = NULL,
   show_colorbar = TRUE,
   colorbar_orient = "vertical",
   title = NULL,
@@ -286,7 +306,9 @@ setup_HeatmapConfig <- function(
   legend_position = if (colorbar_orient == "horizontal") "bottom" else "right",
   legend_placement = "outside",
   legend_title = NULL,
-  caption = NULL
+  caption = NULL,
+  xlab = NULL,
+  ylab = NULL
 ) {
   clean_integer_args(HeatmapConfig)
   origin <- origin %||% chart_origin(match.call(), HEATMAP_ORIGIN_NAMES)
@@ -316,6 +338,8 @@ setup_HeatmapConfig <- function(
     value_digits = value_digits,
     show_colorbar = show_colorbar,
     colorbar_orient = colorbar_orient,
+    xlab = xlab,
+    ylab = ylab,
     title = title,
     caption = caption,
     margin_top = margin_top,
@@ -504,8 +528,9 @@ heatmap_data <- function(
   }
   row_h <- row_h %||% cluster(x, config@cluster_rows, "rows", rn)
   col_h <- col_h %||% cluster(t(x), config@cluster_cols, "cols", cn)
-  # A matrix is written as an array of its rows.
-  by_row <- function(m) if (is.null(m)) NULL else unname(as.matrix(m))
+  # A matrix is written as an array of its rows. jsonlite refuses the class of a
+  # contingency table, which `as.matrix()` keeps.
+  by_row <- function(m) if (!is.null(m)) unname(unclass(as.matrix(m)))
   list(
     values = by_row(x),
     row_names = I(rn),

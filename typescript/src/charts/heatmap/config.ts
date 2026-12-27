@@ -61,12 +61,19 @@ export interface HeatmapChartConfig extends CaptionMember, MarginMembers, Legend
   readonly col_cut?: number | null;
   /** Write each cell's value. Default `false`. */
   readonly show_values?: boolean;
-  /** Decimals of the values written (`ddSci()`). Default 2. */
-  readonly value_digits?: number;
+  /**
+   * Decimals of the values written (`ddSci()`). Unset is 0 where the values and
+   * the color scale's limits are whole numbers, and 2 otherwise.
+   */
+  readonly value_digits?: number | null;
   /** Draw the color scale. Default `true`. */
   readonly show_colorbar?: boolean;
   /** Orientation of the color scale. Default `"vertical"`. */
   readonly colorbar_orient?: "vertical" | "horizontal";
+  /** Name of the columns' axis; unset or empty draws none. */
+  readonly xlab?: string | null;
+  /** Name of the rows' axis; unset or empty draws none. */
+  readonly ylab?: string | null;
   readonly title?: string | null;
 }
 
@@ -103,6 +110,8 @@ export const HEATMAP_CHART_CONFIG_MEMBERS = Object.freeze([
   "value_digits",
   "show_colorbar",
   "colorbar_orient",
+  "xlab",
+  "ylab",
   "margin_top",
   "margin_right",
   "margin_bottom",
@@ -272,6 +281,9 @@ export function branchColors(
 
 const BRANCH_GRAY = "#99999988";
 
+/** Pixels that the name of an axis takes beyond its labels, the gap between them included. */
+const NAME_ROOM = 24;
+
 /** The layout every heatmap derives from its labels and members. */
 function layout(data: HeatmapData, config: HeatmapChartConfig) {
   const values = data.values;
@@ -314,11 +326,16 @@ function layout(data: HeatmapData, config: HeatmapChartConfig) {
   const colTracks = data.col_colors?.[0]?.length ?? 0;
   const rowTrackPx = rowTracks > 0 ? TRACK_STEP * rowTracks + 4 : 0;
   const colTrackPx = colTracks > 0 ? TRACK_STEP * colTracks + 4 : 0;
-  const left = set("left", Math.min(20 + longest(rowNames) * 8, 200)) + rowTrackPx;
+  const left =
+    set("left", Math.min(20 + longest(rowNames) * 8, 200) + (config.ylab ? NAME_ROOM : 0)) +
+    rowTrackPx;
   const right = set("right", showBar && vertical ? 90 : 20);
   const top = set("top", config.title ? 40 : 10);
   const bottom =
-    set("bottom", rotate > 0 ? Math.min(20 + longest(colNames) * 5, 140) : 36) + colTrackPx;
+    set(
+      "bottom",
+      (rotate > 0 ? Math.min(20 + longest(colNames) * 5, 140) : 36) + (config.xlab ? NAME_ROOM : 0),
+    ) + colTrackPx;
   const rows = axisOrder(nRows, data.row_tree, "row");
   const cols = axisOrder(nCols, data.col_tree, "column");
   const rowDendro = rows.tree !== null && (config.show_row_dendro ?? true);
@@ -477,7 +494,6 @@ export function buildHeatmapOption(
   appearance: HeatmapAppearance = {},
 ): Record<string, unknown> {
   const l = layout(data, config);
-  const digits = config.value_digits ?? 2;
   const showValues = config.show_values ?? false;
   const showNotes = config.show_notes ?? false;
   const notes = data.cell_notes ?? null;
@@ -494,12 +510,14 @@ export function buildHeatmapOption(
   // the call stack.
   let lo = Number.POSITIVE_INFINITY;
   let hi = Number.NEGATIVE_INFINITY;
+  let whole = true;
   for (let i = 0; i < l.nRows; i++) {
     for (let j = 0; j < l.nCols; j++) {
       const v = cell(i, j);
       if (typeof v === "number" && Number.isFinite(v)) {
         if (v < lo) lo = v;
         if (v > hi) hi = v;
+        whole &&= Number.isInteger(v);
       }
     }
   }
@@ -508,6 +526,7 @@ export function buildHeatmapOption(
     config.zlim && config.zlim.length === 2
       ? [config.zlim[0] as number, config.zlim[1] as number]
       : [lo, hi];
+  const digits = config.value_digits ?? (whole && zlim.every(Number.isInteger) ? 0 : 2);
   const memberColors = asArray(config.colormap);
   let colormap: string[];
   if (memberColors.length > 0) {
@@ -553,6 +572,7 @@ export function buildHeatmapOption(
     splitArea: { show: false },
     axisLine: { show: false },
     axisLabel: { rotate: l.rotate, margin: 8 + l.colTrackPx },
+    ...(config.xlab ? { name: config.xlab } : {}),
     boundaryGap: true,
     ...(l.labelsTop ? { position: "top" } : {}),
   };
@@ -563,6 +583,7 @@ export function buildHeatmapOption(
     splitArea: { show: false },
     axisLine: { show: false },
     axisLabel: { margin: 8 + l.rowTrackPx },
+    ...(config.ylab ? { name: config.ylab } : {}),
     boundaryGap: true,
   };
   const grids: Record<string, unknown>[] = [];

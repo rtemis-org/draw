@@ -1932,11 +1932,15 @@ draw_histogram <- function(
 #'   (or `dendro_color`); within-cluster branches share a deterministic color.
 #' @param show_values Logical: Whether to print the cell value as a label inside
 #'   each cell.
-#' @param value_digits Integer: Decimal places used in cell labels and the
-#'   tooltip, written as [rtemis.core::ddSci()] writes them.
+#' @param value_digits Optional Integer `[0, Inf)`: Decimal places of the printed
+#'   values, the tooltip, and the color scale, written as
+#'   [rtemis.core::ddSci()] writes them. `NULL` takes 0 where the values and the
+#'   limits of the color scale are whole numbers, such as counts, and 2 otherwise.
 #' @param show_colorbar Logical: Whether to display the continuous color-scale bar.
 #' @param colorbar_orient Character \{"vertical", "horizontal"\}: Orientation of the
 #'   color bar.
+#' @param xlab,ylab Optional Character: Names of the columns' axis and the rows'
+#'   axis. `NULL` and `""` draw none.
 #' @param title Optional Character: Chart title.
 #' @param theme Optional [Theme]: Theme override. `NULL` auto-detects light/dark mode.
 #' @param margins Optional Named numeric vector or named list: Override the
@@ -1955,7 +1959,16 @@ draw_histogram <- function(
 #' @export
 #'
 #' @examples
-#' draw_heatmap(cor(mtcars[, 1:5]), title = "Correlation")
+#' draw_heatmap(cor(mtcars[, 1:5]), legend_title = "Correlation")
+#'
+#' # Counts are written as whole numbers
+#' draw_heatmap(
+#'   table(mtcars$cyl, mtcars$gear),
+#'   show_values = TRUE,
+#'   xlab = "Gears",
+#'   ylab = "Cylinders",
+#'   legend_title = "Cars"
+#' )
 #' @inheritParams draw_line caption legend_position legend_placement legend_title
 draw_heatmap <- function(
   x,
@@ -1978,7 +1991,7 @@ draw_heatmap <- function(
   colormap = NULL,
   zlim = NULL,
   show_values = FALSE,
-  value_digits = 2L,
+  value_digits = NULL,
   show_colorbar = TRUE,
   colorbar_orient = "vertical",
   title = NULL,
@@ -1999,7 +2012,9 @@ draw_heatmap <- function(
   show_notes = FALSE,
   row_cut = NULL,
   col_cut = NULL,
-  caption = NULL
+  caption = NULL,
+  xlab = NULL,
+  ylab = NULL
 ) {
   x <- as_doubles(x)
   margin <- pixel_margins(margins)
@@ -2029,6 +2044,8 @@ draw_heatmap <- function(
     value_digits = value_digits,
     show_colorbar = show_colorbar,
     colorbar_orient = colorbar_orient,
+    xlab = xlab,
+    ylab = ylab,
     title = title,
     caption = caption,
     margin_top = margin[["top"]],

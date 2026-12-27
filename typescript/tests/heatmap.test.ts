@@ -1,5 +1,6 @@
 // biome-ignore-all lint/suspicious/noExplicitAny: the tests read nested fields of built options, which are untyped JSON.
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 import {
   branchColors,
@@ -10,7 +11,9 @@ import {
   heatmapHints,
   heatmapMargins,
 } from "../src/charts/heatmap/config.ts";
+import { fit as fitChart } from "../src/layout/fit.ts";
 import { channelsOf, colorRamp, dark3, divergingRamp, withAlpha } from "../src/shared/color.ts";
+import { lightThemeTokens, themeOption } from "../src/theme/tokens.ts";
 
 // R's heatmap options before the builder, with the data rtemis.draw's
 // heatmap_data() sends for the same input: written by R into the fixture.
@@ -291,5 +294,123 @@ describe("a matrix of zeros", () => {
         [0, 0],
       ])[0]?.toUpperCase(),
     ).toBe("#FFFFFF");
+  });
+});
+
+describe("the names of the axes", () => {
+  const echarts = createRequire(import.meta.url)(
+    "../../r/inst/htmlwidgets/lib/echarts/echarts.min.js",
+  );
+  const data: HeatmapData = {
+    values: [
+      [1, 2],
+      [3, 4],
+    ],
+    row_names: ["a", "b"],
+    col_names: ["c", "d"],
+  };
+  const names = { xlab: "Day", ylab: "Department" };
+
+  it("names the columns with xlab and the rows with ylab, and gives each its room", () => {
+    const [named, unnamed] = [names, {}].map(
+      (config) => buildHeatmapOption(data, config) as Record<string, any>,
+    ) as [Record<string, any>, Record<string, any>];
+    expect([named.xAxis.name, named.yAxis.name]).toEqual(["Day", "Department"]);
+    expect("name" in unnamed.xAxis || "name" in unnamed.yAxis).toBe(false);
+    expect(named.grid.left - unnamed.grid.left).toBe(24);
+    expect(named.grid.bottom - unnamed.grid.bottom).toBe(24);
+    expect(heatmapHints(data, names)).toMatchObject({
+      leftPx: named.grid.left,
+      botPx: named.grid.bottom,
+    });
+    expect(buildHeatmapOption(data, { xlab: "", ylab: null }).xAxis).toEqual(unnamed.xAxis);
+  });
+
+  it("leaves a margin that the config sets", () => {
+    const { grid } = buildHeatmapOption(data, { ...names, margin_left: 50 }) as Record<string, any>;
+    expect(grid.left).toBe(50);
+  });
+
+  it("names the axes of the cells beside a dendrogram", () => {
+    const option = buildHeatmapOption(
+      { ...data, col_tree: { merge: [[-1, -2]], height: [1], order: [1, 2] } },
+      { ...names, dendro_col_side: "bottom" },
+    ) as Record<string, any>;
+    expect(option.xAxis.map((axis: any) => axis.name)).toEqual([undefined, "Day"]);
+    expect(option.xAxis[1].position).toBe("top");
+    expect(option.yAxis[1].name).toBe("Department");
+  });
+
+  it.each([
+    ["labels as they are", ["a", "b"], ["c", "d"]],
+    ["long labels", ["Cardiology", "Emergency medicine"], ["Hemoglobin", "Creatinine"]],
+  ])("draws them clear of the labels and inside the chart: %s", (_, row_names, col_names) => {
+    const long = { ...data, row_names, col_names };
+    const chart = echarts.init(null, themeOption(lightThemeTokens({})), {
+      renderer: "svg",
+      ssr: true,
+      width: 600,
+      height: 400,
+    });
+    const option = { ...buildHeatmapOption(long, names), animation: false };
+    chart.setOption(option);
+    fitChart(echarts, chart, {
+      type: "heatmap",
+      option,
+      hints: { heatmap: heatmapHints(long, names) },
+      members: { target: "visualMap", position: "right", placement: "outside" },
+    } as never);
+    const boxes = new Map<string, any>();
+    for (const el of chart.getZr().storage.getDisplayList(true)) {
+      const text = el.style?.text;
+      if (!text) continue;
+      const box = el.getBoundingRect().clone();
+      box.applyTransform(el.transform);
+      boxes.set(text, box);
+    }
+    const [x, y] = [boxes.get("Day"), boxes.get("Department")];
+    expect(y.x).toBeGreaterThanOrEqual(0);
+    expect(x.y + x.height).toBeLessThanOrEqual(400);
+    for (const name of row_names) expect(y.x + y.width).toBeLessThan(boxes.get(name).x);
+    for (const name of col_names) {
+      const label = boxes.get(name);
+      expect(x.y).toBeGreaterThan(label.y + label.height);
+    }
+    chart.dispose();
+  });
+});
+
+describe("the decimals without value_digits", () => {
+  const written = (values: (number | null)[][], config: Record<string, unknown> = {}) => {
+    const option = buildHeatmapOption({ values }, { show_values: true, ...config }) as Record<
+      string,
+      any
+    >;
+    const cells = option.series.at(-1).data as any[];
+    return {
+      cells: cells.map((cell) => cell.label.formatter),
+      tooltip: option.tooltip.formatter({ value: cells[0].value }),
+      precision: option.visualMap.precision,
+    };
+  };
+
+  it("are none where the values and the limits are whole numbers", () => {
+    const counts = { cells: ["12", "", "0", "7"], tooltip: "1 × 1: 12", precision: 0 };
+    const values = [
+      [12, null],
+      [0, 7],
+    ];
+    expect(written(values)).toEqual(counts);
+    expect(written(values, { value_digits: null })).toEqual(counts);
+    expect(written(values, { zlim: [0, 20] })).toEqual(counts);
+  });
+
+  it("are two with a fraction in a value or a limit, and the number that the config sets", () => {
+    expect(written([[12, 0.5]]).cells).toEqual(["12.00", "0.50"]);
+    expect(written([[12, 0]], { zlim: [-0.5, 12] })).toMatchObject({
+      cells: ["12.00", "0.00"],
+      precision: 2,
+    });
+    expect(written([[12, 0]], { value_digits: 1 }).cells).toEqual(["12.0", "0.0"]);
   });
 });

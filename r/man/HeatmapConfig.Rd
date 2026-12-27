@@ -37,9 +37,11 @@ HeatmapConfig(
   row_cut = NULL,
   col_cut = NULL,
   show_values = FALSE,
-  value_digits = 2L,
+  value_digits = NULL,
   show_colorbar = TRUE,
   colorbar_orient = "vertical",
+  xlab = NULL,
+  ylab = NULL,
   margin_top = NULL,
   margin_right = NULL,
   margin_bottom = NULL,
@@ -126,13 +128,18 @@ requiring a computed or supplied tree.}
 
 \item{show_values}{Logical: Print each cell's value.}
 
-\item{value_digits}{Integer \verb{[0, Inf)}: Decimal places for printed values,
-written as \code{\link[rtemis.core:ddSci]{rtemis.core::ddSci()}} writes them.}
+\item{value_digits}{Optional Integer \verb{[0, Inf)}: Decimal places of the printed
+values, the tooltip, and the color scale, written as
+\code{\link[rtemis.core:ddSci]{rtemis.core::ddSci()}} writes them. \code{NULL} takes 0 where the values and the
+limits of the color scale are whole numbers, such as counts, and 2 otherwise.}
 
 \item{show_colorbar}{Logical: Draw the color bar.}
 
 \item{colorbar_orient}{Character \{"vertical", "horizontal"\}: Color bar
 orientation.}
+
+\item{xlab, ylab}{Optional Character: Names of the columns' axis and the rows'
+axis. \code{NULL} and \code{""} draw none.}
 
 \item{margin_top, margin_right, margin_bottom, margin_left}{Optional Integer
 \verb{[0, Inf)}: Override the auto-computed margins, per side.}

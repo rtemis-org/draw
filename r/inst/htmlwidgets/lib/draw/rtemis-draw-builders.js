@@ -4311,6 +4311,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     "value_digits",
     "show_colorbar",
     "colorbar_orient",
+    "xlab",
+    "ylab",
     "margin_top",
     "margin_right",
     "margin_bottom",
@@ -4391,6 +4393,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     });
   }
   var BRANCH_GRAY = "#99999988";
+  var NAME_ROOM = 24;
   function layout(data, config) {
     const values = data.values;
     const nRows = values.length;
@@ -4423,10 +4426,13 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const colTracks = data.col_colors?.[0]?.length ?? 0;
     const rowTrackPx = rowTracks > 0 ? TRACK_STEP * rowTracks + 4 : 0;
     const colTrackPx = colTracks > 0 ? TRACK_STEP * colTracks + 4 : 0;
-    const left = set("left", Math.min(20 + longest(rowNames) * 8, 200)) + rowTrackPx;
+    const left = set("left", Math.min(20 + longest(rowNames) * 8, 200) + (config.ylab ? NAME_ROOM : 0)) + rowTrackPx;
     const right = set("right", showBar && vertical ? 90 : 20);
     const top = set("top", config.title ? 40 : 10);
-    const bottom = set("bottom", rotate > 0 ? Math.min(20 + longest(colNames) * 5, 140) : 36) + colTrackPx;
+    const bottom = set(
+      "bottom",
+      (rotate > 0 ? Math.min(20 + longest(colNames) * 5, 140) : 36) + (config.xlab ? NAME_ROOM : 0)
+    ) + colTrackPx;
     const rows = axisOrder(nRows, data.row_tree, "row");
     const cols = axisOrder(nCols, data.col_tree, "column");
     const rowDendro = rows.tree !== null && (config.show_row_dendro ?? true);
@@ -4530,7 +4536,6 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
   function buildHeatmapOption(data, config, appearance = {}) {
     const l = layout(data, config);
-    const digits = config.value_digits ?? 2;
     const showValues = config.show_values ?? false;
     const showNotes = config.show_notes ?? false;
     const notes = data.cell_notes ?? null;
@@ -4544,17 +4549,20 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const cell = (i, j) => data.values[rowOrder[i]]?.[colOrder[j]] ?? null;
     let lo = Number.POSITIVE_INFINITY;
     let hi = Number.NEGATIVE_INFINITY;
+    let whole = true;
     for (let i = 0; i < l.nRows; i++) {
       for (let j = 0; j < l.nCols; j++) {
         const v = cell(i, j);
         if (typeof v === "number" && Number.isFinite(v)) {
           if (v < lo) lo = v;
           if (v > hi) hi = v;
+          whole && (whole = Number.isInteger(v));
         }
       }
     }
     if (lo > hi) throw new Error("A heatmap needs at least one finite value.");
     const zlim = config.zlim && config.zlim.length === 2 ? [config.zlim[0], config.zlim[1]] : [lo, hi];
+    const digits = config.value_digits ?? (whole && zlim.every(Number.isInteger) ? 0 : 2);
     const memberColors = asArray(config.colormap);
     let colormap;
     if (memberColors.length > 0) {
@@ -4590,6 +4598,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       splitArea: { show: false },
       axisLine: { show: false },
       axisLabel: { rotate: l.rotate, margin: 8 + l.colTrackPx },
+      ...config.xlab ? { name: config.xlab } : {},
       boundaryGap: true,
       ...l.labelsTop ? { position: "top" } : {}
     };
@@ -4600,6 +4609,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       splitArea: { show: false },
       axisLine: { show: false },
       axisLabel: { margin: 8 + l.rowTrackPx },
+      ...config.ylab ? { name: config.ylab } : {},
       boundaryGap: true
     };
     const grids = [];
