@@ -48,7 +48,8 @@
 #' @param landmarks Optional Numeric vector: Finite times at which each curve's
 #'   survival is marked and labeled as a percent, with a dashed line at each time.
 #' @param risk_table Logical: Draw supplied risk records beneath the curves, one
-#'   row per group in its color; the time axis then labels the risk times.
+#'   row per group in its color, under "At risk" and beside the group's name; the
+#'   time axis then labels the risk times.
 #' @param ci_opacity Numeric `[0, 1]`: Confidence band opacity.
 #' @param censor_size Numeric `(0, Inf)`: Censor tick height in pixels.
 #' @inheritParams ROCConfig

@@ -9,7 +9,13 @@ import {
   type ThemeTokens,
   themeFontSizes,
 } from "../../theme/tokens.ts";
-import { LANDMARK_OFFSET, LANDMARK_RADIUS, MEDIAN_OFFSET, type SurvivalLabel } from "./fit.ts";
+import {
+  GRID_LEFT,
+  LANDMARK_OFFSET,
+  LANDMARK_RADIUS,
+  MEDIAN_OFFSET,
+  type SurvivalLabel,
+} from "./fit.ts";
 import { type RiskPayload, SURVIVAL_RISK } from "./renderers.ts";
 
 /**
@@ -124,7 +130,7 @@ export interface SurvivalData {
 export interface SurvivalAppearance {
   /** The theme's categorical palette; unset leaves each curve's color to the chart theme. */
   readonly palette?: readonly string[];
-  /** Color of the risk strip's caption; unset is the theme's text color. */
+  /** Color of the risk strip's heading; unset is the theme's text color. */
   readonly textColor?: string;
   /** The chart is drawn on a dark background. */
   readonly dark?: boolean;
@@ -159,6 +165,8 @@ export function survivalMedian(curve: Pick<SurvivalCurve, "time" | "survival">):
 // The strip's space: a gap under the time axis name, rows 1.6 times the
 // axis label font, and a pad at the canvas bottom.
 const RISK_GAP = 12;
+/** Gap in pixels between a row's name and its first count. */
+const NAME_GAP = 8;
 /** The builder's gap between the plot's left edge and the y axis name. */
 const Y_NAME_GAP = 45;
 const RISK_PAD = 10;
@@ -411,7 +419,7 @@ export function buildSurvivalOption(
     throw new Error("Supply risk records to draw the number-at-risk table.");
   }
   const grid = {
-    left: 70,
+    left: GRID_LEFT,
     right: 30,
     top: config.title ? 50 : 25,
     bottom: 60,
@@ -431,17 +439,21 @@ export function buildSurvivalOption(
       lineHeight: 0,
       rows: curves.length,
       fontSize: 0,
-      caption: "At risk",
-      // `layoutSurvivalRisk()` sets it from the y axis name below.
-      captionOffset: 0,
+      heading: "At risk",
+      // `layoutSurvivalRisk()` sets both, from the first counts and from the y
+      // axis name below.
+      nameGap: 0,
+      headingOffset: 0,
       textColor:
         appearance.textColor ?? (appearance.dark ? darkThemeTokens() : lightThemeTokens()).fg_color,
     };
     // One row per curve, under the curve's name, so its legend entry hides
     // the row with the curve and the row takes the curve's color.
+    const isNamed = curves.length > 1 || curves[0]?.name != null;
     curves.forEach((_, i) => {
       const payload: RiskPayload = {
         ...base,
+        name: isNamed ? (names[i] as string) : null,
         labels: risk.time.map((_, k) => count(risk.counts[i]?.[k])),
       };
       series.push({
@@ -454,7 +466,7 @@ export function buildSurvivalOption(
         tooltip: { show: false },
         itemStyle: styled(colorOf(i)),
         itemPayload: payload,
-        data: risk.time.map((t) => [t, i]),
+        data: [...risk.time, ...(isNamed ? [domain[0]] : [])].map((t) => [t, i]),
         z: 5,
       });
     });
@@ -464,7 +476,7 @@ export function buildSurvivalOption(
       clip: false,
       silent: true,
       tooltip: { show: false },
-      itemPayload: { ...base, labels: [] } satisfies RiskPayload,
+      itemPayload: { ...base, name: isNamed ? "" : null, labels: [] } satisfies RiskPayload,
       data: [[domain[0], -1]],
       z: 5,
     });
@@ -516,12 +528,14 @@ function firstMargin(margin: unknown, fallback: number): number {
  * axis name, at the axis label font size: each row is 1.6 times that size,
  * the strip starts 12 pixels below the name (`nameGap`, the name's font
  * size, and any `textMargin` above and below it),
- * and the grid's bottom margin holds the axis band and the rows. The caption
- * "At risk" is centered where a centered y axis name is: `nameGap` plus half
- * the name's font size left of the plot, the gap at least the builder's 45
+ * and the grid's bottom margin holds the axis band and the rows. Where the rows
+ * have names, the heading "At risk" takes a row of its own over them, and the
+ * names end 8 pixels left of the first counts, whose width is estimated at 0.6
+ * em per character. Without names, the heading is centered where a centered y
+ * axis name is: `nameGap` plus half the name's font size left of the plot, the gap at least the builder's 45
  * pixels, since ECharts moves a name with a smaller gap clear of the tick
  * labels, and with a name text margin at least the labels' estimated extent
- * plus that margin; with the name at an end of the axis, the caption keeps
+ * plus that margin; with the name at an end of the axis, the heading keeps
  * the builder's place. A host that restyles either axis after the build
  * calls it again; a host that registers a theme passes its
  * `tokens`, whose text sizes and name margin stand where the option sets
@@ -586,19 +600,30 @@ export function layoutSurvivalRisk<T extends Record<string, unknown>>(
   const nameEdge = Math.max(yGap, Y_NAME_GAP, centered && yMargin > 0 ? labelsExtent + yMargin : 0);
   // ECharts puts a centered name's edge nearest the axis at that distance, so
   // the name's center lies half its font size further out.
-  const captionOffset = nameEdge + size(y?.nameTextStyle, nameSize) / 2;
-  let rows = 0;
-  for (const s of strips) {
-    const payload = s.itemPayload as RiskPayload;
-    rows = payload.rows;
-    s.itemPayload = { ...payload, offset, lineHeight, fontSize, captionOffset };
-  }
+  const headingOffset = nameEdge + size(y?.nameTextStyle, nameSize) / 2;
+  const payloads = strips.map((s) => s.itemPayload as RiskPayload);
+  const first = payloads[0] as RiskPayload;
+  const header = first.name === null ? 0 : lineHeight;
+  // The counts at the plot's left edge are centered on it.
+  const start = (strips[0]?.data as number[][] | undefined)?.[0]?.[0];
+  const digits = start === x?.min ? Math.max(...payloads.map((p) => p.labels[0]?.length ?? 0)) : 0;
+  const riskNameGap = NAME_GAP + Math.ceil((digits * 0.6 * fontSize) / 2);
+  strips.forEach((s, i) => {
+    s.itemPayload = {
+      ...(payloads[i] as RiskPayload),
+      offset: offset + header,
+      lineHeight,
+      fontSize,
+      nameGap: riskNameGap,
+      headingOffset,
+    };
+  });
   // Each risk time is a labeled column, the first and last included, whatever
   // a host's restyling hides at the axis ends.
   if (x) x.axisLabel = { ...(x.axisLabel as object), showMinLabel: true, showMaxLabel: true };
   const grid = (Array.isArray(option.grid) ? option.grid[0] : option.grid) as
     | Record<string, unknown>
     | undefined;
-  if (grid) grid.bottom = offset + rows * lineHeight + RISK_PAD;
+  if (grid) grid.bottom = offset + header + first.rows * lineHeight + RISK_PAD;
   return option;
 }

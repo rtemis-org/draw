@@ -14,7 +14,7 @@ import type { AspectHint } from "../charts/line/config.ts";
 import { fitPairs } from "../charts/pairs/fit.ts";
 import { fitPieLabels } from "../charts/pie/fit.ts";
 import { fitSankey } from "../charts/sankey/fit.ts";
-import { fitSurvivalLabels } from "../charts/survival/fit.ts";
+import { fitRiskNames, fitSurvivalLabels } from "../charts/survival/fit.ts";
 import { aspectGrid, fitAspectAxes } from "./aspect.ts";
 import { fitEndpointLabels, fitTimeTicks, fitValueTicks } from "./axes.ts";
 import { holdSeries } from "./hold.ts";
@@ -169,7 +169,9 @@ function plotArea(chart: any): string {
 
 /** The layout for a host that places the legend itself. */
 function fitWithoutMembers(echarts: FitECharts, chart: FitChart, context: FitContext): void {
-  const { option, type } = context;
+  const { type } = context;
+  // biome-ignore lint/suspicious/noExplicitAny: the step reads ECharts' untyped model API.
+  const option = fitRiskNames(echarts, chart as any, context.option);
   const a3 = context.hints?.a3;
   if (a3) {
     // biome-ignore lint/suspicious/noExplicitAny: the A3 fit reads ECharts' untyped model API.
@@ -200,7 +202,11 @@ function fitWithMembers(
   // biome-ignore lint/suspicious/noExplicitAny: the steps read ECharts' untyped model API.
   const instance = chart as any;
   const { type } = context;
-  const option = fitMargins(instance, withoutKeyColumn(context.option));
+  const option = fitRiskNames(
+    echarts,
+    instance,
+    fitMargins(instance, withoutKeyColumn(context.option)),
+  );
   const hints = context.hints ?? {};
   const bounded = context.bounded ?? true;
   fitGantt(echarts, instance, { option, legendPosition: members.position ?? null });

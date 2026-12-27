@@ -162,4 +162,23 @@ describe.skipIf(!echarts)("the labels of a drawn survival chart", () => {
       chart.dispose();
     }
   });
+
+  it("write the group of each row at risk, whole where it has room", () => {
+    for (const width of [300, 450, 1000]) {
+      const { chart } = draw({ risk_table: true }, width);
+      const drawn = texts(chart);
+      const plot = chart.getModel().getComponent("grid").coordinateSystem.getRect() as Box;
+      for (const name of ["maintained", "not maintained"]) {
+        const row = drawn.find(({ text }) => text === name)?.box as Box;
+        expect(row.x).toBeGreaterThanOrEqual(0);
+        expect(row.x + row.width).toBeLessThan(plot.x - 6);
+        if (width > 300) expect(row.width).toBeGreaterThan(name.length * 4);
+      }
+      expect(plot.x).toBeLessThanOrEqual(Math.max(70, 0.3 * width));
+      const heading = drawn.find(({ text }) => text === "At risk")?.box as Box;
+      const names = drawn.filter(({ text }) => text.endsWith("maintained"));
+      for (const { box } of names) expect(isOver(heading, box)).toBe(false);
+      chart.dispose();
+    }
+  });
 });

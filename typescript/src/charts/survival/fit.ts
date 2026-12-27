@@ -9,6 +9,12 @@ import type {
   LooseOption,
   OptionRecord,
 } from "../../layout/instance.ts";
+import { NAME_MARGIN, type RiskPayload, SURVIVAL_RISK } from "./renderers.ts";
+
+/** The left margin of the built option in pixels: the y axis's labels and name. */
+export const GRID_LEFT = 70;
+/** The most of the chart's width that the margin takes for the names of the rows at risk. */
+const NAME_SHARE = 0.3;
 
 /** Which label a scatter series of the builder draws at its points. */
 export type SurvivalLabel = "median" | "landmark";
@@ -107,6 +113,36 @@ function stepBoxes(points: readonly (readonly number[])[], width: number): Box[]
     const corner = [next[0] as number, point[1] as number];
     return [lineBox(point, corner, width), lineBox(corner, next, width)];
   });
+}
+
+/**
+ * Widens the left margin of the builder to the names of the rows at risk, up to
+ * {@link NAME_SHARE} of the chart; a longer name is shortened. A margin that the
+ * host set stays. Returns the option with the margin, from which the later steps
+ * lay the chart out.
+ */
+export function fitRiskNames(
+  echarts: EChartsModule,
+  chart: EChartsInstance,
+  option: OptionRecord,
+): OptionRecord {
+  const grid = option.grid as LooseOption | undefined;
+  if (grid?.left !== GRID_LEFT) return option;
+  const rows = ([] as LooseOption[])
+    .concat((option.series as LooseOption[]) ?? [])
+    .filter((s) => s?.renderItem === SURVIVAL_RISK)
+    .map((s) => s.itemPayload as RiskPayload);
+  if (rows.length === 0) return option;
+  const widths = rows.map(({ name, nameGap, fontSize }) => {
+    if (!name) return 0;
+    const { width } = echarts.format.getTextRect(name, `${fontSize}px sans-serif`) as Box;
+    return NAME_MARGIN + Math.ceil(width) + 1 + nameGap;
+  });
+  const widest = Math.min(Math.max(GRID_LEFT, ...widths), NAME_SHARE * chart.getWidth());
+  const left = Math.max(GRID_LEFT, Math.round(widest));
+  if (chart.getModel().getComponent("grid").get("left") !== left)
+    chart.setOption({ grid: { left } });
+  return { ...option, grid: { ...grid, left } };
 }
 
 /**

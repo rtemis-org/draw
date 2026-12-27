@@ -112,11 +112,11 @@ test_that("risk records are explicit and share the curve groups", {
     function(x) identical(x[["renderItem"]], "rtemis.survival_risk.v1"),
     o[["series"]]
   )
-  # One row per curve under its name, and the caption.
+  # One row per curve under its name, and the heading.
   expect_length(rows, 2L)
   expect_identical(rows[[1L]][["name"]], o[["series"]][[1L]][["name"]])
   expect_equal(rows[[1L]][["itemPayload"]][["labels"]], list("4", "NA", "1.5"))
-  expect_identical(rows[[2L]][["itemPayload"]][["caption"]], "At risk")
+  expect_identical(rows[[2L]][["itemPayload"]][["heading"]], "At risk")
   # The time axis labels exactly the risk times.
   expect_equal(o[["xAxis"]][["axisLabel"]][["customValues"]], list(0, 2, 3))
   expect_error(draw_survival(d, risk_table = TRUE), "explicit")

@@ -92,7 +92,8 @@ when estimable.}
 survival is marked and labeled as a percent, with a dashed line at each time.}
 
 \item{risk_table}{Logical: Draw supplied risk records beneath the curves, one
-row per group in its color; the time axis then labels the risk times.}
+row per group in its color, under "At risk" and beside the group's name; the
+time axis then labels the risk times.}
 
 \item{ci_opacity}{Numeric \verb{[0, 1]}: Confidence band opacity.}
 

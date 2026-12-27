@@ -76,6 +76,8 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * The labels of the medians and of the landmarks in `draw_survival()` and `draw_survfit()` lay over the curves and over each other; each moves to a free place beside its line or its point, or to the one that covers least where the chart is narrow.
 
+* The rows of the risk table in `draw_survival()` and `draw_survfit()` were told apart by color alone; each names its group at the left of its counts.
+
 * A square scatter chart with `color` or `size` drew the labels of its horizontal axis outside the chart.
 
 * `draw_scatter()` with `color`, `size`, and `legend_position = "top"` or `"bottom"` cut off the keys at the edges of a narrow chart; the size key stands below the color scale where a row of both is too wide.

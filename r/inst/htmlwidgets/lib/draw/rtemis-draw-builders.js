@@ -10787,7 +10787,86 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     };
   }
 
+  // src/charts/survival/renderers.ts
+  var NAME_MARGIN = 4;
+  var SURVIVAL_RISK = "rtemis.survival_risk.v1";
+  var survivalRenderers = {
+    // Data: [time, row]; row -1 is the heading, and a row's last datum, past its
+    // counts, is its name. A row's series is its curve's, and its text takes the
+    // curve's color. The counts sit under the time axis's own coordinate of each time, so they stay aligned with its ticks
+    // through resizing; the rows start `offset` pixels below the plot's bottom
+    // edge, the coordinate of survival 0. The data of the heading and of the
+    // names are at the time axis's minimum, so their coordinate is the plot's
+    // left edge.
+    [SURVIVAL_RISK]: (params, api) => {
+      const p = params.itemPayload;
+      const [x, edge] = api.coord([api.value(0), 0]);
+      const top = edge + p.offset;
+      const row = api.value(1);
+      if (row < 0 && p.name !== null) {
+        return {
+          type: "text",
+          style: {
+            x: x - p.nameGap,
+            y: top - p.lineHeight / 2,
+            text: p.heading,
+            align: "right",
+            verticalAlign: "middle",
+            fontSize: p.fontSize,
+            fill: p.textColor
+          }
+        };
+      }
+      if (row < 0) {
+        return {
+          type: "text",
+          x: x - p.headingOffset,
+          y: top + p.rows * p.lineHeight / 2,
+          rotation: Math.PI / 2,
+          style: {
+            text: p.heading,
+            align: "center",
+            verticalAlign: "middle",
+            fontSize: p.fontSize,
+            fill: p.textColor
+          }
+        };
+      }
+      if (params.dataIndex === p.labels.length) {
+        return {
+          type: "text",
+          style: {
+            x: x - p.nameGap,
+            y: top + (row + 0.5) * p.lineHeight,
+            text: p.name ?? "",
+            align: "right",
+            verticalAlign: "middle",
+            width: Math.max(0, x - p.nameGap - NAME_MARGIN),
+            overflow: "truncate",
+            ellipsis: "\u2026",
+            fontSize: p.fontSize,
+            fill: api.visual("color")
+          }
+        };
+      }
+      return {
+        type: "text",
+        style: {
+          x,
+          y: top + (row + 0.5) * p.lineHeight,
+          text: p.labels[params.dataIndex] ?? "",
+          align: "center",
+          verticalAlign: "middle",
+          fontSize: p.fontSize,
+          fill: api.visual("color")
+        }
+      };
+    }
+  };
+
   // src/charts/survival/fit.ts
+  var GRID_LEFT = 70;
+  var NAME_SHARE = 0.3;
   var GAP2 = 3;
   var LANDMARK_RADIUS = 3;
   var STEP = 8;
@@ -10831,6 +10910,22 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       const corner = [next[0], point[1]];
       return [lineBox(point, corner, width), lineBox(corner, next, width)];
     });
+  }
+  function fitRiskNames(echarts, chart, option) {
+    const grid = option.grid;
+    if (grid?.left !== GRID_LEFT) return option;
+    const rows = [].concat(option.series ?? []).filter((s) => s?.renderItem === SURVIVAL_RISK).map((s) => s.itemPayload);
+    if (rows.length === 0) return option;
+    const widths = rows.map(({ name, nameGap, fontSize }) => {
+      if (!name) return 0;
+      const { width } = echarts.format.getTextRect(name, `${fontSize}px sans-serif`);
+      return NAME_MARGIN + Math.ceil(width) + 1 + nameGap;
+    });
+    const widest = Math.min(Math.max(GRID_LEFT, ...widths), NAME_SHARE * chart.getWidth());
+    const left = Math.max(GRID_LEFT, Math.round(widest));
+    if (chart.getModel().getComponent("grid").get("left") !== left)
+      chart.setOption({ grid: { left } });
+    return { ...option, grid: { ...grid, left } };
   }
   function fitSurvivalLabels(echarts, chart, context) {
     const series = [].concat(context.option.series ?? []);
@@ -10920,50 +11015,6 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     if (isChanged) chart.setOption({ series: update });
   }
 
-  // src/charts/survival/renderers.ts
-  var SURVIVAL_RISK = "rtemis.survival_risk.v1";
-  var survivalRenderers = {
-    // Data: [time, row]; row -1 is the caption. A row's series is its curve's,
-    // and its text takes the curve's color. The counts sit under the time
-    // axis's own coordinate of each time, so they stay aligned with its ticks
-    // through resizing; the rows start `offset` pixels below the plot's bottom
-    // edge, the coordinate of survival 0. The caption's datum is at the time
-    // axis's minimum, so its coordinate is the plot's left edge.
-    [SURVIVAL_RISK]: (params, api) => {
-      const p = params.itemPayload;
-      const [x, edge] = api.coord([api.value(0), 0]);
-      const top = edge + p.offset;
-      const row = api.value(1);
-      if (row < 0) {
-        return {
-          type: "text",
-          x: x - p.captionOffset,
-          y: top + p.rows * p.lineHeight / 2,
-          rotation: Math.PI / 2,
-          style: {
-            text: p.caption,
-            align: "center",
-            verticalAlign: "middle",
-            fontSize: p.fontSize,
-            fill: p.textColor
-          }
-        };
-      }
-      return {
-        type: "text",
-        style: {
-          x,
-          y: top + (row + 0.5) * p.lineHeight,
-          text: p.labels[params.dataIndex] ?? "",
-          align: "center",
-          verticalAlign: "middle",
-          fontSize: p.fontSize,
-          fill: api.visual("color")
-        }
-      };
-    }
-  };
-
   // src/charts/survival/config.ts
   var SURVIVAL_CHART_CONFIG_MEMBERS = Object.freeze([
     "type",
@@ -11009,6 +11060,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     return (t[i] + end) / 2;
   }
   var RISK_GAP = 12;
+  var NAME_GAP = 8;
   var Y_NAME_GAP = 45;
   var RISK_PAD = 10;
   function buildSurvivalOption(data, config, appearance = {}) {
@@ -11232,7 +11284,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       throw new Error("Supply risk records to draw the number-at-risk table.");
     }
     const grid = {
-      left: 70,
+      left: GRID_LEFT,
       right: 30,
       top: config.title ? 50 : 25,
       bottom: 60,
@@ -11247,14 +11299,18 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         lineHeight: 0,
         rows: curves.length,
         fontSize: 0,
-        caption: "At risk",
-        // `layoutSurvivalRisk()` sets it from the y axis name below.
-        captionOffset: 0,
+        heading: "At risk",
+        // `layoutSurvivalRisk()` sets both, from the first counts and from the y
+        // axis name below.
+        nameGap: 0,
+        headingOffset: 0,
         textColor: appearance.textColor ?? (appearance.dark ? darkThemeTokens() : lightThemeTokens()).fg_color
       };
+      const isNamed = curves.length > 1 || curves[0]?.name != null;
       curves.forEach((_, i) => {
         const payload = {
           ...base,
+          name: isNamed ? names[i] : null,
           labels: risk.time.map((_2, k) => count2(risk.counts[i]?.[k]))
         };
         series.push({
@@ -11267,7 +11323,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
           tooltip: { show: false },
           itemStyle: styled(colorOf(i)),
           itemPayload: payload,
-          data: risk.time.map((t) => [t, i]),
+          data: [...risk.time, ...isNamed ? [domain[0]] : []].map((t) => [t, i]),
           z: 5
         });
       });
@@ -11277,7 +11333,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         clip: false,
         silent: true,
         tooltip: { show: false },
-        itemPayload: { ...base, labels: [] },
+        itemPayload: { ...base, name: isNamed ? "" : null, labels: [] },
         data: [[domain[0], -1]],
         z: 5
       });
@@ -11348,16 +11404,26 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const yLabel = y?.axisLabel;
     const labelsExtent = (typeof yLabel?.margin === "number" ? yLabel.margin : 8) + 4 * 0.6 * size(y?.axisLabel, labelSize);
     const nameEdge = Math.max(yGap, Y_NAME_GAP, centered && yMargin > 0 ? labelsExtent + yMargin : 0);
-    const captionOffset = nameEdge + size(y?.nameTextStyle, nameSize) / 2;
-    let rows = 0;
-    for (const s of strips) {
-      const payload = s.itemPayload;
-      rows = payload.rows;
-      s.itemPayload = { ...payload, offset, lineHeight, fontSize, captionOffset };
-    }
+    const headingOffset = nameEdge + size(y?.nameTextStyle, nameSize) / 2;
+    const payloads = strips.map((s) => s.itemPayload);
+    const first = payloads[0];
+    const header = first.name === null ? 0 : lineHeight;
+    const start = strips[0]?.data?.[0]?.[0];
+    const digits = start === x?.min ? Math.max(...payloads.map((p) => p.labels[0]?.length ?? 0)) : 0;
+    const riskNameGap = NAME_GAP + Math.ceil(digits * 0.6 * fontSize / 2);
+    strips.forEach((s, i) => {
+      s.itemPayload = {
+        ...payloads[i],
+        offset: offset + header,
+        lineHeight,
+        fontSize,
+        nameGap: riskNameGap,
+        headingOffset
+      };
+    });
     if (x) x.axisLabel = { ...x.axisLabel, showMinLabel: true, showMaxLabel: true };
     const grid = Array.isArray(option.grid) ? option.grid[0] : option.grid;
-    if (grid) grid.bottom = offset + rows * lineHeight + RISK_PAD;
+    if (grid) grid.bottom = offset + header + first.rows * lineHeight + RISK_PAD;
     return option;
   }
 
@@ -13095,7 +13161,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     return rect ? [rect.x, rect.y, rect.width, rect.height].map(Math.round).join(" ") : "";
   }
   function fitWithoutMembers(echarts, chart, context) {
-    const { option, type } = context;
+    const { type } = context;
+    const option = fitRiskNames(echarts, chart, context.option);
     const a3 = context.hints?.a3;
     if (a3) {
       fitA3(chart, { option, hints: a3, bounded: context.bounded ?? true });
@@ -13117,7 +13184,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   function fitWithMembers(echarts, chart, context, members) {
     const instance = chart;
     const { type } = context;
-    const option = fitMargins(instance, withoutKeyColumn(context.option));
+    const option = fitRiskNames(
+      echarts,
+      instance,
+      fitMargins(instance, withoutKeyColumn(context.option))
+    );
     const hints = context.hints ?? {};
     const bounded = context.bounded ?? true;
     fitGantt(echarts, instance, { option, legendPosition: members.position ?? null });
