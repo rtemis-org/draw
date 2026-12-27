@@ -89,7 +89,13 @@ test_that("se_times replaces the quantile, and a falling link keeps the order", 
   # The interval has no upper bound beyond the pole of the inverse link.
   expect_null(fit_bounds(c(0.1, 2), c(0.1, 0.1), 2, family)[["upper"]])
   # Without residual degrees of freedom no interval is stated.
-  expect_null(fit_bounds(1, 0.1, NaN)[["lower"]])
+  for (times in c(NaN, Inf)) {
+    expect_null(fit_bounds(c(1, 2), c(0.1, 0.1), times)[["lower"]])
+  }
+  for (se in c(NaN, Inf)) {
+    expect_null(fit_bounds(c(1, 2), c(0.1, se), 2)[["lower"]])
+  }
+  expect_null(fit_bounds(800, 1, 2, stats::poisson())[["upper"]])
 })
 
 test_that("a group without a fit keeps its points, and a message names it", {
@@ -196,4 +202,48 @@ test_that("a loess curve is the same with and without a band", {
   expect_equal(alone[["fitted"]], banded[["fitted"]])
   expect_equal(alone[["rsq"]], banded[["rsq"]])
   expect_null(alone[["lower"]])
+})
+
+test_that("residual degrees of freedom left by rounding give no quantile", {
+  # Platforms round the sums of a saturated fit to different values near 0.
+  loess_model <- function(one, two) {
+    structure(
+      list(one.delta = one, two.delta = two, residuals = numeric(6L)),
+      class = "loess"
+    )
+  }
+  for (sum in list(0, NaN, 1e-300, 8.9e-16, -8.9e-16)) {
+    expect_identical(se_quantile(loess_model(sum, sum)), NaN)
+  }
+  # Their ratio alone would read as 1 degree of freedom.
+  expect_identical(se_quantile(loess_model(1e-15, 1e-30)), NaN)
+  expect_equal(se_quantile(loess_model(3, 2)), stats::qt(0.975, 4.5))
+
+  gaussian_model <- function(df) {
+    list(
+      family = stats::gaussian(),
+      df.residual = df,
+      residuals = numeric(6L)
+    )
+  }
+  for (df in list(0, NaN, 1e-300, -8.9e-16)) {
+    expect_identical(se_quantile(gaussian_model(df)), NaN)
+  }
+  expect_equal(se_quantile(gaussian_model(4)), stats::qt(0.975, 4))
+})
+
+test_that("a saturated fit has no band at a given multiplier", {
+  # Rounding can leave the standard errors of a saturated loess fit finite.
+  x <- c(1, 2, 3, 4, 5, 6)
+  y <- c(2, 1, 4, 3, 6, 5)
+  curve <- suppressWarnings(fit_model_values(
+    data.frame(x = x),
+    y,
+    data.frame(x = c(1, 2.5)),
+    "loess",
+    TRUE,
+    NULL,
+    se_times = 2
+  ))
+  expect_null(curve[["lower"]])
 })

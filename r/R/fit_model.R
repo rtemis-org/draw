@@ -222,6 +222,11 @@ fit_model_values <- function(
   } else {
     stats::residuals(model, type = "response")
   }
+  # A fit without residual degrees of freedom has no interval at any multiplier.
+  times <- if (se) se_quantile(model)
+  if (!is.null(se_times) && !is.null(times) && !is.nan(times)) {
+    times <- se_times
+  }
   total <- sum((y - mean(y))^2)
   c(
     list(
@@ -230,7 +235,7 @@ fit_model_values <- function(
     fit_bounds(
       unname(as.numeric(pred[["fit"]])),
       if (se) unname(as.numeric(pred[["se.fit"]])),
-      if (se) se_times %||% se_quantile(model, pred[["df"]]),
+      times,
       family
     ),
     list(
@@ -304,8 +309,13 @@ refuse_fit <- function(...) {
 # %% se_quantile ----
 #' Multiplier of the standard error for a pointwise 95% confidence interval
 #'
+#' A fit that passes through every point has no residual degrees of freedom.
+#' Those of loess and of a GAM are sums that rounding leaves near 0, on either
+#' side of it, so a fit has some only above `1.5e-8` per row. Those of loess are
+#' the ratio of two such sums, which rounding can bring to any value, so each
+#' sum is held to that bound.
+#'
 #' @param model Model of [stats::glm()], [mgcv::gam()], or [stats::loess()].
-#' @param df Optional Numeric: Degrees of freedom of a loess prediction.
 #'
 #' @return Numeric: The 0.975 quantile of the t distribution at the residual
 #'   degrees of freedom where the dispersion is estimated, which
@@ -315,8 +325,11 @@ refuse_fit <- function(...) {
 #' @author EDG
 #' @keywords internal
 #' @noRd
-se_quantile <- function(model, df = NULL) {
-  if (is.null(df)) {
+se_quantile <- function(model) {
+  if (inherits(model, "loess")) {
+    sums <- c(model[["one.delta"]], model[["two.delta"]])
+    df <- sums[[1L]]^2 / sums[[2L]]
+  } else {
     family <- model[["family"]]
     dispersion <- family[["dispersion"]]
     is_estimated <- model[["scale.estimated"]] %||%
@@ -325,10 +338,10 @@ se_quantile <- function(model, df = NULL) {
     if (!is_estimated) {
       return(stats::qnorm(0.975))
     }
-    df <- model[["df.residual"]]
+    sums <- df <- model[["df.residual"]]
   }
-  # The approximated degrees of freedom of a loess fit to few rows are not a number.
-  if (isTRUE(df > 0)) stats::qt(0.975, df) else NaN
+  least <- sqrt(.Machine[["double.eps"]]) * length(model[["residuals"]])
+  if (isTRUE(min(sums) > least)) stats::qt(0.975, df) else NaN
 } # /rtemis.draw::se_quantile
 
 
@@ -337,20 +350,21 @@ se_quantile <- function(model, df = NULL) {
 #'
 #' @param predictor Numeric: Predictions on the scale of the link.
 #' @param se Optional Numeric: Their standard errors on that scale.
-#' @param times Numeric `[0, Inf)`: Multiplier of the standard error.
+#' @param times Optional Numeric: Multiplier of the standard error.
 #' @param family Optional family: Its inverse link transforms the bounds. NULL
 #'   leaves them on the scale of `predictor`.
 #'
 #' @return Named list: `lower` and `upper`, both NULL without standard errors or
-#'   without residual degrees of freedom to state them, and where the interval
-#'   crosses the pole of an inverse link, beyond which it has no upper bound.
+#'   without residual degrees of freedom to state them, where a bound is not
+#'   finite, and where the interval crosses the pole of an inverse link, beyond
+#'   which it has no upper bound.
 #'
 #' @author EDG
 #' @keywords internal
 #' @noRd
 fit_bounds <- function(predictor, se, times, family = NULL) {
   none <- list(lower = NULL, upper = NULL)
-  if (is.null(se) || is.nan(times) || !all(is.finite(se))) {
+  if (is.null(se) || is.null(times)) {
     return(none)
   }
   ends <- list(predictor - times * se, predictor + times * se)
@@ -359,6 +373,9 @@ fit_bounds <- function(predictor, se, times, family = NULL) {
       return(none)
     }
     ends <- lapply(ends, family[["linkinv"]])
+  }
+  if (!all(is.finite(unlist(ends)))) {
+    return(none)
   }
   # An inverse link can fall, which exchanges the ends.
   list(
