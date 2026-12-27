@@ -29,6 +29,7 @@ import {
   isTime,
   levelsOf,
   numberOrNull,
+  rowsByValue,
   type TabularData,
   textColumn,
   timeMs,
@@ -292,10 +293,10 @@ export function buildLineOption(
     });
     // Without markers a point with no neighbor draws nothing, so it keeps its
     // marker and every other point is marked "none".
-    const isolated = config.points || s.joined ? [] : isolatedPoints(s.y);
-    const marked = isolated.length > 0;
+    const isolated = new Set(config.points || s.joined ? [] : isolatedPoints(s.y));
+    const marked = isolated.size > 0;
     const values = marked
-      ? points.map((value, j) => (isolated.includes(j) ? value : { value, symbol: "none" }))
+      ? points.map((value, j) => (isolated.has(j) ? value : { value, symbol: "none" }))
       : points;
     const color = palette.length > 0 ? palette[i % palette.length] : undefined;
     const dash = dashes.length > 0 ? dashes[i % dashes.length] : undefined;
@@ -409,9 +410,10 @@ function lineSeries(
   }
   const labels = textColumn(data, config.group, "group");
   const groups = distinct(labels, levelsOf(data, config.group));
+  const rowsOf = rowsByValue(labels, allRows);
   const multiY = yColumns.length > 1;
   return groups.flatMap((g) => {
-    const rows = allRows.filter((row) => labels[row] === g);
+    const rows = rowsOf.get(g) ?? [];
     return yColumns.map((y) => ({
       name: groups.length > 1 ? (multiY ? `${y} / ${g}` : g) : y,
       column: y,

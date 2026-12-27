@@ -7,7 +7,14 @@ import { buildRadarOption } from "../src/charts/radar/config.ts";
 import { buildSankeyOption } from "../src/charts/sankey/config.ts";
 import { buildScatterOption } from "../src/charts/scatter/config.ts";
 import { buildTreemapOption } from "../src/charts/treemap/config.ts";
-import { column, distinct, isTime, levelsOf, textColumn } from "../src/shared/source.ts";
+import {
+  column,
+  distinct,
+  isTime,
+  levelsOf,
+  rowsByValue,
+  textColumn,
+} from "../src/shared/source.ts";
 
 describe("columns named as members every object inherits", () => {
   const names = ["toString", "valueOf", "constructor"];
@@ -85,5 +92,24 @@ describe("missing categories", () => {
     );
     const tasks = { columns: { label: ["a", null], start: [0, 1], end: [1, 2] } };
     expect(() => buildGanttOption(tasks, {})).toThrow("Column 'label'");
+  });
+});
+
+describe("rowsByValue", () => {
+  it("lists the rows of each value in order, a missing value apart from any name", () => {
+    const rows = rowsByValue(["b", null, "", "b", "null"]);
+    expect([...rows]).toEqual([
+      ["b", [0, 3]],
+      [null, [1]],
+      ["", [2]],
+      ["null", [4]],
+    ]);
+  });
+
+  it("takes the given rows alone", () => {
+    expect([...rowsByValue(["a", "b", "a"], [1, 2])]).toEqual([
+      ["b", [1]],
+      ["a", [2]],
+    ]);
   });
 });

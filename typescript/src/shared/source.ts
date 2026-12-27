@@ -148,6 +148,21 @@ export function distinct(values: readonly (string | null)[], levels?: readonly s
   return [...ordered, ...[...seen].filter((v) => !known.has(v))];
 }
 
+/** The rows of each value of a column, in row order, among `rows` where given. */
+export function rowsByValue<T>(
+  values: readonly T[],
+  rows: readonly number[] = values.map((_, row) => row),
+): Map<T, number[]> {
+  const found = new Map<T, number[]>();
+  for (const row of rows) {
+    const value = values[row] as T;
+    const own = found.get(value);
+    if (own) own.push(row);
+    else found.set(value, [row]);
+  }
+  return found;
+}
+
 /** A config member that names one or more columns, as JSON may carry it. */
 export type ColumnNames = string | readonly string[];
 

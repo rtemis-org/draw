@@ -1725,6 +1725,16 @@ var RtemisDraw = (() => {
     const known = new Set(ordered);
     return [...ordered, ...[...seen].filter((v) => !known.has(v))];
   }
+  function rowsByValue(values, rows = values.map((_, row) => row)) {
+    const found = /* @__PURE__ */ new Map();
+    for (const row of rows) {
+      const value = values[row];
+      const own = found.get(value);
+      if (own) own.push(row);
+      else found.set(value, [row]);
+    }
+    return found;
+  }
   function column(source, name, member) {
     const values = Object.hasOwn(source, name) ? source[name] : void 0;
     if (values === void 0) {
@@ -5455,9 +5465,9 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         if (at && xText) return [at.get(xText[row]) ?? null, y];
         return [xNum?.[row] ?? null, y];
       });
-      const isolated = config.points || s.joined ? [] : isolatedPoints(s.y);
-      const marked = isolated.length > 0;
-      const values = marked ? points.map((value, j) => isolated.includes(j) ? value : { value, symbol: "none" }) : points;
+      const isolated = new Set(config.points || s.joined ? [] : isolatedPoints(s.y));
+      const marked = isolated.size > 0;
+      const values = marked ? points.map((value, j) => isolated.has(j) ? value : { value, symbol: "none" }) : points;
       const color = palette.length > 0 ? palette[i % palette.length] : void 0;
       const dash = dashes.length > 0 ? dashes[i % dashes.length] : void 0;
       const name = fits?.names.get(targets[i]) ?? (series.length === 1 ? null : s.name);
@@ -5546,9 +5556,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     }
     const labels = textColumn(data, config.group, "group");
     const groups = distinct(labels, levelsOf(data, config.group));
+    const rowsOf = rowsByValue(labels, allRows);
     const multiY = yColumns.length > 1;
     return groups.flatMap((g) => {
-      const rows = allRows.filter((row) => labels[row] === g);
+      const rows = rowsOf.get(g) ?? [];
       return yColumns.map((y) => ({
         name: groups.length > 1 ? multiY ? `${y} / ${g}` : g : y,
         column: y,
