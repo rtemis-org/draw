@@ -1,3 +1,4 @@
+import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { escapeHtml, formatNumber, tooltipValue } from "../../shared/format.ts";
 import { axisZoom, cartesianGrid, type MarginMembers } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
@@ -32,7 +33,7 @@ export type HistogramBinStat = "count" | "sum" | "mean" | "min" | "max";
  * `bandwidth`, `kernel`, `adjust`) are applied by the host, which computes
  * {@link HistogramData}.
  */
-export interface HistogramChartConfig extends MarginMembers, LegendMembers {
+export interface HistogramChartConfig extends CaptionMember, MarginMembers, LegendMembers {
   readonly type?: "histogram";
   /** Columns to bin; each is a sample, split by `group`. */
   readonly x?: ColumnNames | null;
@@ -121,6 +122,7 @@ export const HISTOGRAM_CHART_CONFIG_MEMBERS = Object.freeze([
   "xlab",
   "ylab",
   "title",
+  "caption",
   "margin_top",
   "margin_right",
   "margin_bottom",
@@ -430,7 +432,7 @@ export function buildHistogramOption(
   const xlab = config.xlab || null;
   const ylab = config.ylab || null;
   const common = {
-    ...(config.title ? { title: { text: config.title } } : {}),
+    ...titleAndCaption(config.title ? { text: config.title } : null, config),
     tooltip: {
       trigger: "item",
       ...(time ? { formatter: timeTooltip(dimensions, shown) } : { valueFormatter: tooltipValue }),

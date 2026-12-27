@@ -32,7 +32,8 @@ setup_SurvivalConfig(
   title = NULL,
   dat_path = NULL,
   origin = NULL,
-  writer = NULL
+  writer = NULL,
+  caption = NULL
 )
 }
 \arguments{
@@ -108,6 +109,10 @@ serializable alternative to passing \code{data} to \code{\link[=draw]{draw()}}.}
 \item{origin}{Optional Named character: Per-property provenance.}
 
 \item{writer}{Optional Named character: Interface name and version.}
+
+\item{caption}{Optional Character: Text drawn below the plot, at the left, in
+the subtitle color and size of the theme. It wraps to the width of the
+chart, and the bottom margin grows by its height. \code{NULL} draws none.}
 }
 \value{
 A \link{SurvivalConfig} object.

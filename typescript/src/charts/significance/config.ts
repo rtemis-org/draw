@@ -1,3 +1,4 @@
+import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { formatNumber } from "../../shared/format.ts";
 import { axisZoom, xyZoom } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
@@ -23,7 +24,7 @@ export type PAdjustMethod =
  * columns, `p_adjust_method` and `n_tests` are applied by the host, which
  * adjusts the p-values over the whole family ({@link SignificanceData}).
  */
-export interface SignificanceChartConfig extends LegendMembers {
+export interface SignificanceChartConfig extends CaptionMember, LegendMembers {
   readonly type?: "significance";
   /** A volcano scatter or categorical Manhattan bars. Default `"volcano"`. */
   readonly view?: "volcano" | "manhattan";
@@ -74,6 +75,7 @@ export interface SignificanceChartConfig extends LegendMembers {
 export const SIGNIFICANCE_CHART_CONFIG_MEMBERS = Object.freeze([
   "type",
   "title",
+  "caption",
   "legend_position",
   "legend_placement",
   "legend_title",
@@ -426,15 +428,16 @@ export function buildSignificanceOption(
   const dense = !volcano && n > 40;
   return {
     ...(palette.length > 0 ? { color: [...palette] } : {}),
-    ...(config.title || note
-      ? {
-          title: {
+    ...titleAndCaption(
+      config.title || note
+        ? {
             ...(config.title ? { text: config.title } : {}),
             ...(note ? { subtext: note } : {}),
             left: "center",
-          },
-        }
-      : {}),
+          }
+        : null,
+      config,
+    ),
     ...(legend ? { legend: { data: shown.map((g) => names[g]), bottom: 0 } } : {}),
     tooltip: { trigger: "item" },
     xAxis: volcano

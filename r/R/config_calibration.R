@@ -65,6 +65,7 @@ CalibrationConfig <- new_class(
   package = "rtemis.draw",
   properties = c(
     legend_properties(),
+    caption_properties(),
     list(
       type = prop_chart_type("calibration"),
       observed = prop_string(
@@ -216,7 +217,8 @@ setup_CalibrationConfig <- function(
   title = NULL,
   dat_path = NULL,
   origin = NULL,
-  writer = NULL
+  writer = NULL,
+  caption = NULL
 ) {
   clean_integer_args(CalibrationConfig)
   origin <- origin %||% chart_origin(match.call(), CALIBRATION_ORIGIN_NAMES)
@@ -246,6 +248,7 @@ setup_CalibrationConfig <- function(
     xlab = xlab,
     ylab = ylab,
     title = title,
+    caption = caption,
     dat_path = dat_path,
     origin = origin,
     writer = writer

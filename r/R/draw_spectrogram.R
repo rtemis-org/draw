@@ -574,7 +574,7 @@ spectrogram_request <- function(
 #'   draw_spectrogram(sig, sample_rate = 8000)
 #' }
 #' @export
-#' @inheritParams draw_line legend_position legend_placement legend_title
+#' @inheritParams draw_line caption legend_position legend_placement legend_title
 draw_spectrogram <- function(
   x,
   sample_rate = NULL,
@@ -609,7 +609,8 @@ draw_spectrogram <- function(
   verbosity = 1L,
   legend_position = "right",
   legend_placement = "outside",
-  legend_title = NULL
+  legend_title = NULL,
+  caption = NULL
 ) {
   x <- as_doubles(x)
   time <- as_doubles(time)
@@ -658,6 +659,7 @@ draw_spectrogram <- function(
     xlab = xlab,
     ylab = ylab,
     title = title,
+    caption = caption,
     margin_top = margins[["top"]],
     margin_right = margins[["right"]],
     margin_bottom = margins[["bottom"]],

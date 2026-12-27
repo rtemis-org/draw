@@ -92,7 +92,7 @@
 #'   `[0, Inf)`: Plot margins in pixels.
 #' @param dat_path Optional Character: Path to the data, read at draw time. The
 #'   serializable alternative to passing `data` to [draw()].
-#' @inheritParams draw_line legend_position legend_placement legend_title
+#' @inheritParams draw_line caption legend_position legend_placement legend_title
 #' @inheritParams ChartConfig
 #'
 #' @return `ScatterConfig` object.
@@ -109,6 +109,7 @@ ScatterConfig <- new_class(
   package = "rtemis.draw",
   properties = c(
     legend_properties(),
+    caption_properties(),
     fit_properties(),
     list(
       type = prop_chart_type("scatter"),
@@ -378,7 +379,8 @@ setup_ScatterConfig <- function(
   rug = FALSE,
   hover = NULL,
   point_alpha = NULL,
-  zoom = FALSE
+  zoom = FALSE,
+  caption = NULL
 ) {
   clean_integer_args(ScatterConfig)
   # An explicit `origin` (from read_chart_config()) is carried through a round
@@ -419,6 +421,7 @@ setup_ScatterConfig <- function(
     xlab = xlab,
     ylab = ylab,
     title = title,
+    caption = caption,
     margin_top = margin_top,
     margin_right = margin_right,
     margin_bottom = margin_bottom,

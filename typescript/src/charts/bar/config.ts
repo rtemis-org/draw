@@ -1,3 +1,4 @@
+import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { tooltipValue } from "../../shared/format.ts";
 import { axisZoom, cartesianGrid, type MarginMembers } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
@@ -16,7 +17,7 @@ import {
  * An instance of the `chart/bar/v1` schema, written by rtemis.draw's
  * `BarConfig` class. Every member is optional.
  */
-export interface BarChartConfig extends MarginMembers, LegendMembers {
+export interface BarChartConfig extends CaptionMember, MarginMembers, LegendMembers {
   readonly type?: "bar";
   /** Column holding the categories. */
   readonly x?: string | null;
@@ -79,6 +80,7 @@ export const BAR_CHART_CONFIG_MEMBERS = Object.freeze([
   "xlab",
   "ylab",
   "title",
+  "caption",
   "margin_top",
   "margin_right",
   "margin_bottom",
@@ -223,7 +225,7 @@ export function buildBarOption(
   const dataZoom = config.zoom ? axisZoom(horizontal ? "y" : "x", grid) : undefined;
 
   return {
-    ...(config.title ? { title: { text: config.title } } : {}),
+    ...titleAndCaption(config.title ? { text: config.title } : null, config),
     tooltip: { trigger: "axis", valueFormatter: tooltipValue },
     ...(series.length > 1 ? { legend: { data: series.map((s) => s.name) } } : {}),
     xAxis,

@@ -1,3 +1,4 @@
+import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { tooltipValue } from "../../shared/format.ts";
 import { axisZoom, cartesianGrid, type MarginMembers } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
@@ -20,7 +21,7 @@ import {
  * `bandwidth`, `adjust`, `density_points`, `comparisons`, `observation`) are
  * applied by the host, which computes {@link BoxplotData}.
  */
-export interface BoxplotChartConfig extends MarginMembers, LegendMembers {
+export interface BoxplotChartConfig extends CaptionMember, MarginMembers, LegendMembers {
   readonly type?: "boxplot";
   /** Columns to summarize, one box each. */
   readonly x?: ColumnNames | null;
@@ -127,6 +128,7 @@ export const BOXPLOT_CHART_CONFIG_MEMBERS = Object.freeze([
   "xlab",
   "ylab",
   "title",
+  "caption",
   "margin_top",
   "margin_right",
   "margin_bottom",
@@ -506,7 +508,7 @@ export function buildBoxplotOption(
   const named = series.filter((s) => s.name !== null);
 
   return {
-    ...(config.title ? { title: { text: config.title } } : {}),
+    ...titleAndCaption(config.title ? { text: config.title } : null, config),
     tooltip: { trigger: "item", valueFormatter: tooltipValue },
     ...(named.length > 0
       ? {

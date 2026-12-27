@@ -1,3 +1,4 @@
+import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { colorRamp, dark3, divergingRamp } from "../../shared/color.ts";
 import { ddSci, escapeHtml } from "../../shared/format.ts";
 import type { MarginMembers } from "../../shared/layout.ts";
@@ -14,7 +15,7 @@ import { DENDROGRAM, HEATMAP_TRACKS, TRACK_STEP } from "./renderers.ts";
  * `hclust_method` to the data it passes ({@link HeatmapData}); the builder
  * draws the rest.
  */
-export interface HeatmapChartConfig extends MarginMembers, LegendMembers {
+export interface HeatmapChartConfig extends CaptionMember, MarginMembers, LegendMembers {
   readonly type?: "heatmap";
   /** Row labels, for data without them. */
   readonly row_names?: ColumnNames | null;
@@ -73,6 +74,7 @@ export interface HeatmapChartConfig extends MarginMembers, LegendMembers {
 export const HEATMAP_CHART_CONFIG_MEMBERS = Object.freeze([
   "type",
   "title",
+  "caption",
   "legend_position",
   "legend_placement",
   "legend_title",
@@ -676,7 +678,10 @@ export function buildHeatmapOption(
   const vertical = (config.colorbar_orient ?? "vertical") === "vertical";
   const single = grids.length === 1;
   return {
-    ...(config.title ? { title: { text: config.title, left: dendro ? l.hm.left : m.left } } : {}),
+    ...titleAndCaption(
+      config.title ? { text: config.title, left: dendro ? l.hm.left : m.left } : null,
+      config,
+    ),
     tooltip: {
       trigger: "item",
       formatter: (p: {

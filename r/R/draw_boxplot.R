@@ -124,7 +124,8 @@ method(boxplot_option, class_any) <- function(
   ylim = NULL,
   legend_position = "top",
   legend_placement = "outside",
-  legend_title = NULL
+  legend_title = NULL,
+  caption = NULL
 ) {
   check_zoom_flag(zoom)
   margin <- pixel_margins(margins)
@@ -350,6 +351,7 @@ method(boxplot_option, class_any) <- function(
     xlab = xlab %||% if (horizontal) value_name,
     ylab = ylab %||% if (!horizontal) value_name,
     title = title,
+    caption = caption,
     margin_top = margin[["top"]],
     margin_right = margin[["right"]],
     margin_bottom = margin[["bottom"]],
@@ -484,7 +486,7 @@ method(boxplot_option, class_any) <- function(
 #' draw_boxplot(list(Training = c(.8, .9, .85), Test = c(.7, .8, .75)),
 #'   boxpoints = "all", observation = c("Fold1", "Fold2", "Fold3"))
 #' draw_boxplot(iris["Sepal.Length"], group = iris["Species"])
-#' @inheritParams draw_line legend_position legend_placement legend_title
+#' @inheritParams draw_line caption legend_position legend_placement legend_title
 draw_boxplot <- function(
   x,
   labels = NULL,
@@ -527,7 +529,8 @@ draw_boxplot <- function(
   zoom = FALSE,
   group_layout = "auto",
   color_by_group = FALSE,
-  ylim = NULL
+  ylim = NULL,
+  caption = NULL
 ) {
   x <- as_doubles(x)
   request <- boxplot_option(
@@ -541,6 +544,7 @@ draw_boxplot <- function(
     xlab = xlab,
     ylab = ylab,
     title = title,
+    caption = caption,
     margins = margins,
     verbosity = verbosity,
     observation = observation,

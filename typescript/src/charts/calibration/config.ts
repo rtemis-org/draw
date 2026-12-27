@@ -1,3 +1,4 @@
+import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { ddSci } from "../../shared/format.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { progressive } from "../../shared/progressive.ts";
@@ -17,7 +18,7 @@ export interface CalibrationAppearance {
  * `probability`, `group`, `n_bins`, `bin_method`, and `na_rm` describe the
  * binning the host computes; the builder draws the bins.
  */
-export interface CalibrationChartConfig extends LegendMembers {
+export interface CalibrationChartConfig extends CaptionMember, LegendMembers {
   readonly type?: "calibration";
   readonly observed?: string;
   readonly probability?: string;
@@ -62,6 +63,7 @@ export interface CalibrationChartConfig extends LegendMembers {
 export const CALIBRATION_CHART_CONFIG_MEMBERS = Object.freeze([
   "type",
   "title",
+  "caption",
   "observed",
   "probability",
   "group",
@@ -235,7 +237,7 @@ export function buildCalibrationOption(
   });
   return {
     ...progressive(series),
-    ...(config.title ? { title: { text: config.title, left: "center" } } : {}),
+    ...titleAndCaption(config.title ? { text: config.title, left: "center" } : null, config),
     legend: {
       show: config.legend ?? true,
       orient: "horizontal",

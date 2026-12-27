@@ -6,6 +6,7 @@ import {
   sizeKeyValues,
 } from "../../layout/keys.ts";
 import { MAX_SYMBOL_SIZE, type SymbolScale, symbolSizer } from "../../layout/symbols.ts";
+import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import {
   FIT_MEMBERS,
   type FitCurve,
@@ -43,7 +44,11 @@ import { RUG } from "./renderers.ts";
  * An instance of the `chart/scatter/v1` schema, written by rtemis.draw's
  * `ScatterConfig` class. Every member is optional.
  */
-export interface ScatterChartConfig extends MarginMembers, LegendMembers, FitMembers {
+export interface ScatterChartConfig
+  extends CaptionMember,
+    MarginMembers,
+    LegendMembers,
+    FitMembers {
   readonly type?: "scatter";
   /** Column along the horizontal axis: numeric, or a time column. */
   readonly x?: string | null;
@@ -152,6 +157,7 @@ export const SCATTER_CHART_CONFIG_MEMBERS = Object.freeze([
   "xlab",
   "ylab",
   "title",
+  "caption",
   "margin_top",
   "margin_right",
   "margin_bottom",
@@ -373,7 +379,7 @@ export function buildScatterOption(
   const zoom = config.zoom ? xyZoom(!(config.square || config.equal_axes)) : null;
 
   return {
-    ...(config.title ? { title: { text: config.title } } : {}),
+    ...titleAndCaption(config.title ? { text: config.title } : null, config),
     tooltip: {
       trigger: "item",
       formatter: pointTooltip(config, series.length > 1, xName ?? config.x, yColumns, time),

@@ -4,6 +4,7 @@
  * sets stays as it is.
  */
 import type { AspectHint } from "../charts/line/config.ts";
+import { CAPTION_ID } from "../shared/caption.ts";
 import { DEFAULT_MARGIN, endMargin, hasDefaultMargins, sideMargin } from "../shared/layout.ts";
 import type { EChartsInstance, LooseOption, OptionRecord } from "./instance.ts";
 
@@ -33,7 +34,10 @@ export function fitMargins(chart: EChartsInstance, option: OptionRecord): Option
 /** Whether a title or a toolbox stands above the plot. */
 function hasHeader(option: OptionRecord): boolean {
   const titles = [option.title ?? []].flat() as LooseOption[];
-  return option.toolbox != null || titles.some((title) => title?.text || title?.subtext);
+  return (
+    option.toolbox != null ||
+    titles.some((title) => title?.id !== CAPTION_ID && (title?.text || title?.subtext))
+  );
 }
 
 /**

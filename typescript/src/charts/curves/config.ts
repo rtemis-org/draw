@@ -1,3 +1,4 @@
+import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { ddSci } from "../../shared/format.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { progressive } from "../../shared/progressive.ts";
@@ -7,7 +8,7 @@ import { SIGN_COLORS } from "../../theme/tokens.ts";
 import type { AspectHint } from "../line/config.ts";
 
 /** The members ROC and precision-recall configs share. */
-interface CurveMembers extends LegendMembers {
+interface CurveMembers extends CaptionMember, LegendMembers {
   /** Column of class labels, for one-vs-rest curves. */
   readonly class_label?: string | null;
   /** Column of sample or model labels. */
@@ -72,6 +73,7 @@ export interface PrChartConfig extends CurveMembers {
 const SHARED_MEMBERS = [
   "type",
   "title",
+  "caption",
   "legend_position",
   "legend_placement",
   "legend_title",
@@ -388,7 +390,10 @@ function buildCurveOption(
   const xlab = config.xlab === undefined ? kind.xlab : config.xlab;
   const ylab = config.ylab === undefined ? kind.ylab : config.ylab;
   return {
-    ...(config.title ? { title: { text: config.title, left: "center", textAlign: "center" } } : {}),
+    ...titleAndCaption(
+      config.title ? { text: config.title, left: "center", textAlign: "center" } : null,
+      config,
+    ),
     grid: {
       left: 70,
       right: 24,

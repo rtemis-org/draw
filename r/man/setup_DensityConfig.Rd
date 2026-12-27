@@ -30,7 +30,8 @@ setup_DensityConfig(
   fill_alpha = 0.25,
   mode = "overlap",
   order = "input",
-  zoom = FALSE
+  zoom = FALSE,
+  caption = NULL
 )
 }
 \arguments{
@@ -101,6 +102,10 @@ orders are decreasing, retain ties in input order, and place empty samples last.
 
 \item{zoom}{Logical: Enable a slider, Shift+wheel zoom, and drag panning on
 the x-axis. Ridge rows zoom together, without a slider.}
+
+\item{caption}{Optional Character: Text drawn below the plot, at the left, in
+the subtitle color and size of the theme. It wraps to the width of the
+chart, and the bottom margin grows by its height. \code{NULL} draws none.}
 }
 \value{
 \link{DensityConfig} object.

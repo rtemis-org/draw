@@ -51,7 +51,7 @@
 #'   the data, and `""` draws no label.
 #' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer
 #'   `[0, Inf)`: Plot margins in pixels.
-#' @inheritParams draw_line legend_position legend_placement legend_title
+#' @inheritParams draw_line caption legend_position legend_placement legend_title
 #' @inheritParams ChartConfig
 #'
 #' @return `BarConfig` object.
@@ -67,6 +67,7 @@ BarConfig <- new_class(
   package = "rtemis.draw",
   properties = c(
     legend_properties(),
+    caption_properties(),
     list(
       type = prop_chart_type("bar"),
       # -- data binding ------------------------------------------------------
@@ -266,7 +267,8 @@ setup_BarConfig <- function(
   legend_position = "top",
   legend_placement = "outside",
   legend_title = NULL,
-  zoom = FALSE
+  zoom = FALSE,
+  caption = NULL
 ) {
   clean_integer_args(BarConfig)
   origin <- origin %||% chart_origin(match.call(), BAR_ORIGIN_NAMES)
@@ -286,6 +288,7 @@ setup_BarConfig <- function(
     xlab = xlab,
     ylab = ylab,
     title = title,
+    caption = caption,
     margin_top = margin_top,
     margin_right = margin_right,
     margin_bottom = margin_bottom,

@@ -28,7 +28,7 @@
 #'   the data, and `""` draws no label.
 #' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer
 #'   `[0, Inf)`: Plot margins in pixels.
-#' @inheritParams draw_line legend_position legend_placement legend_title
+#' @inheritParams draw_line caption legend_position legend_placement legend_title
 #' @inheritParams ChartConfig
 #'
 #' @return `HistogramConfig` object.
@@ -44,6 +44,7 @@ HistogramConfig <- new_class(
   package = "rtemis.draw",
   properties = c(
     legend_properties(),
+    caption_properties(),
     # Reuse the density declarations so shared controls have identical schemas.
     DensityConfig@properties[c(
       "mode",
@@ -304,7 +305,8 @@ setup_HistogramConfig <- function(
   order = "input",
   bin_stat = "count",
   bar_mode = "overlay",
-  zoom = FALSE
+  zoom = FALSE,
+  caption = NULL
 ) {
   clean_integer_args(HistogramConfig)
   origin <- origin %||% chart_origin(match.call(), HISTOGRAM_ORIGIN_NAMES)
@@ -366,6 +368,7 @@ setup_HistogramConfig <- function(
     xlab = xlab,
     ylab = ylab,
     title = title,
+    caption = caption,
     margin_top = margin_top,
     margin_right = margin_right,
     margin_bottom = margin_bottom,
@@ -473,6 +476,7 @@ method(compile, HistogramConfig) <- function(
     xlab = config@xlab,
     ylab = config@ylab %||% histogram_value_label(config),
     title = config@title,
+    caption = config@caption,
     margins = config_margins(config) %||% DEFAULT_MARGINS,
     zoom = config@zoom,
     legend_position = config@legend_position,

@@ -60,6 +60,7 @@ ROCConfig <- new_class(
   package = "rtemis.draw",
   properties = c(
     legend_properties(),
+    caption_properties(),
     list(
       type = prop_chart_type("roc"),
       fpr = prop_string(
@@ -193,7 +194,8 @@ setup_ROCConfig <- function(
   title = NULL,
   dat_path = NULL,
   origin = NULL,
-  writer = NULL
+  writer = NULL,
+  caption = NULL
 ) {
   clean_integer_args(ROCConfig)
   origin <- origin %||% chart_origin(match.call(), ROC_ORIGIN_NAMES)
@@ -220,6 +222,7 @@ setup_ROCConfig <- function(
     xlab = xlab,
     ylab = ylab,
     title = title,
+    caption = caption,
     dat_path = dat_path,
     origin = origin,
     writer = writer

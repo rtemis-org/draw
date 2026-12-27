@@ -1,3 +1,4 @@
+import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { ddSci, formatNumber } from "../../shared/format.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { progressive } from "../../shared/progressive.ts";
@@ -23,7 +24,7 @@ import { type RiskPayload, SURVIVAL_RISK } from "./renderers.ts";
  * `SurvivalConfig` class. Every member is optional. The members that bind
  * columns are applied by the host, which computes {@link SurvivalData}.
  */
-export interface SurvivalChartConfig extends LegendMembers {
+export interface SurvivalChartConfig extends CaptionMember, LegendMembers {
   readonly type?: "survival";
   readonly time?: string;
   readonly survival?: string;
@@ -69,6 +70,7 @@ export interface SurvivalChartConfig extends LegendMembers {
 export const SURVIVAL_CHART_CONFIG_MEMBERS = Object.freeze([
   "type",
   "title",
+  "caption",
   "legend_position",
   "legend_placement",
   "legend_title",
@@ -491,7 +493,10 @@ export function buildSurvivalOption(
   const legendShown = (config.legend ?? true) && !(curves.length === 1 && curves[0]?.name == null);
   const riskTimes = risk ? [...risk.time] : null;
   return layoutSurvivalRisk({
-    ...(config.title ? { title: { text: config.title, left: "center", textAlign: "center" } } : {}),
+    ...titleAndCaption(
+      config.title ? { text: config.title, left: "center", textAlign: "center" } : null,
+      config,
+    ),
     grid,
     xAxis: {
       type: "value",

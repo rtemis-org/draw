@@ -14,6 +14,7 @@ HeatmapConfig(
   legend_position = "right",
   legend_placement = "outside",
   legend_title = NULL,
+  caption = NULL,
   row_names = NULL,
   col_names = NULL,
   triangle = NULL,
@@ -79,6 +80,10 @@ inside placement overlays the data. Neither setting adds a missing legend.}
 colorbar: above left/right legends and vertical colorbars, before the
 first row of top/bottom legends and horizontal colorbars. \code{NULL} draws no
 title. A title does not add a missing legend.}
+
+\item{caption}{Optional Character: Text drawn below the plot, at the left, in
+the subtitle color and size of the theme. It wraps to the width of the
+chart, and the bottom margin grows by its height. \code{NULL} draws none.}
 
 \item{row_names, col_names}{Optional Character: Labels overriding the matrix
 dimnames.}

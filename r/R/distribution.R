@@ -182,7 +182,8 @@ method(density_option, class_any) <- function(
   zoom = FALSE,
   legend_position = "top",
   legend_placement = "outside",
-  legend_title = NULL
+  legend_title = NULL,
+  caption = NULL
 ) {
   check_zoom_flag(zoom)
   margin <- pixel_margins(margins)
@@ -200,6 +201,7 @@ method(density_option, class_any) <- function(
     xlab = xlab,
     ylab = ylab,
     title = title,
+    caption = caption,
     zoom = zoom,
     margin_top = margin[["top"]],
     margin_right = margin[["right"]],
@@ -306,7 +308,8 @@ method(histogram_option, class_any) <- function(
   legend_position = "top",
   legend_placement = "outside",
   legend_title = NULL,
-  is_whole = holds_whole_numbers(x)
+  is_whole = holds_whole_numbers(x),
+  caption = NULL
 ) {
   check_zoom_flag(zoom)
   margin <- pixel_margins(margins)
@@ -332,6 +335,7 @@ method(histogram_option, class_any) <- function(
     xlab = xlab,
     ylab = ylab,
     title = title,
+    caption = caption,
     zoom = zoom,
     margin_top = margin[["top"]],
     margin_right = margin[["right"]],

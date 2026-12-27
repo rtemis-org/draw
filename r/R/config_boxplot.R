@@ -38,7 +38,7 @@
 #' @param xlab,ylab Optional Character: Axis labels. `""` draws no label.
 #' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer
 #'   `[0, Inf)`: Plot margins in pixels.
-#' @inheritParams draw_line legend_position legend_placement legend_title
+#' @inheritParams draw_line caption legend_position legend_placement legend_title
 #' @inheritParams ChartConfig
 #'
 #' @return `BoxplotConfig` object.
@@ -54,6 +54,7 @@ BoxplotConfig <- new_class(
   package = "rtemis.draw",
   properties = c(
     legend_properties(),
+    caption_properties(),
     list(
       type = prop_chart_type("boxplot"),
       # -- data binding ------------------------------------------------------
@@ -331,7 +332,8 @@ setup_BoxplotConfig <- function(
   zoom = FALSE,
   group_layout = "auto",
   color_by_group = FALSE,
-  ylim = NULL
+  ylim = NULL,
+  caption = NULL
 ) {
   clean_integer_args(BoxplotConfig)
   origin <- origin %||% chart_origin(match.call(), BOXPLOT_ORIGIN_NAMES)
@@ -369,6 +371,7 @@ setup_BoxplotConfig <- function(
     xlab = xlab,
     ylab = ylab,
     title = title,
+    caption = caption,
     margin_top = margin_top,
     margin_right = margin_right,
     margin_bottom = margin_bottom,
@@ -439,6 +442,7 @@ method(compile, BoxplotConfig) <- function(
     xlab = config@xlab,
     ylab = config@ylab,
     title = config@title,
+    caption = config@caption,
     margins = config_margins(config) %||% DEFAULT_MARGINS,
     zoom = config@zoom,
     group_layout = config@group_layout,

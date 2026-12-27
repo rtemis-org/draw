@@ -47,7 +47,8 @@ draw_scatter(
   fit_per_group = TRUE,
   point_size = 6,
   color_title = NULL,
-  size_title = NULL
+  size_title = NULL,
+  caption = NULL
 )
 }
 \arguments{
@@ -188,6 +189,10 @@ across.}
 \item{color_title}{Optional Character: Title of the color scale.}
 
 \item{size_title}{Optional Character: Title of the size key.}
+
+\item{caption}{Optional Character: Text drawn below the plot, at the left, in
+the subtitle color and size of the theme. It wraps to the width of the
+chart, and the bottom margin grows by its height. \code{NULL} draws none.}
 }
 \value{
 htmlwidget: Widget object.

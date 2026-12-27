@@ -38,7 +38,8 @@ draw_histogram(
   order = "input",
   bin_stat = "count",
   bar_mode = "overlay",
-  zoom = FALSE
+  zoom = FALSE,
+  caption = NULL
 )
 }
 \arguments{
@@ -152,6 +153,10 @@ layouts require mode = "overlap" and density = FALSE.}
 \item{zoom}{Logical: Enable x-axis zoom: a slider below the axis title,
 Shift+wheel zoom, and drag panning. Ridge rows zoom together without a
 slider. Bins crossing the window edge stay whole, clipped by the plot.}
+
+\item{caption}{Optional Character: Text drawn below the plot, at the left, in
+the subtitle color and size of the theme. It wraps to the width of the
+chart, and the bottom margin grows by its height. \code{NULL} draws none.}
 }
 \value{
 htmlwidget: Widget object.

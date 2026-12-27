@@ -17,6 +17,7 @@ import { fitSankey } from "../charts/sankey/fit.ts";
 import { fitRiskNames, fitSurvivalLabels } from "../charts/survival/fit.ts";
 import { aspectGrid, fitAspectAxes } from "./aspect.ts";
 import { fitEndpointLabels, fitTimeTicks, fitValueTicks } from "./axes.ts";
+import { fitCaption } from "./caption.ts";
 import { holdSeries } from "./hold.ts";
 import {
   type fitKeys,
@@ -170,18 +171,21 @@ function plotArea(chart: any): string {
 /** The layout for a host that places the legend itself. */
 function fitWithoutMembers(echarts: FitECharts, chart: FitChart, context: FitContext): void {
   const { type } = context;
-  // biome-ignore lint/suspicious/noExplicitAny: the step reads ECharts' untyped model API.
-  const option = fitRiskNames(echarts, chart as any, context.option);
+  // biome-ignore lint/suspicious/noExplicitAny: the steps read ECharts' untyped model API.
+  const instance = chart as any;
+  const named = fitRiskNames(echarts, instance, context.option);
+  const { option, foot, shift } = fitCaption(echarts, instance, named);
   const a3 = context.hints?.a3;
   if (a3) {
     // biome-ignore lint/suspicious/noExplicitAny: the A3 fit reads ECharts' untyped model API.
     fitA3(chart as any, { option, hints: a3, bounded: context.bounded ?? true });
   } else if (!(type && OWN_LAYOUT.has(type))) {
     const heatmap = context.hints?.heatmap;
-    if (heatmap) fitHeatmap(chart, option, heatmap as HeatmapHints);
+    if (heatmap) fitHeatmap(chart, option, deepened(heatmap, shift) as HeatmapHints);
     if (type === "scatter") {
       fitSymbolsAndKeys(echarts, chart, {
         option,
+        foot,
         ...(context.placement ? { placement: context.placement } : {}),
       });
     } else {
@@ -202,12 +206,17 @@ function fitWithMembers(
   // biome-ignore lint/suspicious/noExplicitAny: the steps read ECharts' untyped model API.
   const instance = chart as any;
   const { type } = context;
-  const option = fitRiskNames(
+  const named = fitRiskNames(
     echarts,
     instance,
     fitMargins(instance, withoutKeyColumn(context.option)),
   );
-  const hints = context.hints ?? {};
+  const { option, foot, shift } = fitCaption(echarts, instance, named);
+  const hints = {
+    ...context.hints,
+    heatmap: context.hints?.heatmap && deepened(context.hints.heatmap, shift),
+    aspect: context.hints?.aspect && deepened(context.hints.aspect, shift),
+  };
   const bounded = context.bounded ?? true;
   fitGantt(echarts, instance, { option, legendPosition: members.position ?? null });
   let height: number | undefined;
@@ -236,6 +245,7 @@ function fitWithMembers(
     titleAbove: members.titleAbove ?? false,
     target: members.target ?? null,
     aspect: aspect ?? null,
+    foot,
   });
   if (type === "pairs") fitPairs(echarts, instance, { option });
   fitPieLabels(echarts, instance, { option });
@@ -247,6 +257,7 @@ function fitWithMembers(
     fitSymbolsAndKeys(echarts, chart, {
       option: aspect ? { ...option, grid: aspectGrid(option, aspect) } : option,
       placement: keyPlacement(members.position, members.placement, hasLegend),
+      foot,
       ...(aspect ? { afterReserve: () => fitAspectAxes(instance, aspect) } : {}),
     });
   } else if (members.target === "visualMap") {
@@ -256,11 +267,19 @@ function fitWithMembers(
       placement: members.placement ?? null,
       title: members.title ?? null,
       heatmap: hints.heatmap ?? null,
+      foot,
     });
   } else {
     centerColorScales(instance, { option });
   }
   return height;
+}
+
+/** The hints of a plot whose bottom margin is `shift` pixels deeper than they state. */
+function deepened<T extends { readonly botPx?: number }>(hints: T, shift: number): T {
+  return shift === 0 || hints.botPx === undefined
+    ? hints
+    : { ...hints, botPx: hints.botPx + shift };
 }
 
 interface FitModel {

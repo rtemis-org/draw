@@ -13,6 +13,7 @@
 import type { AspectHint } from "../charts/line/config.ts";
 import { aspectGrid, fitAspectAxes } from "./aspect.ts";
 import type { EChartsInstance, EChartsModule, LooseOption, OptionRecord } from "./instance.ts";
+import { wrapWords } from "./wrap.ts";
 
 /** The id of the legend title's graphic element. */
 export const LEGEND_TITLE_ID = "rtemis-legend-title";
@@ -59,18 +60,7 @@ export function measureLegendTitle(
     const width = echarts.format.getTextRect(t, font).width;
     return width === echarts.format.getTextRect(t, regularFont).width ? width * 1.1 : width;
   };
-  const lines: string[] = [];
-  let current = "";
-  for (const word of String(text).split(/\s+/)) {
-    const next = current ? `${current} ${word}` : word;
-    if (current && measure(next) > maxWidth) {
-      lines.push(current);
-      current = word;
-    } else {
-      current = next;
-    }
-  }
-  lines.push(current);
+  const lines = wrapWords(String(text), measure, maxWidth);
   const lineHeight = Math.ceil(echarts.format.getTextRect("Mg", font).height);
   const line = Math.max(
     model.get("itemHeight") || 14,
@@ -137,6 +127,8 @@ export interface LegendFitContext {
   readonly target?: string | null;
   /** The fixed-aspect plotting box, which is fitted again in the narrowed area. */
   readonly aspect?: AspectHint | null;
+  /** Pixels at the bottom of the surface that the caption takes. Default 0. */
+  readonly foot?: number;
 }
 
 interface Box {
@@ -331,7 +323,7 @@ export function layoutLegend(
     : vertical
       ? grid.y + (grid.height - legendHeight) / 2
       : lower
-        ? height - gap - legendHeight
+        ? height - (context.foot ?? 0) - gap - legendHeight
         : header;
   const rowX = (w: number) =>
     vertical

@@ -70,6 +70,7 @@ SurvivalConfig <- new_class(
   package = "rtemis.draw",
   properties = c(
     legend_properties(),
+    caption_properties(),
     list(
       type = prop_chart_type("survival"),
       time = prop_string(
@@ -234,7 +235,8 @@ setup_SurvivalConfig <- function(
   title = NULL,
   dat_path = NULL,
   origin = NULL,
-  writer = NULL
+  writer = NULL,
+  caption = NULL
 ) {
   clean_integer_args(SurvivalConfig)
   origin <- origin %||% chart_origin(match.call(), SURVIVAL_ORIGIN_NAMES)
@@ -264,6 +266,7 @@ setup_SurvivalConfig <- function(
     legend_placement = legend_placement,
     legend_title = legend_title,
     title = title,
+    caption = caption,
     dat_path = dat_path,
     origin = origin,
     writer = writer

@@ -48,7 +48,8 @@ setup_ScatterConfig(
   rug = FALSE,
   hover = NULL,
   point_alpha = NULL,
-  zoom = FALSE
+  zoom = FALSE,
+  caption = NULL
 )
 }
 \arguments{
@@ -178,6 +179,10 @@ to 0.15 for 100,000 or more, so that overlapping points stay visible.}
 \item{zoom}{Logical: Enable Shift+wheel zoom, drag panning, and box-zoom
 controls on both axes. With \code{square} or \code{equal_axes}, the controls omit
 box zoom, which sets each axis independently.}
+
+\item{caption}{Optional Character: Text drawn below the plot, at the left, in
+the subtitle color and size of the theme. It wraps to the width of the
+chart, and the bottom margin grows by its height. \code{NULL} draws none.}
 }
 \value{
 \link{ScatterConfig} object.

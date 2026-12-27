@@ -120,6 +120,8 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * `show_risk_names = TRUE` in `draw_survival()`, `draw_survfit()`, and `SurvivalConfig` writes the name of each group at the left of its row of the risk table, for which the left margin widens up to 30% of the chart's width. By default the color of a row names its group and the margin keeps its width.
 
+* `caption`, an argument of the functions that draw line, bar, scatter, box, violin, histogram, density, heatmap, spectrogram, survival, ROC, precision-recall, calibration, volcano, and Manhattan charts, and of their configs, draws a text below the plot, such as the method of a fit or the source of the data.
+
 * `draw_scatter()` takes dates and date-times for `x`, as `draw_line()` does.
 
 * Errors name the cause and the row or column for a line over the end of daylight saving time, a clustering without a distance between two rows, a map row without a location, and `y` without a value. `draw_histogram()` draws one value with `breaks = "Scott"` or `"FD"`.

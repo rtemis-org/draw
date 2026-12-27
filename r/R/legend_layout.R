@@ -38,6 +38,23 @@ legend_properties <- function(position = "top", placement = "outside") {
   )
 }
 
+#' Caption property of a chart with axes
+#' @return Named list with one validated S7 property and its schema metadata.
+#' @keywords internal
+#' @noRd
+caption_properties <- function() {
+  list(
+    caption = prop_string(
+      NULL,
+      nullable = TRUE,
+      description = paste(
+        "Text drawn below the plot, at the left, wrapped to the chart's width.",
+        "Unset draws no caption."
+      )
+    )
+  )
+}
+
 #' Validated semantic legend layout
 #' @return S7 layout object. These settings are not native ECharts fields.
 #' @keywords internal

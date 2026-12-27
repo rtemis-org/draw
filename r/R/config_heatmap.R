@@ -52,7 +52,7 @@
 #'   orientation.
 #' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer
 #'   `[0, Inf)`: Override the auto-computed margins, per side.
-#' @inheritParams draw_line legend_position legend_placement legend_title
+#' @inheritParams draw_line caption legend_position legend_placement legend_title
 #' @inheritParams ChartConfig
 #'
 #' @return `HeatmapConfig` object.
@@ -68,6 +68,7 @@ HeatmapConfig <- new_class(
   package = "rtemis.draw",
   properties = c(
     legend_properties("right"),
+    caption_properties(),
     list(
       type = prop_chart_type("heatmap"),
       # -- data binding: labels for the bound matrix --------------------------
@@ -284,7 +285,8 @@ setup_HeatmapConfig <- function(
   writer = NULL,
   legend_position = if (colorbar_orient == "horizontal") "bottom" else "right",
   legend_placement = "outside",
-  legend_title = NULL
+  legend_title = NULL,
+  caption = NULL
 ) {
   clean_integer_args(HeatmapConfig)
   origin <- origin %||% chart_origin(match.call(), HEATMAP_ORIGIN_NAMES)
@@ -315,6 +317,7 @@ setup_HeatmapConfig <- function(
     show_colorbar = show_colorbar,
     colorbar_orient = colorbar_orient,
     title = title,
+    caption = caption,
     margin_top = margin_top,
     margin_right = margin_right,
     margin_bottom = margin_bottom,

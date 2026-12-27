@@ -38,7 +38,8 @@ setup_HistogramConfig(
   order = "input",
   bin_stat = "count",
   bar_mode = "overlay",
-  zoom = FALSE
+  zoom = FALSE,
+  caption = NULL
 )
 }
 \arguments{
@@ -142,6 +143,10 @@ layouts require mode = "overlap" and density = FALSE.}
 
 \item{zoom}{Logical: Enable a slider, Shift+wheel zoom, and drag panning on
 the x-axis. Ridge rows zoom together, without a slider.}
+
+\item{caption}{Optional Character: Text drawn below the plot, at the left, in
+the subtitle color and size of the theme. It wraps to the width of the
+chart, and the bottom margin grows by its height. \code{NULL} draws none.}
 }
 \value{
 \link{HistogramConfig} object.

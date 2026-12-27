@@ -1,3 +1,4 @@
+import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { tooltipValue } from "../../shared/format.ts";
 import { axisZoom, cartesianGrid, type MarginMembers } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
@@ -13,7 +14,7 @@ import type { BandwidthRule, DensityKernel } from "./kde.ts";
  * `kernel`, `adjust`) are applied by the host, which computes
  * {@link DensityData}.
  */
-export interface DensityChartConfig extends MarginMembers, LegendMembers {
+export interface DensityChartConfig extends CaptionMember, MarginMembers, LegendMembers {
   readonly type?: "density";
   /** Columns to estimate; each is a sample, split by `group`. */
   readonly x?: ColumnNames | null;
@@ -68,6 +69,7 @@ export const DENSITY_CHART_CONFIG_MEMBERS = Object.freeze([
   "xlab",
   "ylab",
   "title",
+  "caption",
   "margin_top",
   "margin_right",
   "margin_bottom",
@@ -151,7 +153,7 @@ export function buildDensityOption(
   const xlab = config.xlab || null;
   const ylab = config.ylab || null;
   const common = {
-    ...(config.title ? { title: { text: config.title } } : {}),
+    ...titleAndCaption(config.title ? { text: config.title } : null, config),
     tooltip: { trigger: "axis", valueFormatter: tooltipValue },
     ...(colors && colors.length > 0 ? { color: [...colors] } : {}),
     ...(appearance.animation === undefined ? {} : { animation: appearance.animation }),

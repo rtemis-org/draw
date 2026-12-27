@@ -45,7 +45,8 @@ draw_heatmap(
   col_colors = NULL,
   show_notes = FALSE,
   row_cut = NULL,
-  col_cut = NULL
+  col_cut = NULL,
+  caption = NULL
 )
 }
 \arguments{
@@ -189,6 +190,10 @@ Long notes truncate to the cell width; hover retains the full text.}
 \item{row_cut, col_cut}{Optional Integer: Number of clusters for branch coloring.
 A cut requires a supplied or computed tree. Cross-cluster branches stay gray
 (or \code{dendro_color}); within-cluster branches share a deterministic color.}
+
+\item{caption}{Optional Character: Text drawn below the plot, at the left, in
+the subtitle color and size of the theme. It wraps to the width of the
+chart, and the bottom margin grows by its height. \code{NULL} draws none.}
 }
 \value{
 htmlwidget: Widget object.

@@ -69,7 +69,7 @@
 #' @param margin_right Optional Integer [0, Inf): Right plot margin in pixels.
 #' @param margin_bottom Optional Integer [0, Inf): Bottom plot margin in pixels.
 #' @param margin_left Optional Integer [0, Inf): Left plot margin in pixels.
-#' @inheritParams draw_line legend_position legend_placement legend_title
+#' @inheritParams draw_line caption legend_position legend_placement legend_title
 #' @inheritParams ChartConfig
 #' @return A `SignificanceConfig` object.
 #' @export
@@ -82,6 +82,7 @@ SignificanceConfig <- new_class(
   package = "rtemis.draw",
   properties = c(
     legend_properties(),
+    caption_properties(),
     list(
       type = prop_chart_type("significance"),
       view = prop_string(
@@ -326,7 +327,8 @@ setup_SignificanceConfig <- function(
   legend_title = NULL,
   group = NULL,
   palette = NULL,
-  zoom = FALSE
+  zoom = FALSE,
+  caption = NULL
 ) {
   clean_integer_args(SignificanceConfig)
   origin <- origin %||% chart_origin(match.call(), SIGNIFICANCE_ORIGIN_NAMES)
@@ -361,6 +363,7 @@ setup_SignificanceConfig <- function(
     margin_bottom = margin_bottom,
     margin_left = margin_left,
     title = title,
+    caption = caption,
     dat_path = dat_path,
     legend_position = legend_position,
     legend_placement = legend_placement,

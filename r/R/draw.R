@@ -819,6 +819,9 @@ is_time_axis <- function(x) {
 #' @param xlab Optional Character: X-axis title. `""` draws no title.
 #' @param ylab Optional Character: Y-axis title. `""` draws no title.
 #' @param title Optional Character: Chart title.
+#' @param caption Optional Character: Text drawn below the plot, at the left, in
+#'   the subtitle color and size of the theme. It wraps to the width of the
+#'   chart, and the bottom margin grows by its height. `NULL` draws none.
 #' @param theme Optional [Theme]: Theme override. The palette inside the theme can be
 #'   overridden per-chart with the `color` argument.
 #' @param zoom Logical: Enable x-axis zoom. `TRUE` adds a slider below the
@@ -904,7 +907,8 @@ draw_line <- function(
   rsq = FALSE,
   n_fit = 200L,
   fit_alpha = 0.25,
-  fit_name = NULL
+  fit_name = NULL,
+  caption = NULL
 ) {
   x <- as_doubles(x)
   y <- as_doubles(y)
@@ -1015,6 +1019,7 @@ draw_line <- function(
     xlab = xlab,
     ylab = ylab,
     title = title,
+    caption = caption,
     margin_top = margin[["top"]],
     margin_right = margin[["right"]],
     margin_bottom = margin[["bottom"]],
@@ -1369,7 +1374,7 @@ build_block_mark_area <- function(x, blocks, block_color, block_opacity) {
 #'
 #' @examples
 #' draw_bar(x = c("A", "B", "C"), y = c(3, 7, 2), title = "Counts")
-#' @inheritParams draw_line legend_position legend_placement legend_title
+#' @inheritParams draw_line caption legend_position legend_placement legend_title
 draw_bar <- function(
   x,
   y = NULL,
@@ -1390,7 +1395,8 @@ draw_bar <- function(
   legend_position = "top",
   legend_placement = "outside",
   legend_title = NULL,
-  zoom = FALSE
+  zoom = FALSE,
+  caption = NULL
 ) {
   x <- as_doubles(x)
   y <- as_doubles(y)
@@ -1420,6 +1426,7 @@ draw_bar <- function(
     xlab = xlab,
     ylab = ylab,
     title = title,
+    caption = caption,
     margin_top = margin[["top"]],
     margin_right = margin[["right"]],
     margin_bottom = margin[["bottom"]],
@@ -1603,7 +1610,7 @@ draw_pie <- function(
 #'
 #' @examples
 #' draw_density(iris[["Sepal.Length"]], xlab = "Sepal length")
-#' @inheritParams draw_line legend_position legend_placement legend_title
+#' @inheritParams draw_line caption legend_position legend_placement legend_title
 draw_density <- function(
   x,
   group = NULL,
@@ -1630,7 +1637,8 @@ draw_density <- function(
   fill_alpha = .25,
   mode = "overlap",
   order = "input",
-  zoom = FALSE
+  zoom = FALSE,
+  caption = NULL
 ) {
   x <- as_doubles(x)
   opt <- density_option(
@@ -1643,6 +1651,7 @@ draw_density <- function(
     xlab = xlab,
     ylab = ylab,
     title = title,
+    caption = caption,
     margins = margins,
     verbosity = verbosity,
     bandwidth = bandwidth,
@@ -1752,7 +1761,7 @@ draw_density <- function(
 #'
 #' @examples
 #' draw_histogram(iris[["Sepal.Length"]], xlab = "Sepal length")
-#' @inheritParams draw_line legend_position legend_placement legend_title
+#' @inheritParams draw_line caption legend_position legend_placement legend_title
 draw_histogram <- function(
   x,
   group = NULL,
@@ -1787,7 +1796,8 @@ draw_histogram <- function(
   order = "input",
   bin_stat = "count",
   bar_mode = "overlay",
-  zoom = FALSE
+  zoom = FALSE,
+  caption = NULL
 ) {
   is_whole <- holds_whole_numbers(x)
   x <- as_doubles(x)
@@ -1799,6 +1809,7 @@ draw_histogram <- function(
     xlab = xlab,
     ylab = ylab,
     title = title,
+    caption = caption,
     margins = margins,
     bins = bins,
     bin_edges = bin_edges,
@@ -1943,7 +1954,7 @@ draw_histogram <- function(
 #'
 #' @examples
 #' draw_heatmap(cor(mtcars[, 1:5]), title = "Correlation")
-#' @inheritParams draw_line legend_position legend_placement legend_title
+#' @inheritParams draw_line caption legend_position legend_placement legend_title
 draw_heatmap <- function(
   x,
   row_names = NULL,
@@ -1985,7 +1996,8 @@ draw_heatmap <- function(
   col_colors = NULL,
   show_notes = FALSE,
   row_cut = NULL,
-  col_cut = NULL
+  col_cut = NULL,
+  caption = NULL
 ) {
   x <- as_doubles(x)
   margin <- pixel_margins(margins)
@@ -2016,6 +2028,7 @@ draw_heatmap <- function(
     show_colorbar = show_colorbar,
     colorbar_orient = colorbar_orient,
     title = title,
+    caption = caption,
     margin_top = margin[["top"]],
     margin_right = margin[["right"]],
     margin_bottom = margin[["bottom"]],

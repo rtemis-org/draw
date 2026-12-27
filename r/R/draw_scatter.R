@@ -130,7 +130,7 @@
 #'   container. `NULL` lets htmlwidgets generate one.
 #' @param filename Optional Character: If provided, save the widget to this file
 #'   via [save_drawing()].
-#' @inheritParams draw_line legend_position legend_placement legend_title
+#' @inheritParams draw_line caption legend_position legend_placement legend_title
 #'
 #' @return htmlwidget: Widget object.
 #'
@@ -200,7 +200,8 @@ draw_scatter <- function(
   fit_per_group = TRUE,
   point_size = 6,
   color_title = NULL,
-  size_title = NULL
+  size_title = NULL,
+  caption = NULL
 ) {
   request <- scatter_request(
     x = x,
@@ -236,6 +237,7 @@ draw_scatter <- function(
     xlab = xlab,
     ylab = ylab,
     title = title,
+    caption = caption,
     margins = margins,
     zoom = zoom,
     legend_position = legend_position,
@@ -306,7 +308,8 @@ scatter_request <- function(
   zoom = FALSE,
   legend_position = "top",
   legend_placement = "outside",
-  legend_title = NULL
+  legend_title = NULL,
+  caption = NULL
 ) {
   check_zoom_flag(zoom)
   margin <- pixel_margins(margins)
@@ -402,6 +405,7 @@ scatter_request <- function(
     xlab = xlab,
     ylab = ylab,
     title = title,
+    caption = caption,
     margin_top = margin[["top"]],
     margin_right = margin[["right"]],
     margin_bottom = margin[["bottom"]],

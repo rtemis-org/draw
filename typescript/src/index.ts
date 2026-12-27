@@ -392,6 +392,7 @@ export type { LayoutRect, MeasuredLayout } from "./layout/measure.ts";
 export { measureLayout } from "./layout/measure.ts";
 export type { ColorScaleFitContext } from "./layout/scales.ts";
 export { centerColorScales, layoutColorScale } from "./layout/scales.ts";
+export type { CaptionMember } from "./shared/caption.ts";
 export { colorRamp, dark3, divergingRamp, hcl } from "./shared/color.ts";
 export type { ColormapName } from "./shared/colormaps.ts";
 export { COLORMAPS } from "./shared/colormaps.ts";

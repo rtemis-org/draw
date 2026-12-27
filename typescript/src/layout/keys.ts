@@ -290,6 +290,8 @@ export interface KeyContext {
    * starts from its margins and bounds.
    */
   readonly afterReserve?: () => void;
+  /** Pixels at the bottom of the surface that the caption takes. Default 0. */
+  readonly foot?: number;
 }
 
 /** The keys' side, and the space added to the grid on it (0 inside the plot). */
@@ -411,6 +413,7 @@ export function fitKeys(echarts: ECharts, chart: Chart, context: KeyContext): Ke
 
   const width = chart.getWidth();
   const height = chart.getHeight();
+  const floor = height - (context.foot ?? 0) - GAP;
 
   // Orient the scale for the side, its labels beside or below the bar as the
   // size key's are, and measure it; its title is drawn above it.
@@ -567,7 +570,7 @@ export function fitKeys(echarts: ECharts, chart: Chart, context: KeyContext): Ke
       ? 0
       : side === "left"
         ? GAP + blockW + GAP / 2 - axis.x
-        : axis.y + axis.height + GAP / 2 + blockH - (height - GAP);
+        : axis.y + axis.height + GAP / 2 + blockH - floor;
     if (deficit > 0) {
       reservedExtra += deficit;
       chart.setOption({ grid: { ...(refit ? grid : {}), [side]: margin(side) + reservedExtra } });
@@ -603,7 +606,7 @@ export function fitKeys(echarts: ECharts, chart: Chart, context: KeyContext): Ke
         ? area.y + area.height - blockH - GAP
         : area.y + GAP
       : side === "bottom"
-        ? height - GAP - blockH
+        ? floor - blockH
         : Math.max(GAP, area.y - GAP - blockH);
   }
   // Outside the plot, the keys clear the axis labels and names on their side
@@ -617,7 +620,7 @@ export function fitKeys(echarts: ECharts, chart: Chart, context: KeyContext): Ke
       if (axis) x = Math.min(x, axis.x - GAP / 2 - blockW);
     } else if (side === "top") {
       const title = box("title");
-      if (title) y = Math.max(y, title.y + title.height + GAP / 2);
+      if (title && title.y < height / 2) y = Math.max(y, title.y + title.height + GAP / 2);
     }
   }
   // Centered on the plot, a block wider than it can reach past the chart.

@@ -46,7 +46,8 @@ setup_BoxplotConfig(
   zoom = FALSE,
   group_layout = "auto",
   color_by_group = FALSE,
-  ylim = NULL
+  ylim = NULL,
+  caption = NULL
 )
 }
 \arguments{
@@ -152,6 +153,10 @@ already names each box.}
 
 \item{ylim}{Optional Numeric [length 2]: Value axis limits. \code{NULL} fits
 the drawn marks.}
+
+\item{caption}{Optional Character: Text drawn below the plot, at the left, in
+the subtitle color and size of the theme. It wraps to the width of the
+chart, and the bottom margin grows by its height. \code{NULL} draws none.}
 }
 \value{
 \link{BoxplotConfig} object.

@@ -1,3 +1,4 @@
+import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { colorRamp, divergingRamp } from "../../shared/color.ts";
 import { COLORMAPS, type ColormapName } from "../../shared/colormaps.ts";
 import { ddSci, escapeHtml, tickLabel } from "../../shared/format.ts";
@@ -14,7 +15,7 @@ import { darkThemeTokens, lightThemeTokens, SIGN_COLORS } from "../../theme/toke
  * transform the host computes; the builder reads `power` and `db` only to
  * name and round the values.
  */
-export interface SpectrogramChartConfig extends MarginMembers, LegendMembers {
+export interface SpectrogramChartConfig extends CaptionMember, MarginMembers, LegendMembers {
   readonly type?: "spectrogram";
   readonly sample_rate?: number | null;
   readonly n_fft?: number;
@@ -57,6 +58,7 @@ export interface SpectrogramChartConfig extends MarginMembers, LegendMembers {
 export const SPECTROGRAM_CHART_CONFIG_MEMBERS = Object.freeze([
   "type",
   "title",
+  "caption",
   "sample_rate",
   "n_fft",
   "window",
@@ -393,7 +395,7 @@ export function buildSpectrogramOption(
     axisTick: { interval: (index: number) => ticks.has(index), alignWithLabel: true },
   });
   return {
-    ...(config.title ? { title: { text: config.title } } : {}),
+    ...titleAndCaption(config.title ? { text: config.title } : null, config),
     tooltip: {
       trigger: "item",
       formatter: (p: { value?: unknown[] }) => {

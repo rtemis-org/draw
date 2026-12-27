@@ -1,3 +1,4 @@
+import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import {
   FIT_MEMBERS,
   type FitCurve,
@@ -41,7 +42,7 @@ export type LineDash = "solid" | "dashed" | "dotted";
  * An instance of the `chart/line/v1` schema, written by rtemis.draw's
  * `LineConfig` class. Every member is optional.
  */
-export interface LineChartConfig extends MarginMembers, LegendMembers, FitMembers {
+export interface LineChartConfig extends CaptionMember, MarginMembers, LegendMembers, FitMembers {
   readonly type?: "line";
   /**
    * Column along the horizontal axis. A numeric column gets a value axis, a
@@ -147,6 +148,7 @@ export const LINE_CHART_CONFIG_MEMBERS = Object.freeze([
   "xlab",
   "ylab",
   "title",
+  "caption",
   "margin_top",
   "margin_right",
   "margin_bottom",
@@ -348,7 +350,7 @@ export function buildLineOption(
   ];
 
   return {
-    ...(config.title ? { title: { text: config.title } } : {}),
+    ...titleAndCaption(config.title ? { text: config.title } : null, config),
     tooltip: { trigger: "axis", valueFormatter: tooltipValue },
     ...(legendNames.length > 0 ? { legend: { data: legendNames } } : {}),
     xAxis,

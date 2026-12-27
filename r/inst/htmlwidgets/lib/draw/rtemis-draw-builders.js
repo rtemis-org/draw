@@ -1518,6 +1518,27 @@ var RtemisDraw = (() => {
     });
   }
 
+  // src/shared/caption.ts
+  var CAPTION_ID = "rtemis-caption";
+  var CAPTION_MARGIN = 8;
+  function titleAndCaption(title, { caption }) {
+    if (!caption) return title ? { title } : {};
+    const line = {
+      id: CAPTION_ID,
+      // An empty text would take a line of its own over the subtext.
+      text: "",
+      textStyle: { lineHeight: 0 },
+      subtext: caption,
+      itemGap: 0,
+      left: "left",
+      bottom: "bottom",
+      textAlign: "left",
+      textVerticalAlign: "top",
+      padding: [0, CAPTION_MARGIN, CAPTION_MARGIN, CAPTION_MARGIN]
+    };
+    return { title: title ? [title, line] : [line] };
+  }
+
   // src/shared/layout.ts
   var DEFAULT_MARGIN = 36;
   var DEFAULT_MARGINS = Symbol("default margins");
@@ -1734,6 +1755,7 @@ var RtemisDraw = (() => {
     "xlab",
     "ylab",
     "title",
+    "caption",
     "margin_top",
     "margin_right",
     "margin_bottom",
@@ -1831,7 +1853,7 @@ var RtemisDraw = (() => {
     const grid = cartesianGrid(config, Boolean(config.xlab || config.ylab));
     const dataZoom = config.zoom ? axisZoom(horizontal ? "y" : "x", grid) : void 0;
     return {
-      ...config.title ? { title: { text: config.title } } : {},
+      ...titleAndCaption(config.title ? { text: config.title } : null, config),
       tooltip: { trigger: "axis", valueFormatter: tooltipValue },
       ...series.length > 1 ? { legend: { data: series.map((s) => s.name) } } : {},
       xAxis,
@@ -2174,6 +2196,7 @@ var RtemisDraw = (() => {
     "xlab",
     "ylab",
     "title",
+    "caption",
     "margin_top",
     "margin_right",
     "margin_bottom",
@@ -2438,7 +2461,7 @@ var RtemisDraw = (() => {
     const dataZoom = config.zoom ? axisZoom(horizontal ? "y" : "x", grid) : void 0;
     const named = series.filter((s) => s.name !== null);
     return {
-      ...config.title ? { title: { text: config.title } } : {},
+      ...titleAndCaption(config.title ? { text: config.title } : null, config),
       tooltip: { trigger: "item", valueFormatter: tooltipValue },
       ...named.length > 0 ? {
         legend: {
@@ -2585,6 +2608,7 @@ var RtemisDraw = (() => {
   var CALIBRATION_CHART_CONFIG_MEMBERS = Object.freeze([
     "type",
     "title",
+    "caption",
     "observed",
     "probability",
     "group",
@@ -2711,7 +2735,7 @@ var RtemisDraw = (() => {
     });
     return {
       ...progressive(series),
-      ...config.title ? { title: { text: config.title, left: "center" } } : {},
+      ...titleAndCaption(config.title ? { text: config.title, left: "center" } : null, config),
       legend: {
         show: config.legend ?? true,
         orient: "horizontal",
@@ -3230,6 +3254,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   var SHARED_MEMBERS = [
     "type",
     "title",
+    "caption",
     "legend_position",
     "legend_placement",
     "legend_title",
@@ -3434,7 +3459,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const xlab = config.xlab === void 0 ? kind.xlab : config.xlab;
     const ylab = config.ylab === void 0 ? kind.ylab : config.ylab;
     return {
-      ...config.title ? { title: { text: config.title, left: "center", textAlign: "center" } } : {},
+      ...titleAndCaption(
+        config.title ? { text: config.title, left: "center", textAlign: "center" } : null,
+        config
+      ),
       grid: {
         left: 70,
         right: 24,
@@ -3580,6 +3608,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     "xlab",
     "ylab",
     "title",
+    "caption",
     "margin_top",
     "margin_right",
     "margin_bottom",
@@ -3615,7 +3644,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const xlab = config.xlab || null;
     const ylab = config.ylab || null;
     const common = {
-      ...config.title ? { title: { text: config.title } } : {},
+      ...titleAndCaption(config.title ? { text: config.title } : null, config),
       tooltip: { trigger: "axis", valueFormatter: tooltipValue },
       ...colors && colors.length > 0 ? { color: [...colors] } : {},
       ...appearance.animation === void 0 ? {} : { animation: appearance.animation }
@@ -4247,6 +4276,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   var HEATMAP_CHART_CONFIG_MEMBERS = Object.freeze([
     "type",
     "title",
+    "caption",
     "legend_position",
     "legend_placement",
     "legend_title",
@@ -4460,9 +4490,9 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     if (!(cell > 0)) return;
     const dx = (width - nCols * cell) / 2;
     const dy = (height - nRows * cell) / 2;
-    const list = (v) => [v ?? []].flat();
+    const list2 = (v) => [v ?? []].flat();
     const update = {
-      grid: list(option.grid).map((grid) => {
+      grid: list2(option.grid).map((grid) => {
         const fitted = {
           ...grid,
           containLabel: false,
@@ -4476,7 +4506,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         return fitted;
       })
     };
-    const maps = list(option.visualMap);
+    const maps = list2(option.visualMap);
     if (maps.length > 0) {
       update.visualMap = maps.map((map) => {
         const side = map.orient === "horizontal" ? "bottom" : "right";
@@ -4484,7 +4514,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         return typeof anchor === "number" ? { [side]: anchor + (side === "right" ? dx : dy) } : {};
       });
     }
-    const titles = list(option.title);
+    const titles = list2(option.title);
     if (titles.length > 0) {
       update.title = titles.map(
         (title) => typeof title.left === "number" ? { left: title.left + dx } : {}
@@ -4672,7 +4702,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const vertical = (config.colorbar_orient ?? "vertical") === "vertical";
     const single = grids.length === 1;
     return {
-      ...config.title ? { title: { text: config.title, left: dendro ? l.hm.left : m.left } } : {},
+      ...titleAndCaption(
+        config.title ? { text: config.title, left: dendro ? l.hm.left : m.left } : null,
+        config
+      ),
       tooltip: {
         trigger: "item",
         formatter: (p) => {
@@ -4801,6 +4834,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     "xlab",
     "ylab",
     "title",
+    "caption",
     "margin_top",
     "margin_right",
     "margin_bottom",
@@ -4991,7 +5025,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const xlab = config.xlab || null;
     const ylab = config.ylab || null;
     const common = {
-      ...config.title ? { title: { text: config.title } } : {},
+      ...titleAndCaption(config.title ? { text: config.title } : null, config),
       tooltip: {
         trigger: "item",
         ...time ? { formatter: timeTooltip(dimensions2, shown) } : { valueFormatter: tooltipValue }
@@ -5316,6 +5350,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     "xlab",
     "ylab",
     "title",
+    "caption",
     "margin_top",
     "margin_right",
     "margin_bottom",
@@ -5461,7 +5496,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       )
     ];
     return {
-      ...config.title ? { title: { text: config.title } } : {},
+      ...titleAndCaption(config.title ? { text: config.title } : null, config),
       tooltip: { trigger: "axis", valueFormatter: tooltipValue },
       ...legendNames.length > 0 ? { legend: { data: legendNames } } : {},
       xAxis,
@@ -5860,6 +5895,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const text = keyText(chart, context.titleGap ?? KEY_TITLE_GAP);
     const width = chart.getWidth();
     const height = chart.getHeight();
+    const floor = height - (context.foot ?? 0) - GAP;
     let scaleBox = null;
     let bar = null;
     let labelsLeft = null;
@@ -5978,7 +6014,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     let reservedExtra = extra;
     if (!placement.inside && (side === "left" || side === "bottom")) {
       const axis = box(side === "left" ? "yAxis" : "xAxis");
-      const deficit = !axis ? 0 : side === "left" ? GAP + blockW + GAP / 2 - axis.x : axis.y + axis.height + GAP / 2 + blockH - (height - GAP);
+      const deficit = !axis ? 0 : side === "left" ? GAP + blockW + GAP / 2 - axis.x : axis.y + axis.height + GAP / 2 + blockH - floor;
       if (deficit > 0) {
         reservedExtra += deficit;
         chart.setOption({ grid: { ...refit ? grid : {}, [side]: margin(side) + reservedExtra } });
@@ -5999,7 +6035,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       y = placement.inside ? area.y + GAP : area.y + Math.max(0, (area.height - blockH) / 2);
     } else {
       x = placement.inside ? area.x + area.width - blockW - GAP : area.x + (area.width - blockW) / 2;
-      y = placement.inside ? side === "bottom" ? area.y + area.height - blockH - GAP : area.y + GAP : side === "bottom" ? height - GAP - blockH : Math.max(GAP, area.y - GAP - blockH);
+      y = placement.inside ? side === "bottom" ? area.y + area.height - blockH - GAP : area.y + GAP : side === "bottom" ? floor - blockH : Math.max(GAP, area.y - GAP - blockH);
     }
     if (!placement.inside) {
       if (side === "bottom") {
@@ -6010,7 +6046,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         if (axis) x = Math.min(x, axis.x - GAP / 2 - blockW);
       } else if (side === "top") {
         const title = box("title");
-        if (title) y = Math.max(y, title.y + title.height + GAP / 2);
+        if (title && title.y < height / 2) y = Math.max(y, title.y + title.height + GAP / 2);
       }
     }
     x = Math.max(0, Math.min(x, width - blockW - GAP / 2));
@@ -6248,6 +6284,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     "xlab",
     "ylab",
     "title",
+    "caption",
     "margin_top",
     "margin_right",
     "margin_bottom",
@@ -6402,7 +6439,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const keysTop = typeof grid.top === "number" ? grid.top : 36;
     const zoom = config.zoom ? xyZoom(!(config.square || config.equal_axes)) : null;
     return {
-      ...config.title ? { title: { text: config.title } } : {},
+      ...titleAndCaption(config.title ? { text: config.title } : null, config),
       tooltip: {
         trigger: "item",
         formatter: pointTooltip(config, series.length > 1, xName ?? config.x, yColumns, time)
@@ -7979,6 +8016,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   var SIGNIFICANCE_CHART_CONFIG_MEMBERS = Object.freeze([
     "type",
     "title",
+    "caption",
     "legend_position",
     "legend_placement",
     "legend_title",
@@ -8234,13 +8272,14 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const dense = !volcano && n > 40;
     return {
       ...palette.length > 0 ? { color: [...palette] } : {},
-      ...config.title || note ? {
-        title: {
+      ...titleAndCaption(
+        config.title || note ? {
           ...config.title ? { text: config.title } : {},
           ...note ? { subtext: note } : {},
           left: "center"
-        }
-      } : {},
+        } : null,
+        config
+      ),
       ...legend ? { legend: { data: shown.map((g) => names[g]), bottom: 0 } } : {},
       tooltip: { trigger: "item" },
       xAxis: volcano ? {
@@ -10341,6 +10380,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   var SPECTROGRAM_CHART_CONFIG_MEMBERS = Object.freeze([
     "type",
     "title",
+    "caption",
     "sample_rate",
     "n_fft",
     "window",
@@ -10588,7 +10628,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       axisTick: { interval: (index) => ticks.has(index), alignWithLabel: true }
     });
     return {
-      ...config.title ? { title: { text: config.title } } : {},
+      ...titleAndCaption(config.title ? { text: config.title } : null, config),
       tooltip: {
         trigger: "item",
         formatter: (p) => {
@@ -11019,6 +11059,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   var SURVIVAL_CHART_CONFIG_MEMBERS = Object.freeze([
     "type",
     "title",
+    "caption",
     "legend_position",
     "legend_placement",
     "legend_title",
@@ -11342,7 +11383,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const legendShown = (config.legend ?? true) && !(curves.length === 1 && curves[0]?.name == null);
     const riskTimes = risk ? [...risk.time] : null;
     return layoutSurvivalRisk({
-      ...config.title ? { title: { text: config.title, left: "center", textAlign: "center" } } : {},
+      ...titleAndCaption(
+        config.title ? { text: config.title, left: "center", textAlign: "center" } : null,
+        config
+      ),
       grid,
       xAxis: {
         type: "value",
@@ -11772,10 +11816,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     };
   }
   function axisTooltip(params, rolledIndices, rolling) {
-    const list = [params].flat();
-    if (list.length === 0) return "";
+    const list2 = [params].flat();
+    if (list2.length === 0) return "";
     const rows = /* @__PURE__ */ new Map();
-    for (const p of list) {
+    for (const p of list2) {
       const y = Array.isArray(p.value) ? p.value[1] : p.value;
       if (typeof y !== "number" || !Number.isFinite(y)) continue;
       const name = p.seriesName ?? "";
@@ -11789,7 +11833,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       const summary2 = row.roll === void 0 ? "" : ` <span style="opacity:0.7">${rolling} ${value(row.roll)}</span>`;
       return `${row.marker}${escapeHtml(name)}&nbsp;&nbsp;<b>${value(row.raw)}</b>${summary2}`;
     });
-    return [escapeHtml(list[0]?.axisValueLabel ?? ""), ...lines].join("<br/>");
+    return [escapeHtml(list2[0]?.axisValueLabel ?? ""), ...lines].join("<br/>");
   }
 
   // src/charts/choropleth/locations.ts
@@ -12612,6 +12656,82 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     });
   }
 
+  // src/layout/wrap.ts
+  function wrapWords(text, measure, maxWidth) {
+    const lines = [];
+    let current = "";
+    for (const word of text.split(/\s+/)) {
+      const next = current ? `${current} ${word}` : word;
+      if (current && measure(next) > maxWidth) {
+        lines.push(current);
+        current = word;
+      } else {
+        current = next;
+      }
+    }
+    lines.push(current);
+    return lines;
+  }
+
+  // src/layout/caption.ts
+  var ECHARTS_BOTTOM = 80;
+  var list = (value) => [value ?? []].flat();
+  function raised(value, height, by) {
+    if (typeof value === "number") return value + by;
+    if (value === "bottom") return by;
+    if (typeof value === "string" && value.endsWith("%")) {
+      return Number.parseFloat(value) * height / 100 + by;
+    }
+    return value;
+  }
+  function fitCaption(echarts, chart, option) {
+    const titles = list(option.title);
+    if (!titles.some((title) => title.id === CAPTION_ID)) {
+      return { option, foot: 0, shift: 0 };
+    }
+    let model;
+    chart.getModel().eachComponent("title", (title) => {
+      if (title.get("id") === CAPTION_ID) model = title;
+    });
+    if (!model) return { option, foot: 0, shift: 0 };
+    const height = chart.getHeight();
+    const width = Math.max(1, chart.getWidth() - 2 * CAPTION_MARGIN);
+    const font = model.getModel("subtextStyle").getFont();
+    const measure = (text2) => echarts.format.getTextRect(text2, font).width;
+    const { subtext: caption } = titles.find((title) => title.id === CAPTION_ID);
+    const subtext = String(caption).split("\n").flatMap((line) => wrapWords(line, measure, width)).join("\n");
+    if (model.get("subtext") !== subtext || model.get(["subtextStyle", "width"]) !== width) {
+      chart.setOption({
+        title: [{ id: CAPTION_ID, subtext, subtextStyle: { width, overflow: "break" } }]
+      });
+    }
+    const text = chart.getViewOfComponentModel(model).group.getBoundingRect().height;
+    const foot = Math.ceil(text) + CAPTION_MARGIN;
+    const [first] = list(option.grid);
+    const sliders = list(option.dataZoom).filter((zoom) => zoom.type === "slider");
+    const margin = sliders.length > 0 ? DEFAULT_MARGIN : typeof first?.bottom === "number" ? first.bottom : 0;
+    const spare = first && hasDefaultMargins(first) ? Math.max(0, margin - CAPTION_MARGIN) : 0;
+    const shift = foot - spare;
+    const update = {};
+    const next = { ...option };
+    const move = (name, by, takes) => {
+      const components = list(option[name]);
+      if (!components.some(takes)) return;
+      const bottoms = components.map(
+        (component) => takes(component) ? { bottom: raised(component.bottom ?? ECHARTS_BOTTOM, height, by) } : {}
+      );
+      update[name] = bottoms;
+      const moved = components.map((component, i) => ({ ...component, ...bottoms[i] }));
+      next[name] = Array.isArray(option[name]) ? moved : moved[0];
+    };
+    move("grid", shift, (grid) => grid.bottom != null || grid.height == null);
+    move("dataZoom", shift, (zoom) => zoom.type === "slider" && zoom.bottom != null);
+    move("legend", foot, (legend) => legend.bottom != null);
+    move("visualMap", foot, (scale) => scale.bottom != null);
+    if (Object.keys(update).length > 0) chart.setOption(update);
+    return { option: next, foot, shift };
+  }
+
   // src/layout/hold.ts
   var DRAWS = ["render", "incrementalPrepareRender", "incrementalRender"];
   function holdSeries(chart, layout2) {
@@ -12660,18 +12780,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       const width = echarts.format.getTextRect(t, font).width;
       return width === echarts.format.getTextRect(t, regularFont).width ? width * 1.1 : width;
     };
-    const lines = [];
-    let current = "";
-    for (const word of String(text).split(/\s+/)) {
-      const next = current ? `${current} ${word}` : word;
-      if (current && measure(next) > maxWidth) {
-        lines.push(current);
-        current = word;
-      } else {
-        current = next;
-      }
-    }
-    lines.push(current);
+    const lines = wrapWords(String(text), measure, maxWidth);
     const lineHeight = Math.ceil(echarts.format.getTextRect("Mg", font).height);
     const line = Math.max(
       model.get("itemHeight") || 14,
@@ -12859,7 +12968,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     }
     if (aspect) fitAspectAxes(chart, aspect);
     const grid = area();
-    let top = inside ? lower ? grid.y + grid.height - legendHeight - gap : vertical ? grid.y + (grid.height - legendHeight) / 2 : grid.y + gap : vertical ? grid.y + (grid.height - legendHeight) / 2 : lower ? height - gap - legendHeight : header;
+    let top = inside ? lower ? grid.y + grid.height - legendHeight - gap : vertical ? grid.y + (grid.height - legendHeight) / 2 : grid.y + gap : vertical ? grid.y + (grid.height - legendHeight) / 2 : lower ? height - (context.foot ?? 0) - gap - legendHeight : header;
     const rowX = (w) => vertical ? inside ? right ? grid.x + grid.width - w - gap : grid.x + gap : right ? width - gap - w : gap : right ? grid.x + grid.width - w - (inside ? gap : 0) : left ? grid.x + (inside ? gap : 0) : grid.x + (grid.width - w) / 2;
     const blockX = rowX(legendWidth);
     if (title) {
@@ -12907,7 +13016,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
   function hasHeader(option) {
     const titles = [option.title ?? []].flat();
-    return option.toolbox != null || titles.some((title) => title?.text || title?.subtext);
+    return option.toolbox != null || titles.some((title) => title?.id !== CAPTION_ID && (title?.text || title?.subtext));
   }
   function narrowedAspect(aspect, option, width) {
     const [grid] = [option.grid ?? []].flat();
@@ -12985,7 +13094,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     let header = gap;
     chart.getModel().eachComponent("title", (component) => {
       const t = bounds(component);
-      if (t.width && t.height) header = Math.max(header, t.y + t.height + gap);
+      if (t.width && t.height && t.y < height / 2) header = Math.max(header, t.y + t.height + gap);
     });
     const firstTop = Math.min(...grids.map((g) => px(g.top, height)));
     const extra = inside ? 0 : side === "top" ? Math.max(0, header + box.height + gap - firstTop) : (vertical ? box.width : box.height) + gap;
@@ -13021,7 +13130,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       if (r && r.width > 0) plotRight = Math.max(plotRight, r.x + r.width);
     });
     const x = vertical ? inside ? right ? grid.x + grid.width - box.width - gap : grid.x + gap : right ? plotRight + KEY_GAP - (barX - native.x) - (title ? 0 : native.x) : gap + dx : left ? grid.x + (inside ? gap : 0) : right ? grid.x + grid.width - box.width - (inside ? gap : 0) : grid.x + (grid.width - box.width) / 2;
-    const y = vertical ? grid.y + (grid.height - box.height) / 2 : inside ? lower ? grid.y + grid.height - box.height - gap : grid.y + gap : lower ? height - gap - box.height : header;
+    const y = vertical ? grid.y + (grid.height - box.height) / 2 : inside ? lower ? grid.y + grid.height - box.height - gap : grid.y + gap : lower ? height - (context.foot ?? 0) - gap - box.height : header;
     if (title) {
       drawLegendTitle(
         chart,
@@ -13163,16 +13272,19 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
   function fitWithoutMembers(echarts, chart, context) {
     const { type } = context;
-    const option = fitRiskNames(echarts, chart, context.option);
+    const instance = chart;
+    const named = fitRiskNames(echarts, instance, context.option);
+    const { option, foot, shift } = fitCaption(echarts, instance, named);
     const a3 = context.hints?.a3;
     if (a3) {
       fitA3(chart, { option, hints: a3, bounded: context.bounded ?? true });
     } else if (!(type && OWN_LAYOUT.has(type))) {
       const heatmap = context.hints?.heatmap;
-      if (heatmap) fitHeatmap(chart, option, heatmap);
+      if (heatmap) fitHeatmap(chart, option, deepened(heatmap, shift));
       if (type === "scatter") {
         fitSymbolsAndKeys(echarts, chart, {
           option,
+          foot,
           ...context.placement ? { placement: context.placement } : {}
         });
       } else {
@@ -13185,12 +13297,17 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   function fitWithMembers(echarts, chart, context, members) {
     const instance = chart;
     const { type } = context;
-    const option = fitRiskNames(
+    const named = fitRiskNames(
       echarts,
       instance,
       fitMargins(instance, withoutKeyColumn(context.option))
     );
-    const hints = context.hints ?? {};
+    const { option, foot, shift } = fitCaption(echarts, instance, named);
+    const hints = {
+      ...context.hints,
+      heatmap: context.hints?.heatmap && deepened(context.hints.heatmap, shift),
+      aspect: context.hints?.aspect && deepened(context.hints.aspect, shift)
+    };
     const bounded = context.bounded ?? true;
     fitGantt(echarts, instance, { option, legendPosition: members.position ?? null });
     let height;
@@ -13215,7 +13332,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       title: members.title ?? null,
       titleAbove: members.titleAbove ?? false,
       target: members.target ?? null,
-      aspect: aspect ?? null
+      aspect: aspect ?? null,
+      foot
     });
     if (type === "pairs") fitPairs(echarts, instance, { option });
     fitPieLabels(echarts, instance, { option });
@@ -13227,6 +13345,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       fitSymbolsAndKeys(echarts, chart, {
         option: aspect ? { ...option, grid: aspectGrid(option, aspect) } : option,
         placement: keyPlacement(members.position, members.placement, hasLegend),
+        foot,
         ...aspect ? { afterReserve: () => fitAspectAxes(instance, aspect) } : {}
       });
     } else if (members.target === "visualMap") {
@@ -13235,12 +13354,16 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         position: members.position ?? null,
         placement: members.placement ?? null,
         title: members.title ?? null,
-        heatmap: hints.heatmap ?? null
+        heatmap: hints.heatmap ?? null,
+        foot
       });
     } else {
       centerColorScales(instance, { option });
     }
     return height;
+  }
+  function deepened(hints, shift) {
+    return shift === 0 || hints.botPx === void 0 ? hints : { ...hints, botPx: hints.botPx + shift };
   }
   function fitSquareCells(chart, option, hints) {
     if (!hints.squareCells) return;
