@@ -358,7 +358,7 @@ load_map_geometry <- function(resolution) {
   )
 }
 
-# The territories outside the view on which a map of the United States opens, with the keys of each: its FIPS code, abbreviation, and name.
+# The territories outside the states on which a map of the United States opens, with the keys of each: its FIPS code, abbreviation, and name.
 map_far_states <- c(
   "American Samoa" = "60|AS|American Samoa",
   Guam = "66|GU|Guam",
@@ -367,8 +367,8 @@ map_far_states <- c(
   "the U.S. Virgin Islands" = "78|VI|United States Virgin Islands"
 )
 
-# Names, in a message, the territories outside that view of which a
-# region of `model`, a list, has a value.
+# Names, in a message, each territory of which a region of `model`, a list, has a
+# value: the opening view can leave it out.
 report_far_regions <- function(model) {
   resolution <- model[["resolution"]] %||% "country"
   if (resolution == "country") {
@@ -385,9 +385,9 @@ report_far_regions <- function(model) {
   far <- vapply(keys, \(k) any(grepl(k, given, ignore.case = TRUE)), NA)
   if (any(far)) {
     msg(
-      "The map opens on the 50 states and Washington, D.C. Values",
+      "The map opens on the 50 states and Washington, D.C. Values can lie",
       paste0("outside: ", toString(names(map_far_states)[far]), "."),
-      "Drag the map to see them; an exported file leaves them out."
+      "Drag the map to see them; an exported file holds the map as it opens."
     )
   }
 }
@@ -582,6 +582,12 @@ map_option <- function(
 #' `resolution`, ...) plus styling, assembles a [MapLibreOption], and dispatches
 #' through [draw()]. Most users call [draw_choropleth()] instead.
 #'
+#' A map of states or counties opens on the 50 states and Washington, D.C.
+#' A territory, such as Puerto Rico, or a county of one, is drawn where it has a
+#' value. It lies outside the 50 states, so the panel can leave it out: a message
+#' names each territory with values, a reader drags the map to see it, and an
+#' exported file holds the map as it opens.
+#'
 #' @param model [MapModel] or named list: The choropleth data to render.
 #' @inheritParams MapLibreOption
 #' @param theme Optional [Theme], list, or `NA`: Theme override. `NULL` enables
@@ -662,9 +668,11 @@ draw_map <- function(
 #'
 #' A map of states or counties opens on the 50 states and Washington, D.C.
 #' Alaska, reduced in size, and Hawaii are insets at the lower left, which move
-#' and grow with the rest of the map. A message names the territories, such as
-#' Puerto Rico, that have values: a reader drags the map to see them, and an
-#' exported file leaves them out.
+#' and grow with the rest of the map.
+#' A territory, such as Puerto Rico, or a county of one, is drawn where it has a
+#' value. It lies outside the 50 states, so the panel can leave it out: a message
+#' names each territory with values, a reader drags the map to see it, and an
+#' exported file holds the map as it opens.
 #'
 #' @param x Data frame: One row per region.
 #' @param location Character: Name of the column holding the location key

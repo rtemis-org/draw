@@ -107,9 +107,11 @@ browser's console names the keys without a region.
 
 A map of states or counties opens on the 50 states and Washington, D.C.
 Alaska, reduced in size, and Hawaii are insets at the lower left, which move
-and grow with the rest of the map. A message names the territories, such as
-Puerto Rico, that have values: a reader drags the map to see them, and an
-exported file leaves them out.
+and grow with the rest of the map.
+A territory, such as Puerto Rico, or a county of one, is drawn where it has a
+value. It lies outside the 50 states, so the panel can leave it out: a message
+names each territory with values, a reader drags the map to see it, and an
+exported file holds the map as it opens.
 }
 \examples{
 # Country choropleth from ISO-A3 codes

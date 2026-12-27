@@ -79,6 +79,13 @@ Mid-level builder: takes a \link{MapModel} (or a plain list with \code{rows},
 \code{resolution}, ...) plus styling, assembles a \link{MapLibreOption}, and dispatches
 through \code{\link[=draw]{draw()}}. Most users call \code{\link[=draw_choropleth]{draw_choropleth()}} instead.
 }
+\details{
+A map of states or counties opens on the 50 states and Washington, D.C.
+A territory, such as Puerto Rico, or a county of one, is drawn where it has a
+value. It lies outside the 50 states, so the panel can leave it out: a message
+names each territory with values, a reader drags the map to see it, and an
+exported file holds the map as it opens.
+}
 \examples{
 model <- MapModel(
   rows = list(

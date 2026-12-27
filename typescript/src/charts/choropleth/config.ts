@@ -305,7 +305,8 @@ const US_TERRITORIES: ReadonlySet<string> = new Set(["60", "66", "69", "72", "78
 /**
  * The regions that a map draws: all of a resolution, except a territory of the
  * United States without a value in `values`, the joined values by region id.
- * The map opens on the states, and a wide panel shows the sea around them.
+ * The map opens on the 50 states and Washington, D.C., and a territory that is
+ * drawn counts as a region that a legend covers ({@link coversRegion}).
  */
 export function drawnRegions(
   { features }: MapFeatures,
