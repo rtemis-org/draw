@@ -70,6 +70,8 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * The labels of a numeric axis touched in a narrow or a short chart; the axis takes fewer ticks there.
 
+* The title of a chart without a legend above it lay over the top of the plot; the plot starts below it.
+
 * A chart that `draw()` makes from a config without margins takes narrower side margins below 600 pixels, 8 pixels in place of 36 at 300 pixels and below. Below a height of 300 pixels it takes narrower margins above and below, 8 pixels at 150 pixels and below, and keeps the margin under a title.
 
 * The steps of a survival curve, its confidence band, and a precision-recall curve were slanted in a narrow chart; each is horizontal or vertical at every width.

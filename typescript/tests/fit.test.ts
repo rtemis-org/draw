@@ -317,10 +317,10 @@ describe.skipIf(!echarts)("a narrow chart", () => {
     kept.dispose();
   });
 
-  it("narrows the default margins above and below with the surface, but not below a title", () => {
+  it("narrows the default margins above and below with the surface, and starts the plot below a title", () => {
     for (const [title, tops] of [
       [null, [8, 23, 36, 8]],
-      ["CRP by age", [36, 36, 36, 36]],
+      ["CRP by age", [43, 43, 43, 43]],
     ] as const) {
       const option = buildScatterOption(aged, { x: "age", y: "crp", title }, { animation: false });
       const chart = narrow(option);
@@ -331,6 +331,19 @@ describe.skipIf(!echarts)("a narrow chart", () => {
         return [top, bottom];
       });
       expect(ends).toEqual(tops.map((top, i) => [top, [8, 23, 36, 8][i]]));
+      if (title) {
+        const model = chart.getModel().getComponent("title");
+        const box = chart.getViewOfComponentModel(model).group;
+        expect(box.y + box.getBoundingRect().y + box.getBoundingRect().height).toBeLessThan(44);
+        const aspect = scatterAspect(option, { square: true });
+        fitChart(echarts, chart, {
+          type: "scatter",
+          option,
+          hints: { aspect },
+          members: members("top"),
+        });
+        expect(chart.getOption().grid[0].top).toBeGreaterThanOrEqual(43);
+      }
       chart.dispose();
     }
   });

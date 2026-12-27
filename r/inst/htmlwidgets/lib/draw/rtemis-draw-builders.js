@@ -13003,8 +13003,12 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const [grid] = grids;
     if (grids.length !== 1 || !(grid && hasDefaultMargins(grid))) return option;
     const [side, end] = [sideMargin(chart.getWidth()), endMargin(chart.getHeight())];
-    const margins = { left: side, right: side, bottom: end };
-    if (!hasHeader(option)) margins.top = end;
+    const margins = {
+      left: side,
+      right: side,
+      top: hasHeader(option) ? Math.max(DEFAULT_MARGIN, titleBottom(chart)) : end,
+      bottom: end
+    };
     const fitted = Object.fromEntries(
       Object.entries(margins).filter(([name]) => grid[name] === DEFAULT_MARGIN)
     );
@@ -13018,11 +13022,27 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const titles = [option.title ?? []].flat();
     return option.toolbox != null || titles.some((title) => title?.id !== CAPTION_ID && (title?.text || title?.subtext));
   }
+  function titleBottom(chart) {
+    let bottom = 0;
+    chart.getModel().eachComponent("title", (model) => {
+      const { group } = chart.getViewOfComponentModel(model);
+      const box = group.getBoundingRect().clone();
+      box.applyTransform(group.getComputedTransform());
+      if (box.y < chart.getHeight() / 2) bottom = Math.max(bottom, Math.ceil(box.y + box.height));
+    });
+    return bottom;
+  }
   function narrowedAspect(aspect, option, width) {
     const [grid] = [option.grid ?? []].flat();
     if (!(grid && hasDefaultMargins(grid))) return aspect;
     const margin = (set) => set === DEFAULT_MARGIN || set === grid.staticKeys?.right ? sideMargin(width) : set;
-    return { ...aspect, leftPx: margin(aspect.leftPx), rightPx: margin(aspect.rightPx) };
+    const top = typeof grid.top === "number" ? grid.top : 0;
+    return {
+      ...aspect,
+      topPx: Math.max(aspect.topPx, top),
+      leftPx: margin(aspect.leftPx),
+      rightPx: margin(aspect.rightPx)
+    };
   }
 
   // src/layout/scales.ts
