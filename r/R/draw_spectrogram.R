@@ -464,7 +464,7 @@ spectrogram_request <- function(
       negative = sign[["negative"]],
       positive = sign[["positive"]]
     )
-    appearance[["background"]] <- theme@bg_color
+    appearance[["background"]] <- web_color(theme@bg_color)
   }
   BuildRequest(
     type = "spectrogram",

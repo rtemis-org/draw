@@ -61,6 +61,7 @@ theme_sign_colors <- function(theme = NULL) {
   if (!S7::S7_inherits(theme, Theme)) {
     return(SIGN_COLORS)
   }
+  theme <- web_colors(theme)
   c(
     negative = theme@negative_color %||% SIGN_COLORS[["negative"]],
     neutral = theme@neutral_color %||% SIGN_COLORS[["neutral"]],
@@ -101,3 +102,149 @@ theme_backgrounds <- function(theme = NULL) {
     dark = theme_dark()@bg_color
   )
 } # /rtemis.draw::theme_backgrounds
+
+
+# %% CSS_COLORS ----
+# The CSS color names that R lacks, or holds with another color.
+CSS_COLORS <- c(
+  aqua = "#00FFFF",
+  crimson = "#DC143C",
+  fuchsia = "#FF00FF",
+  gray = "#808080",
+  green = "#008000",
+  grey = "#808080",
+  indigo = "#4B0082",
+  lime = "#00FF00",
+  maroon = "#800000",
+  olive = "#808000",
+  purple = "#800080",
+  silver = "#C0C0C0",
+  teal = "#008080"
+)
+
+
+# %% web_color ----
+#' Colors as every browser backend reads them
+#'
+#' A color name or a short hex code becomes the `#rrggbb` code that a builder
+#' reads to mix colors: the CSS color for a name of `CSS_COLORS`, else that of
+#' [grDevices::colors()], of which a browser knows only some.
+#'
+#' @param x Character: Colors.
+#'
+#' @return Character: `x` with those colors replaced, and `NA` for a value that
+#'   is no color.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+web_color <- function(x) {
+  key <- tolower(gsub(" ", "", x, fixed = TRUE))
+  number <- "[0-9.]+(%|deg)?"
+  text <- paste0("^(rgb|hsl)a?\\(", number, "(,", number, "){2,3}\\)$")
+  hex <- "^#([0-9a-f]{6}|[0-9a-f]{8})$"
+  kept <- key == "transparent" | grepl(hex, key) | grepl(text, key)
+  out <- ifelse(kept, x, NA_character_)
+  css <- key %in% names(CSS_COLORS)
+  out[css] <- CSS_COLORS[key[css]]
+  short <- grepl("^#[0-9a-f]{3,4}$", key)
+  known <- !css & (short | key %in% grDevices::colors())
+  rgba <- grDevices::col2rgb(key[known], alpha = TRUE)
+  code <- sprintf("#%02X%02X%02X", rgba[1L, ], rgba[2L, ], rgba[3L, ])
+  alpha <- ifelse(rgba[4L, ] < 255, sprintf("%02X", rgba[4L, ]), "")
+  out[known] <- paste0(code, alpha)
+  names(out) <- names(x)
+  out
+} # /rtemis.draw::web_color
+
+
+# %% color_values ----
+#' The colors an object holds
+#'
+#' @param x S7 object: A [ChartConfig], layer, theme, or option.
+#'
+#' @return Named list of Character: The value of each color property that is
+#'   set, without a scheme's name or a keyword, which name no color.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+color_values <- function(x) {
+  names <- grep(
+    "(^|_)(color|palette|colormap|bg)$|^residue_(fill|stroke)$",
+    S7::prop_names(x),
+    value = TRUE
+  )
+  if (S7::S7_inherits(x, ChartConfig)) {
+    # A config's `color` names a column.
+    names <- setdiff(names, "color")
+  }
+  values <- lapply(stats::setNames(nm = names), function(n) S7::prop(x, n))
+  if (isTRUE(values[["link_color"]] %in% c("gradient", "source", "target"))) {
+    values[["link_color"]] <- NULL
+  }
+  schemes <- c("choropleth", "spectrogram")
+  if (length(values[["colormap"]]) == 1L && x@type %in% schemes) {
+    values[["colormap"]] <- NULL
+  }
+  values[lengths(values) > 0L]
+} # /rtemis.draw::color_values
+
+
+# %% color_issues ----
+#' What is wrong with the colors of an object
+#'
+#' @param x S7 object, as `color_values()` takes it.
+#'
+#' @return Character: One message per property that holds a value that is no
+#'   color, or a `colormap` of one color; `NULL` for none.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+color_issues <- function(x) {
+  values <- color_values(x)
+  unlist(lapply(names(values), function(name) {
+    value <- values[[name]]
+    scale <- name == "colormap"
+    wrong <- value[is.na(web_color(value))]
+    if (length(wrong) == 0L && !(scale && length(value) < 2L)) {
+      return(NULL)
+    }
+    held <- c(wrong, value)[[1L]]
+    known <- tolower(held) %in% tolower(grDevices::hcl.pals())
+    scheme <- if (known) {
+      held
+    } else if (scale) {
+      "viridis"
+    }
+    paste0(
+      "@",
+      name,
+      if (scale) {
+        " must hold two or more hex codes or color names, not '"
+      } else if (name == "palette") {
+        " must hold hex codes or color names, not '"
+      } else {
+        " must be a hex code or a color name, not '"
+      },
+      held,
+      "'.",
+      if (!is.null(scheme)) {
+        paste0(" Write a scheme as `hcl.colors(9, \"", scheme, "\")`.")
+      }
+    )
+  }))
+} # /rtemis.draw::color_issues
+
+
+# %% web_colors ----
+#' `x` with each color of `color_values()` as `web_color()` writes it
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+web_colors <- function(x) {
+  S7::props(x) <- lapply(color_values(x), web_color)
+  x
+} # /rtemis.draw::web_colors

@@ -72,11 +72,12 @@ AnnotationLayer <- new_class(
         return("Supply finite increasing length-two band intervals.")
       }
     }
-    NULL
+    color_issues(self)
   }
 )
 
 method(to_list, AnnotationLayer) <- function(x) {
+  x <- web_colors(x)
   markers <- c(
     lapply(x@hline, function(v) list(yAxis = v)),
     lapply(x@vline, function(v) list(xAxis = v))

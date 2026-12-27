@@ -168,7 +168,8 @@ A3Theme <- S7::new_class(
     disease_variant_color = theme_color_property(
       description = "Disease-associated variant label color."
     )
-  )
+  ),
+  validator = function(self) color_issues(self)
 )
 
 #' The token list of an A3 theme
@@ -182,6 +183,7 @@ A3Theme <- S7::new_class(
 #' @keywords internal
 #' @noRd
 S7::method(to_list, A3Theme) <- function(x, ...) {
+  x <- web_colors(x)
   out <- lapply(
     stats::setNames(nm = S7::prop_names(x)),
     function(name) S7::prop(x, name)
@@ -220,6 +222,14 @@ a3_theme_tokens <- function(scheme, a3 = NULL) {
 #' ECharts theme object (`themeOption()`) and to the themes of the network, map,
 #' and diagram widgets, in the browser and in SVG export. [theme_light()] and
 #' [theme_dark()] build the two built-in themes.
+#'
+#' A theme, a chart, a layer, and an option take each color as a hex code, a name
+#' of CSS or of [grDevices::colors()], "transparent", or `rgb()`, `rgba()`,
+#' `hsl()`, or `hsla()` text with commas. CSS and R give "gray" (in both
+#' spellings), "green", "maroon", and "purple" different colors, and the CSS
+#' color is drawn:
+#' "green" is `#008000`, and "green1" is R's `#00FF00`. Any other value is an
+#' error.
 #'
 #' Corresponds to `ThemeTokens` and `ThemeDocument` in `@rtemis/draw`
 #' `src/theme/tokens.ts`.
@@ -443,7 +453,7 @@ Theme <- S7::new_class(
         "."
       ))
     }
-    NULL
+    color_issues(self)
   },
   constructor = function(
     scheme = "light",
@@ -627,6 +637,7 @@ theme_origin <- function(call) {
 #' @keywords internal
 #' @noRd
 S7::method(to_list, Theme) <- function(x, ...) {
+  x <- web_colors(x)
   out <- lapply(
     stats::setNames(nm = S7::prop_names(x)),
     function(name) S7::prop(x, name)
@@ -838,7 +849,7 @@ theme_record <- function(theme = NULL) {
       THEME_TOKENS
     )
   }
-  resolved <- resolve_theme(theme)
+  resolved <- web_colors(resolve_theme(theme))
   out <- lapply(stats::setNames(nm = S7::prop_names(resolved)), function(name) {
     S7::prop(resolved, name)
   })

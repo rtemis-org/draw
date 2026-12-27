@@ -299,10 +299,12 @@ SigmaOption <- S7::new_class(
       default = SIGN_COLORS[["negative"]]
     ),
     title = prop_string(nullable = TRUE)
-  )
+  ),
+  validator = function(self) color_issues(self)
 )
 
 S7::method(to_list, SigmaOption) <- function(x, ...) {
+  x <- web_colors(x)
   model <- x@model
   model_list <- if (S7::S7_inherits(model)) {
     to_list(model)

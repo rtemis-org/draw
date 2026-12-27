@@ -226,7 +226,7 @@ chart_config_to_list <- function(config, complete = FALSE) {
   if (complete) {
     config <- as_output_config(config)
   }
-  values <- S7::props(config)
+  values <- S7::props(web_colors(config))
   # A record states the resolved theme it was drawn with: the config's, else the
   # automatic one (`theme_record()`). An input config states none.
   values[["theme"]] <- if (complete) theme_record(config@theme) else NULL

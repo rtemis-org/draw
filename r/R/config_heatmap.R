@@ -541,7 +541,7 @@ heatmap_request <- function(config, x, ..., theme = NULL) {
       negative = sign[["negative"]],
       positive = sign[["positive"]]
     )
-    appearance[["background"]] <- theme@bg_color
+    appearance[["background"]] <- web_color(theme@bg_color)
   }
   BuildRequest(
     type = "heatmap",

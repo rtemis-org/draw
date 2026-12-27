@@ -123,6 +123,7 @@ ChartConfig <- new_class(
     origin_extra <- setdiff(names(self@origin), settable_props(self))
     writer_extra <- setdiff(names(self@writer), c("name", "version"))
     c(
+      color_issues(self),
       if (length(origin_extra) > 0L) {
         paste0(
           "@origin names properties this chart does not have: ",

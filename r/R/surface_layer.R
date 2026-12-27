@@ -70,11 +70,12 @@ SurfaceLayer <- new_class(
     if (!any(complete)) {
       return("Supply at least one surface cell with four finite corners.")
     }
-    NULL
+    color_issues(self)
   }
 )
 
 method(to_list, SurfaceLayer) <- function(x) {
+  x <- web_colors(x)
   ix <- order(x@x)
   iy <- order(x@y)
   z <- x@z[ix, iy, drop = FALSE]

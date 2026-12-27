@@ -168,7 +168,8 @@ build_payload <- function(request, animation = NULL) {
 #' Every member except the provenance members (`origin`, `writer`) and
 #' `dat_path`, which describe where a config and its data came from. A `NULL`
 #' member is written as `NA`, which the widget and SVG serializers both write
-#' as JSON `null`, so a builder reads it as set to nothing rather than unset.
+#' as JSON `null`, so a builder reads it as set to nothing rather than unset. A
+#' color is written as `web_color()` does.
 #'
 #' @param config [ChartConfig].
 #'
@@ -178,6 +179,7 @@ build_payload <- function(request, animation = NULL) {
 #' @keywords internal
 #' @noRd
 config_members <- function(config) {
+  config <- web_colors(config)
   names <- setdiff(
     names(S7::S7_class(config)@properties),
     c(PROVENANCE_PROPS, "dat_path")

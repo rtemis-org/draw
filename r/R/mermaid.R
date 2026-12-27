@@ -102,7 +102,8 @@ PeleOption <- S7::new_class(
       rtemis_colors[["red"]],
       description = "Color of critical Gantt tasks and high-priority items."
     )
-  )
+  ),
+  validator = function(self) color_issues(self)
 ) # /rtemis.draw::PeleOption
 
 
@@ -110,6 +111,7 @@ PeleOption <- S7::new_class(
 # The `rtemis-diagram` payload: the source and a `style` object read by
 # rtemis-diagram.js and lib/draw/diagram_theme.js.
 S7::method(to_list, PeleOption) <- function(x, ...) {
+  x <- web_colors(x)
   style <- list(
     fontSize = x@font_size,
     padding = x@padding,

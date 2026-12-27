@@ -65,10 +65,11 @@ FitLayer <- new_class(
     ) {
       return("Supply ordered interval bounds at every curve coordinate.")
     }
-    NULL
+    color_issues(self)
   }
 )
 method(to_list, FitLayer) <- function(x) {
+  x <- web_colors(x)
   index <- order(x@x)
   curve <- to_list(LineSeries(
     name = x@name,

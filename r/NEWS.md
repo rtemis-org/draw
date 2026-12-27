@@ -32,6 +32,8 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * **A missing `label` or `group` in `draw_gantt()`, or a missing `source` or `target` in `draw_sankey()`.** Leave the row out, or name the category: `tasks$group[is.na(tasks$group)] <- "Unknown"`.
 
+* **A value that is no color,** such as `palette = "Dark 3"` or `colormap = "viridis"`. Write the colors of a scheme: `colormap = hcl.colors(9, "viridis")`. A browser has no color for such a value. `draw_spectrogram()` takes the name of its schemes.
+
 ## Changes
 
 * `fit = "gam"` fits a cubic regression spline of basis dimension 10 whose smoothness REML selects, `mgcv::gam(y ~ s(x, bs = "cr", k = 10), method = "REML")`, in place of a thin plate spline selected by GCV; surfaces of `draw_scatter3d()` take the same. `fit_params = list(bs = "tp", method = "GCV.Cp")` gives the earlier curve.
@@ -71,6 +73,8 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 * The tooltips of `draw_spectrogram()` and `draw_scatter3d()` write axis titles, column names, and group names as text, so HTML in a name is shown and never run.
 
 * Data that a line, scatter, bar, box, pie, funnel, treemap, sunburst, radar, Sankey, Gantt, heatmap, or time series chart cannot draw stops the call, with an error that names the argument, the column, and the row: two rows of one x in a line, a negative share of a pie, links that form a cycle, `xlim` or `equal_axes` with categories, `row_cut` without a tree. The call returned, and the chart showed the reason in its place, so a script or a report went on.
+
+* Every color name of R is drawn, such as "steelblue4", which a browser does not know, and a scale, a confusion matrix, or a heatmap takes color names, where it took hex codes alone. "gray" (in both spellings), "green", "maroon", and "purple" are drawn with their CSS colors, as before; see `?Theme`.
 
 * A chart whose data cannot be drawn shows the reason in its place, and the later charts of the page are drawn. A chart or a figure of `draw_panels()` in a hidden tab or a collapsed section is drawn when it is shown; a heatmap, a confusion matrix, or a figure there stopped the page.
 
