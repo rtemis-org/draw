@@ -8,7 +8,9 @@
 
 refused <- function(call, ...) {
   e <- expect_error(suppressMessages(call), class = "rtemis_input_error")
-  message <- gsub("\\s+", " ", cli::ansi_strip(conditionMessage(e)))
+  # The message without its color codes, on one line.
+  message <- gsub("\033\\[[0-9;]*m", "", conditionMessage(e))
+  message <- gsub("\\s+", " ", message)
   for (part in c(...)) {
     expect_match(message, part, fixed = TRUE)
   }
