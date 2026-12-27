@@ -54,16 +54,19 @@ draw_heatmap(
 }
 \arguments{
 \item{x}{Numeric matrix: Input data. Rows map to y-axis categories and columns
-to x-axis categories.}
+to x-axis categories. The cell of a missing value (\code{NA}) is gray, the
+theme's \code{neutral_color} mixed with its background, and reads "NA" on hover.
+The default color scales hold no such gray; a \code{colormap} with gray in it
+can.}
 
 \item{row_names}{Optional Character: Row labels. Defaults to \code{rownames(x)}, or
 \code{"1"}, \code{"2"}, ... when row names are absent.}
 
 \item{col_names}{Optional Character: Column labels. Defaults to \code{colnames(x)}.}
 
-\item{triangle}{Optional Character \{"upper", "lower"\}: Mask one triangle of the
-matrix to \code{NA}. \code{"upper"} keeps only the upper triangle; \code{"lower"} keeps
-only the lower triangle. The diagonal is always masked, as it is
+\item{triangle}{Optional Character \{"upper", "lower"\}: Show one triangle of the
+matrix. \code{"upper"} keeps only the upper triangle; \code{"lower"} keeps
+only the lower triangle. The cells of the other one are blank. The diagonal is always masked, as it is
 uninformative for symmetric matrices (e.g. always 1 for correlations).}
 
 \item{cluster_rows}{Logical: Whether to reorder rows via hierarchical clustering.}

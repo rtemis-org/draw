@@ -1881,13 +1881,16 @@ draw_histogram <- function(
 #' panel is rendered alongside the heatmap as an ECharts custom series.
 #'
 #' @param x Numeric matrix: Input data. Rows map to y-axis categories and columns
-#'   to x-axis categories.
+#'   to x-axis categories. The cell of a missing value (`NA`) is gray, the
+#'   theme's `neutral_color` mixed with its background, and reads "NA" on hover.
+#'   The default color scales hold no such gray; a `colormap` with gray in it
+#'   can.
 #' @param row_names Optional Character: Row labels. Defaults to `rownames(x)`, or
 #'   `"1"`, `"2"`, ... when row names are absent.
 #' @param col_names Optional Character: Column labels. Defaults to `colnames(x)`.
-#' @param triangle Optional Character \{"upper", "lower"\}: Mask one triangle of the
-#'   matrix to `NA`. `"upper"` keeps only the upper triangle; `"lower"` keeps
-#'   only the lower triangle. The diagonal is always masked, as it is
+#' @param triangle Optional Character \{"upper", "lower"\}: Show one triangle of the
+#'   matrix. `"upper"` keeps only the upper triangle; `"lower"` keeps
+#'   only the lower triangle. The cells of the other one are blank. The diagonal is always masked, as it is
 #'   uninformative for symmetric matrices (e.g. always 1 for correlations).
 #' @param cluster_rows Logical: Whether to reorder rows via hierarchical clustering.
 #' @param cluster_cols Logical: Whether to reorder columns via hierarchical clustering.

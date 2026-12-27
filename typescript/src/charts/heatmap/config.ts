@@ -160,6 +160,13 @@ export interface HeatmapData {
   readonly cell_notes?: readonly (readonly string[])[] | null;
   readonly row_colors?: readonly (readonly string[])[] | null;
   readonly col_colors?: readonly (readonly string[])[] | null;
+  /**
+   * With the config's `triangle`, the 0-based position of each row and column
+   * in the full matrix, which tells a missing cell from one that `triangle`
+   * hides. Unset, no empty cell of a triangle is marked.
+   */
+  readonly row_positions?: readonly number[] | null;
+  readonly col_positions?: readonly number[] | null;
 }
 
 /** Theme values the builder needs. */
@@ -170,6 +177,8 @@ export interface HeatmapAppearance {
   readonly background?: string;
   /** Sign colors of the derived scale; unset is {@link SIGN_COLORS}. */
   readonly signColors?: { readonly negative: string; readonly positive: string };
+  /** The theme's neutral color (`neutral_color`), which a missing cell mixes with the background; unset is rtemis.draw's, `SIGN_COLORS.neutral`. */
+  readonly neutral?: string;
 }
 
 /** The pixel layout of a heatmap, for a host that fits square cells. */
@@ -293,6 +302,14 @@ export function branchColors(
     group[step] = gl !== 0 && gl === gr ? gl : 0;
     return group[step] ? (palette[(group[step] as number) - 1] as string) : color;
   });
+}
+
+/** The id of the series that holds the missing cells. */
+export const MISSING_CELLS_ID = "rtemis-missing-cells";
+
+/** The color of a missing cell: 0.6 of the neutral color over the background. */
+function missingColor(background: string, neutral: string): string {
+  return colorRamp([background, neutral], 6)[3] as string;
 }
 
 const BRANCH_GRAY = "#99999988";
@@ -504,8 +521,9 @@ export function fitHeatmap(
  * color scale. Without `colormap`, the scale runs from the negative sign color
  * through the background at zero to the positive sign color, or from the
  * background to the one sign the values take; a matrix of zeros takes the
- * background. Hovering a cell shows its row,
- * column, value, and note.
+ * background. A missing cell is gray, a color of neither derived scale, and one
+ * that `triangle` hides is blank. Hovering a cell shows its row, column, value
+ * ("NA" for a missing one), and note.
  */
 export function buildHeatmapOption(
   data: HeatmapData,
@@ -547,13 +565,13 @@ export function buildHeatmapOption(
       : [lo, hi];
   const digits = config.value_digits ?? (whole && zlim.every(Number.isInteger) ? 0 : 2);
   const memberColors = asArray(config.colormap);
+  const bg =
+    appearance.background ?? (appearance.dark ? darkThemeTokens() : lightThemeTokens()).bg_color;
   let colormap: string[];
   if (memberColors.length > 0) {
     colormap = [...memberColors];
   } else {
     const sign = appearance.signColors ?? SIGN_COLORS;
-    const bg =
-      appearance.background ?? (appearance.dark ? darkThemeTokens() : lightThemeTokens()).bg_color;
     colormap =
       zlim[0] < 0 && zlim[1] > 0
         ? divergingRamp(sign.negative, bg, sign.positive, zlim)
@@ -566,15 +584,27 @@ export function buildHeatmapOption(
 
   const labelled = showValues || notes !== null;
   const cells: unknown[] = [];
+  const missing: unknown[] = [];
+  const { row_positions: rowAt, col_positions: colAt } = data;
+  // `triangle` hides the diagonal and the cells of the other side of it.
+  const isHidden = (i: number, j: number) => {
+    if (!config.triangle) return false;
+    if (!rowAt || !colAt) return true;
+    const above =
+      (colAt[colOrder[j] as number] as number) - (rowAt[rowOrder[i] as number] as number);
+    return config.triangle === "upper" ? above <= 0 : above >= 0;
+  };
   for (let i = 0; i < l.nRows; i++) {
     for (let j = 0; j < l.nCols; j++) {
       const v = cell(i, j);
       const value = [j, i, v];
+      const note = notes ? (notes[rowOrder[i] as number]?.[colOrder[j] as number] ?? "") : "";
+      // ECharts draws no cell without a value, so the missing ones hold a 0.
+      if (v === null && !isHidden(i, j)) missing.push({ value: [j, i, 0], note });
       if (!labelled) {
         cells.push(value);
         continue;
       }
-      const note = notes ? (notes[rowOrder[i] as number]?.[colOrder[j] as number] ?? "") : "";
       cells.push({
         value,
         name: note,
@@ -693,6 +723,17 @@ export function buildHeatmapOption(
     ...(dendro ? { xAxisIndex: hmIndex, yAxisIndex: hmIndex } : {}),
     ...(showNotes ? { rtemisCellNotes: true } : {}),
   });
+  if (missing.length > 0) {
+    series.push({
+      id: MISSING_CELLS_ID,
+      type: "heatmap",
+      animation: false,
+      emphasis: { disabled: true },
+      itemStyle: { color: missingColor(bg, appearance.neutral ?? SIGN_COLORS.neutral) },
+      data: missing,
+      ...(dendro ? { xAxisIndex: hmIndex, yAxisIndex: hmIndex } : {}),
+    });
+  }
   for (const [orientation, tracks, order] of [
     ["row", data.row_colors, rowOrder],
     ["column", data.col_colors, colOrder],
@@ -724,11 +765,13 @@ export function buildHeatmapOption(
       trigger: "item",
       formatter: (p: {
         value?: unknown[];
+        seriesId?: string;
         data?: { note?: string; label?: { formatter?: string } };
       }) => {
         if (!Array.isArray(p.value)) return "";
         const v = p.value[2];
-        let text = typeof v === "number" ? ddSci(v, digits) : "NA";
+        const isMissing = typeof v !== "number" || p.seriesId === MISSING_CELLS_ID;
+        let text = isMissing ? "NA" : ddSci(v, digits);
         if (showValues && p.data?.label?.formatter) text = p.data.label.formatter;
         const note = p.data?.note ? `<br>${escapeHtml(p.data.note)}` : "";
         return `${escapeHtml(rowLabels[p.value[1] as number])} × ${escapeHtml(colLabels[p.value[0] as number])}: ${escapeHtml(text)}${note}`;

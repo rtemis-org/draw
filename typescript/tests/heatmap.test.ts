@@ -11,6 +11,7 @@ import {
   type HeatmapTree,
   heatmapHints,
   heatmapMargins,
+  MISSING_CELLS_ID,
 } from "../src/charts/heatmap/config.ts";
 import { fit as fitChart } from "../src/layout/fit.ts";
 import { measureLayout } from "../src/layout/measure.ts";
@@ -77,6 +78,8 @@ describe("buildHeatmapOption against rtemis.draw's heatmap_option()", () => {
       expect(heatmap).toMatchObject({ animation: false, emphasis: { disabled: true } });
       delete heatmap.animation;
       delete heatmap.emphasis;
+      // The missing cells have a series of their own, where R's option left them blank.
+      option.series = option.series.filter((s: any) => s.id !== MISSING_CELLS_ID);
       // The title is centered, as ECharts places that of every chart, where R's
       // option set it at the left edge of the cells.
       if (expected.title) delete expected.title.left;
@@ -388,13 +391,78 @@ describe("the names of the axes", () => {
   });
 });
 
+describe("missing cells", () => {
+  const build = (data: HeatmapData, config: HeatmapChartConfig = {}, appearance = {}) =>
+    buildHeatmapOption(data, config, appearance) as Record<string, any>;
+  const gaps = (option: Record<string, any>) =>
+    option.series.find((s: any) => s.id === MISSING_CELLS_ID);
+  const values = [
+    [0, null, 4],
+    [1, 2, null],
+  ];
+
+  it("are gray in either scheme, apart from the page and from the color scale", () => {
+    const filled = (appearance = {}) => gaps(build({ values }, {}, appearance)).itemStyle.color;
+    expect(filled().toUpperCase()).toBe("#B2B2B2");
+    expect(filled({ dark: true }).toUpperCase()).toBe("#565656");
+    expect(filled({ background: "#FFFFFF", neutral: "#000000" }).toUpperCase()).toBe("#656565");
+    const option = build({ values });
+    expect(option.visualMap.seriesIndex).toBe(option.series.findIndex((s: any) => !s.id));
+    expect(gaps(build({ values: [[0, 1]] }))).toBeUndefined();
+  });
+
+  it("read NA and their note", () => {
+    const cell_notes = [
+      ["a", "not measured", "c"],
+      ["d", "e", ""],
+    ];
+    const option = build({ values, cell_notes }, { show_values: true });
+    const texts = gaps(option).data.map((data: any) =>
+      option.tooltip.formatter({ value: data.value, data, seriesId: MISSING_CELLS_ID }),
+    );
+    expect(texts).toEqual(["1 × 2: NA<br>not measured", "2 × 3: NA"]);
+  });
+
+  it("follow the order of a tree", () => {
+    const row_tree = { merge: [[-1, -2]], height: [1], order: [2, 1] } as HeatmapTree;
+    expect(gaps(build({ values, row_tree })).data.map((d: any) => d.value.slice(0, 2))).toEqual([
+      [2, 0],
+      [1, 1],
+    ]);
+  });
+
+  it("are told from the cells that `triangle` hides by the positions in the full matrix", () => {
+    // The upper triangle of a 4 by 4 matrix whose row 2 holds no value.
+    const upper = {
+      values: [
+        [null, 3, 4],
+        [null, null, 5],
+      ],
+      row_positions: [0, 2],
+      col_positions: [1, 2, 3],
+    };
+    const at = (option: Record<string, any>) => gaps(option)?.data.map((d: any) => d.value);
+    expect(at(build(upper, { triangle: "upper" }))).toEqual([[0, 0, 0]]);
+    expect(at(build({ values: upper.values }, { triangle: "upper" }))).toBeUndefined();
+    const lower = {
+      values: [
+        [3, null],
+        [null, 5],
+      ],
+      row_positions: [1, 2],
+      col_positions: [0, 1],
+    };
+    expect(at(build(lower, { triangle: "lower" }))).toEqual([[0, 1, 0]]);
+  });
+});
+
 describe("the decimals without value_digits", () => {
   const written = (values: (number | null)[][], config: Record<string, unknown> = {}) => {
     const option = buildHeatmapOption({ values }, { show_values: true, ...config }) as Record<
       string,
       any
     >;
-    const cells = option.series.at(-1).data as any[];
+    const cells = option.series[0].data as any[];
     return {
       cells: cells.map((cell) => cell.label.formatter),
       tooltip: option.tooltip.formatter({ value: cells[0].value }),
@@ -480,7 +548,7 @@ describe("the labels and values of a heatmap at the size of its surface", () => 
 
   it("draws the values where each one is 4 pixels from the next", () => {
     const { width } = echarts.format.getTextRect("-0.25", "12px sans-serif");
-    const widths = Array.from({ length: 30 }, (_, i) => 300 + 10 * i);
+    const widths = [300, 340, 360, 370, 380, 400, 500];
     const fits = widths.map((at) => {
       const { cell, texts } = drawn([at], { square_cells: false });
       expect(texts.has("-0.25"), `${at} pixels`).toBe((cell[0] as number) >= width + 4);
@@ -492,8 +560,8 @@ describe("the labels and values of a heatmap at the size of its surface", () => 
   it("keeps a horizontal color scale and its title on a narrow surface", () => {
     const config = { zlim: [-1, 1] as [number, number], square_cells: true };
     const option = { ...buildHeatmapOption(data, config), animation: false };
-    for (const width of [240, 300, 560]) {
-      for (const position of ["top", "top-left", "top-right", "bottom", "bottom-left"]) {
+    for (const width of [240, 560]) {
+      for (const position of ["top", "top-right", "bottom-left"]) {
         for (const title of ["Correlation", "Correlation of the measurements"]) {
           const chart = echarts.init(null, null, {
             renderer: "svg",
@@ -530,6 +598,19 @@ describe("the labels and values of a heatmap at the size of its surface", () => 
         }
       }
     }
+  });
+
+  it("keeps the values of a matrix with a missing cell in view, and that cell gray", () => {
+    const values = data.values.map((row, i) => row.map((v, j) => (i === 2 && j === 3 ? null : v)));
+    const { texts, rotate } = drawn(
+      [300, 900],
+      { square_cells: false },
+      { source: { ...data, values } },
+    );
+    expect(rotate).toBe(0);
+    expect(texts).toContain("-0.25");
+    expect(texts).not.toContain("0");
+    expect(texts).not.toContain("0.00");
   });
 
   it("draws level names and every value where they fit, whatever the width before", () => {

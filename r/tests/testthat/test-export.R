@@ -321,7 +321,9 @@ test_that("missing heatmap cells remain missing with materialized value labels",
   on.exit(unlink(path), add = TRUE)
   save_drawing(w, path)
   svg <- readLines(path, warn = FALSE)
-  expect_equal(sum(grepl('<path .*ecmeta_series_index=', svg)), 3L)
+  # Three cells hold a value; the gray cell of the second series is missing.
+  expect_equal(sum(grepl('<path .*ecmeta_series_index="0"', svg)), 3L)
+  expect_equal(sum(grepl('<path .*ecmeta_series_index="1"', svg)), 1L)
   expect_true(any(grepl(">1.235</text>", svg, fixed = TRUE)))
 })
 

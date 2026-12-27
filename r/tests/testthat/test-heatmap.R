@@ -406,3 +406,36 @@ test_that("heatmap trees retain supplied column order and alternate dendrogram s
     "off-diagonal"
   )
 })
+
+# -- draw_heatmap(): missing cells --------------------------------------------
+
+test_that("a missing cell is gray, and one that `triangle` hides is blank", {
+  # The `[column, row]` of each cell that the series of missing cells holds.
+  gaps <- function(...) {
+    series <- raw_option(draw_heatmap(...))[["series"]]
+    ids <- vapply(series, function(s) s[["id"]] %||% "", character(1L))
+    missing <- series[ids == "rtemis-missing-cells"]
+    if (length(missing) == 0L) {
+      return(NULL)
+    }
+    list(
+      color = missing[[1L]][["itemStyle"]][["color"]],
+      cells = lapply(missing[[1L]][["data"]], function(cell) {
+        unlist(cell[["value"]])[1:2]
+      })
+    )
+  }
+  m <- matrix(as.numeric(1:16), 4L)
+  expect_null(gaps(m))
+  expect_null(gaps(m, triangle = "upper"))
+  m[1L, 3L] <- NA
+  expect_identical(lapply(gaps(m)[["cells"]], as.numeric), list(c(2, 0)))
+  # The first column, which the upper triangle leaves empty, is dropped.
+  expect_identical(
+    lapply(gaps(m, triangle = "upper")[["cells"]], as.numeric),
+    list(c(1, 0))
+  )
+  expect_null(gaps(m, triangle = "lower"))
+  theme <- theme_light(bg_color = "#FFFFFF", neutral_color = "#000000")
+  expect_identical(toupper(gaps(m, theme = theme)[["color"]]), "#656565")
+})

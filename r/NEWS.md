@@ -164,6 +164,8 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * A color scale at the top or the bottom of a narrow chart stays within the chart, its title included. Its right end was cut off.
 
+* `draw_heatmap()` fills the cell of a missing value with gray and shows "NA" when the pointer is over it. The cell was blank, as a cell of 0 is on the default color scale. The cells that `triangle` leaves out stay blank.
+
 * `draw_heatmap()` writes whole numbers, such as counts, without decimals: "12" in place of "12.00", in the cells, the tooltip, and the color scale. Other values keep two decimals, and `value_digits` sets the number.
 
 * `theme_light()` draws subtitles and captions in a gray lighter than the axis text, as `theme_dark()` does; `subtitle_color` sets another color.

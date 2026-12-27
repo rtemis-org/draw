@@ -4447,6 +4447,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       return group[step] ? palette[group[step] - 1] : color;
     });
   }
+  var MISSING_CELLS_ID = "rtemis-missing-cells";
+  function missingColor(background, neutral) {
+    return colorRamp([background, neutral], 6)[3];
+  }
   var BRANCH_GRAY = "#99999988";
   var NAME_ROOM = 24;
   var RIGHT_MARGIN = 20;
@@ -4622,25 +4626,34 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const zlim = config.zlim && config.zlim.length === 2 ? [config.zlim[0], config.zlim[1]] : [lo, hi];
     const digits = config.value_digits ?? (whole && zlim.every(Number.isInteger) ? 0 : 2);
     const memberColors = asArray(config.colormap);
+    const bg = appearance.background ?? (appearance.dark ? darkThemeTokens() : lightThemeTokens()).bg_color;
     let colormap;
     if (memberColors.length > 0) {
       colormap = [...memberColors];
     } else {
       const sign = appearance.signColors ?? SIGN_COLORS;
-      const bg = appearance.background ?? (appearance.dark ? darkThemeTokens() : lightThemeTokens()).bg_color;
       colormap = zlim[0] < 0 && zlim[1] > 0 ? divergingRamp(sign.negative, bg, sign.positive, zlim) : zlim[0] === 0 && zlim[1] === 0 ? [bg, bg] : zlim[1] <= 0 ? colorRamp([sign.negative, bg], 101) : colorRamp([bg, sign.positive], 101);
     }
     const labelled = showValues || notes !== null;
     const cells = [];
+    const missing = [];
+    const { row_positions: rowAt, col_positions: colAt } = data;
+    const isHidden = (i, j) => {
+      if (!config.triangle) return false;
+      if (!rowAt || !colAt) return true;
+      const above = colAt[colOrder[j]] - rowAt[rowOrder[i]];
+      return config.triangle === "upper" ? above <= 0 : above >= 0;
+    };
     for (let i = 0; i < l.nRows; i++) {
       for (let j = 0; j < l.nCols; j++) {
         const v = cell(i, j);
         const value = [j, i, v];
+        const note = notes ? notes[rowOrder[i]]?.[colOrder[j]] ?? "" : "";
+        if (v === null && !isHidden(i, j)) missing.push({ value: [j, i, 0], note });
         if (!labelled) {
           cells.push(value);
           continue;
         }
-        const note = notes ? notes[rowOrder[i]]?.[colOrder[j]] ?? "" : "";
         cells.push({
           value,
           name: note,
@@ -4752,6 +4765,17 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       ...dendro ? { xAxisIndex: hmIndex, yAxisIndex: hmIndex } : {},
       ...showNotes ? { rtemisCellNotes: true } : {}
     });
+    if (missing.length > 0) {
+      series.push({
+        id: MISSING_CELLS_ID,
+        type: "heatmap",
+        animation: false,
+        emphasis: { disabled: true },
+        itemStyle: { color: missingColor(bg, appearance.neutral ?? SIGN_COLORS.neutral) },
+        data: missing,
+        ...dendro ? { xAxisIndex: hmIndex, yAxisIndex: hmIndex } : {}
+      });
+    }
     for (const [orientation, tracks, order2] of [
       ["row", data.row_colors, rowOrder],
       ["column", data.col_colors, colOrder]
@@ -4783,7 +4807,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         formatter: (p) => {
           if (!Array.isArray(p.value)) return "";
           const v = p.value[2];
-          let text = typeof v === "number" ? ddSci(v, digits) : "NA";
+          const isMissing4 = typeof v !== "number" || p.seriesId === MISSING_CELLS_ID;
+          let text = isMissing4 ? "NA" : ddSci(v, digits);
           if (showValues && p.data?.label?.formatter) text = p.data.label.formatter;
           const note = p.data?.note ? `<br>${escapeHtml(p.data.note)}` : "";
           return `${escapeHtml(rowLabels[p.value[1]])} \xD7 ${escapeHtml(colLabels[p.value[0]])}: ${escapeHtml(text)}${note}`;
@@ -12561,14 +12586,14 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   var boundText = (v) => String(formatNumber(v));
   function buildChoroplethScale(values, config, appearance, interpolators) {
     const dark = appearance.scheme === "dark";
-    const missingColor = CHOROPLETH_COLORS.missing[dark ? "dark" : "light"];
+    const missingColor2 = CHOROPLETH_COLORS.missing[dark ? "dark" : "light"];
     const colormap = config.colormap ?? "blues";
     const interp = interpolators[INTERPOLATOR[colormap] ?? "interpolateBlues"];
     const classes = Math.max(2, Math.min(12, Math.round(config.num_classes ?? 5)));
     const colorsOf = (n) => rampColors(interp, n, dark, DIVERGING.has(colormap));
     const sorted = [...values].filter((v) => typeof v === "number" && Number.isFinite(v)).sort((a, b) => a - b);
     if (sorted.length === 0) {
-      return { thresholds: [], colors: colorsOf(1), missingColor, min: 0, max: 0, legend: [] };
+      return { thresholds: [], colors: colorsOf(1), missingColor: missingColor2, min: 0, max: 0, legend: [] };
     }
     const min = sorted[0];
     const max = sorted[sorted.length - 1];
@@ -12585,7 +12610,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     return {
       thresholds,
       colors: used,
-      missingColor,
+      missingColor: missingColor2,
       min,
       max,
       legend: used.map((color, i) => {
@@ -12959,7 +12984,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const cells = () => {
       let model;
       chart.getModel().eachSeriesByType("heatmap", (series) => {
-        model = series;
+        model ?? (model = series);
       });
       return model;
     };

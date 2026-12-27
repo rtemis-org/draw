@@ -480,6 +480,9 @@ heatmap_data <- function(
     rn <- rn[rows_keep]
     cn <- cn[cols_keep]
   }
+  # The builder tells a missing cell from one that `triangle` hides by its place
+  # in the full matrix.
+  positions <- function(keep) if (!is.null(triangle)) I(which(keep) - 1L)
   # A computed tree covers the rows (columns) with a value, by data index.
   cluster <- function(m, cluster_it, what, names) {
     if (!cluster_it || nrow(m) < 2L) {
@@ -542,7 +545,9 @@ heatmap_data <- function(
     col_tree = tree_json(col_h),
     cell_notes = by_row(notes),
     row_colors = by_row(row_colors),
-    col_colors = by_row(col_colors)
+    col_colors = by_row(col_colors),
+    row_positions = positions(rows_keep),
+    col_positions = positions(cols_keep)
   )
 } # /rtemis.draw::heatmap_data
 
@@ -570,6 +575,7 @@ heatmap_request <- function(config, x, ..., theme = NULL) {
       positive = sign[["positive"]]
     )
     appearance[["background"]] <- web_color(theme@bg_color)
+    appearance[["neutral"]] <- sign[["neutral"]]
   }
   BuildRequest(
     type = "heatmap",

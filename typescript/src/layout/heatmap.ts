@@ -48,9 +48,10 @@ export function heatmapLabels(
   if (!hints || !labelPx) return null;
   const option = context.option as LooseOption;
   const cells = () => {
+    // The series of the missing cells follows that of the values.
     let model: EChartsInstance;
     chart.getModel().eachSeriesByType("heatmap", (series: EChartsInstance) => {
-      model = series;
+      model ??= series;
     });
     return model;
   };
