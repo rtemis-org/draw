@@ -76,7 +76,7 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * Data that a line, scatter, bar, box, pie, funnel, treemap, sunburst, radar, Sankey, Gantt, heatmap, or time series chart cannot draw stops the call, with an error that names the argument, the column, and the row: two rows of one x in a line, a negative share of a pie, links that form a cycle, `xlim` or `equal_axes` with categories, `row_cut` without a tree. The call returned, and the chart showed the reason in its place, so a script or a report went on.
 
-* Every color name of R is drawn, such as "steelblue4", which a browser does not know. `draw_spectrogram()` and a heatmap over a theme mix color names and `rgb()` text, and a box of such a color has a translucent fill; the first two stopped, and the box was filled opaque. "gray" (in both spellings), "green", "maroon", and "purple" are drawn with their CSS colors, as before; see `?Theme`.
+* Every color name of R is drawn, such as `"steelblue4"`, which a browser does not know. `draw_spectrogram()` and a heatmap over a theme mix color names and `rgb()` text, and a box of such a color has a translucent fill; the first two stopped, and the box was filled opaque. "gray" (in both spellings), "green", "maroon", and "purple" are drawn with their CSS colors, as before; see `?Theme`.
 
 * A chart whose data cannot be drawn shows the reason in its place, and the later charts of the page are drawn. A chart or a figure of `draw_panels()` in a hidden tab or a collapsed section is drawn when it is shown; a heatmap, a confusion matrix, or a figure there stopped the page.
 
@@ -120,7 +120,7 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * Charts with a column named `toString`, `valueOf`, or another member of a JavaScript object stopped in the browser; they draw it as any other column.
 
-* A vertical Sankey diagram broke the words of a label over a node narrower than them, such as "Wit / hdr / ew"; the gap between its nodes grows until the words fit, up to half of the diagram's width.
+* A vertical Sankey diagram broke the words of a label over a node narrower than them, such as "Withdrew" over three lines; the gap between its nodes grows until the words fit, up to half of the diagram's width.
 
 * A row with a missing category drew a bar, a Sankey node, or a radar series named "null", counted with the text "NA" where the data held it. Bar and radar charts leave such a row out, as line charts and scatterplots do. For bar, radar, line, and scatter charts, for `draw_scatter3d()`, and for `draw_fit()`, a message gives the number of rows and the column without a value.
 
@@ -170,7 +170,7 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * `draw_network()` keeps an edge whose weight equals `threshold` but for rounding, and counts a self-loop of an edge list once in the `value` of its node, as it does for a matrix.
 
-* Maps ship MapLibre GL JS 5.24.2, which corrects a flaw in its cleaning of attribution text (GHSA-jrc7-96c5-q579). The maps of this package show no attribution text, so none was exposed.
+* Maps ship MapLibre GL JS 5.24.2, which corrects a flaw in its cleaning of attribution text (`GHSA-jrc7-96c5-q579`). The maps of this package show no attribution text, so none was exposed.
 
 * Whole numbers of 16 digits, such as IDs and times in microseconds, lost their last digit; charts draw, name, and group by every whole number up to 2^53. A number that names a category, a node, or a group is written in full, so 1e5 is "100000", where it was "1e+05". Other numbers have 15 significant digits, so 0.3 and `0.1 + 0.2` are one x and one group.
 

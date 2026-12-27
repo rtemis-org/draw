@@ -684,6 +684,13 @@ node_version <- function(node) {
 #' @export
 #'
 #' @examples
+#' # An option built in R is returned as it is
+#' option <- EChartsOption(series = list(PieSeries(data = list(
+#'   list(name = "A", value = 3), list(name = "B", value = 7)
+#' ))))
+#' names(echarts_option(draw(option)))
+#'
+#' # A chart that `@rtemis/draw` builds needs 'Node.js'
 #' \dontrun{
 #' option <- echarts_option(draw_bar(c("A", "B"), c(3, 7)))
 #' option$xAxis$data

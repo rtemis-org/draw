@@ -791,37 +791,31 @@ font_stack <- function(font_family) {
 #' @noRd
 resolve_theme <- function(theme) {
   origin <- theme@origin %||% theme_origin(quote(Theme()))
-  derive <- function(name, value) {
-    if (is.null(S7::prop(theme, name))) {
-      S7::prop(theme, name) <<- value
-      origin[[name]] <<- "derived"
-    }
-  }
-  base <- theme@base_font_size
-  # R's round() rounds half to even, as the TypeScript port does.
-  derive("title_font_size", round(base * 1.2))
-  for (name in c(
+  sizes <- c(
     "subtitle_font_size",
     "axis_label_font_size",
     "legend_font_size",
     "tooltip_font_size",
     "color_scale_font_size"
-  )) {
-    derive(name, base)
-  }
-  for (name in c(
-    "title_color",
-    "subtitle_color",
-    "legend_color",
-    "tooltip_color"
-  )) {
-    derive(name, theme@fg_color)
-  }
-  derive("font_family", DEFAULT_FONT_FAMILY)
+  )
+  colors <- c("title_color", "subtitle_color", "legend_color", "tooltip_color")
+  derived <- c(
+    # R's round() rounds half to even, as the TypeScript port does.
+    list(title_font_size = round(theme@base_font_size * 1.2)),
+    stats::setNames(rep(list(theme@base_font_size), length(sizes)), sizes),
+    stats::setNames(rep(list(theme@fg_color), length(colors)), colors),
+    list(font_family = DEFAULT_FONT_FAMILY)
+  )
   if (is.null(theme@a3)) {
-    derive("a3", a3_theme_tokens(theme@scheme))
+    derived[["a3"]] <- a3_theme_tokens(theme@scheme)
   } else {
     theme@a3 <- a3_theme_tokens(theme@scheme, theme@a3)
+  }
+  for (name in names(derived)) {
+    if (is.null(S7::prop(theme, name))) {
+      S7::prop(theme, name) <- derived[[name]]
+      origin[[name]] <- "derived"
+    }
   }
   theme@origin <- origin
   theme@writer <- chart_writer()
