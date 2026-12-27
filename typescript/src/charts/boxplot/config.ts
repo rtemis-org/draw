@@ -502,10 +502,9 @@ export function buildBoxplotOption(
   const categoryAxis: Record<string, unknown> = {
     type: "category",
     data: categories,
-    // Every box keeps its label; ECharts would otherwise thin them.
-    axisLabel: { interval: 0 },
-    // A horizontal chart lists its categories top to bottom, in reading order.
-    ...(horizontal ? { inverse: true } : {}),
+    // A horizontal chart lists its categories top to bottom, in reading order,
+    // and names every box; `fitCategoryNames()` places the names of a vertical one.
+    ...(horizontal ? { inverse: true, axisLabel: { interval: 0 } } : {}),
     axisLine: { show: axisLimits[0] <= 0 && axisLimits[1] >= 0, onZero: true },
   };
   const valueAxis: Record<string, unknown> = {

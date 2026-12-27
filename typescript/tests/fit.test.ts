@@ -4,6 +4,7 @@ import { A3 } from "@rtemis/a3";
 import { describe, expect, it } from "vitest";
 import { a3SurfaceHints, buildA3Option } from "../src/charts/a3/config.ts";
 import { buildBarOption } from "../src/charts/bar/config.ts";
+import { buildBoxplotOption } from "../src/charts/boxplot/config.ts";
 import { buildLineOption } from "../src/charts/line/config.ts";
 import { buildScatterOption, scatterAspect } from "../src/charts/scatter/config.ts";
 import { buildTimeSeriesOption } from "../src/charts/timeseries/config.ts";
@@ -244,6 +245,46 @@ describe.skipIf(!echarts)("a narrow chart", () => {
       chart.dispose();
       authored.dispose();
     }
+  });
+
+  it("names every category, level or turned, and leaves out names at even steps", () => {
+    const names = (n: number) => Array.from({ length: n }, (_, i) => `Category ${i + 1}`);
+    const years = Array.from({ length: 100 }, (_, i) => String(1926 + i));
+    const placed = (x: string[], width: number, axisLabel?: object) => {
+      const y = x.map((_, i) => i + 1);
+      const data = { columns: { x, y } };
+      const cells = x.map((variable, i) => {
+        const stats = [i, i, i, i, i] as const;
+        return { variable, level: null, stats, n: 1, range: [i, i] as const };
+      });
+      // biome-ignore lint/suspicious/noExplicitAny: an option's members are read untyped.
+      const options: Record<string, any> = {
+        bar: buildBarOption(data, { x: "x", y: "y" }),
+        line: buildLineOption(data, { x: "x", y: "y" }),
+        boxplot: buildBoxplotOption({ variables: x, cells }, {}),
+      };
+      return Object.entries(options).flatMap(([type, option]) => {
+        if (axisLabel) option.xAxis = { ...option.xAxis, axisLabel };
+        const chart = narrow(option, width);
+        return [
+          { type, option },
+          { type, option, members: members("top") },
+        ].map((context) => {
+          const first = fitChart(echarts, chart, context).state;
+          expect(fitChart(echarts, chart, context).state).toBe(first);
+          const { interval, rotate } = chart.getModel().getComponent("xAxis").get("axisLabel");
+          const shown = tickLabels(chart).filter((l) => x.includes(l.text)).length;
+          return `${interval ?? "auto"} ${rotate ?? 0} ${shown === x.length ? "all" : "some"}`;
+        });
+      });
+    };
+    const every = (state: string) => Array(6).fill(state);
+    expect(placed(names(4), 600)).toEqual(every("0 0 all"));
+    expect(placed(names(12), 600)).toEqual(every("0 45 all"));
+    expect(placed(names(60), 600)).toEqual(every("auto 45 some"));
+    expect(placed(years, 600)).toEqual(every("auto 0 some"));
+    // The option's own placement stays.
+    expect(placed(names(12), 600, { rotate: 90 })).toEqual(every("auto 90 all"));
   });
 
   it("labels a date axis without overlap, the year among the labels", () => {

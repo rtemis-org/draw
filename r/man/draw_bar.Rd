@@ -103,6 +103,17 @@ htmlwidget: Widget object.
 \description{
 Bar chart from x/y data.
 }
+\section{Category names}{
+
+The names under a horizontal category axis are level where they all fit side
+by side. Otherwise they are turned by 45 degrees, and every category is named
+where it takes at least 20 pixels of the axis at a text size of 12. On a
+narrower category, names are left out at even steps, each one that is drawn
+under its own category; the tooltip names every category. An exported image
+has no tooltip: give it a larger \code{width}, or draw the bars horizontally.
+\code{\link[=draw_line]{draw_line()}} and \code{\link[=draw_boxplot]{draw_boxplot()}} place their names the same way.
+}
+
 \examples{
 draw_bar(x = c("A", "B", "C"), y = c(3, 7, 2), title = "Counts")
 }

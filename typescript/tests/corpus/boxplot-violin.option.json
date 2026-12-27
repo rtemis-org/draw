@@ -15,9 +15,6 @@
       "Sepal length",
       "Petal length"
     ],
-    "axisLabel": {
-      "interval": 0
-    },
     "axisLine": {
       "show": false,
       "onZero": true

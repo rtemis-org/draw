@@ -55,7 +55,8 @@ draw_boxplot(
 category labels. With \code{group}, every vector must match its length.}
 
 \item{labels}{Optional Character: One category label per vector. A single
-grouped vector uses group labels instead.}
+grouped vector uses group labels instead. Labels that do not fit side by
+side are turned; see "Category names" in \code{\link[=draw_bar]{draw_bar()}}.}
 
 \item{group}{Optional Atomic vector or single-column data frame: Group
 identities, ordered by factor level, or by first appearance for other

@@ -767,7 +767,8 @@ is_time_axis <- function(x) {
 #'   months, then days, down to seconds), and they read as the timestamps do
 #'   in R whatever timezone the chart is viewed in. Anything else gets a
 #'   category axis with one slot per distinct value: a factor's levels that
-#'   occur, in level order, or other values in order of appearance.
+#'   occur, in level order, or other values in order of appearance; see
+#'   "Category names" in [draw_bar()].
 #' @param y Numeric or named list: Y values.
 #' @param names Optional Character: Series names used when `y` is an unnamed list.
 #' @param group Optional Atomic vector or single-column data frame: Grouping
@@ -1338,6 +1339,15 @@ build_block_mark_area <- function(x, blocks, block_color, block_opacity) {
 #' Draw a Bar Chart
 #'
 #' Bar chart from x/y data.
+#'
+#' @section Category names:
+#' The names under a horizontal category axis are level where they all fit side
+#' by side. Otherwise they are turned by 45 degrees, and every category is named
+#' where it takes at least 20 pixels of the axis at a text size of 12. On a
+#' narrower category, names are left out at even steps, each one that is drawn
+#' under its own category; the tooltip names every category. An exported image
+#' has no tooltip: give it a larger `width`, or draw the bars horizontally.
+#' [draw_line()] and [draw_boxplot()] place their names the same way.
 #'
 #' @param x Character or Numeric: Category labels, or values when y is omitted.
 #'   A matrix or two-dimensional table supplies categories in rows and series

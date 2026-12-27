@@ -2525,10 +2525,9 @@ var RtemisDraw = (() => {
     const categoryAxis2 = {
       type: "category",
       data: categories,
-      // Every box keeps its label; ECharts would otherwise thin them.
-      axisLabel: { interval: 0 },
-      // A horizontal chart lists its categories top to bottom, in reading order.
-      ...horizontal ? { inverse: true } : {},
+      // A horizontal chart lists its categories top to bottom, in reading order,
+      // and names every box; `fitCategoryNames()` places the names of a vertical one.
+      ...horizontal ? { inverse: true, axisLabel: { interval: 0 } } : {},
       axisLine: { show: axisLimits[0] <= 0 && axisLimits[1] >= 0, onZero: true }
     };
     const valueAxis3 = {
@@ -7231,6 +7230,44 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         if (!isCrowded(chart, model(), kind)) break;
       }
     }
+  }
+  var NAME_SPACE = 4;
+  var LINE_SPACE = 2;
+  var TURN = 45;
+  var NAME_SAMPLE = 200;
+  var NAME_MEMBERS = ["interval", "rotate", "customValues", "width", "overflow"];
+  function fitCategoryNames(echarts, chart, context) {
+    const source = context?.option;
+    const defined = source?.xAxis;
+    if (typeof chart?.getModel !== "function" || !defined || Array.isArray(defined)) return;
+    if (defined.type !== "category" || defined.show === false) return;
+    const label = defined.axisLabel ?? {};
+    if (label.show === false || NAME_MEMBERS.some((name) => label[name] != null)) return;
+    const series = [].concat(source?.series ?? []);
+    if (series.some((s) => s?.type === "heatmap")) return;
+    const model = () => chart.getModel().getComponent("xAxis");
+    const place = (interval, rotate) => {
+      const { interval: atInterval, rotate: atRotate } = model().get("axisLabel");
+      if ((atInterval ?? "auto") === interval && (atRotate ?? 0) === rotate) return;
+      chart.setOption({ xAxis: { axisLabel: { interval, rotate } } });
+    };
+    place("auto", 0);
+    const { axis } = model();
+    const band = axis.getBandWidth();
+    const font = model().getModel("axisLabel").getFont();
+    const ticks = axis.scale.getTicks();
+    const line = (echarts.format.getTextRect("Mg", font).height + LINE_SPACE) * Math.SQRT2;
+    const step = band < line ? Math.ceil(ticks.length / NAME_SAMPLE) : 1;
+    const widths = ticks.filter((_, i) => i % step === 0).map((tick) => {
+      const name = axis.scale.getLabel(tick);
+      const { formatter } = label;
+      const text = typeof formatter === "function" ? formatter(name, tick.value) : formatter?.replace("{value}", name) ?? name;
+      return echarts.format.getTextRect(text, font).width;
+    });
+    const fits = (width, i) => i === 0 || (width + widths[i - 1]) / 2 + NAME_SPACE <= band;
+    if (step === 1 && widths.every(fits)) place(0, 0);
+    else if (band >= line) place(0, TURN);
+    else place("auto", Math.max(...widths) > 2 * line ? TURN : 0);
   }
 
   // src/charts/pairs/fit.ts
@@ -13380,6 +13417,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       else fitWithoutMembers(echarts, chart, context);
       const placed = plotArea(instance);
       fitTimeTicks(instance, { option });
+      fitCategoryNames(echarts, instance, { option });
       fitBinTicks(instance, { option });
       if (members) fitValueTicks(instance, { option });
       if (plotArea(instance) === placed) break;

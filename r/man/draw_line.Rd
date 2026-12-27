@@ -56,7 +56,8 @@ and the labels are chosen adaptively for the span shown (years, then
 months, then days, down to seconds), and they read as the timestamps do
 in R whatever timezone the chart is viewed in. Anything else gets a
 category axis with one slot per distinct value: a factor's levels that
-occur, in level order, or other values in order of appearance.}
+occur, in level order, or other values in order of appearance; see
+"Category names" in \code{\link[=draw_bar]{draw_bar()}}.}
 
 \item{y}{Numeric or named list: Y values.}
 

@@ -9,7 +9,7 @@
  */
 import { GANTT_BAR } from "../charts/gantt/renderers.ts";
 import { fitBinTicks } from "../charts/histogram/fit.ts";
-import type { EChartsInstance, LooseOption, OptionRecord } from "./instance.ts";
+import type { EChartsInstance, EChartsModule, LooseOption, OptionRecord } from "./instance.ts";
 
 export function fitEndpointLabels(
   chart: EChartsInstance,
@@ -141,4 +141,68 @@ export function fitValueTicks(
       if (!isCrowded(chart, model(), kind)) break;
     }
   }
+}
+
+/** Gaps in pixels between two level names and between the lines of two turned ones. */
+const NAME_SPACE = 4;
+const LINE_SPACE = 2;
+/** Angle in degrees of turned names. */
+const TURN = 45;
+/** The most names measured on an axis whose bands are too narrow to name each one. */
+const NAME_SAMPLE = 200;
+/** The members of `axisLabel` that place the names; an option that sets one keeps its own. */
+const NAME_MEMBERS = ["interval", "rotate", "customValues", "width", "overflow"];
+
+/**
+ * Names every category of the horizontal axis where the plot has room for it.
+ * Names that all fit side by side are level. Others are turned by 45 degrees,
+ * where every band holds the height of a turned line; on narrower bands ECharts
+ * leaves out names at even steps, turned where the widest name takes more than
+ * the room of two turned ones, so years and other short names stay level. A
+ * heatmap's own builder turns its names.
+ */
+export function fitCategoryNames(
+  echarts: EChartsModule,
+  chart: EChartsInstance,
+  context: { readonly option?: OptionRecord | null },
+): void {
+  const source = context?.option as LooseOption | null | undefined;
+  const defined = source?.xAxis as LooseOption | undefined;
+  if (typeof chart?.getModel !== "function" || !defined || Array.isArray(defined)) return;
+  if (defined.type !== "category" || defined.show === false) return;
+  const label = defined.axisLabel ?? {};
+  if (label.show === false || NAME_MEMBERS.some((name) => label[name] != null)) return;
+  const series: LooseOption[] = ([] as LooseOption[]).concat(source?.series ?? []);
+  if (series.some((s) => s?.type === "heatmap")) return;
+  const model = () => chart.getModel().getComponent("xAxis");
+  const place = (interval: number | "auto", rotate: number) => {
+    const { interval: atInterval, rotate: atRotate } = model().get("axisLabel");
+    if ((atInterval ?? "auto") === interval && (atRotate ?? 0) === rotate) return;
+    chart.setOption({ xAxis: { axisLabel: { interval, rotate } } });
+  };
+  // The names move the edges of the plot, so its bands are measured in every
+  // pass over the names that ECharts itself draws.
+  place("auto", 0);
+  const { axis } = model();
+  const band = axis.getBandWidth();
+  const font = model().getModel("axisLabel").getFont();
+  const ticks: { value: number }[] = axis.scale.getTicks();
+  const line = (echarts.format.getTextRect("Mg", font).height + LINE_SPACE) * Math.SQRT2;
+  const step = band < line ? Math.ceil(ticks.length / NAME_SAMPLE) : 1;
+  const widths = ticks
+    .filter((_, i) => i % step === 0)
+    .map((tick) => {
+      const name = axis.scale.getLabel(tick);
+      const { formatter } = label;
+      const text =
+        typeof formatter === "function"
+          ? formatter(name, tick.value)
+          : (formatter?.replace("{value}", name) ?? name);
+      return echarts.format.getTextRect(text, font).width;
+    });
+  const fits = (width: number, i: number) =>
+    i === 0 || (width + (widths[i - 1] as number)) / 2 + NAME_SPACE <= band;
+  if (step === 1 && widths.every(fits)) place(0, 0);
+  else if (band >= line) place(0, TURN);
+  else place("auto", Math.max(...widths) > 2 * line ? TURN : 0);
 }

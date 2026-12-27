@@ -470,7 +470,8 @@ method(boxplot_option, class_any) <- function(
 #' @param x Numeric or List: Numeric vectors, one per box; named lists supply
 #'   category labels. With `group`, every vector must match its length.
 #' @param labels Optional Character: One category label per vector. A single
-#'   grouped vector uses group labels instead.
+#'   grouped vector uses group labels instead. Labels that do not fit side by
+#'   side are turned; see "Category names" in [draw_bar()].
 #' @param group Optional Atomic vector or single-column data frame: Group
 #'   identities, ordered by factor level, or by first appearance for other
 #'   vectors. The column name does not add a legend or heading; both input forms
