@@ -58,6 +58,7 @@ test_that("setup functions reject fractional doubles for integer arguments", {
 
 test_that("draw_heatmap() takes a whole-number double row_cut", {
   x <- matrix(stats::rnorm(36), 6L, dimnames = list(letters[1:6], LETTERS[1:6]))
-  expect_s3_class(draw_heatmap(x, row_cut = 2), "htmlwidget")
-  expect_error(draw_heatmap(x, row_cut = 2.5), class = "rtemis_input_error")
+  cut <- function(k) draw_heatmap(x, cluster_rows = TRUE, row_cut = k)
+  expect_s3_class(cut(2), "htmlwidget")
+  expect_error(cut(2.5), class = "rtemis_input_error")
 })
