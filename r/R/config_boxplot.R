@@ -100,7 +100,7 @@ BoxplotConfig <- new_class(
         description = "Multiplier for the density bandwidth."
       ),
       density_points = prop_integer(
-        128L,
+        512L,
         min = 16L,
         max = 4096L,
         description = "Number of density evaluation points."
@@ -136,9 +136,12 @@ BoxplotConfig <- new_class(
         description = "IQR multiplier for whisker fences; zero uses the full range."
       ),
       boxpoints = prop_string(
-        "none",
+        "outliers",
         enum = c("none", "all", "outliers"),
-        description = "Which observed values to overlay."
+        description = paste(
+          "Which observed values to overlay, at most 10,000. Unset draws the",
+          "outliers of a box and no points of a violin alone."
+        )
       ),
       point_size = prop_number(
         5,
@@ -299,7 +302,7 @@ setup_BoxplotConfig <- function(
   observation = NULL,
   quartiles = "linear",
   whisker = 1.5,
-  boxpoints = "none",
+  boxpoints = if (geometry == "violin") "none" else "outliers",
   point_size = 5,
   point_alpha = 0.6,
   point_spread = 0.5,
@@ -322,7 +325,7 @@ setup_BoxplotConfig <- function(
   geometry = "box",
   bandwidth = NULL,
   adjust = 1,
-  density_points = 128L,
+  density_points = 512L,
   paired = FALSE,
   pair_alpha = 0.35,
   pair_width = 1,

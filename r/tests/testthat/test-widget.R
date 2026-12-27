@@ -804,8 +804,11 @@ test_that("draw_boxplot with group computes stats in a single series", {
   )
   w <- draw_boxplot(x = vals, group = g, color_by_group = TRUE)
   expect_s3_class(w, "htmlwidget")
-  # Single BoxplotSeries with one data item per group
-  expect_equal(length(node_option(w)$series), 1L)
+  # One box series with one data item per group, and one series of outliers
+  expect_equal(
+    vapply(node_option(w)$series, `[[`, character(1), "type"),
+    c("boxplot", "custom")
+  )
   expect_equal(node_option(w)$series[[1]]$type, "boxplot")
   # Category axis uses group labels
   expect_equal(node_option(w)$xAxis$data, c("Control", "Treatment"))

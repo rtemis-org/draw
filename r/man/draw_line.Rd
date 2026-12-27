@@ -41,7 +41,7 @@ draw_line(
   fit_params = NULL,
   fit_per_group = TRUE,
   se = TRUE,
-  se_times = 1.96,
+  se_times = NULL,
   rsq = FALSE,
   n_fit = 200L,
   fit_alpha = 0.25,
@@ -178,7 +178,7 @@ learner name, as in \code{\link[=draw_scatter]{draw_scatter()}}. Requires a nume
 
 \item{fit_params}{Optional Named list: Arguments of the model:
 \code{list(degree = 2)} for \code{"polynomial"}, \code{list(span = 0.5)} for \code{"loess"},
-\code{list(k = 5)} for \code{"gam"}, arguments of \code{\link[stats:glm]{stats::glm()}} for \code{"glm"}, e.g.
+\code{list(k = 5)} for \code{"gam"}, whose \code{bs} and \code{method} it also sets, arguments of \code{\link[stats:glm]{stats::glm()}} for \code{"glm"}, e.g.
 \code{list(family = "poisson")}, and arguments of the rtemis setup function
 otherwise, e.g. \code{list(max_leaves = 8)} for \code{"LINAD"} (see
 \code{?rtemis::setup_LINAD}). \code{NULL} uses the model's defaults.}
@@ -186,16 +186,18 @@ otherwise, e.g. \code{list(max_leaves = 8)} for \code{"LINAD"} (see
 \item{fit_per_group}{Logical: Fit each group. \code{FALSE} fits one curve over
 every group, drawn in gray under its own legend entry.}
 
-\item{se}{Logical: Shade the interval of \code{se_times} standard errors around
-each fit. Algorithms without standard errors (every rtemis algorithm
-except GLM, GAM, and a few others) draw the curve alone.}
+\item{se}{Logical: Shade the pointwise 95\% confidence interval of each fit's
+mean. Algorithms without standard errors (every rtemis algorithm except
+GLM, GAM, and a few others) draw the curve alone.}
 
-\item{se_times}{Numeric \verb{[0, Inf)}: Standard-error multiplier for the
-interval.}
+\item{se_times}{Optional Numeric \verb{[0, Inf)}: Multiplier of the standard error
+that bounds the interval. \code{NULL} gives the 95\% confidence interval. See
+Details.}
 
 \item{rsq}{Logical: Add each fit's R-squared to its legend entry. This
 describes the fit, not predictive performance against the identity line.
-A constant response has undefined R-squared, labeled \code{NA}.}
+A constant response has undefined R-squared, labeled \code{NA}. A fit of a
+family other than the Gaussian has none, and its entry states none.}
 
 \item{n_fit}{Integer \verb{[2, Inf)}: Points each fitted curve is evaluated at.}
 

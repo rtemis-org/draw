@@ -107,6 +107,37 @@ report_left_out <- function(columns) {
 } # /rtemis.draw::report_left_out
 
 
+# %% report_infinite ----
+#' Report the infinite values a chart takes as missing
+#'
+#' @param data Data frame or Named list: The chart data as given.
+#' @param columns Optional Character: Names of the value columns.
+#'
+#' @return `NULL`, invisibly.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+report_infinite <- function(data, columns) {
+  given <- measure_columns(data, columns, keep_infinite = TRUE)
+  for (name in intersect(columns, names(data))) {
+    x <- given[[name]]
+    if (largest_size(x) == Inf) {
+      n <- sum(is.infinite(x))
+      msg(
+        "Took",
+        n,
+        ngettext(n, "infinite value", "infinite values"),
+        "of",
+        paste0("'", name, "'"),
+        "as missing."
+      )
+    }
+  }
+  invisible()
+} # /rtemis.draw::report_infinite
+
+
 # %% value_label ----
 #' Label for a chart's value axis
 #'

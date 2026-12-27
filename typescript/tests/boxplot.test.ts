@@ -90,6 +90,22 @@ describe("buildBoxplotOption", () => {
     expect((option.yAxis as { max: number }).max).toBeGreaterThan(20);
   });
 
+  it("draws the outliers of a box by default, and no points of a violin alone", () => {
+    const cell = { variable: "u", stats: stats(1), n: 3, range: [1, 20] as [number, number] };
+    const data: BoxplotData = {
+      variables: ["u"],
+      cells: [{ ...cell, points: [{ value: 20, id: "r3", index: 3 }] }],
+    };
+    const drawn = (geometry: "box" | "violin" | "both") =>
+      seriesOf(buildBoxplotOption(data, { geometry })).some(
+        (s) => s.renderItem === "rtemis.boxplot_points.v1",
+      );
+    expect([drawn("box"), drawn("both"), drawn("violin")]).toEqual([true, true, false]);
+    // Without an outlier the value axis takes ECharts' own range.
+    const none = buildBoxplotOption({ ...data, cells: [{ ...cell, points: [] }] }, {});
+    expect(none.yAxis).not.toHaveProperty("max");
+  });
+
   it("marks each box's mean on request, under its series' name", () => {
     const withMeans: BoxplotData = {
       ...grouped,

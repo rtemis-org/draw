@@ -39,7 +39,7 @@ export interface BoxplotChartConfig extends CaptionMember, MarginMembers, Legend
   readonly bandwidth?: number | null;
   /** Density bandwidth multiplier, used by the host. Default `1`. */
   readonly adjust?: number;
-  /** Density evaluation points, used by the host. Default `128`. */
+  /** Density evaluation points, used by the host. Default `512`. */
   readonly density_points?: number;
   /** Join matching observations in adjacent categories. Default `false`. */
   readonly paired?: boolean;
@@ -53,7 +53,10 @@ export interface BoxplotChartConfig extends CaptionMember, MarginMembers, Legend
   readonly quartiles?: "linear" | "hinges";
   /** IQR multiplier for the whisker fences, applied by the host. Default `1.5`. */
   readonly whisker?: number;
-  /** Observed values drawn over the boxes. Default `"none"`. */
+  /**
+   * Observed values drawn over the boxes, at most 10,000 in a chart. Default
+   * `"outliers"`, and `"none"` for a violin alone.
+   */
   readonly boxpoints?: "none" | "all" | "outliers";
   /** Point diameter in pixels. Default `5`. */
   readonly point_size?: number;
@@ -283,7 +286,7 @@ export function buildBoxplotOption(
     (perBox ? palette[j % palette.length] : palette[s % palette.length]) as string;
   const fillAlpha = config.fill_alpha ?? 0.25;
   const geometry = config.geometry ?? "box";
-  const boxpoints = config.boxpoints ?? "none";
+  const boxpoints = config.boxpoints ?? (geometry === "violin" ? "none" : "outliers");
   const horizontal = config.horizontal ?? false;
   const spread = config.point_spread ?? 0.5;
   const boxSeries = series.map((_, s) => s);
@@ -480,7 +483,10 @@ export function buildBoxplotOption(
   }
   // Drawn marks beyond the box statistics get room at the axis ends.
   const padded =
-    boxpoints !== "none" || geometry !== "box" || config.paired || comparisons.length > 0;
+    overlays.some((o) => o.renderItem === BOXPLOT_POINTS) ||
+    geometry !== "box" ||
+    config.paired ||
+    comparisons.length > 0;
   const valueLimits = config.ylim ?? (padded ? calcLimits(limits, 0.05) : null);
   const axisLimits = valueLimits ?? limits;
 

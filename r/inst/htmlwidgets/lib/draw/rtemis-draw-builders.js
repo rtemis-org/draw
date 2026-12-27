@@ -2251,7 +2251,7 @@ var RtemisDraw = (() => {
     const colorOf = (s, j) => perBox ? palette[j % palette.length] : palette[s % palette.length];
     const fillAlpha = config.fill_alpha ?? 0.25;
     const geometry = config.geometry ?? "box";
-    const boxpoints = config.boxpoints ?? "none";
+    const boxpoints = config.boxpoints ?? (geometry === "violin" ? "none" : "outliers");
     const horizontal = config.horizontal ?? false;
     const spread = config.point_spread ?? 0.5;
     const boxSeries2 = series.map((_, s) => s);
@@ -2438,7 +2438,7 @@ var RtemisDraw = (() => {
         data: resolved.records
       });
     }
-    const padded = boxpoints !== "none" || geometry !== "box" || config.paired || comparisons.length > 0;
+    const padded = overlays.some((o) => o.renderItem === BOXPLOT_POINTS) || geometry !== "box" || config.paired || comparisons.length > 0;
     const valueLimits = config.ylim ?? (padded ? calcLimits(limits, 0.05) : null);
     const axisLimits = valueLimits ?? limits;
     const categoryAxis2 = {
@@ -5244,7 +5244,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   function fitLabel(base, config, rsq) {
     let name = base;
     if (config.fit_name) name = [base, config.fit_name].filter(Boolean).join(" - ");
-    if (config.rsq) {
+    if (config.rsq && rsq !== void 0) {
       const value = ddSci(rsq, 3);
       name = `${name ?? "Fit"} (R\xB2 = ${value})`;
     }

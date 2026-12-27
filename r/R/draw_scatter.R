@@ -19,13 +19,28 @@
 #' `fit` names the model fitted to each series: `"glm"` ([stats::glm()]),
 #' `"polynomial"` (a GLM of a raw polynomial of `x` of degree
 #' `fit_params$degree`, default 3), `"loess"` ([stats::loess()] with span
-#' `fit_params$span`, default 0.75), or `"gam"` ([mgcv::gam()] with a smooth
-#' of `x`, its basis dimension `fit_params$k`). Any other name, matched
+#' `fit_params$span`, default 0.75), or `"gam"` ([mgcv::gam()] with a cubic
+#' regression spline of `x` of basis dimension `fit_params$k`, default 10, whose
+#' smoothness REML selects). Any other name, matched
 #' case-insensitively, is an rtemis supervised learning algorithm, such as
 #' `"LINAD"`, `"CART"`, or `"LightGBM"`, trained with its default
 #' hyperparameters; this requires the rtemis package (>= 1.4.1). With `group`,
 #' each group is fitted separately unless `fit_per_group = FALSE`, which fits
 #' one curve over all groups.
+#'
+#' A fit takes the rows with a finite `x` and `y`, at least 3 of them with two
+#' distinct `x` values, and for a GAM at least `k` distinct ones. One group of
+#' several without them keeps its points and has no curve, and a message names
+#' it; the call stops where no group has a fit.
+#'
+#' The shaded band is the pointwise 95% confidence interval of the mean. Its
+#' bounds are the prediction on the scale of the link plus and minus a multiple
+#' of the standard error, transformed to the scale of `y`, so the band of a
+#' binomial fit stays within 0 and 1. The multiple is the 0.975 quantile of the
+#' t distribution at the residual degrees of freedom where the dispersion is
+#' estimated, as for a Gaussian fit and loess, and 1.959964, the normal
+#' quantile, for binomial and Poisson fits and for rtemis learners. `se_times`
+#' sets another multiple.
 #'
 #' # Square and equally scaled plots
 #'
@@ -69,24 +84,26 @@
 #'   curve. See Details. `NULL` draws no fit.
 #' @param fit_params Optional Named list: Arguments of the model:
 #'   `list(degree = 2)` for `"polynomial"`, `list(span = 0.5)` for `"loess"`,
-#'   `list(k = 5)` for `"gam"`, arguments of [stats::glm()] for `"glm"`, e.g.
+#'   `list(k = 5)` for `"gam"`, whose `bs` and `method` it also sets, arguments of [stats::glm()] for `"glm"`, e.g.
 #'   `list(family = "poisson")`, and arguments of the rtemis setup function
 #'   otherwise, e.g. `list(max_leaves = 8)` for `"LINAD"` (see
 #'   `?rtemis::setup_LINAD`). `NULL` uses the model's defaults.
 #' @param fit_per_group Logical: Fit each group. `FALSE` fits one curve over
 #'   every group, drawn in gray under its own legend entry.
-#' @param se Logical: Shade the interval of `se_times` standard errors around
-#'   each fit. Algorithms without standard errors (every rtemis algorithm
-#'   except GLM, GAM, and a few others) draw the curve alone.
-#' @param se_times Numeric `[0, Inf)`: Standard-error multiplier for the
-#'   interval.
+#' @param se Logical: Shade the pointwise 95% confidence interval of each fit's
+#'   mean. Algorithms without standard errors (every rtemis algorithm except
+#'   GLM, GAM, and a few others) draw the curve alone.
+#' @param se_times Optional Numeric `[0, Inf)`: Multiplier of the standard error
+#'   that bounds the interval. `NULL` gives the 95% confidence interval. See
+#'   Details.
 #' @param fit_name Optional Character: Text added to the legend entry of each
 #'   fitted series.
 #' @param rug Logical: Draw marginal marks on both axes.
 #' @param hover Optional Character: One literal tooltip label per observation.
 #' @param rsq Logical: Add each fit's R-squared to its legend entry. This
 #'   describes the fit, not predictive performance against the identity line.
-#'   A constant response has undefined R-squared, labeled `NA`.
+#'   A constant response has undefined R-squared, labeled `NA`. A fit of a
+#'   family other than the Gaussian has none, and its entry states none.
 #' @param diagonal Logical: Draw a dashed identity line within the axis limits.
 #' @param diagonal_color Optional Character: Identity-line color.
 #' @param fit_alpha Numeric `[0, 1]`: Opacity of the interval.
@@ -182,7 +199,7 @@ draw_scatter <- function(
   height = NULL,
   element_id = NULL,
   filename = NULL,
-  se_times = 1.96,
+  se_times = NULL,
   rsq = FALSE,
   diagonal = FALSE,
   diagonal_color = NULL,
@@ -287,7 +304,7 @@ scatter_request <- function(
   rug = FALSE,
   hover = NULL,
   se = TRUE,
-  se_times = 1.96,
+  se_times = NULL,
   rsq = FALSE,
   diagonal = FALSE,
   diagonal_color = NULL,

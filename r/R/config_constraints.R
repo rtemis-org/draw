@@ -278,12 +278,16 @@ fit_properties <- function() {
     ),
     se = prop_boolean(
       TRUE,
-      description = "Shade the interval of the fit's standard error."
+      description = "Shade the confidence interval of the fit."
     ),
     se_times = prop_number(
-      1.96,
+      NULL,
       min = 0,
-      description = "Multiplier of the standard error bounding the interval."
+      nullable = TRUE,
+      description = paste(
+        "Multiplier of the standard error bounding the interval. Unset gives",
+        "the pointwise 95% confidence interval."
+      )
     ),
     rsq = prop_boolean(
       FALSE,

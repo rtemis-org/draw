@@ -340,6 +340,7 @@ method(compile, BarConfig) <- function(config, data = NULL, theme = NULL, ...) {
   for (name in columns) {
     config_column(data, name, if (name %in% config@y) "y" else "x")
   }
+  report_infinite(data, config@y)
   data <- measure_columns(data, config@y)
   report_left_out(list(
     x = data[[config@x]],

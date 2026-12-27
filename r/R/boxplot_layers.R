@@ -11,7 +11,7 @@ method(boxplot_density, class_numeric) <- function(
   x,
   bandwidth = NULL,
   adjust = 1,
-  density_points = 128L
+  density_points = 512L
 ) {
   if (!length(x)) {
     return(list())

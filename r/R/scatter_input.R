@@ -43,13 +43,11 @@ method(scatter_input, class_any) <- function(
       !is.null(dim(x)) ||
       !is.null(dim(y)) ||
       length(x) != length(y) ||
-      !length(x) ||
-      any(is.infinite(x)) ||
-      any(is.infinite(y))
+      !length(x)
   ) {
     abort(
       "Supply equally sized x and y vectors: numbers, or dates or date-times ",
-      "for x, allowing NA but not infinity.",
+      "for x.",
       class = c("rtemis_value_error", "rtemis_input_error")
     )
   }
@@ -92,7 +90,8 @@ method(scatter_input, class_any) <- function(
       class = c("rtemis_value_error", "rtemis_input_error")
     )
   }
-  keep <- !is.na(x) & !is.na(y)
+  # An infinite position has no place on an axis: it counts as a missing one.
+  keep <- is.finite(x) & is.finite(y)
   if (!is.null(group)) {
     keep <- keep & !is.na(group)
   }

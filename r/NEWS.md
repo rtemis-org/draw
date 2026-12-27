@@ -8,7 +8,7 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * **A factor as `value` of `draw_choropleth()` or as `weight` of `draw_network()`.** Convert it with `as.numeric(as.character(value))`; the chart drew the positions of the levels.
 
-* **An infinite value in `y` of a line, bar, or scatter chart (also where `ylim` is set), in `value` of `draw_choropleth()`, or in a weight or `value` of `draw_network()`, `GraphEdge()`, or `GraphNode()`.** Set it to `NA`: `y[is.infinite(y)] <- NA`.
+* **An infinite value in `value` of `draw_choropleth()`, or in a weight or `value` of `draw_network()`, `GraphEdge()`, or `GraphNode()`.** Set it to `NA`: `value[is.infinite(value)] <- NA`.
 
 * **Dates as `y` of a line, scatter, or bar chart.** Give the dates as `x`, or draw a number, such as the days since the first date: `as.numeric(y - min(y))`.
 
@@ -33,6 +33,24 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 * **A missing `label` or `group` in `draw_gantt()`, or a missing `source` or `target` in `draw_sankey()`.** Leave the row out, or name the category: `tasks$group[is.na(tasks$group)] <- "Unknown"`. The error is shown in place of the chart.
 
 ## Changes
+
+* `fit = "gam"` fits a cubic regression spline of basis dimension 10 whose smoothness REML selects, `mgcv::gam(y ~ s(x, bs = "cr", k = 10), method = "REML")`, in place of a thin plate spline selected by GCV; surfaces of `draw_scatter3d()` take the same. `fit_params = list(bs = "tp", method = "GCV.Cp")` gives the earlier curve.
+
+* The band around a fit is the pointwise 95% confidence interval of its mean. Its bounds are computed on the scale of the link, so the band of a binomial fit stays within 0 and 1, and with the quantile of the t distribution where the dispersion is estimated: at 10 points the band of a line is 18% wider. `se_times` is unset by default, in place of 1.96; a number sets the multiple of the standard error as before.
+
+* A fit needs at least 3 rows, also without a band. One group of several without enough rows, or with too few distinct `x` values for a GAM, keeps its points without a curve, and a message names it; the whole call stopped.
+
+* The legend states an R-squared for a Gaussian fit and an rtemis learner alone; a binomial or a Poisson fit states none.
+
+* `draw_boxplot()` draws the outliers of each box, and so does `draw_violin(show_box = TRUE)`; `boxpoints = "none"` leaves them out. A chart draws at most 10,000 points: above that the boxes stand alone, with a message, and `boxpoints = "all"` stops.
+
+* Violins trace their density at 512 points in place of 128.
+
+* `draw_survfit(risk_table = TRUE)` counts at most 6 round times, such as 0, 200, 400, 600, 800, and 1,000 days, in place of 5 at equal distances, such as 255.5 days.
+
+* An infinite value of a line, bar, scatter, box, violin, histogram, or density chart, or of `draw_fit()`, counts as a missing one, and a message gives the number. Most of these calls stopped.
+
+* A message gives the number of breaks in the lines of a chart, where a value between two points is missing.
 
 * `draw_histogram()` puts a value that equals an edge into the bin above it, so ages of 20 to 29 are one bin, with every setting of the bins. Where the largest value stands on the last edge, one more bin begins there; the last of the edges that `bin_edges` gives belongs to the last bin. Counts of values on an edge, such as whole numbers, differ from those of an earlier version and of `hist()`; `hist(x, right = FALSE)` counts in this way.
 

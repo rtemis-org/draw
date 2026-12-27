@@ -1,9 +1,13 @@
 # draw_boxplot.R
 
+# The most observations a box plot draws as points.
+MOST_BOXPLOT_POINTS <- 10000L
+
 #' Validate boxplot observations without computing quantiles
-#' @param x Numeric: Finite or missing observations.
+#' @param x Numeric: Observations, optionally missing.
 #' @inheritParams draw_boxplot
-#' @return Numeric: Validated observations, retaining missing values.
+#' @return Numeric: Validated observations, retaining missing values. An infinite
+#'   value has no place on an axis and is missing.
 #' @keywords internal
 #' @noRd
 boxplot_values <- new_generic("boxplot_values", "x")
@@ -11,14 +15,13 @@ method(boxplot_values, class_any) <- function(x, na_rm = TRUE) {
   if (is.logical(x) && all(is.na(x))) {
     x <- as.numeric(x)
   }
-  if (
-    !is.numeric(x) || is.complex(x) || !is.null(dim(x)) || any(is.infinite(x))
-  ) {
+  if (!is.numeric(x) || is.complex(x) || !is.null(dim(x))) {
     abort(
-      "Supply numeric boxplot values that are finite or NA.",
+      "`x` must hold numeric vectors.",
       class = c("rtemis_value_error", "rtemis_input_error")
     )
   }
+  x[is.infinite(x)] <- NA
   if (!na_rm && anyNA(x)) {
     abort(
       "Remove missing boxplot values or set `na_rm = TRUE`.",
@@ -103,7 +106,7 @@ method(boxplot_option, class_any) <- function(
   observation = NULL,
   quartiles = "linear",
   whisker = 1.5,
-  boxpoints = "none",
+  boxpoints = if (geometry == "violin") "none" else "outliers",
   point_size = 5,
   point_alpha = .6,
   point_spread = .5,
@@ -111,7 +114,7 @@ method(boxplot_option, class_any) <- function(
   geometry = "box",
   bandwidth = NULL,
   adjust = 1,
-  density_points = 128L,
+  density_points = 512L,
   paired = FALSE,
   pair_alpha = .35,
   pair_width = 1,
@@ -145,8 +148,9 @@ method(boxplot_option, class_any) <- function(
       class = c("rtemis_null_input", "rtemis_input_error")
     )
   }
-  # Reject invalid values before filtering missing groups, including Inf in
-  # otherwise excluded rows. Group order follows `group_levels()`.
+  # Reject invalid values before filtering missing groups. Group order follows
+  # `group_levels()`.
+  infinite <- any(vapply(x, function(v) any(is.infinite(v)), logical(1L)))
   x <- lapply(x, boxplot_values, na_rm = na_rm)
   x <- lapply(x, boxplot_transform, transform = transform)
   sizes <- lengths(x)
@@ -310,11 +314,38 @@ method(boxplot_option, class_any) <- function(
     msg(
       "Removed",
       missing,
-      "NA",
+      if (infinite) "NA or infinite" else "NA",
       ngettext(missing, "value", "values"),
       "from data",
       verbosity = verbosity
     )
+  }
+  n_points <- sum(vapply(cells, function(cell) nrow(cell[["points"]]), 1L))
+  if (n_points > MOST_BOXPLOT_POINTS) {
+    counted <- format(n_points, big.mark = ",")
+    most <- format(MOST_BOXPLOT_POINTS, big.mark = ",")
+    if (boxpoints == "all") {
+      abort(
+        "`boxpoints = \"all\"` must draw at most ",
+        most,
+        " values, not ",
+        counted,
+        ". Use `boxpoints = \"outliers\"`.",
+        class = c("rtemis_value_error", "rtemis_input_error")
+      )
+    }
+    msg(
+      "Drew the boxes without their",
+      counted,
+      "outliers: a chart draws at most",
+      paste0(most, "."),
+      verbosity = verbosity
+    )
+    boxpoints <- "none"
+    cells <- lapply(cells, function(cell) {
+      cell[["points"]] <- cell[["points"]][0L, ]
+      cell
+    })
   }
   # One column whose group levels are the categories names the value axis
   # after the column; in the legend layout the column is itself the category.
@@ -450,7 +481,10 @@ method(boxplot_option, class_any) <- function(
 #' @param quartiles Character \{"linear", "hinges"\}: Quartile convention.
 #' @param whisker Numeric `[0, Inf)`: Finite IQR fence multiplier;
 #'   zero uses full-range whiskers.
-#' @param boxpoints Character \{"none", "all", "outliers"\}: Values to overlay.
+#' @param boxpoints Character \{"none", "all", "outliers"\}: Values to overlay, at
+#'   most 10,000 in a chart. A box draws its outliers by default, and a violin
+#'   alone no points. Above 10,000 outliers the boxes stand alone, and a message
+#'   gives the number; `"all"` stops the call above 10,000 values.
 #' @param point_size Numeric `(0, Inf)`: Finite point diameter in pixels.
 #' @param point_alpha Numeric `[0, 1]`: Point opacity.
 #' @param point_spread Numeric `[0, 1]`: Fraction of box width occupied by offsets.
@@ -508,7 +542,7 @@ draw_boxplot <- function(
   observation = NULL,
   quartiles = "linear",
   whisker = 1.5,
-  boxpoints = "none",
+  boxpoints = if (geometry == "violin") "none" else "outliers",
   point_size = 5,
   point_alpha = .6,
   point_spread = .5,
@@ -519,7 +553,7 @@ draw_boxplot <- function(
   geometry = "box",
   bandwidth = NULL,
   adjust = 1,
-  density_points = 128L,
+  density_points = 512L,
   paired = FALSE,
   pair_alpha = .35,
   pair_width = 1,

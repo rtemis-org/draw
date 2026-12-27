@@ -130,7 +130,8 @@ supplied. Curves use \code{\link[stats:density]{stats::density()}} with its band
 and evaluation range extending three bandwidths beyond the data. Empty
 samples retain their identity without a curve. Singleton and constant
 samples require an explicit bandwidth; no spread is inferred for them.
-Missing groups are excluded, and infinite/nonnumeric observations rejected.
+Missing groups are excluded, nonnumeric observations are rejected, and an
+infinite value counts as a missing one.
 }
 \examples{
 draw_density(iris[["Sepal.Length"]], xlab = "Sepal length")

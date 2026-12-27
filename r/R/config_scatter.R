@@ -50,10 +50,7 @@
 #'   fitted series.
 #' @param rug Logical: Show marginal marks along the x and y axes.
 #' @param hover Optional Character: Column containing per-observation tooltip labels.
-#' @param se Logical: If TRUE, shade the interval of the fit's standard error.
-#' @param se_times Numeric `[0, Inf)`: Multiplier of the standard error bounding
-#'   the interval.
-#' @param rsq Logical: Add each fit's R-squared to its legend entry.
+#' @inheritParams draw_scatter se se_times rsq
 #' @param diagonal Logical: Draw the identity line within the axis limits.
 #' @param diagonal_color Optional Character: Identity-line color.
 #' @param n_fit Integer `[2, Inf)`: Points each fitted curve is evaluated at.
@@ -368,7 +365,7 @@ setup_ScatterConfig <- function(
   dat_path = NULL,
   origin = NULL,
   writer = NULL,
-  se_times = 1.96,
+  se_times = NULL,
   rsq = FALSE,
   diagonal = FALSE,
   diagonal_color = NULL,
@@ -536,11 +533,17 @@ method(compile, ScatterConfig) <- function(
   for (name in columns) {
     config_column(data, name, if (name %in% config@y) "y" else "x")
   }
+  given <- measure_columns(data, config@y, keep_infinite = TRUE)
   data <- measure_columns(data, config@y)
   report_left_out(list(
     x = data[[config@x]],
     # A row with a value in one of several `y` columns is drawn.
-    y = Reduce(function(a, b) ifelse(is.na(a), b, a), data[config@y]),
+    y = Reduce(
+      function(a, b) {
+        ifelse(is.finite(a), a, ifelse(is.finite(b) | is.na(a), b, a))
+      },
+      given[config@y]
+    ),
     group = config_column(data, config@group, "group"),
     size = config_column(data, config@size, "size"),
     color = config_column(data, config@color, "color")

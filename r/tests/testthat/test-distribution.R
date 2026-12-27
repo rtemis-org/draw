@@ -6,13 +6,11 @@ as_option <- function(x) {
 
 test_that("distribution samples validate values and preserve grouping alignment", {
   for (bad in list(
-    c(1, Inf),
-    c(1, -Inf),
     c("1", "2"),
     matrix(1:4, 2),
     complex(real = 1)
   )) {
-    expect_error(distribution_samples(bad), "finite numeric")
+    expect_error(distribution_samples(bad), "must hold numeric vectors")
   }
   expect_error(distribution_samples(c(1, NA), na_rm = FALSE), "na_rm")
   expect_error(distribution_samples(numeric()), "available")
@@ -36,6 +34,12 @@ test_that("distribution samples validate values and preserve grouping alignment"
   expect_identical(samples[["A - second"]], numeric())
   expect_identical(samples[["B - second"]], 5)
   expect_message(distribution_samples(c(1, NA), verbosity = 0L), NA)
+  expect_message(
+    finite <- distribution_samples(c(1, Inf, NA, -Inf)),
+    "Removed 3 NA or infinite values"
+  )
+  expect_identical(finite[[1L]], 1)
+  expect_error(distribution_samples(c(1, Inf), na_rm = FALSE), "na_rm")
 })
 
 test_that("density kernels and bandwidth controls agree with stats independently", {

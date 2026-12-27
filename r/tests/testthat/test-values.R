@@ -39,13 +39,45 @@ test_that("values that are not numbers stop a chart and name the column", {
         class = "rtemis_type_error"
       )
     }
-    expect_error(
-      draw(config, data = table3(c(1, -Inf, 3))),
-      "Column 'y' held -Inf in row 2",
-      class = "rtemis_value_error"
-    )
   }
   expect_error(draw_line(1:3, c("1", "5", "9")), "must hold numbers")
+})
+
+test_that("an infinite value counts as a missing one, and a message counts it", {
+  for (config in value_configs) {
+    expect_message(
+      widget <- draw(config, data = table3(c(1, -Inf, 3))),
+      "infinite value of 'y' as missing|without a finite value of `y`"
+    )
+    expect_equal(chart_data(widget)[["columns"]][["y"]], c(1, NA, 3))
+  }
+  expect_message(
+    bars <- draw_bar(c("a", "b", "c"), c(1, Inf, 3), order = "increasing"),
+    "Took 1 infinite value of 'y' as missing"
+  )
+  data <- chart_data(bars)[["columns"]]
+  expect_equal(data[[".value"]], c(1, 3, NA))
+  expect_message(
+    points <- draw_scatter(c(1, 2, Inf, 4), c(1, -Inf, 3, 4)),
+    "Left out 2 rows without a finite value of `x` or `y`"
+  )
+  expect_equal(chart_data(points)[["columns"]], list(x = c(1, 4), y = c(1, 4)))
+  expect_error(draw_scatter(c(Inf, 1), c(1, -Inf)), "at least one complete")
+})
+
+test_that("a message counts the breaks of a line", {
+  gaps <- c(NA, 1, NA, NA, 2, Inf, 3, NA)
+  expect_message(draw_line(1:8, gaps), "Drew 2 breaks in the lines where")
+  # In the order of x, the row without a value is the last.
+  expect_message(draw_line(c(1, 3, 2), c(1, NA, 2)), NA)
+  # Each group is a line of its own.
+  expect_message(
+    draw_line(c(1:3, 1:3), c(1, NA, 3, NA, 2, 3), group = rep(1:2, each = 3L)),
+    "Drew 1 break in a line where"
+  )
+  expect_message(draw_line(c("a", "b", "c"), c(1, NA, 3)), "Drew 1 break")
+  days <- as.Date("2025-01-01") + 0:2
+  expect_message(draw_line(days, c(1, NA, 3)), "Drew 1 break")
 })
 
 test_that("a line without a value stops with the reason", {

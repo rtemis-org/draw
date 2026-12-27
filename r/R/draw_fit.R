@@ -113,18 +113,12 @@ method(true_pred_data, list(class_any, class_any)) <- function(
         class = c("rtemis_dim_error", "rtemis_input_error")
       )
     }
-    if (any(is.infinite(a)) || any(is.infinite(b))) {
-      abort(
-        "Replace infinite true or predicted values with finite values or NA.",
-        class = c("rtemis_value_error", "rtemis_input_error")
-      )
-    }
     sample <- if (grouped) {
       rep(labels[[i]], length(a))
     } else {
       group_values(group, length(a))
     }
-    keep <- !is.na(a) & !is.na(b)
+    keep <- is.finite(a) & is.finite(b)
     if (!is.null(sample)) {
       keep <- keep & !is.na(sample)
     }
@@ -153,7 +147,10 @@ method(true_pred_data, list(class_any, class_any)) <- function(
     y = out[["predicted"]],
     group = out[["sample"]]
   ))
-  out <- out[stats::complete.cases(out), , drop = FALSE]
+  keep <- stats::complete.cases(out) &
+    is.finite(out[["true"]]) &
+    is.finite(out[["predicted"]])
+  out <- out[keep, , drop = FALSE]
   rownames(out) <- NULL
   out
 }
@@ -170,8 +167,8 @@ method(true_pred_data, list(class_any, class_any)) <- function(
 #' The overlay uses the same implementation as [draw_scatter()] and
 #' [ScatterConfig]. The fit is GLM, GAM, or an rtemis learner named in `fit`;
 #' `fit = NULL` disables it. Missing pairs and observations with missing groups
-#' are dropped together. Infinite values, unequal pair lengths, and multiple
-#' response columns are rejected. List names are matched before drawing;
+#' are dropped together; an infinite value counts as a missing one. Unequal pair
+#' lengths and multiple response columns are rejected. List names are matched before drawing;
 #' unnamed lists are paired by position.
 #' Paired `NULL` entries in lists represent unavailable sets and are omitted.
 #'
@@ -202,7 +199,7 @@ draw_fit <- function(
   group = NULL,
   fit = "glm",
   se = TRUE,
-  se_times = 1.96,
+  se_times = NULL,
   rsq = TRUE,
   diagonal = TRUE,
   diagonal_color = NULL,

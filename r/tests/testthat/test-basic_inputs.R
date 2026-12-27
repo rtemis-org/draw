@@ -21,7 +21,6 @@ test_that("bar matrices, tables and sorting preserve category-series identity", 
   expect_equal(bar_input(c("A", "B"), c(2, 2), "decreasing")[["index"]], 1:2)
   expect_error(draw_bar(c("A", "B"), 1))
   expect_error(draw_bar(c("A", "A"), 1:2))
-  expect_error(draw_bar(c("A", "B"), c(1, Inf)))
 })
 
 test_that("pie tables and label choices preserve actual slice values", {

@@ -407,7 +407,7 @@ setup_LineConfig <- function(
   fit_params = NULL,
   fit_per_group = TRUE,
   se = TRUE,
-  se_times = 1.96,
+  se_times = NULL,
   rsq = FALSE,
   n_fit = 200L,
   fit_alpha = 0.25,
@@ -619,7 +619,19 @@ report_line_omissions <- function(config, data, rows) {
     x = config_column(data, config@x, "x"),
     group = config_column(data, config@group, "group")
   ))
+  report_infinite(data, config@y)
   if (!config@stack) {
+    n <- line_breaks(config, rows)
+    if (n) {
+      msg(
+        "Drew",
+        n,
+        ngettext(n, "break in a line where", "breaks in the lines where"),
+        paste0("'", config@y, "'", collapse = ", "),
+        ngettext(length(config@y), "has", "have"),
+        "no value."
+      )
+    }
     return(invisible())
   }
   # Points stand where the axis has them: times by their milliseconds.
@@ -649,6 +661,52 @@ report_line_omissions <- function(config, data, rows) {
   }
   invisible()
 } # /rtemis.draw::report_line_omissions
+
+
+# %% line_breaks ----
+#' Count the breaks in the lines of a chart
+#'
+#' A line breaks where one or more rows between two of its points have no value.
+#'
+#' @param config [LineConfig].
+#' @param rows Data frame: The rows of `line_rows()`.
+#'
+#' @return Integer.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+line_breaks <- function(config, rows) {
+  columns <- intersect(config@y, names(rows))
+  if (!any(vapply(rows[columns], anyNA, logical(1L)))) {
+    return(0L)
+  }
+  x <- config_column(rows, config@x, "x")
+  # The points of a text axis stand in the order of its categories.
+  at <- if (is_time_axis(x)) {
+    time_axis_ms(x)
+  } else if (is.numeric(x)) {
+    x
+  } else if (is.factor(x)) {
+    as.integer(x)
+  } else {
+    match(x, unique(x))
+  }
+  group <- config_column(rows, config@group, "group") %||%
+    rep(TRUE, length(at))
+  groups <- group_keys(group, is.finite(at) & !is.na(group))
+  key <- match(groups[["key"]], unlist(groups[["levels"]]))
+  ordered <- order(key, at, na.last = NA)
+  key <- key[ordered]
+  n <- 0L
+  for (name in columns) {
+    present <- !is.na(rows[[name]][ordered])
+    # Two points in turn with a row between them that has none.
+    drawn <- which(present)
+    n <- n + sum(diff(drawn) > 1L & diff(key[drawn]) == 0L)
+  }
+  n
+} # /rtemis.draw::line_breaks
 
 
 # %% check_clock_times ----

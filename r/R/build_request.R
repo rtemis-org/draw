@@ -332,18 +332,26 @@ number_column <- function(data, name, member = NULL) {
 #'
 #' A bar's length and a point's height are numbers: durations are taken in
 #' their units, and `TRUE` and `FALSE` as 1 and 0. A column of anything else,
-#' dates included, and an infinite value stop the call.
+#' dates included, stops the call. An infinite value has no place on an axis and
+#' is missing.
 #'
 #' @param data Data frame or Named list: The chart data.
 #' @param columns Optional Character: Names of the value columns.
 #' @param member Character: The config member that names them.
+#' @param keep_infinite Logical: Whether infinite values stay, for a report that
+#'   counts them.
 #'
 #' @return `data`, with each column of `columns` numeric.
 #'
 #' @author EDG
 #' @keywords internal
 #' @noRd
-measure_columns <- function(data, columns, member = "y") {
+measure_columns <- function(
+  data,
+  columns,
+  member = "y",
+  keep_infinite = FALSE
+) {
   for (name in intersect(columns, names(data))) {
     x <- vector_columns(list(as_doubles(data[[name]])))[[1L]]
     if (inherits(x, "difftime") || is.logical(x)) {
@@ -369,20 +377,8 @@ measure_columns <- function(data, columns, member = "y") {
         class = c("rtemis_type_error", "rtemis_input_error")
       )
     }
-    if (largest_size(x) == Inf) {
-      infinite <- which(is.infinite(x))
-      abort(
-        "`",
-        member,
-        "` must hold finite or missing values. Column '",
-        name,
-        "' held ",
-        x[[infinite[[1L]]]],
-        " in row ",
-        infinite[[1L]],
-        ".",
-        class = c("rtemis_value_error", "rtemis_input_error")
-      )
+    if (!keep_infinite && largest_size(x) == Inf) {
+      x[is.infinite(x)] <- NA
     }
     data[[name]] <- x
   }
@@ -535,13 +531,16 @@ tabular_json <- function(
 #' @keywords internal
 #' @noRd
 fit_json <- function(curve, as_group) {
-  list(
-    y = jsonlite::unbox(curve[["y"]]),
-    group = as_group(curve[["group"]]),
-    x = curve[["x"]],
-    fitted = curve[["fitted"]],
-    lower = curve[["lower"]],
-    upper = curve[["upper"]],
-    rsq = jsonlite::unbox(curve[["rsq"]])
+  c(
+    list(
+      y = jsonlite::unbox(curve[["y"]]),
+      group = as_group(curve[["group"]]),
+      x = curve[["x"]],
+      fitted = curve[["fitted"]],
+      lower = curve[["lower"]],
+      upper = curve[["upper"]]
+    ),
+    # A fit without an R-squared states none, where `null` is an undefined one.
+    if (!is.null(curve[["rsq"]])) list(rsq = jsonlite::unbox(curve[["rsq"]]))
   )
 } # /rtemis.draw::fit_json

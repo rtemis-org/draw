@@ -30,10 +30,13 @@ test_that("GLM and GAM fits match their fitters, in any case", {
     se.fit = TRUE
   )
   expect_equal(glm_fit[["fitted"]], unname(reference[["fit"]]))
-  expect_equal(glm_fit[["se"]], unname(reference[["se.fit"]]))
+  expect_equal(
+    glm_fit[["upper"]],
+    unname(reference[["fit"]] + stats::qt(0.975, 38) * reference[["se.fit"]])
+  )
   expect_null(
     fit_model_values(data.frame(x = fit_x), fit_y, newdata, "glm", FALSE)[[
-      "se"
+      "upper"
     ]]
   )
   skip_if_not_installed("mgcv")
@@ -80,7 +83,7 @@ test_that("rtemis learners fit by name", {
   # LINAD needs no package beyond rtemis, and has no standard errors.
   fit <- fit_model_values(data.frame(x = fit_x), fit_y, newdata, "linad", TRUE)
   expect_length(fit[["fitted"]], 3L)
-  expect_null(fit[["se"]])
+  expect_null(fit[["lower"]])
   expect_true(is.finite(fit[["rsq"]]))
   expect_error(
     fit_model_values(data.frame(x = fit_x), fit_y, newdata, "nonesuch", FALSE),
@@ -228,7 +231,7 @@ test_that("fit_params set the GAM smooth basis dimension through k", {
     list(k = 4, method = "REML")
   )
   reference <- mgcv::gam(
-    y ~ s(x, k = 4),
+    y ~ s(x, bs = "cr", k = 4),
     method = "REML",
     data = data.frame(x = fit_x, y = fit_y)
   )
@@ -322,11 +325,15 @@ test_that("a polynomial fits large x values, such as calendar years", {
     y,
     data.frame(x = year),
     "polynomial",
-    se = TRUE
+    se = TRUE,
+    se_times = 1
   )
   reference <- stats::predict(stats::lm(y ~ poly(year, 3)), se.fit = TRUE)
   expect_equal(fitted[["fitted"]], unname(reference[["fit"]]))
-  expect_equal(fitted[["se"]], unname(reference[["se.fit"]]))
+  expect_equal(
+    fitted[["upper"]] - fitted[["fitted"]],
+    unname(reference[["se.fit"]])
+  )
   expect_s3_class(draw_scatter(year, y, fit = "polynomial"), "htmlwidget")
 })
 

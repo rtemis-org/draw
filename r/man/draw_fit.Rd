@@ -10,7 +10,7 @@ draw_fit(
   group = NULL,
   fit = "glm",
   se = TRUE,
-  se_times = 1.96,
+  se_times = NULL,
   rsq = TRUE,
   diagonal = TRUE,
   diagonal_color = NULL,
@@ -38,16 +38,18 @@ factor level order, or first appearance for other vectors.}
 \item{fit}{Optional Character: Model fitted to \code{y} on \code{x} and drawn as a
 curve. See Details. \code{NULL} draws no fit.}
 
-\item{se}{Logical: Shade the interval of \code{se_times} standard errors around
-each fit. Algorithms without standard errors (every rtemis algorithm
-except GLM, GAM, and a few others) draw the curve alone.}
+\item{se}{Logical: Shade the pointwise 95\% confidence interval of each fit's
+mean. Algorithms without standard errors (every rtemis algorithm except
+GLM, GAM, and a few others) draw the curve alone.}
 
-\item{se_times}{Numeric \verb{[0, Inf)}: Standard-error multiplier for the
-interval.}
+\item{se_times}{Optional Numeric \verb{[0, Inf)}: Multiplier of the standard error
+that bounds the interval. \code{NULL} gives the 95\% confidence interval. See
+Details.}
 
 \item{rsq}{Logical: Add each fit's R-squared to its legend entry. This
 describes the fit, not predictive performance against the identity line.
-A constant response has undefined R-squared, labeled \code{NA}.}
+A constant response has undefined R-squared, labeled \code{NA}. A fit of a
+family other than the Gaussian has none, and its entry states none.}
 
 \item{diagonal}{Logical: Draw a dashed identity line within the axis limits.}
 
@@ -94,8 +96,8 @@ Named lists support samples of different lengths, with one fit per sample.
 The overlay uses the same implementation as \code{\link[=draw_scatter]{draw_scatter()}} and
 \link{ScatterConfig}. The fit is GLM, GAM, or an rtemis learner named in \code{fit};
 \code{fit = NULL} disables it. Missing pairs and observations with missing groups
-are dropped together. Infinite values, unequal pair lengths, and multiple
-response columns are rejected. List names are matched before drawing;
+are dropped together; an infinite value counts as a missing one. Unequal pair
+lengths and multiple response columns are rejected. List names are matched before drawing;
 unnamed lists are paired by position.
 Paired \code{NULL} entries in lists represent unavailable sets and are omitted.
 

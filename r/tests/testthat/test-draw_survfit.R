@@ -109,3 +109,27 @@ test_that("weighted risk sets and events at the starting time are preserved", {
   )
   expect_equal(min(survfit_data(fit)[["curves"]][["time"]]), -2)
 })
+
+test_that("a risk table takes at most 6 round times", {
+  # Multiples of 1, 2, or 5 times a power of ten, up to the last time.
+  expect_equal(round_risk_times(c(5, 1022), c(0, 1022)), seq(0, 1000, 200))
+  expect_equal(round_risk_times(c(5, 161), c(0, 161)), c(0, 50, 100, 150))
+  expect_equal(round_risk_times(c(0.3, 2.71), c(0, 2.71)), seq(0, 2.5, 0.5))
+  expect_equal(round_risk_times(c(1, 5), c(0, 5)), 0:5)
+  expect_equal(
+    round_risk_times(c(120, 1022), c(100, 1022)),
+    seq(200, 1000, 200)
+  )
+  expect_equal(round_risk_times(0, c(0, 0)), 0)
+  for (last in c(1, 7, 12, 60, 99, 365, 1e4, 0.004)) {
+    times <- round_risk_times(last, c(0, last))
+    expect_true(length(times) <= 6L && max(times) <= last && times[[1L]] == 0)
+  }
+  skip_if_not_installed("survival")
+  fit <- survival::survfit(
+    survival::Surv(time, status) ~ 1,
+    data = survival::lung
+  )
+  widget <- draw_survfit(fit, risk_table = TRUE)
+  expect_equal(chart_data(widget)[["risk"]][["time"]], seq(0, 1000, 200))
+})

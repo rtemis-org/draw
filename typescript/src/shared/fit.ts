@@ -29,8 +29,11 @@ export interface FitMembers {
   readonly fit_per_group?: boolean;
   /** Shade the interval around each fit. Default `true`. */
   readonly se?: boolean;
-  /** Multiplier of the standard error that bounds the interval. Default `1.96`. */
-  readonly se_times?: number;
+  /**
+   * Multiplier of the standard error that bounds the interval. Unset, the host
+   * gives the pointwise 95% confidence interval.
+   */
+  readonly se_times?: number | null;
   /** Add each fit's R² to its legend entry. Default `false`. */
   readonly rsq?: boolean;
   /** Points each curve is evaluated at. Default `200`. */
@@ -72,7 +75,10 @@ export interface FitCurve {
   readonly lower?: readonly number[] | null;
   /** Upper interval bound at `x`. */
   readonly upper?: readonly number[] | null;
-  /** The fit's R² on the data it was fitted to; `null` where undefined. */
+  /**
+   * The fit's R² on the data it was fitted to; `null` where undefined, and unset
+   * for a model without one, such as a binomial fit, which `rsq` leaves out.
+   */
   readonly rsq?: number | null;
 }
 
@@ -89,8 +95,9 @@ export const POOLED_FIT_COLOR = "#808080";
 
 /**
  * The legend entry of a fitted series: its name, joined to `fit_name`, with
- * R² at three decimals (`ddSci()`) appended when `rsq` is set. A series without a name and a pooled fit are
- * named "Fit" when `rsq` asks for a label.
+ * R² at three decimals (`ddSci()`) appended when `rsq` is set and the fit has
+ * one. A series without a name and a pooled fit are named "Fit" where it is
+ * appended.
  */
 export function fitLabel(
   base: string | null,
@@ -99,7 +106,7 @@ export function fitLabel(
 ): string | null {
   let name = base;
   if (config.fit_name) name = [base, config.fit_name].filter(Boolean).join(" - ");
-  if (config.rsq) {
+  if (config.rsq && rsq !== undefined) {
     const value = ddSci(rsq, 3);
     name = `${name ?? "Fit"} (R² = ${value})`;
   }

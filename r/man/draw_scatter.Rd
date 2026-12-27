@@ -29,7 +29,7 @@ draw_scatter(
   height = NULL,
   element_id = NULL,
   filename = NULL,
-  se_times = 1.96,
+  se_times = NULL,
   rsq = FALSE,
   diagonal = FALSE,
   diagonal_color = NULL,
@@ -72,14 +72,14 @@ curve. See Details. \code{NULL} draws no fit.}
 
 \item{fit_params}{Optional Named list: Arguments of the model:
 \code{list(degree = 2)} for \code{"polynomial"}, \code{list(span = 0.5)} for \code{"loess"},
-\code{list(k = 5)} for \code{"gam"}, arguments of \code{\link[stats:glm]{stats::glm()}} for \code{"glm"}, e.g.
+\code{list(k = 5)} for \code{"gam"}, whose \code{bs} and \code{method} it also sets, arguments of \code{\link[stats:glm]{stats::glm()}} for \code{"glm"}, e.g.
 \code{list(family = "poisson")}, and arguments of the rtemis setup function
 otherwise, e.g. \code{list(max_leaves = 8)} for \code{"LINAD"} (see
 \code{?rtemis::setup_LINAD}). \code{NULL} uses the model's defaults.}
 
-\item{se}{Logical: Shade the interval of \code{se_times} standard errors around
-each fit. Algorithms without standard errors (every rtemis algorithm
-except GLM, GAM, and a few others) draw the curve alone.}
+\item{se}{Logical: Shade the pointwise 95\% confidence interval of each fit's
+mean. Algorithms without standard errors (every rtemis algorithm except
+GLM, GAM, and a few others) draw the curve alone.}
 
 \item{fit_alpha}{Numeric \verb{[0, 1]}: Opacity of the interval.}
 
@@ -127,12 +127,14 @@ container. \code{NULL} lets htmlwidgets generate one.}
 \item{filename}{Optional Character: If provided, save the widget to this file
 via \code{\link[=save_drawing]{save_drawing()}}.}
 
-\item{se_times}{Numeric \verb{[0, Inf)}: Standard-error multiplier for the
-interval.}
+\item{se_times}{Optional Numeric \verb{[0, Inf)}: Multiplier of the standard error
+that bounds the interval. \code{NULL} gives the 95\% confidence interval. See
+Details.}
 
 \item{rsq}{Logical: Add each fit's R-squared to its legend entry. This
 describes the fit, not predictive performance against the identity line.
-A constant response has undefined R-squared, labeled \code{NA}.}
+A constant response has undefined R-squared, labeled \code{NA}. A fit of a
+family other than the Gaussian has none, and its entry states none.}
 
 \item{diagonal}{Logical: Draw a dashed identity line within the axis limits.}
 
@@ -207,13 +209,28 @@ rtemis.draw computes the fits in R.
 \code{fit} names the model fitted to each series: \code{"glm"} (\code{\link[stats:glm]{stats::glm()}}),
 \code{"polynomial"} (a GLM of a raw polynomial of \code{x} of degree
 \code{fit_params$degree}, default 3), \code{"loess"} (\code{\link[stats:loess]{stats::loess()}} with span
-\code{fit_params$span}, default 0.75), or \code{"gam"} (\code{\link[mgcv:gam]{mgcv::gam()}} with a smooth
-of \code{x}, its basis dimension \code{fit_params$k}). Any other name, matched
+\code{fit_params$span}, default 0.75), or \code{"gam"} (\code{\link[mgcv:gam]{mgcv::gam()}} with a cubic
+regression spline of \code{x} of basis dimension \code{fit_params$k}, default 10, whose
+smoothness REML selects). Any other name, matched
 case-insensitively, is an rtemis supervised learning algorithm, such as
 \code{"LINAD"}, \code{"CART"}, or \code{"LightGBM"}, trained with its default
 hyperparameters; this requires the rtemis package (>= 1.4.1). With \code{group},
 each group is fitted separately unless \code{fit_per_group = FALSE}, which fits
 one curve over all groups.
+
+A fit takes the rows with a finite \code{x} and \code{y}, at least 3 of them with two
+distinct \code{x} values, and for a GAM at least \code{k} distinct ones. One group of
+several without them keeps its points and has no curve, and a message names
+it; the call stops where no group has a fit.
+
+The shaded band is the pointwise 95\% confidence interval of the mean. Its
+bounds are the prediction on the scale of the link plus and minus a multiple
+of the standard error, transformed to the scale of \code{y}, so the band of a
+binomial fit stays within 0 and 1. The multiple is the 0.975 quantile of the
+t distribution at the residual degrees of freedom where the dispersion is
+estimated, as for a Gaussian fit and loess, and 1.959964, the normal
+quantile, for binomial and Poisson fits and for rtemis learners. \code{se_times}
+sets another multiple.
 }
 
 \section{Square and equally scaled plots}{

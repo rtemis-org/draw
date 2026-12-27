@@ -41,15 +41,14 @@ method(distribution_samples, class_any) <- function(
     if (
       !is.numeric(x[[i]]) ||
         is.complex(x[[i]]) ||
-        !is.null(dim(x[[i]])) ||
-        any(is.infinite(x[[i]]))
+        !is.null(dim(x[[i]]))
     ) {
       abort(
-        "Supply finite numeric distribution observations or NA.",
+        "`x` must hold numeric vectors.",
         class = c("rtemis_type_error", "rtemis_input_error")
       )
     }
-    if (!na_rm && anyNA(x[[i]])) {
+    if (!na_rm && !all(is.finite(x[[i]]))) {
       abort(
         "Remove missing observations or set `na_rm = TRUE`.",
         class = c("rtemis_value_error", "rtemis_input_error")
@@ -65,12 +64,15 @@ method(distribution_samples, class_any) <- function(
   result <- list()
   for (i in seq_along(x)) {
     values <- x[[i]]
+    # An infinite value has no place on an axis: it counts as a missing one.
+    infinite <- any(is.infinite(values))
+    values[is.infinite(values)] <- NA
     missing <- sum(is.na(values))
     if (missing) {
       msg(
         "Removed",
         missing,
-        "NA",
+        if (infinite) "NA or infinite" else "NA",
         ngettext(missing, "value", "values"),
         "from",
         if (was_list) labels[[i]] else "x",

@@ -103,7 +103,8 @@ test_that("polynomial and loess fits match stats", {
     smooth[["fitted"]],
     unname(stats::predict(reference, grid))
   )
-  expect_length(smooth[["se"]], 4L)
+  expect_length(smooth[["lower"]], 4L)
+  expect_length(smooth[["upper"]], 4L)
 })
 
 test_that("a GAM engine other than mgcv is an error naming rtemislive", {

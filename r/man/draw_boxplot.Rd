@@ -25,7 +25,7 @@ draw_boxplot(
   observation = NULL,
   quartiles = "linear",
   whisker = 1.5,
-  boxpoints = "none",
+  boxpoints = if (geometry == "violin") "none" else "outliers",
   point_size = 5,
   point_alpha = 0.6,
   point_spread = 0.5,
@@ -36,7 +36,7 @@ draw_boxplot(
   geometry = "box",
   bandwidth = NULL,
   adjust = 1,
-  density_points = 128L,
+  density_points = 512L,
   paired = FALSE,
   pair_alpha = 0.35,
   pair_width = 1,
@@ -104,7 +104,10 @@ original row numbers.}
 \item{whisker}{Numeric \verb{[0, Inf)}: Finite IQR fence multiplier;
 zero uses full-range whiskers.}
 
-\item{boxpoints}{Character \{"none", "all", "outliers"\}: Values to overlay.}
+\item{boxpoints}{Character \{"none", "all", "outliers"\}: Values to overlay, at
+most 10,000 in a chart. A box draws its outliers by default, and a violin
+alone no points. Above 10,000 outliers the boxes stand alone, and a message
+gives the number; \code{"all"} stops the call above 10,000 values.}
 
 \item{point_size}{Numeric \verb{(0, Inf)}: Finite point diameter in pixels.}
 

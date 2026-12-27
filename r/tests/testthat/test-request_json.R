@@ -55,7 +55,10 @@ test_that("large data is written in the time of its size", {
     )),
     3
   )
-  expect_lt(elapsed(draw_boxplot(list(a = rnorm(n)), boxpoints = "all")), 3)
+  expect_lt(
+    elapsed(draw_boxplot(list(a = rnorm(10000L)), boxpoints = "all")),
+    3
+  )
   fit <- survival::survfit(survival::Surv(rexp(n), rbinom(n, 1L, 0.5)) ~ 1)
   expect_lt(elapsed(draw_survfit(fit)), 3)
 })

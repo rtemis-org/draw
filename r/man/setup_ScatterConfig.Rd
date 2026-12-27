@@ -37,7 +37,7 @@ setup_ScatterConfig(
   dat_path = NULL,
   origin = NULL,
   writer = NULL,
-  se_times = 1.96,
+  se_times = NULL,
   rsq = FALSE,
   diagonal = FALSE,
   diagonal_color = NULL,
@@ -92,7 +92,9 @@ algorithm name such as \code{"LINAD"}, which requires the rtemis package.
 \item{fit_per_group}{Logical: Fit each series. \code{FALSE} fits one curve over
 every group.}
 
-\item{se}{Logical: If TRUE, shade the interval of the fit's standard error.}
+\item{se}{Logical: Shade the pointwise 95\% confidence interval of each fit's
+mean. Algorithms without standard errors (every rtemis algorithm except
+GLM, GAM, and a few others) draw the curve alone.}
 
 \item{n_fit}{Integer \verb{[2, Inf)}: Points each fitted curve is evaluated at.}
 
@@ -142,10 +144,14 @@ config that already carries provenance.}
 \item{writer}{Optional Named character: Which interface wrote the config, as
 \code{name} and \code{version}.}
 
-\item{se_times}{Numeric \verb{[0, Inf)}: Multiplier of the standard error bounding
-the interval.}
+\item{se_times}{Optional Numeric \verb{[0, Inf)}: Multiplier of the standard error
+that bounds the interval. \code{NULL} gives the 95\% confidence interval. See
+Details.}
 
-\item{rsq}{Logical: Add each fit's R-squared to its legend entry.}
+\item{rsq}{Logical: Add each fit's R-squared to its legend entry. This
+describes the fit, not predictive performance against the identity line.
+A constant response has undefined R-squared, labeled \code{NA}. A fit of a
+family other than the Gaussian has none, and its entry states none.}
 
 \item{diagonal}{Logical: Draw the identity line within the axis limits.}
 

@@ -903,7 +903,7 @@ draw_line <- function(
   fit_params = NULL,
   fit_per_group = TRUE,
   se = TRUE,
-  se_times = 1.96,
+  se_times = NULL,
   rsq = FALSE,
   n_fit = 200L,
   fit_alpha = 0.25,
@@ -1560,7 +1560,8 @@ draw_pie <- function(
 #' and evaluation range extending three bandwidths beyond the data. Empty
 #' samples retain their identity without a curve. Singleton and constant
 #' samples require an explicit bandwidth; no spread is inferred for them.
-#' Missing groups are excluded, and infinite/nonnumeric observations rejected.
+#' Missing groups are excluded, nonnumeric observations are rejected, and an
+#' infinite value counts as a missing one.
 #'
 #' @param mode Character `{"overlap", "ridge"}`: Overlay samples or align rows
 #'   on common x and y scales. Ridge rows use sample names in place of a legend.
@@ -2211,8 +2212,7 @@ method(bar_input, class_any) <- function(x, y = NULL, order = "input") {
             is.numeric(v) &&
               !is.complex(v) &&
               is.null(dim(v)) &&
-              length(v) == length(x) &&
-              !any(is.infinite(v))
+              length(v) == length(x)
           },
           logical(1)
         )
@@ -2235,6 +2235,11 @@ method(bar_input, class_any) <- function(x, y = NULL, order = "input") {
       class = c("rtemis_value_error", "rtemis_input_error")
     )
   }
+  # An infinite value has no place on an axis: it counts as a missing one.
+  named <- if (is.list(y)) y else list(y = y)
+  report_infinite(named, names(named))
+  values <- lapply(values, function(v) replace(v, is.infinite(v), NA))
+  y <- if (is.list(y)) stats::setNames(values, names(y)) else values[[1L]]
   index <- if (order == "input") {
     seq_along(x)
   } else {

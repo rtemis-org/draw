@@ -270,6 +270,8 @@ describe("fitLabel", () => {
   it("joins fit_name and appends R²", () => {
     expect(fitLabel("a", { fit_name: "Linear" }, 0.25)).toBe("a - Linear");
     expect(fitLabel(null, { rsq: true }, null)).toBe("Fit (R² = NA)");
+    // A fit without an R², such as a binomial one, states none.
+    expect(fitLabel("a", { rsq: true, fit_name: "GLM" }, undefined)).toBe("a - GLM");
     expect(fitLabel("a", {}, 0.25)).toBe("a");
   });
 });
