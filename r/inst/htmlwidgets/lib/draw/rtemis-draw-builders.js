@@ -12546,6 +12546,21 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const fitted = world > 0 ? Math.log2(world / WORLD_SIZE) : zoom;
     return { center: [x, y], zoom: Math.min(zoom, fitted) };
   }
+  var latitudeOf = (share) => Math.atan(Math.sinh(2 * Math.PI * share)) * 180 / Math.PI;
+  var US_INSETS = {
+    "02": { scale: 0.17, from: [-188, 71.5], to: [-124.6, 31.4] },
+    "15": { scale: 1, from: [-160.4, 22.3], to: [-113.4, 28.3] }
+  };
+  function moveToInset(coordinates2, inset) {
+    if (typeof coordinates2[0] !== "number") {
+      return coordinates2.map((part) => moveToInset(part, inset));
+    }
+    const [longitude, latitude] = coordinates2;
+    const { scale, from, to } = inset;
+    const east = (longitude > 0 ? longitude - 360 : longitude) - from[0];
+    const south = mercator(from[1]) - mercator(latitude);
+    return [to[0] + scale * east, latitudeOf(mercator(to[1]) - scale * south)];
+  }
   function mapFeatures(topology, resolution, feature) {
     const name = CHOROPLETH_GEOMETRY[resolution].object;
     const object = topology.objects[name];
@@ -12556,6 +12571,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       const id = f.id === void 0 || f.id === null ? "" : String(f.id);
       f.properties = { ...f.properties ?? {}, joinId: id };
       if (id) ids.add(id);
+      const inset = resolution === "country" ? void 0 : US_INSETS[id.slice(0, 2)];
+      if (inset) {
+        const geometry = f.geometry;
+        geometry.coordinates = moveToInset(geometry.coordinates, inset);
+      }
     }
     return { features: collection, ids };
   }

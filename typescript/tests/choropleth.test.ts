@@ -279,7 +279,7 @@ describe("choroplethView", () => {
   });
 
   it.skipIf(!existsSync(usAtlas))(
-    "holds the contiguous states in the panel, and not Alaska and Hawaii",
+    "holds the 50 states and Washington, D.C., in the panel, with the insets",
     () => {
       const states = mapFeatures(JSON.parse(readFileSync(usAtlas, "utf8")), "state", feature);
       const pointsOf = (id: string) => {
@@ -287,10 +287,10 @@ describe("choroplethView", () => {
         const { coordinates } = (region as MapFeature).geometry as { coordinates: unknown[] };
         return coordinates.flat(3) as number[];
       };
-      // Alaska, Hawaii, and the territories, by FIPS code.
-      const far = new Set(["02", "15", "60", "66", "69", "72", "78"]);
+      // The territories, by FIPS code.
+      const far = new Set(["60", "66", "69", "72", "78"]);
       const near = [...states.ids].filter((id) => !far.has(id));
-      expect(near).toHaveLength(49);
+      expect(near).toHaveLength(51);
       for (const [width, height] of [
         [420, 320],
         [300, 600],
@@ -311,20 +311,58 @@ describe("choroplethView", () => {
           expect(up).toBeLessThan(height / 2);
           // One side sets the zoom, up to the padding of 8 pixels.
           expect(Math.min(width / 2 - across, height / 2 - up)).toBeLessThan(10);
-          expect(Math.abs(offsetIn(view, [-157.8, 21.3])[0])).toBeGreaterThan(across);
         }
       }
     },
   );
 });
 
+/** West, south, east, and north of a region. */
+const boxOf = ({ geometry }: MapFeature) => {
+  const flat = (geometry as { coordinates: unknown[] }).coordinates.flat(3) as number[];
+  const [lon, lat] = [0, 1].map((k) => flat.filter((_, i) => i % 2 === k)) as [number[], number[]];
+  return [Math.min(...lon), Math.min(...lat), Math.max(...lon), Math.max(...lat)] as const;
+};
+
 describe.skipIf(!existsSync(usAtlas))("mapFeatures", () => {
+  it("draws Alaska and Hawaii as insets that cover no other state", () => {
+    const topology = JSON.parse(readFileSync(usAtlas, "utf8"));
+    for (const resolution of ["state", "county"] as const) {
+      const { features } = mapFeatures(topology, resolution, feature).features;
+      const isInset = (f: MapFeature) => /^(02|15)/.test(f.properties.joinId);
+      const insets = features.filter(isInset);
+      expect(insets).toHaveLength(resolution === "state" ? 2 : 34);
+      for (const [west, south, east, north] of insets.map(boxOf)) {
+        expect(west).toBeGreaterThan(-124.8);
+        expect(south).toBeGreaterThan(24.5);
+        expect(east).toBeLessThan(-107.5);
+        expect(north).toBeLessThan(31.5);
+      }
+      const points = features
+        .filter((f) => !isInset(f))
+        .flatMap((f) => (f.geometry as { coordinates: unknown[] }).coordinates.flat(3) as number[]);
+      const covered = points.some(
+        (lon, i) => i % 2 === 0 && lon < -107.5 && lon > -124.8 && (points[i + 1] as number) < 31.3,
+      );
+      expect(covered).toBe(false);
+    }
+    // Each keeps its shape: Hawaii at its size, and Alaska with the Aleutian
+    // Islands beyond the antimeridian at its western end.
+    const [alaska, hawaii] = mapFeatures(topology, "state", feature)
+      .features.features.filter((f) => /^(02|15)$/.test(f.properties.joinId))
+      .map(boxOf);
+    expect((hawaii?.[2] ?? 0) - (hawaii?.[0] ?? 0)).toBeCloseTo(5.4, 1);
+    expect((alaska?.[2] ?? 0) - (alaska?.[0] ?? 0)).toBeCloseTo(0.17 * 57.5, 1);
+  });
+
   it("decodes a resolution's regions with their join ids", () => {
     const topology = JSON.parse(readFileSync(usAtlas, "utf8"));
     const states = mapFeatures(topology, "state", feature);
     expect(states.ids.has("06")).toBe(true);
     const ca = states.features.features.find((f) => f.properties.joinId === "06");
     expect(ca?.properties.name).toBe("California");
+    // California stays at its place.
+    expect(boxOf(ca as MapFeature)[0]).toBeCloseTo(-124.4, 1);
     expect(() => mapFeatures(topology, "country", feature)).toThrow(
       "The map geometry has no object 'countries'.",
     );

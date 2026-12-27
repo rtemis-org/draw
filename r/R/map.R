@@ -357,11 +357,8 @@ load_map_geometry <- function(resolution) {
   )
 }
 
-# The states and territories outside the view on which a map of the United
-# States opens, with the keys of each: its FIPS code, abbreviation, and name.
+# The territories outside the view on which a map of the United States opens, with the keys of each: its FIPS code, abbreviation, and name.
 map_far_states <- c(
-  Alaska = "0?2|AK|Alaska",
-  Hawaii = "15|HI|Hawaii",
   "American Samoa" = "60|AS|American Samoa",
   Guam = "66|GU|Guam",
   "the Northern Mariana Islands" = "69|MP|Commonwealth of the Northern Mariana Islands",
@@ -369,7 +366,7 @@ map_far_states <- c(
   "the U.S. Virgin Islands" = "78|VI|United States Virgin Islands"
 )
 
-# Names, in a message, the states and territories outside that view of which a
+# Names, in a message, the territories outside that view of which a
 # region of `model`, a list, has a value.
 report_far_regions <- function(model) {
   resolution <- model[["resolution"]] %||% "country"
@@ -387,7 +384,7 @@ report_far_regions <- function(model) {
   far <- vapply(keys, \(k) any(grepl(k, given, ignore.case = TRUE)), NA)
   if (any(far)) {
     msg(
-      "The map opens on the 48 contiguous states and Washington, D.C. Values",
+      "The map opens on the 50 states and Washington, D.C. Values",
       paste0("outside: ", toString(names(map_far_states)[far]), "."),
       "Drag the map to see them; an exported file leaves them out."
     )
@@ -662,10 +659,11 @@ draw_map <- function(
 #' abbreviation / full name for US states (5-digit FIPS for counties). The
 #' browser's console names the keys without a region.
 #'
-#' A map of states or counties opens on the 48 contiguous states and
-#' Washington, D.C. A message names the other states and territories that have
-#' values: a reader drags the map to see them, and an exported file leaves them
-#' out.
+#' A map of states or counties opens on the 50 states and Washington, D.C.
+#' Alaska, reduced in size, and Hawaii are insets at the lower left, which move
+#' and grow with the rest of the map. A message names the territories, such as
+#' Puerto Rico, that have values: a reader drags the map to see them, and an
+#' exported file leaves them out.
 #'
 #' @param x Data frame: One row per region.
 #' @param location Character: Name of the column holding the location key

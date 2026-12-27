@@ -124,8 +124,8 @@ export interface MapGeometry {
   readonly bounds: readonly [number, number, number, number] | null;
 }
 
-// The bounds are those of the contiguous United States. Alaska and Hawaii lie
-// outside: a view that held them would shrink the other 48 states.
+// The bounds are those of the contiguous United States, within which the
+// insets of Alaska and Hawaii lie as well (`US_INSETS`).
 const UNITED_STATES = {
   center: [-96, 38],
   zoom: 2.6,
@@ -174,6 +174,39 @@ export function choroplethView(
   return { center: [x, y], zoom: Math.min(zoom, fitted) };
 }
 
+/** The latitude of a share of the world's width north of the equator, {@link mercator} inverted. */
+const latitudeOf = (share: number) => (Math.atan(Math.sinh(2 * Math.PI * share)) * 180) / Math.PI;
+
+/** Where a map of the United States draws a state that lies far from the others. */
+interface Inset {
+  /** The size on the map, as a share of that at the state's own place. */
+  readonly scale: number;
+  /** The north-west corner of the state (longitude, latitude), west of -180 beyond the antimeridian. */
+  readonly from: readonly [number, number];
+  /** The north-west corner of the inset. */
+  readonly to: readonly [number, number];
+}
+
+// Alaska and Hawaii, by FIPS code, south of California and Arizona and west of
+// Texas, as in d3's `geoAlbersUsa()`.
+const US_INSETS: Readonly<Record<string, Inset>> = {
+  "02": { scale: 0.17, from: [-188, 71.5], to: [-124.6, 31.4] },
+  "15": { scale: 1, from: [-160.4, 22.3], to: [-113.4, 28.3] },
+};
+
+/** Moves and scales GeoJSON coordinates of any depth in the plane of the map. */
+function moveToInset(coordinates: unknown[], inset: Inset): unknown[] {
+  if (typeof coordinates[0] !== "number") {
+    return coordinates.map((part) => moveToInset(part as unknown[], inset));
+  }
+  const [longitude, latitude] = coordinates as [number, number];
+  const { scale, from, to } = inset;
+  // The western Aleutian Islands lie beyond the antimeridian.
+  const east = (longitude > 0 ? longitude - 360 : longitude) - from[0];
+  const south = mercator(from[1]) - mercator(latitude);
+  return [to[0] + scale * east, latitudeOf(mercator(to[1]) - scale * south)];
+}
+
 /** A GeoJSON feature of the map, its geometry id copied to `properties.joinId`. */
 export interface MapFeature {
   readonly type: "Feature";
@@ -192,6 +225,8 @@ export interface MapFeatures {
  * The regions of a resolution from a TopoJSON topology, decoded by the host's
  * `feature` from `topojson-client`. Each feature carries its geometry id as
  * `properties.joinId`, the key a MapLibre source promotes and a join matches.
+ * Alaska and Hawaii are insets at the lower left of a map of states or
+ * counties: their coordinates are those of the inset and not of the state.
  */
 export function mapFeatures(
   topology: { readonly objects: Readonly<Record<string, unknown>> },
@@ -210,6 +245,12 @@ export function mapFeatures(
     const id = f.id === undefined || f.id === null ? "" : String(f.id);
     f.properties = { ...(f.properties ?? {}), joinId: id };
     if (id) ids.add(id);
+    // A county's id begins with that of its state.
+    const inset = resolution === "country" ? undefined : US_INSETS[id.slice(0, 2)];
+    if (inset) {
+      const geometry = f.geometry as { coordinates: unknown[] };
+      geometry.coordinates = moveToInset(geometry.coordinates, inset);
+    }
   }
   return { features: collection, ids };
 }

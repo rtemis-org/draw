@@ -235,18 +235,21 @@ test_that("draw_choropleth embeds the US geometry for state / county resolutions
   expect_equal(wc$x$geo$object, "counties")
 })
 
-test_that("a map names the states with values outside the view it opens on", {
+test_that("a map names the territories with values outside the view it opens on", {
   draw_us <- function(keys, resolution, v = seq_along(keys)) {
     draw_choropleth(data.frame(k = keys, v = v), "k", "v", resolution)
   }
   expect_message(
-    draw_us(c("CA", "ak", " Hawaii "), "state"),
-    "outside: Alaska, Hawaii."
+    draw_us(c("CA", "pr", " Guam "), "state"),
+    "outside: Guam, Puerto Rico."
   )
-  expect_message(draw_us(c("6", "2"), "state"), "outside: Alaska.")
-  expect_message(draw_us(c("06075", "2020"), "county"), "outside: Alaska.")
-  expect_no_message(draw_us(c("CA", "DC", "AK"), "state", c(1, 2, NA)))
-  expect_no_message(draw_us(c("12015", "20015"), "county"))
+  expect_message(draw_us(c("6", "72"), "state"), "outside: Puerto Rico.")
+  expect_message(
+    draw_us(c("06075", "72001"), "county"),
+    "outside: Puerto Rico."
+  )
+  expect_no_message(draw_us(c("CA", "AK", "PR"), "state", c(1, 2, NA)))
+  expect_no_message(draw_us(c("2020", "15001"), "county"))
   expect_no_message(draw_us("USA", "country"))
 })
 

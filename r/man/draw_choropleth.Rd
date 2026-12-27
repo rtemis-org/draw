@@ -104,10 +104,11 @@ accepts ISO-A3 / ISO-A2 / country code for countries, and FIPS / postal
 abbreviation / full name for US states (5-digit FIPS for counties). The
 browser's console names the keys without a region.
 
-A map of states or counties opens on the 48 contiguous states and
-Washington, D.C. A message names the other states and territories that have
-values: a reader drags the map to see them, and an exported file leaves them
-out.
+A map of states or counties opens on the 50 states and Washington, D.C.
+Alaska, reduced in size, and Hawaii are insets at the lower left, which move
+and grow with the rest of the map. A message names the territories, such as
+Puerto Rico, that have values: a reader drags the map to see them, and an
+exported file leaves them out.
 }
 \examples{
 # Country choropleth from ISO-A3 codes
