@@ -144,3 +144,21 @@ test_that("the legend states an R-squared of a Gaussian fit alone", {
   expect_match(name(response), "R\u00b2 = ")
   expect_no_match(name(event, list(family = "binomial")), "R\u00b2")
 })
+
+test_that("a loess fit to few rows draws its curve without a band", {
+  x <- c(1, 2, 3, 4, 5, 6)
+  y <- c(2, 1, 4, 3, 6, 5)
+  for (n in 4:6) {
+    curve <- suppressWarnings(fit_model_values(
+      data.frame(x = x[seq_len(n)]),
+      y[seq_len(n)],
+      data.frame(x = c(1, 2.5)),
+      "loess",
+      TRUE,
+      NULL
+    ))
+    expect_true(all(is.finite(curve[["fitted"]])))
+    expect_null(curve[["lower"]])
+    expect_null(curve[["upper"]])
+  }
+})

@@ -310,7 +310,8 @@ se_quantile <- function(model, df = NULL) {
     }
     df <- model[["df.residual"]]
   }
-  if (df > 0) stats::qt(0.975, df) else NaN
+  # The approximated degrees of freedom of a loess fit to few rows are not a number.
+  if (isTRUE(df > 0)) stats::qt(0.975, df) else NaN
 } # /rtemis.draw::se_quantile
 
 
