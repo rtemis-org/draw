@@ -9,8 +9,10 @@ import {
   type ChoroplethColormap,
   choroplethColor,
   choroplethFillExpression,
+  choroplethView,
   joinChoropleth,
   type MapClassification,
+  type MapFeature,
   type MapModel,
   mapFeatures,
 } from "../src/charts/choropleth/config.ts";
@@ -247,6 +249,74 @@ describe("joinChoropleth", () => {
 });
 
 const usAtlas = join(__dirname, "../../r/inst/htmlwidgets/lib/geo/us-10m.topo.json");
+
+/** The distance in pixels of a point right of and below the center of a view. */
+const offsetIn = ({ center, zoom }: ReturnType<typeof choroplethView>, [lon, lat]: number[]) => {
+  const world = 512 * 2 ** zoom;
+  const north = (v: number) => Math.asinh(Math.tan((v * Math.PI) / 180)) / (2 * Math.PI);
+  return [
+    (((lon as number) - center[0]) / 360) * world,
+    (north(center[1]) - north(lat as number)) * world,
+  ] as const;
+};
+
+describe("choroplethView", () => {
+  it("opens a panel with room at the resolution's own zoom", () => {
+    expect(choroplethView("state", 800, 600)).toEqual({ center: [-96, 38], zoom: 2.6 });
+    expect(choroplethView("country", 800, 600)).toEqual({ center: [0, 20], zoom: 0.4 });
+  });
+
+  it("fits the width of the world to a narrow panel, whatever its height", () => {
+    for (const height of [100, 320]) {
+      const view = choroplethView("country", 420, height);
+      expect(offsetIn(view, [180, 0])[0]).toBeCloseTo(210, 6);
+    }
+  });
+
+  it("keeps the own zoom in a panel without a size", () => {
+    expect(choroplethView("state", 0, 0).zoom).toBe(2.6);
+    expect(choroplethView("country", 0, 0).zoom).toBe(0.4);
+  });
+
+  it.skipIf(!existsSync(usAtlas))(
+    "holds the contiguous states in the panel, and not Alaska and Hawaii",
+    () => {
+      const states = mapFeatures(JSON.parse(readFileSync(usAtlas, "utf8")), "state", feature);
+      const pointsOf = (id: string) => {
+        const region = states.features.features.find((f) => f.properties.joinId === id);
+        const { coordinates } = (region as MapFeature).geometry as { coordinates: unknown[] };
+        return coordinates.flat(3) as number[];
+      };
+      // Alaska, Hawaii, and the territories, by FIPS code.
+      const far = new Set(["02", "15", "60", "66", "69", "72", "78"]);
+      const near = [...states.ids].filter((id) => !far.has(id));
+      expect(near).toHaveLength(49);
+      for (const [width, height] of [
+        [420, 320],
+        [300, 600],
+        [900, 150],
+      ] as const) {
+        for (const resolution of ["state", "county"] as const) {
+          const view = choroplethView(resolution, width, height);
+          expect(view.zoom).toBeLessThan(2.6);
+          let [across, up] = [0, 0];
+          for (const flat of near.map(pointsOf)) {
+            for (let i = 0; i < flat.length; i += 2) {
+              const [x, y] = offsetIn(view, flat.slice(i, i + 2));
+              across = Math.max(across, Math.abs(x));
+              up = Math.max(up, Math.abs(y));
+            }
+          }
+          expect(across).toBeLessThan(width / 2);
+          expect(up).toBeLessThan(height / 2);
+          // One side sets the zoom, up to the padding of 8 pixels.
+          expect(Math.min(width / 2 - across, height / 2 - up)).toBeLessThan(10);
+          expect(Math.abs(offsetIn(view, [-157.8, 21.3])[0])).toBeGreaterThan(across);
+        }
+      }
+    },
+  );
+});
 
 describe.skipIf(!existsSync(usAtlas))("mapFeatures", () => {
   it("decodes a resolution's regions with their join ids", () => {

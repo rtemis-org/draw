@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildSurvivalOption,
   layoutSurvivalRisk,
+  type SurvivalAppearance,
   type SurvivalData,
   survivalMedian,
 } from "../src/charts/survival/config.ts";
@@ -66,6 +67,29 @@ describe("buildSurvivalOption", () => {
     ]);
     expect(series[4]).toMatchObject({ step: "end" });
     expect(series[5]?.data).toEqual([{ value: [5, 0], name: "Median 5" }]);
+  });
+
+  it("outlines the labels in the opaque color behind them", () => {
+    const labels = (appearance: SurvivalAppearance) =>
+      seriesOf(buildSurvivalOption(data, { landmarks: [1] }, appearance))
+        .filter((s) => s.label)
+        .map((s) => s.label as { opacity: number; textBorderColor?: string });
+    const outlines = (appearance: SurvivalAppearance) => [
+      ...new Set(labels(appearance).map((l) => l.textBorderColor)),
+    ];
+    expect(labels({}).length).toBeGreaterThan(1);
+    expect(labels({}).every((l) => l.opacity === 1)).toBe(true);
+    // Without the background or the scheme, the color behind is unknown.
+    expect(outlines({})).toEqual([undefined]);
+    expect(outlines({ dark: false })).toEqual(["#ffffff"]);
+    expect(outlines({ dark: true })).toEqual(["#181818"]);
+    expect(outlines({ dark: false, background: "#fff8e7" })).toEqual(["#fff8e7"]);
+    expect(outlines({ dark: false, background: "ivory" })).toEqual(["ivory"]);
+    for (const background of ["transparent", "rgba(0, 0, 0, 0)", "#FFFFFF00"]) {
+      expect(outlines({ dark: false, background })).toEqual(["#ffffff"]);
+      expect(outlines({ dark: true, background })).toEqual(["#181818"]);
+    }
+    expect(outlines({ dark: false, background: "rgba(0, 0, 0, 0.5)" })).toEqual(["#808080"]);
   });
 
   it("labels landmark survival as a percent within each curve's range", () => {

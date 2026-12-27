@@ -123,6 +123,7 @@ var RtemisDraw = (() => {
     choroplethColor: () => choroplethColor,
     choroplethFillExpression: () => choroplethFillExpression,
     choroplethTheme: () => choroplethTheme,
+    choroplethView: () => choroplethView,
     classCount: () => classCount,
     colorRamp: () => colorRamp,
     confusionHeight: () => confusionHeight,
@@ -11070,6 +11071,90 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     };
   }
 
+  // src/theme/backends.ts
+  function overlayBackground(dark) {
+    return dark ? "rgba(40,40,40,0.85)" : "rgba(255,255,255,0.85)";
+  }
+  function networkTheme(tokens) {
+    const dark = tokens.scheme === "dark";
+    return {
+      palette: [...tokens.palette],
+      positive_color: tokens.positive_color,
+      negative_color: tokens.negative_color,
+      label_color: tokens.fg_color,
+      font_family: fontStack(tokens.font_family),
+      scheme: tokens.scheme,
+      background: tokens.bg_color,
+      tooltip_background: overlayBackground(dark)
+    };
+  }
+  function choroplethTheme(tokens) {
+    const dark = tokens.scheme === "dark";
+    return {
+      scheme: tokens.scheme,
+      background: tokens.bg_color,
+      foreground: tokens.fg_color,
+      font_family: fontStack(tokens.font_family),
+      overlay: {
+        background: overlayBackground(dark),
+        foreground: tokens.fg_color,
+        muted: dark ? "rgba(230,230,230,0.7)" : "rgba(26,26,26,0.65)"
+      }
+    };
+  }
+  var DIAGRAM_GRAYS = Object.freeze({
+    light: Object.freeze({
+      muted: "#6e6e6e",
+      line: "#5c5c5c",
+      surface: "#f3f3f3",
+      "surface-alt": "#e6e6e6",
+      border: "#8a8a8a"
+    }),
+    dark: Object.freeze({
+      muted: "#999999",
+      line: "#a3a3a3",
+      surface: "#232323",
+      "surface-alt": "#2e2e2e",
+      border: "#6a6a6a"
+    })
+  });
+  var DIAGRAM_SERIES = 8;
+  function hex6(color) {
+    let h = color.trim().replace("#", "");
+    if (h.length === 3) h = [...h].map((c) => c + c).join("");
+    return /^[0-9a-f]{6}$/i.test(h) ? h.toLowerCase() : null;
+  }
+  function flattenColor(color, background) {
+    const m = /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+)\s*)?\)$/i.exec(
+      color.trim()
+    );
+    if (!m) return color;
+    const a = m[4] === void 0 ? 1 : Number(m[4]);
+    const base = hex6(background) ?? "ffffff";
+    const channels2 = [m[1], m[2], m[3]].map((c, i) => {
+      const under = Number.parseInt(base.slice(2 * i, 2 * i + 2), 16);
+      const v = Math.round(a * Number(c) + (1 - a) * under);
+      return Math.max(0, Math.min(255, v)).toString(16).padStart(2, "0");
+    });
+    return `#${channels2.join("")}`;
+  }
+  function diagramTheme(tokens) {
+    const out = {
+      bg: tokens.bg_color,
+      fg: flattenColor(tokens.fg_color, tokens.bg_color),
+      ...DIAGRAM_GRAYS[tokens.scheme],
+      font: fontStack(tokens.font_family)
+    };
+    const palette = tokens.palette;
+    if (palette.length > 0) {
+      for (let i = 0; i < DIAGRAM_SERIES; i++) {
+        out[`series-${i + 1}`] = palette[i % palette.length];
+      }
+      out.accent = palette[0];
+    }
+    return out;
+  }
+
   // src/charts/survival/renderers.ts
   var NAME_MARGIN = 4;
   var SURVIVAL_RISK = "rtemis.survival_risk.v1";
@@ -11328,6 +11413,14 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     "xlab",
     "ylab"
   ]);
+  var OUTLINE_WIDTH = 3;
+  function outlineColor({ background, dark }) {
+    if (background === void 0 && dark === void 0) return void 0;
+    const theme = (dark ? darkThemeTokens() : lightThemeTokens()).bg_color;
+    if (background === void 0 || background === "transparent") return theme;
+    const channels2 = channelsOf(background);
+    return channels2 ? flattenColor(`rgba(${channels2.join(",")})`, theme) : background;
+  }
   function survivalMedian(curve) {
     const tol = Math.sqrt(Number.EPSILON);
     const s = curve.survival;
@@ -11363,6 +11456,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const colors = palette.length > 0 ? palette : appearance.palette ?? [];
     const colorOf = (i) => colors.length > 0 ? colors[i % colors.length] : void 0;
     const styled = (color) => color ? { color } : {};
+    const outline = outlineColor(appearance);
+    const legible = {
+      opacity: 1,
+      ...outline ? { textBorderColor: outline, textBorderWidth: OUTLINE_WIDTH } : {}
+    };
     const names = curves.map((c, i) => c.name ?? (curves.length > 1 ? `Curve ${i + 1}` : "Survival"));
     let lo = Number.POSITIVE_INFINITY;
     let hi = Number.NEGATIVE_INFINITY;
@@ -11503,7 +11601,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
             verticalAlign: "bottom",
             formatter: "{b}",
             color: "inherit",
-            fontSize: 11
+            fontSize: 11,
+            ...legible
           },
           z: 5
         });
@@ -11537,7 +11636,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
             align: "left",
             verticalAlign: "bottom",
             formatter: "{b}",
-            color: "inherit"
+            color: "inherit",
+            ...legible
           },
           z: 5
         });
@@ -12420,11 +12520,32 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     "tooltip_position",
     "value_label"
   ]);
+  var UNITED_STATES = {
+    center: [-96, 38],
+    zoom: 2.6,
+    bounds: [-124.8, 24.5, -66.9, 49.4]
+  };
   var CHOROPLETH_GEOMETRY = Object.freeze({
-    country: { object: "countries", center: [0, 20], zoom: 0.4 },
-    state: { object: "states", center: [-96, 38], zoom: 2.6 },
-    county: { object: "counties", center: [-96, 38], zoom: 2.6 }
+    country: { object: "countries", center: [0, 20], zoom: 0.4, bounds: null },
+    state: { object: "states", ...UNITED_STATES },
+    county: { object: "counties", ...UNITED_STATES }
   });
+  var WORLD_SIZE = 512;
+  var VIEW_PADDING = 8;
+  var mercator = (latitude) => Math.asinh(Math.tan(latitude * Math.PI / 180)) / (2 * Math.PI);
+  function choroplethView(resolution, width, height) {
+    const { center, zoom, bounds } = CHOROPLETH_GEOMETRY[resolution];
+    const [x, y] = center;
+    let world = width;
+    if (bounds) {
+      const [west, south, east, north] = bounds;
+      const across = Math.max(x - west, east - x) / 360;
+      const up = Math.max(mercator(north) - mercator(y), mercator(y) - mercator(south));
+      world = Math.min((width / 2 - VIEW_PADDING) / across, (height / 2 - VIEW_PADDING) / up);
+    }
+    const fitted = world > 0 ? Math.log2(world / WORLD_SIZE) : zoom;
+    return { center: [x, y], zoom: Math.min(zoom, fitted) };
+  }
   function mapFeatures(topology, resolution, feature) {
     const name = CHOROPLETH_GEOMETRY[resolution].object;
     const object = topology.objects[name];
@@ -13935,90 +14056,6 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       });
     }
     return option;
-  }
-
-  // src/theme/backends.ts
-  function overlayBackground(dark) {
-    return dark ? "rgba(40,40,40,0.85)" : "rgba(255,255,255,0.85)";
-  }
-  function networkTheme(tokens) {
-    const dark = tokens.scheme === "dark";
-    return {
-      palette: [...tokens.palette],
-      positive_color: tokens.positive_color,
-      negative_color: tokens.negative_color,
-      label_color: tokens.fg_color,
-      font_family: fontStack(tokens.font_family),
-      scheme: tokens.scheme,
-      background: tokens.bg_color,
-      tooltip_background: overlayBackground(dark)
-    };
-  }
-  function choroplethTheme(tokens) {
-    const dark = tokens.scheme === "dark";
-    return {
-      scheme: tokens.scheme,
-      background: tokens.bg_color,
-      foreground: tokens.fg_color,
-      font_family: fontStack(tokens.font_family),
-      overlay: {
-        background: overlayBackground(dark),
-        foreground: tokens.fg_color,
-        muted: dark ? "rgba(230,230,230,0.7)" : "rgba(26,26,26,0.65)"
-      }
-    };
-  }
-  var DIAGRAM_GRAYS = Object.freeze({
-    light: Object.freeze({
-      muted: "#6e6e6e",
-      line: "#5c5c5c",
-      surface: "#f3f3f3",
-      "surface-alt": "#e6e6e6",
-      border: "#8a8a8a"
-    }),
-    dark: Object.freeze({
-      muted: "#999999",
-      line: "#a3a3a3",
-      surface: "#232323",
-      "surface-alt": "#2e2e2e",
-      border: "#6a6a6a"
-    })
-  });
-  var DIAGRAM_SERIES = 8;
-  function hex6(color) {
-    let h = color.trim().replace("#", "");
-    if (h.length === 3) h = [...h].map((c) => c + c).join("");
-    return /^[0-9a-f]{6}$/i.test(h) ? h.toLowerCase() : null;
-  }
-  function flattenColor(color, background) {
-    const m = /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+)\s*)?\)$/i.exec(
-      color.trim()
-    );
-    if (!m) return color;
-    const a = m[4] === void 0 ? 1 : Number(m[4]);
-    const base = hex6(background) ?? "ffffff";
-    const channels2 = [m[1], m[2], m[3]].map((c, i) => {
-      const under = Number.parseInt(base.slice(2 * i, 2 * i + 2), 16);
-      const v = Math.round(a * Number(c) + (1 - a) * under);
-      return Math.max(0, Math.min(255, v)).toString(16).padStart(2, "0");
-    });
-    return `#${channels2.join("")}`;
-  }
-  function diagramTheme(tokens) {
-    const out = {
-      bg: tokens.bg_color,
-      fg: flattenColor(tokens.fg_color, tokens.bg_color),
-      ...DIAGRAM_GRAYS[tokens.scheme],
-      font: fontStack(tokens.font_family)
-    };
-    const palette = tokens.palette;
-    if (palette.length > 0) {
-      for (let i = 0; i < DIAGRAM_SERIES; i++) {
-        out[`series-${i + 1}`] = palette[i % palette.length];
-      }
-      out.accent = palette[0];
-    }
-    return out;
   }
 
   // src/index.ts

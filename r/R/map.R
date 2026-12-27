@@ -301,34 +301,26 @@ S7::method(to_list, MapLibreOption) <- function(x, ...) {
 #' Load a vendored TopoJSON geometry for a resolution
 #'
 #' Reads the admin-boundary TopoJSON shipped in `inst/htmlwidgets/lib/geo/` for
-#' the given resolution and returns it (as a raw JSON string) plus the camera /
-#' object metadata the renderer needs. Mirrors `GEO_SOURCES` in rtemislive's
-#' `choroplethGeo.ts`.
+#' the given resolution and returns it (as a raw JSON string) with the name of its
+#' object. The renderer takes the view from `choroplethView()` of `@rtemis/draw`.
 #'
 #' @param resolution Character \{"country", "state", "county"\}: Resolution.
-#' @return Named list: `topojson` (string), `object` (string), `center`
-#'   (numeric length 2), `zoom` (number).
+#' @return Named list: `topojson` (string), `object` (string).
 #' @keywords internal
 #' @noRd
 load_map_geometry <- function(resolution) {
   sources <- list(
     country = list(
       file = "countries.topo.json",
-      object = "countries",
-      center = c(0, 20),
-      zoom = 0.4
+      object = "countries"
     ),
     state = list(
       file = "us-10m.topo.json",
-      object = "states",
-      center = c(-96, 38),
-      zoom = 2.6
+      object = "states"
     ),
     county = list(
       file = "us-10m.topo.json",
-      object = "counties",
-      center = c(-96, 38),
-      zoom = 2.6
+      object = "counties"
     )
   )
   src <- sources[[resolution]]
@@ -361,9 +353,7 @@ load_map_geometry <- function(resolution) {
   Encoding(topojson) <- "UTF-8"
   list(
     topojson = topojson,
-    object = src[["object"]],
-    center = src[["center"]],
-    zoom = src[["zoom"]]
+    object = src[["object"]]
   )
 }
 

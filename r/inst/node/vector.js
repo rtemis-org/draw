@@ -83,9 +83,11 @@ function graphSVG(x) {
 }
 // MapLibre MercatorTransform.defaultConstrain: the world fills the viewport
 // vertically; the camera is clamped at the poles. Longitude world copies repeat.
+// The view is that of the widget, `choroplethView()`.
 function mapCamera(x) {
-  const geo=x.geo || {}, center=geo.center || [0,20];
-  const world=Math.max(x.height,512*2**(geo.zoom ?? 0.4));
+  const resolution=(x.model || {}).resolution || (x.config || {}).resolution || 'country';
+  const {center,zoom}=builders.choroplethView(resolution,x.width,x.height);
+  const world=Math.max(x.height,512*2**zoom);
   const lat=Math.max(-85.051129,Math.min(85.051129,center[1]));
   const cy=(180-180/Math.PI*Math.log(Math.tan(Math.PI/4+lat*Math.PI/360)))/360;
   return {world, cx:(center[0]+180)/360, cy:Math.max(x.height/2/world,Math.min(1-x.height/2/world,cy))};

@@ -112,17 +112,67 @@ export interface MapModel {
   readonly tooltipFields?: readonly string[] | null;
 }
 
-/** The TopoJSON object, initial center (longitude, latitude), and zoom of each resolution. */
-export const CHOROPLETH_GEOMETRY: Readonly<
-  Record<
-    MapResolution,
-    { readonly object: string; readonly center: readonly [number, number]; readonly zoom: number }
-  >
-> = Object.freeze({
-  country: { object: "countries", center: [0, 20], zoom: 0.4 },
-  state: { object: "states", center: [-96, 38], zoom: 2.6 },
-  county: { object: "counties", center: [-96, 38], zoom: 2.6 },
+/** What a resolution draws, and where its map opens. */
+export interface MapGeometry {
+  /** The TopoJSON object. */
+  readonly object: string;
+  /** The initial center (longitude, latitude). */
+  readonly center: readonly [number, number];
+  /** The initial zoom, the closest at which {@link choroplethView} opens the map. */
+  readonly zoom: number;
+  /** West, south, east, and north of the regions that open in view; `null` for the whole width of the world. */
+  readonly bounds: readonly [number, number, number, number] | null;
+}
+
+// The bounds are those of the contiguous United States. Alaska and Hawaii lie
+// outside: a view that held them would shrink the other 48 states.
+const UNITED_STATES = {
+  center: [-96, 38],
+  zoom: 2.6,
+  bounds: [-124.8, 24.5, -66.9, 49.4],
+} as const;
+
+/** The TopoJSON object and the initial view of each resolution. */
+export const CHOROPLETH_GEOMETRY: Readonly<Record<MapResolution, MapGeometry>> = Object.freeze({
+  country: { object: "countries", center: [0, 20], zoom: 0.4, bounds: null },
+  state: { object: "states", ...UNITED_STATES },
+  county: { object: "counties", ...UNITED_STATES },
 });
+
+/** The width in pixels of the Web Mercator world at zoom 0 (MapLibre's tile size). */
+const WORLD_SIZE = 512;
+/** Pixels between the regions in view and the edges of the panel. */
+const VIEW_PADDING = 8;
+
+/** A latitude in Web Mercator, as a share of the world's width north of the equator. */
+const mercator = (latitude: number) =>
+  Math.asinh(Math.tan((latitude * Math.PI) / 180)) / (2 * Math.PI);
+
+/**
+ * The initial view of a map in a panel of `width` by `height` pixels: the
+ * center and the zoom of the resolution, zoomed out where the panel would cut
+ * the regions of its bounds. The world is fitted to the width alone, since a
+ * view of its whole height would repeat countries beside it.
+ */
+export function choroplethView(
+  resolution: MapResolution,
+  width: number,
+  height: number,
+): { center: [number, number]; zoom: number } {
+  const { center, zoom, bounds } = CHOROPLETH_GEOMETRY[resolution];
+  const [x, y] = center;
+  // The largest world, in pixels, that leaves the regions in the panel.
+  let world = width;
+  if (bounds) {
+    const [west, south, east, north] = bounds;
+    const across = Math.max(x - west, east - x) / 360;
+    const up = Math.max(mercator(north) - mercator(y), mercator(y) - mercator(south));
+    world = Math.min((width / 2 - VIEW_PADDING) / across, (height / 2 - VIEW_PADDING) / up);
+  }
+  // A panel without a size, such as one of a hidden tab, takes the initial zoom.
+  const fitted = world > 0 ? Math.log2(world / WORLD_SIZE) : zoom;
+  return { center: [x, y], zoom: Math.min(zoom, fitted) };
+}
 
 /** A GeoJSON feature of the map, its geometry id copied to `properties.joinId`. */
 export interface MapFeature {

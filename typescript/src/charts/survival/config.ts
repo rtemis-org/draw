@@ -1,8 +1,10 @@
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
+import { channelsOf } from "../../shared/color.ts";
 import { ddSci, formatNumber } from "../../shared/format.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { progressive } from "../../shared/progressive.ts";
 import { asArray, type ColumnNames } from "../../shared/source.ts";
+import { flattenColor } from "../../theme/backends.ts";
 import {
   darkThemeTokens,
   lightThemeTokens,
@@ -141,8 +143,28 @@ export interface SurvivalAppearance {
   readonly textColor?: string;
   /** The chart is drawn on a dark background. */
   readonly dark?: boolean;
+  /**
+   * The background of the chart, which outlines the labels of the medians and
+   * of the landmarks where a curve crosses them. One that shows what is under
+   * the chart is composited over that of the light or dark theme, as `dark`
+   * says. Without either member the labels have no outline.
+   */
+  readonly background?: string;
   /** The theme's neutral color (`neutral_color`); unset is rtemis.draw's, `SIGN_COLORS.neutral`. */
   readonly neutral?: string;
+}
+
+/** The width in pixels of the outline of a label, half of it outside the letters. */
+const OUTLINE_WIDTH = 3;
+
+/** The opaque color behind the labels, or none where the host states neither the background nor the scheme. */
+function outlineColor({ background, dark }: SurvivalAppearance): string | undefined {
+  if (background === undefined && dark === undefined) return undefined;
+  const theme = (dark ? darkThemeTokens() : lightThemeTokens()).bg_color;
+  if (background === undefined || background === "transparent") return theme;
+  const channels = channelsOf(background);
+  // A color name is opaque.
+  return channels ? flattenColor(`rgba(${channels.join(",")})`, theme) : background;
 }
 
 /**
@@ -213,6 +235,13 @@ export function buildSurvivalOption(
   const colorOf = (i: number) =>
     colors.length > 0 ? (colors[i % colors.length] as string) : undefined;
   const styled = (color: string | undefined) => (color ? { color } : {});
+  // Where no place is free, a label lies over a curve: the outline and the
+  // full opacity, in place of that of the series' symbols, keep it legible.
+  const outline = outlineColor(appearance);
+  const legible = {
+    opacity: 1,
+    ...(outline ? { textBorderColor: outline, textBorderWidth: OUTLINE_WIDTH } : {}),
+  };
   const names = curves.map((c, i) => c.name ?? (curves.length > 1 ? `Curve ${i + 1}` : "Survival"));
   let lo = Number.POSITIVE_INFINITY;
   let hi = Number.NEGATIVE_INFINITY;
@@ -359,6 +388,7 @@ export function buildSurvivalOption(
           formatter: "{b}",
           color: "inherit",
           fontSize: 11,
+          ...legible,
         },
         z: 5,
       });
@@ -393,6 +423,7 @@ export function buildSurvivalOption(
           verticalAlign: "bottom",
           formatter: "{b}",
           color: "inherit",
+          ...legible,
         },
         z: 5,
       });

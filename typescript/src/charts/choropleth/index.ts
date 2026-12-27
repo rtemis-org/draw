@@ -11,6 +11,7 @@ export type {
   MapCorner,
   MapFeature,
   MapFeatures,
+  MapGeometry,
   MapModel,
   MapRow,
   MapTooltipField,
@@ -23,6 +24,7 @@ export {
   CHOROPLETH_GEOMETRY,
   choroplethColor,
   choroplethFillExpression,
+  choroplethView,
   joinChoropleth,
   mapFeatures,
 } from "./config.ts";

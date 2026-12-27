@@ -90,6 +90,8 @@ HTMLWidgets.widget({
     // ── Render ────────────────────────────────────────────────────────────────
     let valueById = new Map();
     let extrasById = new Map();
+    // Whether the reader has moved the map.
+    let isMoved = false;
 
     // `view` ({center, zoom}) restores the viewer's position when re-rendering
     // the same map in a new theme; a new payload starts from its own view.
@@ -139,10 +141,13 @@ HTMLWidgets.widget({
       extrasById = joined.extras;
       const outline = draw.CHOROPLETH_COLORS.outline[theme.dark ? "dark" : "light"];
 
+      // The map opens with its regions inside the panel, and is fitted again
+      // when the panel changes size, until the reader moves it.
+      const fitted = () => draw.choroplethView(resolution, el.clientWidth, el.clientHeight);
+      if (!view) isMoved = false;
       map = new maplibregl.Map({
         container: container,
-        center: view ? view.center : (geo.center || [0, 20]),
-        zoom: view ? view.zoom : (geo.zoom != null ? geo.zoom : 0.4),
+        ...(isMoved ? view : fitted()),
         attributionControl: false,
         dragRotate: false,
         canvasContextAttributes: { preserveDrawingBuffer: true },
@@ -158,6 +163,9 @@ HTMLWidgets.widget({
           ],
         },
       });
+
+      // A move of the reader carries the event that caused it.
+      map.on("movestart", (e) => { if (e.originalEvent) isMoved = true; });
 
       map.on("load", () => {
         map.addSource(SOURCE_ID, {
@@ -251,7 +259,9 @@ HTMLWidgets.widget({
 
       if (resizeObserver) resizeObserver.disconnect();
       resizeObserver = new ResizeObserver(() => {
-        if (map) map.resize();
+        if (!map) return;
+        map.resize();
+        if (!isMoved) map.jumpTo(fitted());
       });
       resizeObserver.observe(container);
     };

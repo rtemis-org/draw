@@ -151,7 +151,6 @@ test_that("map_from_data_frame errors on missing columns", {
 test_that("load_map_geometry returns embedded topojson + metadata per resolution", {
   g <- load_map_geometry("country")
   expect_equal(g[["object"]], "countries")
-  expect_equal(g[["center"]], c(0, 20))
   expect_gt(nchar(g[["topojson"]]), 1000)
   # the string is valid JSON describing a TopoJSON
   topo <- jsonlite::fromJSON(g[["topojson"]], simplifyVector = FALSE)
@@ -340,4 +339,19 @@ test_that("aggregate combines the rows of a region in the payload and the export
   )
   expect_error(setup_ChoroplethConfig(aggregate = "max"))
   expect_error(draw_choropleth(counties, "st", "v", aggregate = "max"))
+})
+
+test_that("a map opens inside its panel and stays where the reader moves it", {
+  skip_if_no_node()
+  output <- system2(
+    Sys.which("node"),
+    c(
+      shQuote(test_path("fixtures", "map_view.js")),
+      shQuote(system.file(package = "rtemis.draw"))
+    ),
+    stdout = TRUE,
+    stderr = TRUE
+  )
+  expect_null(attr(output, "status"), info = paste(output, collapse = "\n"))
+  expect_match(paste(output, collapse = "\n"), "Map view checks passed")
 })

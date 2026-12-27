@@ -31,7 +31,7 @@ for (const classification of ['quantile','equal','jenks']) {
   scale.thresholds.forEach((t,i)=>assert.equal(builders.choroplethColor(scale,t),scale.colors[i+1]));
 }
 for (const [resolution,file,object] of [['country','countries.topo.json','countries'],['state','us-10m.topo.json','states'],['county','us-10m.topo.json','counties']]) {
-  const geo={topojson:fs.readFileSync(path.join(root,'htmlwidgets/lib/geo',file),'utf8'),object,center:[0,20],zoom:0.4};
+  const geo={topojson:fs.readFileSync(path.join(root,'htmlwidgets/lib/geo',file),'utf8'),object};
   const x={geo,model:{resolution,rows:[{location:resolution==='country'?'US':resolution==='state'?'CA':'01001',value:2}],valueLabel:'Rate'},config:{},width:800,height:600};
   const regions=builders.mapFeatures(JSON.parse(geo.topojson),resolution,mapDeps.topojsonFeature);
   assert.equal(builders.joinChoropleth(x.model,regions.ids).matched,1);
@@ -39,6 +39,10 @@ for (const [resolution,file,object] of [['country','countries.topo.json','countr
   const svg=v.mapSVG(x);
   assert(svg.includes('data-region-id=')); assert(!/<image|NaN|Infinity/.test(svg));
 }
-const camera=v.mapCamera({height:800,geo:{center:[0,20],zoom:0.4}});
+const camera=v.mapCamera({width:800,height:800});
 assert.equal(camera.world,800); assert.equal(camera.cy,0.5);
+// A narrow export opens in the view of the widget, which holds the contiguous states.
+const narrow=v.mapCamera({width:420,height:320,model:{resolution:'state'}});
+assert(Math.abs(narrow.world-512*2**builders.choroplethView('state',420,320).zoom)<1e-6);
+assert(narrow.world<v.mapCamera({width:800,height:600,model:{resolution:'state'}}).world);
 console.log('Vector contracts passed');
