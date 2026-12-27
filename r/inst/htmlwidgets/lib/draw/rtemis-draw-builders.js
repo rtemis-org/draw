@@ -8172,13 +8172,13 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     let groupOf = sig;
     if (grouped) {
       const labels = data.group;
-      const order2 = [...data.groups ?? []];
-      labels.forEach((g, i) => {
-        if (keep[i] && g != null && !order2.includes(g)) order2.push(g);
-      });
-      const present3 = order2.filter((g) => labels.some((l, i) => keep[i] && l === g));
+      const present3 = distinct(
+        labels.map((g, i) => keep[i] ? g ?? null : null),
+        data.groups ?? void 0
+      );
       names = present3;
-      groupOf = labels.map((g) => g == null ? -1 : present3.indexOf(g));
+      const at = new Map(present3.map((g, k) => [g, k]));
+      groupOf = labels.map((g) => g == null ? -1 : at.get(g) ?? -1);
       const palette2 = asArray(config.palette);
       colors = present3.map((_, k) => palette2.length > 0 ? palette2[k % palette2.length] : void 0);
     }
@@ -8191,10 +8191,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       { name: "Adjusted p label", displayName: "Adjusted p-value", type: "ordinal" }
     ];
     const text = (v) => finite(v) ? String(formatNumber(v)) : "NA";
+    const rowsOf = rowsByValue(groupOf);
     const series = shown.map((g) => {
       const color = colors[g];
-      const marks = groupOf.flatMap((gi, i) => {
-        if (!keep[i] || gi !== g) return [];
+      const marks = (rowsOf.get(g) ?? []).flatMap((i) => {
+        if (!keep[i]) return [];
         const item = {
           name: data.label[i],
           value: [
@@ -8254,14 +8255,13 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     }
     const cappedShown = capped.flatMap((c, i) => c && keep[i] ? [i] : []);
     if (!volcano && cappedShown.length > 0) {
-      for (const g of [...new Set(cappedShown.map((i) => groupOf[i]))].sort(
-        (a, b) => a - b
-      )) {
+      const cappedOf = [...rowsByValue(groupOf, cappedShown)].sort(([a], [b]) => a - b);
+      for (const [g, rows] of cappedOf) {
         const color = colors[g];
         series.push({
           type: "scatter",
           name: names[g],
-          data: cappedShown.filter((i) => groupOf[i] === g).map((i) => ({ value: [i, values[i]] })),
+          data: rows.map((i) => ({ value: [i, values[i]] })),
           itemStyle: { ...color ? { color } : {}, opacity: alpha },
           symbol: "triangle",
           symbolSize: pointSize,

@@ -4,7 +4,7 @@ import { axisZoom, xyZoom } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { calcLimits } from "../../shared/limits.ts";
 import { progressive } from "../../shared/progressive.ts";
-import { asArray, type ColumnNames } from "../../shared/source.ts";
+import { asArray, type ColumnNames, distinct, rowsByValue } from "../../shared/source.ts";
 import { SIGN_COLORS } from "../../theme/tokens.ts";
 
 /** A method of R's `stats::p.adjust()`. */
@@ -294,13 +294,13 @@ export function buildSignificanceOption(
   let groupOf: readonly number[] = sig;
   if (grouped) {
     const labels = data.group as readonly (string | null)[];
-    const order = [...(data.groups ?? [])];
-    labels.forEach((g, i) => {
-      if (keep[i] && g != null && !order.includes(g)) order.push(g);
-    });
-    const present = order.filter((g) => labels.some((l, i) => keep[i] && l === g));
+    const present = distinct(
+      labels.map((g, i) => (keep[i] ? (g ?? null) : null)),
+      data.groups ?? undefined,
+    );
     names = present;
-    groupOf = labels.map((g) => (g == null ? -1 : present.indexOf(g)));
+    const at = new Map(present.map((g, k) => [g, k]));
+    groupOf = labels.map((g) => (g == null ? -1 : (at.get(g) ?? -1)));
     const palette = asArray(config.palette);
     colors = present.map((_, k) => (palette.length > 0 ? palette[k % palette.length] : undefined));
   }
@@ -314,10 +314,11 @@ export function buildSignificanceOption(
     { name: "Adjusted p label", displayName: "Adjusted p-value", type: "ordinal" },
   ];
   const text = (v: number | null | undefined) => (finite(v) ? String(formatNumber(v)) : "NA");
+  const rowsOf = rowsByValue(groupOf);
   const series: Record<string, unknown>[] = shown.map((g) => {
     const color = colors[g];
-    const marks = groupOf.flatMap((gi, i) => {
-      if (!keep[i] || gi !== g) return [];
+    const marks = (rowsOf.get(g) ?? []).flatMap((i) => {
+      if (!keep[i]) return [];
       const item: Record<string, unknown> = {
         name: data.label[i],
         value: [
@@ -380,14 +381,13 @@ export function buildSignificanceOption(
   const cappedShown = capped.flatMap((c, i) => (c && keep[i] ? [i] : []));
   if (!volcano && cappedShown.length > 0) {
     // A triangle over each capped bar, under its group's legend name.
-    for (const g of [...new Set(cappedShown.map((i) => groupOf[i] as number))].sort(
-      (a, b) => a - b,
-    )) {
+    const cappedOf = [...rowsByValue(groupOf, cappedShown)].sort(([a], [b]) => a - b);
+    for (const [g, rows] of cappedOf) {
       const color = colors[g];
       series.push({
         type: "scatter",
         name: names[g],
-        data: cappedShown.filter((i) => groupOf[i] === g).map((i) => ({ value: [i, values[i]] })),
+        data: rows.map((i) => ({ value: [i, values[i]] })),
         itemStyle: { ...(color ? { color } : {}), opacity: alpha },
         symbol: "triangle",
         symbolSize: pointSize,

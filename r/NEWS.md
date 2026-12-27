@@ -64,6 +64,8 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * Scatter, pairs, significance, survival, heatmap, spectrogram, and boxplot charts draw up to 10,000 points, cells, or marks of a series in one step, and longer series in data order in steps of a quarter of the longest, up to 50,000, so a chart of many points appears sooner.
 
+* Charts of thousands of groups are built in milliseconds: 2,000 groups of 25 rows took a line or a scatter chart 1 second and a bar chart 4 seconds or more.
+
 * A drawing lays out its legend, axes, and color scale before it draws its series and paints, so a chart of 100,000 points in groups appears in about half the time.
 
 * The tooltips of `draw_spectrogram()` and `draw_scatter3d()` write axis titles, column names, and group names as text, so HTML in a name is shown and never run.
