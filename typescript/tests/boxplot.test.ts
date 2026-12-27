@@ -44,6 +44,30 @@ describe("buildBoxplotOption", () => {
     expect(option).not.toHaveProperty("legend");
   });
 
+  it("finds the cell of each pair where joined names would be equal", () => {
+    const pairs = [
+      ["a", "b|c"],
+      ["a|b", "c"],
+      ["a", "b\u0000c"],
+      ["a\u0000b", "c"],
+    ] as const;
+    const cells = pairs.map(([variable, level], i) => ({
+      variable,
+      level,
+      stats: stats(i),
+      n: 4,
+    }));
+    const variables = ["a", "a|b", "a\u0000b"];
+    const levels = ["b|c", "c", "b\u0000c"];
+    const option = buildBoxplotOption({ variables, levels, cells }, { group_layout: "legend" });
+    const drawn = (level: string, variable: string) =>
+      seriesOf(option).find((s) => s.name === level)?.data[variables.indexOf(variable)];
+    pairs.forEach(([variable, level], i) => {
+      expect(drawn(level, variable)).toEqual(stats(i));
+    });
+    expect(drawn("c", "a")).toEqual([null, null, null, null, null]);
+  });
+
   it("places group levels by group_layout", () => {
     const legend = buildBoxplotOption(grouped, {});
     expect((legend.xAxis as { data: string[] }).data).toEqual(["u", "w"]);

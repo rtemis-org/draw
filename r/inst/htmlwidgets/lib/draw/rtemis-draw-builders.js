@@ -2221,7 +2221,14 @@ var RtemisDraw = (() => {
     const name = (variable) => labels[variables.indexOf(variable)] ?? variable;
     const levels = data.levels && data.levels.length > 0 ? data.levels : null;
     const layout2 = !levels ? "none" : (config.group_layout ?? "auto") === "auto" ? variables.length === 1 ? "x-axis" : "legend" : config.group_layout;
-    const cell = (variable, level) => data.cells.find((c) => c.variable === variable && (c.level ?? null) === level) ?? null;
+    const cells = /* @__PURE__ */ new Map();
+    for (const c of data.cells) {
+      const own = cells.get(c.variable) ?? /* @__PURE__ */ new Map();
+      cells.set(c.variable, own);
+      const level = c.level ?? null;
+      if (!own.has(level)) own.set(level, c);
+    }
+    const cell = (variable, level) => cells.get(variable)?.get(level) ?? null;
     let categories;
     let series;
     if (!levels) {

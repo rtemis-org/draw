@@ -250,8 +250,16 @@ export function buildBoxplotOption(
         ? "x-axis"
         : "legend"
       : config.group_layout;
-  const cell = (variable: string, level: string | null) =>
-    data.cells.find((c) => c.variable === variable && (c.level ?? null) === level) ?? null;
+  // One map per variable: names are free text, so a joined key could be that of
+  // two pairs. The first of two cells of one pair is drawn.
+  const cells = new Map<string, Map<string | null, BoxplotCell>>();
+  for (const c of data.cells) {
+    const own = cells.get(c.variable) ?? new Map<string | null, BoxplotCell>();
+    cells.set(c.variable, own);
+    const level = c.level ?? null;
+    if (!own.has(level)) own.set(level, c);
+  }
+  const cell = (variable: string, level: string | null) => cells.get(variable)?.get(level) ?? null;
 
   let categories: string[];
   let series: BoxSeries[];
