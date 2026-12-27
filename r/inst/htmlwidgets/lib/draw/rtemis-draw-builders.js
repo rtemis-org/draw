@@ -604,6 +604,84 @@ var RtemisDraw = (() => {
     return echarts ? mergePatch(option, echarts) : option;
   }
 
+  // src/shared/color.ts
+  function channelsOf(color) {
+    const text = color.replace(/\s/g, "").replace(/^#(.)(.)(.)$/, "#$1$1$2$2$3$3");
+    const rgb2 = /^rgba?\(([\d.]+),([\d.]+),([\d.]+)(?:,([\d.]+))?\)$/i.exec(text);
+    if (rgb2) return [Number(rgb2[1]), Number(rgb2[2]), Number(rgb2[3]), Number(rgb2[4] ?? 1)];
+    const hex = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})?$/i.exec(text);
+    if (!hex) return null;
+    const [r, g, b, a] = hex.slice(1).map((h) => Number.parseInt(h ?? "ff", 16));
+    return [r, g, b, a / 255];
+  }
+  function rgbOf(color) {
+    const c = channelsOf(color);
+    if (!c) throw new Error(`'${color}' is not a #rrggbb or rgb() color.`);
+    return [c[0], c[1], c[2]];
+  }
+  function withAlpha(color, alpha) {
+    const c = channelsOf(color);
+    return c?.[3] === 1 ? `rgba(${c[0]}, ${c[1]}, ${c[2]}, ${alpha})` : color;
+  }
+  var hex2 = (v, round2 = Math.round) => round2(Math.min(255, Math.max(0, v))).toString(16).padStart(2, "0").toUpperCase();
+  function colorRamp(colors, n) {
+    const stops = colors.map(rgbOf);
+    if (stops.length === 0) throw new Error("A color ramp needs at least one color.");
+    if (stops.length === 1 || n === 1) {
+      const [r, g, b] = stops[0];
+      return Array.from({ length: n }, () => `#${hex2(r)}${hex2(g)}${hex2(b)}`);
+    }
+    const k = stops.length;
+    const at = (i, m) => i * (1 / (m - 1));
+    return Array.from({ length: n }, (_, i) => {
+      const x = at(i, n);
+      let j = 0;
+      while (j < k - 2 && x > at(j + 1, k)) j++;
+      const x0 = at(j, k);
+      const x1 = at(j + 1, k);
+      const a = stops[j];
+      const b = stops[j + 1];
+      const channel = (c) => {
+        const y0 = a[c] / 255;
+        const y1 = b[c] / 255;
+        const y = y0 + (y1 - y0) * ((x - x0) / (x1 - x0));
+        return Math.min(1, Math.max(0, y)) * 255;
+      };
+      return `#${[0, 1, 2].map((c) => hex2(channel(c), Math.trunc)).join("")}`;
+    });
+  }
+  function divergingRamp(negative, mid, positive, zlim, n = 101) {
+    const span = zlim[1] - zlim[0];
+    const nNeg = Math.max(2, Math.min(n - 1, Math.round(Math.abs(zlim[0]) / span * (n - 1)) + 1));
+    const nPos = Math.max(2, n - nNeg + 1);
+    return [...colorRamp([negative, mid], nNeg), ...colorRamp([mid, positive], nPos).slice(1)];
+  }
+  var WHITE = [95.047, 100, 108.883];
+  function hcl(h, c, l) {
+    const rad = h * Math.PI / 180;
+    const u = c * Math.cos(rad);
+    const v = c * Math.sin(rad);
+    const [xn, yn, zn] = WHITE;
+    const y = l > 7.999592 ? yn * ((l + 16) / 116) ** 3 : yn * l / 903.3;
+    const t = xn + 15 * yn + 3 * zn;
+    const un = 4 * xn / t;
+    const vn = 9 * yn / t;
+    const uu = u / (13 * l) + un;
+    const vv = v / (13 * l) + vn;
+    const x = 9 * y * uu / (4 * vv);
+    const z = -x / 3 - 5 * y + 3 * y / vv;
+    const lin = [
+      (3.240479 * x - 1.53715 * y - 0.498535 * z) / yn,
+      (-0.969256 * x + 1.875992 * y + 0.041556 * z) / yn,
+      (0.055648 * x - 0.204043 * y + 1.057311 * z) / yn
+    ];
+    const gamma = (u2) => u2 > 304e-5 ? 1.055 * u2 ** (1 / 2.4) - 0.055 : 12.92 * u2;
+    return `#${lin.map((ch) => hex2(255 * Math.min(1, Math.max(0, gamma(ch))))).join("")}`;
+  }
+  function dark3(n) {
+    return Array.from({ length: n }, (_, i) => hcl(360 * i / n, 80, 60));
+  }
+
   // src/shared/format.ts
   var SIGNIFICANT_DIGITS = 3;
   function formatNumber(value, digits = SIGNIFICANT_DIGITS) {
@@ -818,21 +896,6 @@ var RtemisDraw = (() => {
       throw new RangeError("A3 visualization palettes cannot be empty.");
     }
     return palette[index % palette.length] ?? palette[0] ?? "#000000";
-  }
-  function withAlpha(color, alpha) {
-    const normalized = color.trim();
-    if (!normalized.startsWith("#")) {
-      return normalized;
-    }
-    const hex = normalized.slice(1);
-    const expanded = hex.length === 3 ? hex.split("").map((character) => `${character}${character}`).join("") : hex;
-    if (expanded.length !== 6) {
-      return normalized;
-    }
-    const red = Number.parseInt(expanded.slice(0, 2), 16);
-    const green = Number.parseInt(expanded.slice(2, 4), 16);
-    const blue = Number.parseInt(expanded.slice(4, 6), 16);
-    return `rgba(${red}, ${green}, ${blue}, ${alpha})`;
   }
 
   // src/charts/a3/echarts.ts
@@ -2284,7 +2347,7 @@ var RtemisDraw = (() => {
           name: categories[j],
           value: stats,
           itemStyle: {
-            color: withAlpha2(color2, fillAlpha),
+            color: withAlpha(color2, fillAlpha),
             borderColor: color2,
             ...geometry === "violin" ? { opacity: 0 } : {}
           }
@@ -2298,7 +2361,7 @@ var RtemisDraw = (() => {
         ...geometry === "both" ? { boxWidth: [7, 14] } : {},
         ...geometry === "violin" ? { silent: true } : {},
         itemStyle: {
-          color: withAlpha2(color, fillAlpha),
+          color: withAlpha(color, fillAlpha),
           borderColor: color,
           ...geometry === "violin" ? { opacity: 0 } : {}
         }
@@ -2508,12 +2571,6 @@ var RtemisDraw = (() => {
       weight /= 2;
     }
     return value - 0.5;
-  }
-  function withAlpha2(color, alpha) {
-    const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(color);
-    if (!m) return color;
-    const [r, g, b] = [m[1], m[2], m[3]].map((h) => Number.parseInt(h, 16));
-    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
   }
   function bracketRecords(comparisons, categories, series, limits) {
     const grouped = series.length > 1;
@@ -2846,10 +2903,8 @@ var RtemisDraw = (() => {
   function percent(value) {
     return `${+value.toPrecision(15)}%`;
   }
-  function channels(hex) {
-    const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
-    if (!m) return [255, 255, 255];
-    return [m[1], m[2], m[3]].map((h) => Number.parseInt(h, 16));
+  function channels(color) {
+    return (channelsOf(color) ?? [255, 255, 255]).slice(0, 3);
   }
   function ramp(low, high, fraction) {
     const a = channels(low);
@@ -4159,75 +4214,6 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         axisLabel: { hideOverlap: true, ...source.xAxis.axisLabel }
       }
     });
-  }
-
-  // src/shared/color.ts
-  function rgbOf(hex) {
-    const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})(?:[0-9a-f]{2})?$/i.exec(hex);
-    if (!m) throw new Error(`'${hex}' is not a #rrggbb color.`);
-    return [
-      Number.parseInt(m[1], 16),
-      Number.parseInt(m[2], 16),
-      Number.parseInt(m[3], 16)
-    ];
-  }
-  var hex2 = (v, round2 = Math.round) => round2(Math.min(255, Math.max(0, v))).toString(16).padStart(2, "0").toUpperCase();
-  function colorRamp(colors, n) {
-    const stops = colors.map(rgbOf);
-    if (stops.length === 0) throw new Error("A color ramp needs at least one color.");
-    if (stops.length === 1 || n === 1) {
-      const [r, g, b] = stops[0];
-      return Array.from({ length: n }, () => `#${hex2(r)}${hex2(g)}${hex2(b)}`);
-    }
-    const k = stops.length;
-    const at = (i, m) => i * (1 / (m - 1));
-    return Array.from({ length: n }, (_, i) => {
-      const x = at(i, n);
-      let j = 0;
-      while (j < k - 2 && x > at(j + 1, k)) j++;
-      const x0 = at(j, k);
-      const x1 = at(j + 1, k);
-      const a = stops[j];
-      const b = stops[j + 1];
-      const channel = (c) => {
-        const y0 = a[c] / 255;
-        const y1 = b[c] / 255;
-        const y = y0 + (y1 - y0) * ((x - x0) / (x1 - x0));
-        return Math.min(1, Math.max(0, y)) * 255;
-      };
-      return `#${[0, 1, 2].map((c) => hex2(channel(c), Math.trunc)).join("")}`;
-    });
-  }
-  function divergingRamp(negative, mid, positive, zlim, n = 101) {
-    const span = zlim[1] - zlim[0];
-    const nNeg = Math.max(2, Math.min(n - 1, Math.round(Math.abs(zlim[0]) / span * (n - 1)) + 1));
-    const nPos = Math.max(2, n - nNeg + 1);
-    return [...colorRamp([negative, mid], nNeg), ...colorRamp([mid, positive], nPos).slice(1)];
-  }
-  var WHITE = [95.047, 100, 108.883];
-  function hcl(h, c, l) {
-    const rad = h * Math.PI / 180;
-    const u = c * Math.cos(rad);
-    const v = c * Math.sin(rad);
-    const [xn, yn, zn] = WHITE;
-    const y = l > 7.999592 ? yn * ((l + 16) / 116) ** 3 : yn * l / 903.3;
-    const t = xn + 15 * yn + 3 * zn;
-    const un = 4 * xn / t;
-    const vn = 9 * yn / t;
-    const uu = u / (13 * l) + un;
-    const vv = v / (13 * l) + vn;
-    const x = 9 * y * uu / (4 * vv);
-    const z = -x / 3 - 5 * y + 3 * y / vv;
-    const lin = [
-      (3.240479 * x - 1.53715 * y - 0.498535 * z) / yn,
-      (-0.969256 * x + 1.875992 * y + 0.041556 * z) / yn,
-      (0.055648 * x - 0.204043 * y + 1.057311 * z) / yn
-    ];
-    const gamma = (u2) => u2 > 304e-5 ? 1.055 * u2 ** (1 / 2.4) - 0.055 : 12.92 * u2;
-    return `#${lin.map((ch) => hex2(255 * Math.min(1, Math.max(0, gamma(ch))))).join("")}`;
-  }
-  function dark3(n) {
-    return Array.from({ length: n }, (_, i) => hcl(360 * i / n, 80, 60));
   }
 
   // src/charts/heatmap/renderers.ts
@@ -12634,20 +12620,17 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   var edgeAttributes = (graph, id) => graph.getEdgeAttributes(id);
   var FADED_ALPHA = 77;
   var NEUTRAL_EDGE_COLOR = "#9aa0a6";
-  var HEX6 = /^#[0-9a-f]{6}$/i;
-  function withAlpha3(color, alpha) {
-    if (!HEX6.test(color)) return color;
-    const a = Math.max(0, Math.min(255, Math.round(alpha)));
-    return `${color}${a.toString(16).padStart(2, "0")}`;
+  var hexOf = (channels2) => `#${channels2.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`;
+  function withAlpha2(color, alpha) {
+    const c = channelsOf(color);
+    if (c?.[3] !== 1) return color;
+    return hexOf([...c.slice(0, 3), Math.max(0, Math.min(255, alpha))]);
   }
-  function blendHex(a, b) {
-    if (!HEX6.test(a) || !HEX6.test(b)) return a;
-    const pa = Number.parseInt(a.slice(1), 16);
-    const pb = Number.parseInt(b.slice(1), 16);
-    const r = (pa >> 16) + (pb >> 16) >> 1;
-    const g = (pa >> 8 & 255) + (pb >> 8 & 255) >> 1;
-    const bl = (pa & 255) + (pb & 255) >> 1;
-    return `#${(1 << 24 | r << 16 | g << 8 | bl).toString(16).slice(1)}`;
+  function blendColors(a, b) {
+    const pa = channelsOf(a);
+    const pb = channelsOf(b);
+    if (!pa || !pb) return a;
+    return hexOf([0, 1, 2].map((i) => Math.floor((pa[i] + pb[i]) / 2)));
   }
   function networkReducers(graph, config, appearance = {}, hovered = () => null) {
     const memberPalette = asArray(config.palette);
@@ -12692,7 +12675,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
           out.backdropShadowColor = "transparent";
           out.backdropShadowBlur = 0;
         } else if (over && !graph.areNeighbors(over, node)) {
-          out.color = withAlpha3(out.color, FADED_ALPHA);
+          out.color = withAlpha2(out.color, FADED_ALPHA);
           out.opacity = FADED_ALPHA / 255;
           out.label = "";
         }
@@ -12701,7 +12684,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       edgeReducer(edge, data) {
         const attrs = edgeAttributes(graph, edge);
         const [source, target] = graph.extremities(edge);
-        const color = config.blend_edges ? blendHex(
+        const color = config.blend_edges ? blendColors(
           colorOf(nodeAttributes(graph, source).community),
           colorOf(nodeAttributes(graph, target).community)
         ) : attrs.sign > 0 ? positive : attrs.sign < 0 ? negative : NEUTRAL_EDGE_COLOR;

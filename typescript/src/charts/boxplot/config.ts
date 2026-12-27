@@ -1,4 +1,5 @@
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
+import { withAlpha } from "../../shared/color.ts";
 import { tooltipValue } from "../../shared/format.ts";
 import { axisZoom, cartesianGrid, type MarginMembers } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
@@ -560,14 +561,6 @@ export function radicalInverse(index: number): number {
     weight /= 2;
   }
   return value - 0.5;
-}
-
-/** A `#rrggbb` color with an alpha, as `rgba()`; any other color as it is. */
-function withAlpha(color: string, alpha: number): string {
-  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(color);
-  if (!m) return color;
-  const [r, g, b] = [m[1], m[2], m[3]].map((h) => Number.parseInt(h as string, 16));
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
 /**

@@ -74,7 +74,7 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * Data that a line, scatter, bar, box, pie, funnel, treemap, sunburst, radar, Sankey, Gantt, heatmap, or time series chart cannot draw stops the call, with an error that names the argument, the column, and the row: two rows of one x in a line, a negative share of a pie, links that form a cycle, `xlim` or `equal_axes` with categories, `row_cut` without a tree. The call returned, and the chart showed the reason in its place, so a script or a report went on.
 
-* Every color name of R is drawn, such as "steelblue4", which a browser does not know, and a scale, a confusion matrix, or a heatmap takes color names, where it took hex codes alone. "gray" (in both spellings), "green", "maroon", and "purple" are drawn with their CSS colors, as before; see `?Theme`.
+* Every color name of R is drawn, such as "steelblue4", which a browser does not know. `draw_spectrogram()` and a heatmap over a theme mix color names and `rgb()` text, and a box of such a color has a translucent fill; the first two stopped, and the box was filled opaque. "gray" (in both spellings), "green", "maroon", and "purple" are drawn with their CSS colors, as before; see `?Theme`.
 
 * A chart whose data cannot be drawn shows the reason in its place, and the later charts of the page are drawn. A chart or a figure of `draw_panels()` in a hidden tab or a collapsed section is drawn when it is shown; a heatmap, a confusion matrix, or a figure there stopped the page.
 

@@ -1,3 +1,4 @@
+import { channelsOf } from "../../shared/color.ts";
 import { asArray, type ColumnNames, isWhole } from "../../shared/source.ts";
 import { RTEMIS_PALETTE, SIGN_COLORS } from "../../theme/tokens.ts";
 
@@ -346,24 +347,23 @@ const FADED_ALPHA = 77;
 /** Color of an edge of neither sign. */
 export const NEUTRAL_EDGE_COLOR = "#9aa0a6";
 
-const HEX6 = /^#[0-9a-f]{6}$/i;
+/** Channels in [0, 255] as a hex color. */
+const hexOf = (channels: readonly number[]) =>
+  `#${channels.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`;
 
-/** A `#rrggbb` color with an alpha channel of 0 to 255; another color unchanged. */
+/** An opaque color with an alpha channel of 0 to 255; another color unchanged. */
 function withAlpha(color: string, alpha: number): string {
-  if (!HEX6.test(color)) return color;
-  const a = Math.max(0, Math.min(255, Math.round(alpha)));
-  return `${color}${a.toString(16).padStart(2, "0")}`;
+  const c = channelsOf(color);
+  if (c?.[3] !== 1) return color;
+  return hexOf([...c.slice(0, 3), Math.max(0, Math.min(255, alpha))]);
 }
 
-/** The channel-wise mean of two `#rrggbb` colors; the first color when either is not `#rrggbb`. */
-function blendHex(a: string, b: string): string {
-  if (!HEX6.test(a) || !HEX6.test(b)) return a;
-  const pa = Number.parseInt(a.slice(1), 16);
-  const pb = Number.parseInt(b.slice(1), 16);
-  const r = ((pa >> 16) + (pb >> 16)) >> 1;
-  const g = (((pa >> 8) & 0xff) + ((pb >> 8) & 0xff)) >> 1;
-  const bl = ((pa & 0xff) + (pb & 0xff)) >> 1;
-  return `#${((1 << 24) | (r << 16) | (g << 8) | bl).toString(16).slice(1)}`;
+/** The channel-wise mean of two colors; the first color when either cannot be read. */
+function blendColors(a: string, b: string): string {
+  const pa = channelsOf(a);
+  const pb = channelsOf(b);
+  if (!pa || !pb) return a;
+  return hexOf([0, 1, 2].map((i) => Math.floor(((pa[i] as number) + (pb[i] as number)) / 2)));
 }
 
 /** Sigma node and edge reducers: the display attributes of each node and edge. */
@@ -450,7 +450,7 @@ export function networkReducers(
       const attrs = edgeAttributes(graph, edge);
       const [source, target] = graph.extremities(edge);
       const color = config.blend_edges
-        ? blendHex(
+        ? blendColors(
             colorOf(nodeAttributes(graph, source).community),
             colorOf(nodeAttributes(graph, target).community),
           )

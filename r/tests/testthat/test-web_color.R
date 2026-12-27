@@ -12,9 +12,15 @@ test_that("web_color() writes names and short codes as hex codes", {
     web_color(c("gray", "grey", "green", "maroon", "purple")),
     c("#808080", "#808080", "#008000", "#800000", "#800080")
   )
-  kept <- c("transparent", "#FF000080", "rgba(0, 0, 0, 0.7)", "hsl(9,50%,50%)")
+  kept <- c("transparent", "#FF000080", "rgb(1, 2, 3)", "rgba(0,0,0,.7)")
   expect_identical(web_color(kept), kept)
-  expect_true(all(is.na(web_color(c("viridis", "1", "", "rgb(1 2 3)")))))
+  expect_true(all(is.na(web_color(c(
+    "viridis",
+    "1",
+    "",
+    "rgb(1 2 3)",
+    "hsl(9,5%,5%)"
+  )))))
 })
 
 
@@ -61,4 +67,12 @@ test_that("a chart draws every color name of R", {
   theme <- theme_light(bg_color = "white", positive_color = "steelblue4")
   expect_no_error(built_option(draw_heatmap(x, theme = theme)))
   expect_identical(to_list(theme)[["bg_color"]], "#FFFFFF")
+  # `rgb()` text mixes as the hex code of the same color.
+  scale <- function(...) {
+    built <- built_option(draw_spectrogram(x, colormap = c(...)))
+    built[["visualMap"]][["inRange"]][["color"]]
+  }
+  expect_identical(scale("rgb(0, 0, 255)", "#fff"), scale("blue", "white"))
+  box <- built_option(draw_boxplot(1:9, palette = "steelblue"))
+  expect_true("rgba(70, 130, 180, 0.25)" %in% unlist(box[["series"]]))
 })

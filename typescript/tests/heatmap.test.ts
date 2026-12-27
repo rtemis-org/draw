@@ -10,7 +10,7 @@ import {
   heatmapHints,
   heatmapMargins,
 } from "../src/charts/heatmap/config.ts";
-import { colorRamp, dark3, divergingRamp } from "../src/shared/color.ts";
+import { channelsOf, colorRamp, dark3, divergingRamp, withAlpha } from "../src/shared/color.ts";
 
 // R's heatmap options before the builder, with the data rtemis.draw's
 // heatmap_data() sends for the same input: written by R into the fixture.
@@ -188,6 +188,13 @@ describe("color scales", () => {
       ]),
     ).toBe(true);
     // R: diverging_palette("#2D83D3", "#ffffff", "#C55E28", c(-0.74, 1))[c(1, 26, 51, 76, 101)]
+    expect(colorRamp(["rgb(45, 131, 211)", "rgba(255,255,255,0.5)"], 5)).toEqual(
+      colorRamp(["#2D83D3", "#fff"], 5),
+    );
+    expect(() => colorRamp(["blue", "#fff"], 5)).toThrow("'blue' is not a #rrggbb or rgb() color");
+    expect(channelsOf("#2D83D300")).toEqual([45, 131, 211, 0]);
+    expect(withAlpha("rgb(1, 2, 3)", 0.2)).toBe("rgba(1, 2, 3, 0.2)");
+    expect(withAlpha("rgba(1, 2, 3, 0.5)", 0.2)).toBe("rgba(1, 2, 3, 0.5)");
     const d = divergingRamp("#2D83D3", "#ffffff", "#C55E28", [-0.74, 1]);
     expect(
       sameColors(

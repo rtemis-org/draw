@@ -210,11 +210,13 @@ describe("networkReducers", () => {
     expect(r.nodeReducer("c", { label: "c" })).toMatchObject({
       label: "",
       opacity: 77 / 255,
-      color: `${RTEMIS_PALETTE[0]}4d`,
+      color: `${RTEMIS_PALETTE[0]?.toLowerCase()}4d`,
     });
     const groups = networkReducers(g, { color_by_group: true });
     const hovered = networkReducers(g, { color_by_group: true }, {}, () => "a");
-    expect(hovered.nodeReducer("c", {}).color).toBe(`${groups.nodeReducer("c", {}).color}4d`);
+    expect(hovered.nodeReducer("c", {}).color).toBe(
+      `${String(groups.nodeReducer("c", {}).color).toLowerCase()}4d`,
+    );
     expect(r.edgeReducer("0", {}).opacity).toBe(0.5);
     expect(r.edgeReducer("1", {}).opacity).toBe(0.06);
   });

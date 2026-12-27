@@ -140,8 +140,7 @@ CSS_COLORS <- c(
 #' @noRd
 web_color <- function(x) {
   key <- tolower(gsub(" ", "", x, fixed = TRUE))
-  number <- "[0-9.]+(%|deg)?"
-  text <- paste0("^(rgb|hsl)a?\\(", number, "(,", number, "){2,3}\\)$")
+  text <- "^rgba?\\([0-9.]+(,[0-9.]+){2,3}\\)$"
   hex <- "^#([0-9a-f]{6}|[0-9a-f]{8})$"
   kept <- key == "transparent" | grepl(hex, key) | grepl(text, key)
   out <- ifelse(kept, x, NA_character_)

@@ -224,12 +224,10 @@ a3_theme_tokens <- function(scheme, a3 = NULL) {
 #' [theme_dark()] build the two built-in themes.
 #'
 #' A theme, a chart, a layer, and an option take each color as a hex code, a name
-#' of CSS or of [grDevices::colors()], "transparent", or `rgb()`, `rgba()`,
-#' `hsl()`, or `hsla()` text with commas. CSS and R give "gray" (in both
-#' spellings), "green", "maroon", and "purple" different colors, and the CSS
-#' color is drawn:
-#' "green" is `#008000`, and "green1" is R's `#00FF00`. Any other value is an
-#' error.
+#' of CSS or of [grDevices::colors()], "transparent", or `rgb()` or `rgba()`
+#' text with commas. CSS and R give "gray" (in both spellings), "green",
+#' "maroon", and "purple" different colors, and the CSS color is drawn: "green"
+#' is `#008000`, and "green1" is R's `#00FF00`. Any other value is an error.
 #'
 #' Corresponds to `ThemeTokens` and `ThemeDocument` in `@rtemis/draw`
 #' `src/theme/tokens.ts`.
