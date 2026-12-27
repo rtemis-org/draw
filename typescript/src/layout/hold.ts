@@ -46,3 +46,25 @@ export function holdSeries<T>(chart: EChartsInstance, layout: () => T): T {
     if (held) chart.setOption({});
   }
 }
+
+/**
+ * Resizes a chart within a fit. `CanvasPainter.resize()` paints before it takes
+ * the new size, so a chart that has not been painted would get a canvas of its
+ * old size: the first paint then waits for the end of the fit.
+ */
+export function resizeSurface(
+  chart: EChartsInstance,
+  size: { readonly width: number; readonly height: number },
+): void {
+  const painter = chart.getZr?.().painter;
+  if (!painter || chart.getDom?.()?.querySelector?.("canvas")) {
+    chart.resize(size);
+    return;
+  }
+  painter.refresh = () => {};
+  try {
+    chart.resize(size);
+  } finally {
+    delete painter.refresh;
+  }
+}

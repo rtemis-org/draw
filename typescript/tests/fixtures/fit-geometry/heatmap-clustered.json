@@ -5,25 +5,25 @@
         "x": 450,
         "y": 70,
         "width": 60,
-        "height": 275
+        "height": 306
       },
       {
-        "x": 52,
+        "x": 39,
         "y": 10,
-        "width": 398,
+        "width": 411,
         "height": 60
       },
       {
-        "x": 52,
+        "x": 39,
         "y": 70,
-        "width": 398,
-        "height": 275
+        "width": 411,
+        "height": 306
       }
     ],
     "legend": null,
     "colorScale": {
       "x": 523,
-      "y": 101.5,
+      "y": 117,
       "width": 64.5,
       "height": 152
     },
@@ -35,25 +35,25 @@
         "x": 240,
         "y": 70,
         "width": 60,
-        "height": 295
+        "height": 292
       },
       {
-        "x": 52,
+        "x": 39,
         "y": 10,
-        "width": 188,
+        "width": 201,
         "height": 60
       },
       {
-        "x": 52,
+        "x": 39,
         "y": 70,
-        "width": 188,
-        "height": 295
+        "width": 201,
+        "height": 292
       }
     ],
     "legend": null,
     "colorScale": {
       "x": 313,
-      "y": 111.5,
+      "y": 110,
       "width": 64.5,
       "height": 152
     },

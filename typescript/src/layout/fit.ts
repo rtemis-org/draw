@@ -18,6 +18,7 @@ import { fitRiskNames, fitSurvivalLabels } from "../charts/survival/fit.ts";
 import { aspectGrid, fitAspectAxes } from "./aspect.ts";
 import { fitCategoryLabels, fitEndpointLabels, fitTimeTicks, fitValueTicks } from "./axes.ts";
 import { fitCaption } from "./caption.ts";
+import { heatmapLabels } from "./heatmap.ts";
 import { holdSeries } from "./hold.ts";
 import {
   type fitKeys,
@@ -79,14 +80,14 @@ export interface FitContext {
   readonly members?: FitLegendMembers | null;
   /** Where the keys of a scatter chart sit, for a host without legend members; unset, right of the plot. */
   readonly placement?: KeyPlacement | null;
-  /** The surface's height is fixed; an unbounded surface takes an A3 diagram's height. */
+  /** The surface's height is fixed; an unbounded surface takes that of an A3 diagram or of square heatmap cells. */
   readonly bounded?: boolean;
 }
 
 /**
  * What a fit leaves: `state` changes when a later setOption or resize moves
- * what the fit placed, and `height` is the height the chart took on an
- * unbounded surface.
+ * what the fit placed, and `height` is the height that an A3 diagram or square
+ * heatmap cells took on an unbounded surface.
  */
 export interface FitResult {
   readonly state: string;
@@ -118,7 +119,8 @@ const OWN_LAYOUT = new Set(["a3"]);
  * vertical color scale, and the legend row aligned with the plot area. Both
  * give a date axis the ticks that its width holds, a histogram's axis ticks on
  * the edges of its bins, a category axis its labels level or turned
- * (`fitCategoryLabels()`), the symbols of a scatter chart's `size` a largest
+ * (`fitCategoryLabels()`), a heatmap the margins of its labels and the values
+ * that fit its cells (`heatmapLabels()`), the symbols of a scatter chart's `size` a largest
  * diameter by the plot's width, unless `point_size` is set, and a step line the
  * path that keeps its corners (`fitSteps()`). Call after `setOption` and after a
  * resize, outside ECharts' own render pass. Without members, an A3 diagram's
@@ -147,16 +149,20 @@ function layOut(
   // biome-ignore lint/suspicious/noExplicitAny: the steps read ECharts' untyped model API.
   const instance = chart as any;
   const { members, option } = context;
+  const heatmap = heatmapLabels(echarts, instance, context);
   let height: number | undefined;
   for (let pass = 0; pass < MAX_PASSES; pass++) {
-    if (members) height = fitWithMembers(echarts, chart, context, members);
-    else fitWithoutMembers(echarts, chart, context);
+    const sized = heatmap?.size() ?? { context };
+    if (members) height = fitWithMembers(echarts, chart, sized.context, members);
+    else fitWithoutMembers(echarts, chart, sized.context);
+    height = sized.height ?? height;
     const placed = plotArea(instance);
     fitTimeTicks(instance, { option });
     fitCategoryLabels(echarts, instance, { option });
     fitBinTicks(instance, { option });
     if (members) fitValueTicks(instance, { option });
-    if (plotArea(instance) === placed) break;
+    const isAgain = heatmap?.place() ?? false;
+    if (!isAgain && plotArea(instance) === placed) break;
   }
   if (members) fitEndpointLabels(instance, { option });
   fitSurvivalLabels(echarts, instance, { option });

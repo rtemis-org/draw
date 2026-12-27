@@ -1356,7 +1356,7 @@ build_block_mark_area <- function(x, blocks, block_color, block_opacity) {
 #' larger `width`, or draw the bars horizontally. Labels at 90 degrees take their
 #' full length from the height of the plot, and those at 45 degrees 71% of it.
 #' [draw_line()], [draw_boxplot()], and [draw_violin()] place their labels the
-#' same way.
+#' same way, and so does [draw_heatmap()] under or above its columns.
 #'
 #' @param x Character or Numeric: Category labels, or values when y is omitted.
 #'   A matrix or two-dimensional table supplies categories in rows and series
@@ -1952,7 +1952,8 @@ draw_histogram <- function(
 #'   A cut requires a supplied or computed tree. Cross-cluster branches stay gray
 #'   (or `dendro_color`); within-cluster branches share a deterministic color.
 #' @param show_values Logical: Whether to print the cell value as a label inside
-#'   each cell.
+#'   each cell. No value is printed where the widest one does not fit its cell;
+#'   the tooltip shows each value, and a larger `width` makes room for them.
 #' @param value_digits Optional Integer `[0, Inf)`: Decimal places of the printed
 #'   values, the tooltip, and the color scale, written as
 #'   [rtemis.core::ddSci()] writes them. `NULL` takes 0 where the values and the
@@ -1968,8 +1969,10 @@ draw_histogram <- function(
 #'   auto-computed heatmap plot-area margins in pixels (or percentage strings)
 #'   for any of `"top"`, `"right"`, `"bottom"`, `"left"` — e.g.
 #'   `c(left = 200)` to widen the left gutter for long row labels. Unspecified
-#'   sides use the values computed from label lengths, title, colorbar, and
-#'   dendrogram panels. See [draw_line()] for the general convention.
+#'   sides hold the labels, title, colorbar, and dendrogram panels as drawn. A
+#'   label wider than half of the chart, or than 200 pixels, ends with an
+#'   ellipsis there, and the tooltip holds its full text. See [draw_line()] for
+#'   the general convention.
 #' @param width Optional Character or Numeric: Widget width.
 #' @param height Optional Character or Numeric: Widget height.
 #' @param element_id Optional Character: Explicit DOM element ID for the widget
@@ -1990,7 +1993,7 @@ draw_histogram <- function(
 #'   ylab = "Cylinders",
 #'   legend_title = "Cars"
 #' )
-#' @inheritParams draw_line caption legend_position legend_placement legend_title
+#' @inheritParams draw_line caption category_label_angle legend_position legend_placement legend_title
 draw_heatmap <- function(
   x,
   row_names = NULL,
@@ -2035,7 +2038,8 @@ draw_heatmap <- function(
   col_cut = NULL,
   caption = NULL,
   xlab = NULL,
-  ylab = NULL
+  ylab = NULL,
+  category_label_angle = 90
 ) {
   x <- as_doubles(x)
   margin <- pixel_margins(margins)
@@ -2069,6 +2073,7 @@ draw_heatmap <- function(
     ylab = ylab,
     title = title,
     caption = caption,
+    category_label_angle = category_label_angle,
     margin_top = margin[["top"]],
     margin_right = margin[["right"]],
     margin_bottom = margin[["bottom"]],

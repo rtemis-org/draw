@@ -43,7 +43,8 @@ setup_HeatmapConfig(
   legend_title = NULL,
   caption = NULL,
   xlab = NULL,
-  ylab = NULL
+  ylab = NULL,
+  category_label_angle = 90
 )
 }
 \arguments{
@@ -134,6 +135,11 @@ chart, and the bottom margin grows by its height. \code{NULL} draws none.}
 
 \item{xlab, ylab}{Optional Character: Names of the columns' axis and the rows'
 axis. \code{NULL} and \code{""} draw none.}
+
+\item{category_label_angle}{Numeric \{90, 45\}: Angle in degrees of the labels
+under a horizontal category axis where they do not all fit level. Labels
+that fit stay level, and so do those of a vertical axis. See "Category
+labels" in \code{\link[=draw_bar]{draw_bar()}}.}
 }
 \value{
 \link{HeatmapConfig} object.

@@ -7,7 +7,7 @@
  * both fit on one line. Reads ECharts' VisualMapOption (component/visualMap/
  * VisualMapModel.ts).
  */
-import { fitHeatmap, type HeatmapHints } from "../charts/heatmap/config.ts";
+import { fitHeatmap, type HeatmapHints, RIGHT_MARGIN } from "../charts/heatmap/config.ts";
 import type { EChartsInstance, EChartsModule, LooseOption, OptionRecord } from "./instance.ts";
 import { KEY_GAP } from "./keys.ts";
 import { drawLegendTitle, measureLegendTitle } from "./legend.ts";
@@ -125,11 +125,13 @@ export function layoutColorScale(
     if (t.width && t.height && t.y < height / 2) header = Math.max(header, t.y + t.height + gap);
   });
   const firstTop = Math.min(...grids.map((g) => px(g.top, height)));
+  // The padding of a scale at the right stands in for the builder's margin there.
+  const spare = side === "right" && reserved > 0 ? RIGHT_MARGIN : 0;
   const extra = inside
     ? 0
     : side === "top"
       ? Math.max(0, header + box.height + gap - firstTop)
-      : (vertical ? box.width : box.height) + gap;
+      : (vertical ? box.width : box.height) + gap - spare;
   const adjusted: LooseOption = { ...hints, rightPx: (hints.rightPx ?? Number.NaN) - reserved };
   for (const g of grids) {
     if (g[side] != null) g[side] = px(g[side], vertical ? width : height) + extra;

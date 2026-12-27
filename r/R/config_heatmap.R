@@ -56,7 +56,7 @@
 #'   axis. `NULL` and `""` draw none.
 #' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer
 #'   `[0, Inf)`: Override the auto-computed margins, per side.
-#' @inheritParams draw_line caption legend_position legend_placement legend_title
+#' @inheritParams draw_line caption category_label_angle legend_position legend_placement legend_title
 #' @inheritParams ChartConfig
 #'
 #' @return `HeatmapConfig` object.
@@ -73,6 +73,7 @@ HeatmapConfig <- new_class(
   properties = c(
     legend_properties("right"),
     caption_properties(),
+    category_label_properties(),
     list(
       type = prop_chart_type("heatmap"),
       # -- data binding: labels for the bound matrix --------------------------
@@ -308,7 +309,8 @@ setup_HeatmapConfig <- function(
   legend_title = NULL,
   caption = NULL,
   xlab = NULL,
-  ylab = NULL
+  ylab = NULL,
+  category_label_angle = 90
 ) {
   clean_integer_args(HeatmapConfig)
   origin <- origin %||% chart_origin(match.call(), HEATMAP_ORIGIN_NAMES)
@@ -342,6 +344,7 @@ setup_HeatmapConfig <- function(
     ylab = ylab,
     title = title,
     caption = caption,
+    category_label_angle = category_label_angle,
     margin_top = margin_top,
     margin_right = margin_right,
     margin_bottom = margin_bottom,

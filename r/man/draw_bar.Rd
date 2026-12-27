@@ -120,7 +120,7 @@ tooltip names every category. An exported image has no tooltip: give it a
 larger \code{width}, or draw the bars horizontally. Labels at 90 degrees take their
 full length from the height of the plot, and those at 45 degrees 71\% of it.
 \code{\link[=draw_line]{draw_line()}}, \code{\link[=draw_boxplot]{draw_boxplot()}}, and \code{\link[=draw_violin]{draw_violin()}} place their labels the
-same way.
+same way, and so does \code{\link[=draw_heatmap]{draw_heatmap()}} under or above its columns.
 }
 
 \examples{

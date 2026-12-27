@@ -1,4 +1,9 @@
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
+import {
+  CATEGORY_LABEL_ANGLE,
+  type CategoryLabelMember,
+  categoryLabels,
+} from "../../shared/category.ts";
 import { colorRamp, dark3, divergingRamp } from "../../shared/color.ts";
 import { ddSci, escapeHtml } from "../../shared/format.ts";
 import type { MarginMembers } from "../../shared/layout.ts";
@@ -15,7 +20,11 @@ import { DENDROGRAM, HEATMAP_TRACKS, TRACK_STEP } from "./renderers.ts";
  * `hclust_method` to the data it passes ({@link HeatmapData}); the builder
  * draws the rest.
  */
-export interface HeatmapChartConfig extends CaptionMember, MarginMembers, LegendMembers {
+export interface HeatmapChartConfig
+  extends CaptionMember,
+    CategoryLabelMember,
+    MarginMembers,
+    LegendMembers {
   readonly type?: "heatmap";
   /** Row labels, for data without them. */
   readonly row_names?: ColumnNames | null;
@@ -112,6 +121,7 @@ export const HEATMAP_CHART_CONFIG_MEMBERS = Object.freeze([
   "colorbar_orient",
   "xlab",
   "ylab",
+  "category_label_angle",
   "margin_top",
   "margin_right",
   "margin_bottom",
@@ -174,6 +184,12 @@ export interface HeatmapHints {
   readonly rightPx: number;
   readonly topPx: number;
   readonly botPx: number;
+  /**
+   * The parts of the margins that hold the row labels and the column labels, as
+   * estimated from their letters; `fit()` replaces them by the measured ones.
+   * `null` where the config sets the margin.
+   */
+  readonly labelPx?: { readonly left: number | null; readonly bottom: number | null };
 }
 
 /** One permuted axis of the matrix: display order, labels, tree, and positions. */
@@ -284,6 +300,10 @@ const BRANCH_GRAY = "#99999988";
 /** Pixels that the name of an axis takes beyond its labels, the gap between them included. */
 const NAME_ROOM = 24;
 
+/** The right margin in pixels without a color scale, and what a vertical one adds to it. */
+export const RIGHT_MARGIN = 20;
+const SCALE_ROOM = 70;
+
 /** The layout every heatmap derives from its labels and members. */
 function layout(data: HeatmapData, config: HeatmapChartConfig) {
   const values = data.values;
@@ -315,7 +335,8 @@ function layout(data: HeatmapData, config: HeatmapChartConfig) {
   const rowNames = labels(data.row_names, config.row_names, nRows, "row");
   const colNames = labels(data.col_names, config.col_names, nCols, "column");
   const longest = (names: readonly string[]) => Math.max(0, ...names.map((s) => s.length));
-  const rotate = longest(colNames) > 4 ? 45 : 0;
+  const angle = config.category_label_angle ?? CATEGORY_LABEL_ANGLE;
+  const rotate = longest(colNames) > 4 ? angle : 0;
   const vertical = (config.colorbar_orient ?? "vertical") === "vertical";
   const showBar = config.show_colorbar ?? true;
   const set = (side: "top" | "right" | "bottom" | "left", auto: number) => {
@@ -326,16 +347,15 @@ function layout(data: HeatmapData, config: HeatmapChartConfig) {
   const colTracks = data.col_colors?.[0]?.length ?? 0;
   const rowTrackPx = rowTracks > 0 ? TRACK_STEP * rowTracks + 4 : 0;
   const colTrackPx = colTracks > 0 ? TRACK_STEP * colTracks + 4 : 0;
-  const left =
-    set("left", Math.min(20 + longest(rowNames) * 8, 200) + (config.ylab ? NAME_ROOM : 0)) +
-    rowTrackPx;
-  const right = set("right", showBar && vertical ? 90 : 20);
+  // Estimates for a host without text measurement; `fit()` measures the labels.
+  const labelPx = {
+    left: Math.min(20 + longest(rowNames) * 8, 200),
+    bottom: rotate > 0 ? Math.min(20 + longest(colNames) * (rotate === 90 ? 7 : 5), 140) : 36,
+  };
+  const left = set("left", labelPx.left + (config.ylab ? NAME_ROOM : 0)) + rowTrackPx;
+  const right = set("right", RIGHT_MARGIN + (showBar && vertical ? SCALE_ROOM : 0));
   const top = set("top", config.title ? 40 : 10);
-  const bottom =
-    set(
-      "bottom",
-      (rotate > 0 ? Math.min(20 + longest(colNames) * 5, 140) : 36) + (config.xlab ? NAME_ROOM : 0),
-    ) + colTrackPx;
+  const bottom = set("bottom", labelPx.bottom + (config.xlab ? NAME_ROOM : 0)) + colTrackPx;
   const rows = axisOrder(nRows, data.row_tree, "row");
   const cols = axisOrder(nCols, data.col_tree, "column");
   const rowDendro = rows.tree !== null && (config.show_row_dendro ?? true);
@@ -358,6 +378,7 @@ function layout(data: HeatmapData, config: HeatmapChartConfig) {
     colNames,
     rotate,
     margins: { left, right, top, bottom },
+    labelPx,
     rowTrackPx,
     colTrackPx,
     rows,
@@ -384,7 +405,7 @@ export function heatmapHints(data: HeatmapData, config: HeatmapChartConfig): Hea
   return {
     legendReserveRight:
       (config.show_colorbar ?? true) && vertical && typeof config.margin_right !== "number"
-        ? 70
+        ? SCALE_ROOM
         : 0,
     squareCells: l.square,
     nRows: l.nRows,
@@ -393,6 +414,10 @@ export function heatmapHints(data: HeatmapData, config: HeatmapChartConfig): Hea
     rightPx: l.hm.right,
     topPx: l.hm.top,
     botPx: l.hm.bottom,
+    labelPx: {
+      left: typeof config.margin_left === "number" ? null : l.labelPx.left,
+      bottom: typeof config.margin_bottom === "number" ? null : l.labelPx.bottom,
+    },
   };
 }
 
@@ -572,6 +597,7 @@ export function buildHeatmapOption(
     splitArea: { show: false },
     axisLine: { show: false },
     axisLabel: { rotate: l.rotate, margin: 8 + l.colTrackPx },
+    ...categoryLabels(config),
     ...(config.xlab ? { name: config.xlab } : {}),
     boundaryGap: true,
     ...(l.labelsTop ? { position: "top" } : {}),

@@ -158,6 +158,8 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * `draw_heatmap()` takes `xlab` and `ylab`, the names of the axes of its columns and its rows.
 
+* `draw_heatmap()` keeps margins as deep as its labels are, so a chart 300 pixels wide has room for its cells. Column labels that do not fit side by side are turned by 90 degrees, or by 45 with `category_label_angle = 45`, as those of a bar chart are; they were turned by 45 degrees where one had more than four letters. `show_values` prints no value where the widest one does not fit its cell, where the values ran over each other.
+
 * `draw_heatmap()` writes whole numbers, such as counts, without decimals: "12" in place of "12.00", in the cells, the tooltip, and the color scale. Other values keep two decimals, and `value_digits` sets the number.
 
 * `theme_light()` draws subtitles and captions in a gray lighter than the axis text, as `theme_dark()` does; `subtitle_color` sets another color.

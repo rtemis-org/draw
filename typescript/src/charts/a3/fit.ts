@@ -11,6 +11,7 @@
  * GridModel.ts), LegendOption (component/legend/LegendModel.ts), and the
  * series symbol and label styles (util/types.ts).
  */
+import { resizeSurface } from "../../layout/hold.ts";
 import type { EChartsInstance, LooseOption, OptionRecord } from "../../layout/instance.ts";
 import type { A3SurfaceHints } from "./config.ts";
 
@@ -82,7 +83,7 @@ export function fitA3(chart: EChartsInstance, context: A3FitContext): void {
       grid.top + grid.height + grid.bottom,
       source.legend.top + box.height + grid.bottom,
     );
-    chart.resize({ width, height: Math.ceil(height) });
+    resizeSurface(chart, { width, height: Math.ceil(height) });
   }
   chart.setOption({ grid });
   // The drawn grid also respects margins the caller set.

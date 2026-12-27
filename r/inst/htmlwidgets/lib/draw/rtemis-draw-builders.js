@@ -1503,6 +1503,53 @@ var RtemisDraw = (() => {
     );
   }
 
+  // src/layout/hold.ts
+  var DRAWS = ["render", "incrementalPrepareRender", "incrementalRender"];
+  function holdSeries(chart, layout2) {
+    if (typeof chart?.getViewOfSeriesModel !== "function") return layout2();
+    const views = /* @__PURE__ */ new Set();
+    chart.getModel().eachSeries((model) => {
+      const view = chart.getViewOfSeriesModel(model);
+      if (view) views.add(view);
+    });
+    const zr = chart.getZr();
+    const flush = Object.getOwnPropertyDescriptor(zr, "flush");
+    let held = false;
+    for (const view of views) {
+      for (const name of DRAWS) {
+        if (typeof view[name] === "function") {
+          view[name] = () => {
+            held = true;
+          };
+        }
+      }
+    }
+    zr.flush = () => {
+    };
+    try {
+      return layout2();
+    } finally {
+      for (const view of views) for (const name of DRAWS) delete view[name];
+      if (flush) Object.defineProperty(zr, "flush", flush);
+      else delete zr.flush;
+      if (held) chart.setOption({});
+    }
+  }
+  function resizeSurface(chart, size) {
+    const painter = chart.getZr?.().painter;
+    if (!painter || chart.getDom?.()?.querySelector?.("canvas")) {
+      chart.resize(size);
+      return;
+    }
+    painter.refresh = () => {
+    };
+    try {
+      chart.resize(size);
+    } finally {
+      delete painter.refresh;
+    }
+  }
+
   // src/charts/a3/fit.ts
   function fitA3(chart, context) {
     const hint = context.hints;
@@ -1546,7 +1593,7 @@ var RtemisDraw = (() => {
         grid.top + grid.height + grid.bottom,
         source.legend.top + box.height + grid.bottom
       );
-      chart.resize({ width, height: Math.ceil(height) });
+      resizeSurface(chart, { width, height: Math.ceil(height) });
     }
     chart.setOption({ grid });
     const area = chart.getModel().getComponent("grid").coordinateSystem.getRect();
@@ -4320,6 +4367,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     "colorbar_orient",
     "xlab",
     "ylab",
+    "category_label_angle",
     "margin_top",
     "margin_right",
     "margin_bottom",
@@ -4401,6 +4449,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
   var BRANCH_GRAY = "#99999988";
   var NAME_ROOM = 24;
+  var RIGHT_MARGIN = 20;
+  var SCALE_ROOM = 70;
   function layout(data, config) {
     const values = data.values;
     const nRows = values.length;
@@ -4422,7 +4472,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const rowNames = labels(data.row_names, config.row_names, nRows, "row");
     const colNames = labels(data.col_names, config.col_names, nCols, "column");
     const longest = (names) => Math.max(0, ...names.map((s) => s.length));
-    const rotate = longest(colNames) > 4 ? 45 : 0;
+    const angle = config.category_label_angle ?? CATEGORY_LABEL_ANGLE;
+    const rotate = longest(colNames) > 4 ? angle : 0;
     const vertical = (config.colorbar_orient ?? "vertical") === "vertical";
     const showBar = config.show_colorbar ?? true;
     const set = (side, auto) => {
@@ -4433,13 +4484,14 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const colTracks = data.col_colors?.[0]?.length ?? 0;
     const rowTrackPx = rowTracks > 0 ? TRACK_STEP * rowTracks + 4 : 0;
     const colTrackPx = colTracks > 0 ? TRACK_STEP * colTracks + 4 : 0;
-    const left = set("left", Math.min(20 + longest(rowNames) * 8, 200) + (config.ylab ? NAME_ROOM : 0)) + rowTrackPx;
-    const right = set("right", showBar && vertical ? 90 : 20);
+    const labelPx = {
+      left: Math.min(20 + longest(rowNames) * 8, 200),
+      bottom: rotate > 0 ? Math.min(20 + longest(colNames) * (rotate === 90 ? 7 : 5), 140) : 36
+    };
+    const left = set("left", labelPx.left + (config.ylab ? NAME_ROOM : 0)) + rowTrackPx;
+    const right = set("right", RIGHT_MARGIN + (showBar && vertical ? SCALE_ROOM : 0));
     const top = set("top", config.title ? 40 : 10);
-    const bottom = set(
-      "bottom",
-      (rotate > 0 ? Math.min(20 + longest(colNames) * 5, 140) : 36) + (config.xlab ? NAME_ROOM : 0)
-    ) + colTrackPx;
+    const bottom = set("bottom", labelPx.bottom + (config.xlab ? NAME_ROOM : 0)) + colTrackPx;
     const rows = axisOrder(nRows, data.row_tree, "row");
     const cols = axisOrder(nCols, data.col_tree, "column");
     const rowDendro = rows.tree !== null && (config.show_row_dendro ?? true);
@@ -4462,6 +4514,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       colNames,
       rotate,
       margins: { left, right, top, bottom },
+      labelPx,
       rowTrackPx,
       colTrackPx,
       rows,
@@ -4481,14 +4534,18 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const l = layout(data, config);
     const vertical = (config.colorbar_orient ?? "vertical") === "vertical";
     return {
-      legendReserveRight: (config.show_colorbar ?? true) && vertical && typeof config.margin_right !== "number" ? 70 : 0,
+      legendReserveRight: (config.show_colorbar ?? true) && vertical && typeof config.margin_right !== "number" ? SCALE_ROOM : 0,
       squareCells: l.square,
       nRows: l.nRows,
       nCols: l.nCols,
       leftPx: l.hm.left,
       rightPx: l.hm.right,
       topPx: l.hm.top,
-      botPx: l.hm.bottom
+      botPx: l.hm.bottom,
+      labelPx: {
+        left: typeof config.margin_left === "number" ? null : l.labelPx.left,
+        bottom: typeof config.margin_bottom === "number" ? null : l.labelPx.bottom
+      }
     };
   }
   function heatmapMargins(data, config) {
@@ -4509,9 +4566,9 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     if (!(cell > 0)) return;
     const dx = (width - nCols * cell) / 2;
     const dy = (height - nRows * cell) / 2;
-    const list2 = (v) => [v ?? []].flat();
+    const list3 = (v) => [v ?? []].flat();
     const update = {
-      grid: list2(option.grid).map((grid) => {
+      grid: list3(option.grid).map((grid) => {
         const fitted = {
           ...grid,
           containLabel: false,
@@ -4525,7 +4582,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         return fitted;
       })
     };
-    const maps = list2(option.visualMap);
+    const maps = list3(option.visualMap);
     if (maps.length > 0) {
       update.visualMap = maps.map((map) => {
         const side = map.orient === "horizontal" ? "bottom" : "right";
@@ -4533,7 +4590,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         return typeof anchor === "number" ? { [side]: anchor + (side === "right" ? dx : dy) } : {};
       });
     }
-    const titles = list2(option.title);
+    const titles = list3(option.title);
     if (titles.length > 0) {
       update.title = titles.map(
         (title) => typeof title.left === "number" ? { left: title.left + dx } : {}
@@ -4605,6 +4662,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       splitArea: { show: false },
       axisLine: { show: false },
       axisLabel: { rotate: l.rotate, margin: 8 + l.colTrackPx },
+      ...categoryLabels(config),
       ...config.xlab ? { name: config.xlab } : {},
       boundaryGap: true,
       ...l.labelsTop ? { position: "top" } : {}
@@ -7244,6 +7302,34 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   var LINE_SPACE = 2;
   var LABEL_SAMPLE = 200;
   var LABEL_MEMBERS = ["interval", "rotate", "customValues", "width", "overflow"];
+  function turnedLine(height, angle) {
+    return (height + LINE_SPACE) / Math.sin(angle * Math.PI / 180);
+  }
+  function measureLabels(echarts, model, { band, angle } = {
+    band: Number.POSITIVE_INFINITY,
+    angle: 90
+  }) {
+    const { scale } = model.axis;
+    const font = model.getModel("axisLabel").getFont();
+    const formatter = model.get(["axisLabel", "formatter"]);
+    const height = echarts.format.getTextRect("Mg", font).height;
+    const ticks = scale.getTicks();
+    const step = band < turnedLine(height, angle) ? Math.ceil(ticks.length / LABEL_SAMPLE) : 1;
+    const widths = ticks.filter((_, i) => i % step === 0).map((tick) => {
+      const name = scale.getLabel(tick);
+      const text = typeof formatter === "function" ? formatter(name, tick.value) : formatter?.replace("{value}", name) ?? name;
+      return echarts.format.getTextRect(text, font).width;
+    });
+    const widest = widths.reduce((a, b) => Math.max(a, b), 0);
+    return { widths, widest, height, isSample: step > 1 };
+  }
+  function placeLabels({ widths, widest, height, isSample }, band, angle) {
+    const line = turnedLine(height, angle);
+    const fits = (width, i) => i === 0 || (width + widths[i - 1]) / 2 + LEVEL_SPACE <= band;
+    if (!isSample && widths.every(fits)) return { interval: 0, rotate: 0 };
+    if (band >= line) return { interval: 0, rotate: angle };
+    return { interval: "auto", rotate: widest > 2 * line ? angle : 0 };
+  }
   function fitCategoryLabels(echarts, chart, context) {
     const source = context?.option;
     const defined = source?.xAxis;
@@ -7254,30 +7340,18 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const series = [].concat(source?.series ?? []);
     if (series.some((s) => s?.type === "heatmap")) return;
     const model = () => chart.getModel().getComponent("xAxis");
-    const place = (interval, rotate) => {
+    const place = (interval2, rotate2) => {
       const { interval: atInterval, rotate: atRotate } = model().get("axisLabel");
-      if ((atInterval ?? "auto") === interval && (atRotate ?? 0) === rotate) return;
-      chart.setOption({ xAxis: { axisLabel: { interval, rotate } } });
+      if ((atInterval ?? "auto") === interval2 && (atRotate ?? 0) === rotate2) return;
+      chart.setOption({ xAxis: { axisLabel: { interval: interval2, rotate: rotate2 } } });
     };
     place("auto", 0);
     const { axis } = model();
     const band = axis.getBandWidth();
-    const font = model().getModel("axisLabel").getFont();
-    const ticks = axis.scale.getTicks();
     const angle = defined.rtemisLabelAngle ?? CATEGORY_LABEL_ANGLE;
-    const height = echarts.format.getTextRect("Mg", font).height + LINE_SPACE;
-    const line = height / Math.sin(angle * Math.PI / 180);
-    const step = band < line ? Math.ceil(ticks.length / LABEL_SAMPLE) : 1;
-    const widths = ticks.filter((_, i) => i % step === 0).map((tick) => {
-      const name = axis.scale.getLabel(tick);
-      const { formatter } = label;
-      const text = typeof formatter === "function" ? formatter(name, tick.value) : formatter?.replace("{value}", name) ?? name;
-      return echarts.format.getTextRect(text, font).width;
-    });
-    const fits = (width, i) => i === 0 || (width + widths[i - 1]) / 2 + LEVEL_SPACE <= band;
-    if (step === 1 && widths.every(fits)) place(0, 0);
-    else if (band >= line) place(0, angle);
-    else place("auto", Math.max(...widths) > 2 * line ? angle : 0);
+    const sizes = measureLabels(echarts, model(), { band, angle });
+    const { interval, rotate } = placeLabels(sizes, band, angle);
+    place(interval, rotate);
   }
 
   // src/charts/pairs/fit.ts
@@ -11968,10 +12042,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     };
   }
   function axisTooltip(params, rolledIndices, rolling) {
-    const list2 = [params].flat();
-    if (list2.length === 0) return "";
+    const list3 = [params].flat();
+    if (list3.length === 0) return "";
     const rows = /* @__PURE__ */ new Map();
-    for (const p of list2) {
+    for (const p of list3) {
       const y = Array.isArray(p.value) ? p.value[1] : p.value;
       if (typeof y !== "number" || !Number.isFinite(y)) continue;
       const name = p.seriesName ?? "";
@@ -11985,7 +12059,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       const summary2 = row.roll === void 0 ? "" : ` <span style="opacity:0.7">${rolling} ${value(row.roll)}</span>`;
       return `${row.marker}${escapeHtml(name)}&nbsp;&nbsp;<b>${value(row.raw)}</b>${summary2}`;
     });
-    return [escapeHtml(list2[0]?.axisValueLabel ?? ""), ...lines].join("<br/>");
+    return [escapeHtml(list3[0]?.axisValueLabel ?? ""), ...lines].join("<br/>");
   }
 
   // src/charts/choropleth/locations.ts
@@ -12881,37 +12955,116 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     return { option: next, foot, shift };
   }
 
-  // src/layout/hold.ts
-  var DRAWS = ["render", "incrementalPrepareRender", "incrementalRender"];
-  function holdSeries(chart, layout2) {
-    if (typeof chart?.getViewOfSeriesModel !== "function") return layout2();
-    const views = /* @__PURE__ */ new Set();
-    chart.getModel().eachSeries((model) => {
-      const view = chart.getViewOfSeriesModel(model);
-      if (view) views.add(view);
-    });
-    const zr = chart.getZr();
-    const flush = Object.getOwnPropertyDescriptor(zr, "flush");
-    let held = false;
-    for (const view of views) {
-      for (const name of DRAWS) {
-        if (typeof view[name] === "function") {
-          view[name] = () => {
-            held = true;
-          };
+  // src/layout/heatmap.ts
+  var LABEL_PAD = 12;
+  var LABEL_ROOM = 200;
+  var LABEL_SHARE = 0.5;
+  var list2 = (value) => [value ?? []].flat();
+  function heatmapLabels(echarts, chart, context) {
+    const hints = context.hints?.heatmap;
+    const { labelPx } = hints ?? {};
+    if (!hints || !labelPx) return null;
+    const option = context.option;
+    const cells = () => {
+      let model;
+      chart.getModel().eachSeriesByType("heatmap", (series) => {
+        model = series;
+      });
+      return model;
+    };
+    const axisOf = (dim) => cells().coordinateSystem.getAxis(dim);
+    const rows = measureLabels(echarts, axisOf("y").model);
+    const columns = measureLabels(echarts, axisOf("x").model);
+    const columnAxis = list2(option.xAxis).at(-1);
+    const angle = columnAxis.rtemisLabelAngle ?? CATEGORY_LABEL_ANGLE;
+    const [sin, cos] = [Math.sin(angle * Math.PI / 180), Math.cos(angle * Math.PI / 180)];
+    const side = columnAxis.position === "top" ? "top" : "bottom";
+    let turned = false;
+    const setLabel = (kind, label) => {
+      const model = axisOf(kind === "xAxis" ? "x" : "y").model;
+      if (Object.keys(label).every((key) => model.get(["axisLabel", key]) === label[key])) return;
+      const before = list2(option[kind]).slice(1).map(() => ({}));
+      chart.setOption({ [kind]: [...before, { axisLabel: label }] });
+    };
+    const size = () => {
+      const width = chart.getWidth();
+      const isFree = context.bounded === false && hints.squareCells === true;
+      const room = (extent3) => Math.min(LABEL_ROOM, extent3 * LABEL_SHARE);
+      const rowRoom = room(width);
+      const columnRoom = room(isFree ? width : chart.getHeight());
+      const depth = turned ? Math.min(columns.widest * sin + columns.height * cos, columnRoom) : columns.height;
+      const grown = (fixed, label) => fixed === null ? 0 : Math.ceil(label) + LABEL_PAD - fixed;
+      const left = grown(labelPx.left, Math.min(rows.widest, rowRoom));
+      const deep = grown(labelPx.bottom, depth);
+      const grids = list2(option.grid).map((grid) => ({
+        ...grid,
+        ...grid.width == null ? { left: grid.left + left } : {},
+        ...grid.height == null ? { [side]: grid[side] + deep } : {}
+      }));
+      const titles = list2(option.title).map(
+        (title) => title.id !== CAPTION_ID && typeof title.left === "number" ? { ...title, left: title.left + left } : title
+      );
+      const key = side === "top" ? "topPx" : "botPx";
+      const heatmap = {
+        ...hints,
+        leftPx: (hints.leftPx ?? 0) + left,
+        [key]: (hints[key] ?? 0) + deep
+      };
+      if (labelPx.left !== null) setLabel("yAxis", { width: rowRoom, overflow: "truncate" });
+      setLabel("xAxis", {
+        rotate: turned ? angle : 0,
+        ...labelPx.bottom === null || !turned ? { width: null, overflow: null } : { width: (columnRoom - columns.height * cos) / sin, overflow: "truncate" }
+      });
+      chart.setOption({
+        grid: grids,
+        ...titles.length > 0 ? { title: titles.map(({ id, left: at }) => ({ ...id ? { id } : {}, left: at })) } : {}
+      });
+      let height;
+      const { leftPx = 0, rightPx = 0, topPx = 0, botPx = 0, nRows = 1, nCols = 1 } = heatmap;
+      if (isFree && width > leftPx + rightPx) {
+        height = Math.round(nRows * (width - leftPx - rightPx) / nCols + topPx + botPx);
+        if (height !== chart.getHeight()) resizeSurface(chart, { width, height });
+      }
+      const sized = {
+        ...option,
+        grid: grids,
+        ...titles.length > 0 ? { title: Array.isArray(option.title) ? titles : titles[0] } : {}
+      };
+      return {
+        context: { ...context, option: sized, hints: { ...context.hints, heatmap } },
+        ...height === void 0 ? {} : { height }
+      };
+    };
+    const valuesFit = (model, data, x, y) => {
+      const font = model.getModel("label").getFont();
+      const patterns = new Set(
+        data.map((cell) => String(cell.label?.formatter ?? "").replace(/\d/g, "0"))
+      );
+      const { height } = echarts.format.getTextRect("0", font);
+      const fits = (text) => echarts.format.getTextRect(text, font).width <= x;
+      return height <= y && [...patterns].every(fits);
+    };
+    const place = () => {
+      const [x, y] = [axisOf("x").getBandWidth(), axisOf("y").getBandWidth()];
+      const { interval, rotate } = placeLabels(columns, x, angle);
+      if (rotate > 0 && !turned) {
+        turned = true;
+        return true;
+      }
+      setLabel("xAxis", { interval });
+      setLabel("yAxis", { interval: y >= rows.height ? 0 : "auto" });
+      const series = list2(option.series);
+      const drawn = series.find((s) => s.type === "heatmap");
+      if (drawn.label?.show && !drawn.rtemisCellNotes) {
+        const model = cells();
+        const show = valuesFit(model, drawn.data, x, y);
+        if (model.get(["label", "show"]) !== show) {
+          chart.setOption({ series: series.map((s) => s === drawn ? { label: { show } } : {}) });
         }
       }
-    }
-    zr.flush = () => {
+      return false;
     };
-    try {
-      return layout2();
-    } finally {
-      for (const view of views) for (const name of DRAWS) delete view[name];
-      if (flush) Object.defineProperty(zr, "flush", flush);
-      else delete zr.flush;
-      if (held) chart.setOption({});
-    }
+    return { size, place };
   }
 
   // src/layout/legend.ts
@@ -13266,7 +13419,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       if (t.width && t.height && t.y < height / 2) header = Math.max(header, t.y + t.height + gap);
     });
     const firstTop = Math.min(...grids.map((g) => px(g.top, height)));
-    const extra = inside ? 0 : side === "top" ? Math.max(0, header + box.height + gap - firstTop) : (vertical ? box.width : box.height) + gap;
+    const spare = side === "right" && reserved2 > 0 ? RIGHT_MARGIN : 0;
+    const extra = inside ? 0 : side === "top" ? Math.max(0, header + box.height + gap - firstTop) : (vertical ? box.width : box.height) + gap - spare;
     const adjusted = { ...hints, rightPx: (hints.rightPx ?? Number.NaN) - reserved2 };
     for (const g of grids) {
       if (g[side] != null) g[side] = px(g[side], vertical ? width : height) + extra;
@@ -13421,16 +13575,20 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   function layOut(echarts, chart, context) {
     const instance = chart;
     const { members, option } = context;
+    const heatmap = heatmapLabels(echarts, instance, context);
     let height;
     for (let pass = 0; pass < MAX_PASSES; pass++) {
-      if (members) height = fitWithMembers(echarts, chart, context, members);
-      else fitWithoutMembers(echarts, chart, context);
+      const sized = heatmap?.size() ?? { context };
+      if (members) height = fitWithMembers(echarts, chart, sized.context, members);
+      else fitWithoutMembers(echarts, chart, sized.context);
+      height = sized.height ?? height;
       const placed = plotArea(instance);
       fitTimeTicks(instance, { option });
       fitCategoryLabels(echarts, instance, { option });
       fitBinTicks(instance, { option });
       if (members) fitValueTicks(instance, { option });
-      if (plotArea(instance) === placed) break;
+      const isAgain = heatmap?.place() ?? false;
+      if (!isAgain && plotArea(instance) === placed) break;
     }
     if (members) fitEndpointLabels(instance, { option });
     fitSurvivalLabels(echarts, instance, { option });

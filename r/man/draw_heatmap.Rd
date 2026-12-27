@@ -48,7 +48,8 @@ draw_heatmap(
   col_cut = NULL,
   caption = NULL,
   xlab = NULL,
-  ylab = NULL
+  ylab = NULL,
+  category_label_angle = 90
 )
 }
 \arguments{
@@ -128,7 +129,8 @@ Defaults to the observed data range. For correlation matrices, \code{c(-1, 1)} i
 recommended.}
 
 \item{show_values}{Logical: Whether to print the cell value as a label inside
-each cell.}
+each cell. No value is printed where the widest one does not fit its cell;
+the tooltip shows each value, and a larger \code{width} makes room for them.}
 
 \item{value_digits}{Optional Integer \verb{[0, Inf)}: Decimal places of the printed
 values, the tooltip, and the color scale, written as
@@ -148,8 +150,10 @@ color bar.}
 auto-computed heatmap plot-area margins in pixels (or percentage strings)
 for any of \code{"top"}, \code{"right"}, \code{"bottom"}, \code{"left"} — e.g.
 \code{c(left = 200)} to widen the left gutter for long row labels. Unspecified
-sides use the values computed from label lengths, title, colorbar, and
-dendrogram panels. See \code{\link[=draw_line]{draw_line()}} for the general convention.}
+sides hold the labels, title, colorbar, and dendrogram panels as drawn. A
+label wider than half of the chart, or than 200 pixels, ends with an
+ellipsis there, and the tooltip holds its full text. See \code{\link[=draw_line]{draw_line()}} for
+the general convention.}
 
 \item{width}{Optional Character or Numeric: Widget width.}
 
@@ -201,6 +205,11 @@ chart, and the bottom margin grows by its height. \code{NULL} draws none.}
 
 \item{xlab, ylab}{Optional Character: Names of the columns' axis and the rows'
 axis. \code{NULL} and \code{""} draw none.}
+
+\item{category_label_angle}{Numeric \{90, 45\}: Angle in degrees of the labels
+under a horizontal category axis where they do not all fit level. Labels
+that fit stay level, and so do those of a vertical axis. See "Category
+labels" in \code{\link[=draw_bar]{draw_bar()}}.}
 }
 \value{
 htmlwidget: Widget object.

@@ -6,6 +6,7 @@ import {
   branchColors,
   buildHeatmapOption,
   fitHeatmap,
+  type HeatmapChartConfig,
   type HeatmapData,
   type HeatmapTree,
   heatmapHints,
@@ -50,10 +51,13 @@ const rounded = (value: unknown): unknown =>
 describe("buildHeatmapOption against rtemis.draw's heatmap_option()", () => {
   for (const c of parity) {
     it(c.name, () => {
-      const option = JSON.parse(JSON.stringify(buildHeatmapOption(c.data, c.config))) as Record<
+      // R's option turned the column labels by 45 degrees.
+      const config = { ...c.config, category_label_angle: 45 as const };
+      const option = JSON.parse(JSON.stringify(buildHeatmapOption(c.data, config))) as Record<
         string,
         any
       >;
+      for (const axis of [option.xAxis].flat()) delete axis.rtemisLabelAngle;
       const expected = structuredClone(c.option) as Record<string, any>;
       expect(sameColors(option.visualMap.inRange.color, expected.visualMap.inRange.color)).toBe(
         true,
@@ -75,7 +79,7 @@ describe("buildHeatmapOption against rtemis.draw's heatmap_option()", () => {
       for (const key of ["grid", "xAxis", "yAxis", "visualMap", "series", "title"]) {
         expect(rounded(option[key]), key).toEqual(rounded(expected[key]));
       }
-      expect(heatmapHints(c.data, c.config as never)).toMatchObject(c.hints);
+      expect(heatmapHints(c.data, config as never)).toMatchObject(c.hints);
     });
   }
 });
@@ -412,5 +416,82 @@ describe("the decimals without value_digits", () => {
       precision: 2,
     });
     expect(written([[12, 0]], { value_digits: 1 }).cells).toEqual(["12.0", "0.0"]);
+  });
+});
+
+describe("the labels and values of a heatmap at the size of its surface", () => {
+  const echarts = createRequire(import.meta.url)(
+    "../../r/inst/htmlwidgets/lib/echarts/echarts.min.js",
+  );
+  const names = ["Age", "Weight", "Height", "Glucose", "Creatinine", "Hemoglobin"];
+  const data: HeatmapData = {
+    values: names.map((_, i) => names.map((_, j) => (i === j ? 1 : -0.25))),
+    row_names: names,
+    col_names: names,
+  };
+  /** Draws and fits at each width in turn, and reads what the last fit left. */
+  const drawn = (
+    widths: number[],
+    config: HeatmapChartConfig = {},
+    { bounded = true, source = data } = {},
+  ) => {
+    const members = { show_values: true, zlim: [-1, 1], ...config };
+    const option = { ...buildHeatmapOption(source, members), animation: false };
+    const chart = echarts.init(null, null, {
+      renderer: "svg",
+      ssr: true,
+      width: widths[0],
+      height: 300,
+    });
+    chart.setOption(option);
+    let height: number | undefined;
+    for (const width of widths) {
+      chart.resize({ width, height: 300 });
+      ({ height } = fitChart(echarts, chart, {
+        type: "heatmap",
+        option,
+        hints: { heatmap: heatmapHints(source, members) },
+        members: { target: "visualMap", position: "right", placement: "outside" },
+        bounded,
+      }));
+    }
+    const model = chart.getModel();
+    const { interval, rotate, width: cut } = model.getComponent("xAxis").get("axisLabel");
+    const { x, y, width, height: high } = model.getComponent("grid").coordinateSystem.getRect();
+    const texts = new Set(
+      [...chart.renderToSVGString().matchAll(/<text[^>]*>([^<]*)</g)].map((match) => match[1]),
+    );
+    chart.dispose();
+    const cell = [width / names.length, high / source.values.length];
+    return { interval, rotate, cut, x, y, cell, height, texts };
+  };
+
+  it("names every row and column of a narrow chart, and leaves out values without room", () => {
+    const narrow = drawn([300]);
+    expect(narrow).toMatchObject({ interval: 0, rotate: 90 });
+    for (const name of names) expect(narrow.texts).toContain(name);
+    expect(narrow.texts).not.toContain("-0.25");
+    expect(drawn([300], { category_label_angle: 45 }).rotate).toBe(45);
+  });
+
+  it("draws level names and every value where they fit, whatever the width before", () => {
+    const wide = drawn([900], { square_cells: false });
+    expect(wide).toMatchObject({ interval: 0, rotate: 0 });
+    expect(wide.texts).toContain("-0.25");
+    expect(drawn([900, 300, 900], { square_cells: false })).toEqual(wide);
+  });
+
+  it("keeps a margin that the config sets, and cuts a long name at half of the chart", () => {
+    const flat = { square_cells: false };
+    expect(drawn([600], { ...flat, margin_left: 90 }).x).toBe(90);
+    const long = { ...data, row_names: names.map((name) => name.repeat(12)) };
+    expect(drawn([300], flat, { source: long }).x).toBe(150 + 12);
+  });
+
+  it("takes the height of square cells that span an unbounded surface", () => {
+    const { height, cell } = drawn([600], {}, { bounded: false });
+    expect(height).toBeGreaterThan(300);
+    expect(cell[0]).toBeCloseTo(cell[1] as number);
+    expect(drawn([600]).height).toBeUndefined();
   });
 });
