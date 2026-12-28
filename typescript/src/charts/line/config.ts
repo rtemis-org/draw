@@ -24,7 +24,9 @@ import {
   calcLimits,
   calcLimitsFromZero,
   equalAxisLimits,
-  memberLimits,
+  fillLimits,
+  type StatedLimits,
+  statedLimits,
 } from "../../shared/limits.ts";
 import {
   asArray,
@@ -107,9 +109,9 @@ export interface LineChartConfig
   /** Fraction of the data range each axis extends by when its limits are unset. Default `0.04`. */
   readonly pad?: number;
   /** X axis limits, `[min, max]`; on a time axis, epoch milliseconds. Unset pads the data range. */
-  readonly xlim?: readonly [number, number] | null;
+  readonly xlim?: StatedLimits | null;
   /** Y axis limits, `[min, max]`. Unset pads the data range. */
-  readonly ylim?: readonly [number, number] | null;
+  readonly ylim?: StatedLimits | null;
   /** X axis name; unset, from {@link lineAxisNames}; an empty string draws none. */
   readonly xlab?: string | null;
   /** Y axis name; unset, from {@link lineAxisNames}; an empty string draws none. */
@@ -242,16 +244,20 @@ export function buildLineOption(
   const limits = equalAxisLimits(
     xNum,
     yValues,
-    memberLimits(config.xlim, "xlim"),
-    memberLimits(config.ylim, "ylim"),
+    statedLimits(config.xlim, "xlim"),
+    statedLimits(config.ylim, "ylim"),
     pad,
     config.square ?? LINE_DEFAULTS.square,
     equalAxes,
   );
-  const xLim = xNum ? (limits.xlim ?? calcLimits(xNum, pad)) : null;
+  const xLim = xNum ? fillLimits(limits.xlim, () => calcLimits(xNum, pad), "xlim") : null;
   // A filled area is read by its height from zero, so its axis holds zero.
   const yDerive = area ? calcLimitsFromZero : calcLimits;
-  const yLim = limits.ylim ?? yDerive(stack ? stackedValues(series, xKey) : yValues, pad);
+  const yLim = fillLimits(
+    limits.ylim,
+    () => yDerive(stack ? stackedValues(series, xKey) : yValues, pad),
+    "ylim",
+  );
 
   const memberPalette = asArray(config.palette);
   // A fit takes its line's color, so with a fit every line's color is explicit.

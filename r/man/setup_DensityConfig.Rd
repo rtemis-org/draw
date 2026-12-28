@@ -130,7 +130,8 @@ the subtitle color and size of the theme. It wraps to the width of the
 chart, and the bottom margin grows by its height. \code{NULL} draws none.}
 
 \item{xlim, ylim}{Optional Numeric: Axis limits, length 2. What lies beyond
-them is cut off. \code{NULL} derives them from the data.}
+them is cut off. \code{NULL} derives them from the data, and an end of \code{NA}, as
+in \code{c(0, NA)}, that end.}
 }
 \value{
 \link{DensityConfig} object.

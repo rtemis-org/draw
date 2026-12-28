@@ -63,8 +63,10 @@
 #' @param point_size Numeric (0, Inf): Scatter symbol size in pixels.
 #' @param xlab Optional Character: X-axis label.
 #' @param ylab Optional Character: Y-axis label.
-#' @param xlim Optional Numeric: Exactly two increasing finite volcano x-axis limits. Not used by the categorical view.
-#' @param ylim Optional Numeric: Exactly two increasing finite y-axis limits.
+#' @param xlim Optional Numeric: Limits of the volcano's x axis, the lower
+#'   first. An end of `NA` follows the data. The categorical view takes none.
+#' @param ylim Optional Numeric: Limits of the y axis, the lower first. An end
+#'   of `NA`, as in `c(0, NA)`, follows the data.
 #' @param margin_top Optional Integer [0, Inf): Top plot margin in pixels.
 #' @param margin_right Optional Integer [0, Inf): Right plot margin in pixels.
 #' @param margin_bottom Optional Integer [0, Inf): Bottom plot margin in pixels.
@@ -205,22 +207,14 @@ SignificanceConfig <- new_class(
           "string draws no label."
         )
       ),
-      xlim = prop_array(
-        prop_number(),
-        nullable = TRUE,
-        min_items = 2L,
-        max_items = 2L,
-        description = paste(
+      xlim = axis_limits_property(
+        paste(
           "X axis limits of the volcano view, two increasing numbers. Unset",
           "derives them from the data."
         )
       ),
-      ylim = prop_array(
-        prop_number(),
-        nullable = TRUE,
-        min_items = 2L,
-        max_items = 2L,
-        description = paste(
+      ylim = axis_limits_property(
+        paste(
           "Y axis limits, two increasing numbers. Unset derives them from the",
           "data."
         )

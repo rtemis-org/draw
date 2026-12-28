@@ -337,6 +337,42 @@ check_scale <- function(data, column, argument) {
 } # /rtemis.draw::check_scale
 
 
+# %% check_open_limits ----
+#' Stop where limits with an open end leave no axis
+#'
+#' @param limits Optional Numeric: Limits of an axis, of which one may be `NA`.
+#' @param values Optional Vector: The numbers or times that the axis shows.
+#' @param argument Character: The argument that holds the limits.
+#' @param pad Numeric `[0, Inf)`: Share of the range on each side of the values.
+#' @param from_zero Logical: Whether the axis holds zero.
+#'
+#' @return `NULL`, invisibly.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+check_open_limits <- function(
+  limits,
+  values,
+  argument,
+  pad = DEFAULT_PAD,
+  from_zero = FALSE
+) {
+  if (is.null(limits) || !anyNA(limits)) {
+    return(invisible())
+  }
+  if (is_time_axis(values)) {
+    values <- time_axis_ms(values)
+  }
+  values <- values[is.finite(values)]
+  if (length(values)) {
+    derive <- if (from_zero) calc_limits_from_zero else calc_limits
+    fill_limits(limits, derive(values, pad), argument)
+  }
+  invisible()
+} # /rtemis.draw::check_open_limits
+
+
 # %% check_points ----
 #' Stop where the columns of a scatter chart do not fit its scales
 #'
@@ -353,6 +389,21 @@ check_points <- function(config, data) {
     check_scale(data, prop(config, argument), argument)
   }
   check_aspect(config, config_column(data, config@x, "x"))
+  # A fit extends the axes to its curves, which the builder alone knows.
+  if (is.null(config@fit) && !(config@square && config@equal_axes)) {
+    check_open_limits(
+      config@xlim,
+      config_column(data, config@x, "x"),
+      "xlim",
+      config@pad
+    )
+    check_open_limits(
+      config@ylim,
+      unlist(data[config@y], use.names = FALSE),
+      "ylim",
+      config@pad
+    )
+  }
   size <- config_column(data, config@size, "size")
   negative <- which(size < 0)
   if (length(negative)) {
@@ -390,6 +441,19 @@ check_line <- function(config, rows) {
   }
   check_aspect(config, x)
   check_one_row(config, rows)
+  if (!(config@square && config@equal_axes)) {
+    check_open_limits(config@xlim, x, "xlim", config@pad)
+    # The builder knows the sums of a stack and the curves of a fit.
+    if (is.null(config@fit) && !config@stack) {
+      check_open_limits(
+        config@ylim,
+        unlist(rows[config@y], use.names = FALSE),
+        "ylim",
+        config@pad,
+        from_zero = config@area
+      )
+    }
+  }
   blocks <- config_column(rows, config@blocks, "blocks")
   if (!is.null(blocks)) {
     n <- length(unique(chart_text(blocks[!is.na(blocks)])))
@@ -712,6 +776,12 @@ check_times <- function(config, data) {
       "."
     )
   }
+  check_open_limits(config@xlim, x, "xlim")
+  check_open_limits(
+    config@ylim,
+    unlist(data[config@y], use.names = FALSE),
+    "ylim"
+  )
   check_numbers(data, config@zt, "zt")
   check_numbers(
     data,

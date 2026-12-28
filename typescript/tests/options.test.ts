@@ -33,7 +33,10 @@ function broken(option: Omit<ChartOption, "default">, value: unknown): string[] 
   }
   if (Array.isArray(value)) {
     if (value.length < (option.minItems ?? 0)) out.push("minItems");
+    if (value.length > (option.maxItems ?? Infinity)) out.push("maxItems");
     for (const item of value) out.push(...(option.items ? broken(option.items, item) : []));
+    const { contains } = option;
+    if (contains && value.every((item) => broken(contains, item).length > 0)) out.push("contains");
   }
   return out;
 }
@@ -59,6 +62,17 @@ describe("the arguments of the fits", () => {
 });
 
 describe("the options of the charts", () => {
+  it("let one end of an axis's limits be null, and no end of a color scale's", () => {
+    const { xlim, ylim } = CHART_OPTIONS.scatter;
+    const { zlim } = CHART_OPTIONS.scatter3d;
+    for (const limits of [xlim, ylim, zlim]) {
+      expect(broken(limits, [0, null])).toEqual([]);
+      expect(broken(limits, [null, null])).toEqual(["contains"]);
+      expect(broken(limits, [0, 1, 2])).toEqual(["maxItems"]);
+    }
+    expect(broken(CHART_OPTIONS.heatmap.value_limits, [0, null])).toEqual(["type"]);
+  });
+
   // A map and a network are drawn from a model, without an ECharts builder.
   const types = [...Object.keys(draw.builders), "choropleth", "network"] as OptionChart[];
 

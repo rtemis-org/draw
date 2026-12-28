@@ -133,7 +133,7 @@ NULL lets ECharts size bars from the category spacing.}
 palette for this chart. \code{NULL} uses the theme's.}
 
 \item{ylim}{Optional Numeric: Value axis minimum and maximum. \code{NULL} fits
-the data.}
+the data, and so does an end of \code{NA}, as in \code{c(0, NA)}.}
 
 \item{xlab, ylab}{Optional Character: Axis labels. \code{NULL} names the category
 axis after the \code{x} column, and the value axis after what a bar shows: the

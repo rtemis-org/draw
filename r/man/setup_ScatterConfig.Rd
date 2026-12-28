@@ -134,7 +134,8 @@ true-versus-predicted plot whose identity line runs at 45 degrees; the two
 axes are then made to span the same interval.}
 
 \item{xlim, ylim}{Optional Numeric: Axis limits, length 2. \code{NULL} derives them
-from the data, padded by \code{pad}.}
+from the data, padded by \code{pad}, and an end of \code{NA}, as in \code{c(0, NA)}, that
+end.}
 
 \item{xlab, ylab}{Optional Character: Axis labels. \code{NULL} names the x axis
 after the \code{x} column, and the y axis after the \code{y} column where there is

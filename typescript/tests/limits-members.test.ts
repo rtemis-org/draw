@@ -7,10 +7,11 @@ import { buildHistogramOption } from "../src/charts/histogram/config.ts";
 import { buildLineOption, lineAspect } from "../src/charts/line/config.ts";
 import { buildScatterOption } from "../src/charts/scatter/config.ts";
 import { buildScatter3DOption } from "../src/charts/scatter3d/config.ts";
+import { buildSignificanceOption } from "../src/charts/significance/config.ts";
 import { buildSpectrogramOption } from "../src/charts/spectrogram/config.ts";
 import { buildSurvivalOption } from "../src/charts/survival/config.ts";
 import { buildTimeSeriesOption } from "../src/charts/timeseries/config.ts";
-import { memberLimits } from "../src/shared/limits.ts";
+import { equalAxisLimits, memberLimits, statedLimits } from "../src/shared/limits.ts";
 
 type Axis = { min?: number; max?: number };
 type Axes = { xAxis: Axis | Axis[]; yAxis: Axis | Axis[] };
@@ -130,6 +131,103 @@ describe("limit members", () => {
     const label = option.xAxis3D?.axisLabel.formatter as (v: number) => string;
     expect(label(1.3)).toBe("");
     expect(label(2)).not.toBe("");
+  });
+});
+
+describe("an open end of an axis's limits", () => {
+  const xy = { x: "x", y: "y" };
+  const boxes = {
+    variables: ["u"],
+    cells: [{ variable: "u", stats: [0, 1, 2, 3, 4] as const, n: 9, range: [0, 4] as const }],
+  };
+  const tests = {
+    label: ["a", "b"],
+    estimate: [-1, 2],
+    p_value: [0.5, 0.01],
+    p_adjusted: [0.5, 0.02],
+  };
+  type Limits = readonly [number | null, number | null];
+  const charts: Record<string, (ylim: Limits | null) => Record<string, unknown>> = {
+    bar: (ylim) => buildBarOption({ columns }, { ...xy, ylim }),
+    boxplot: (ylim) => buildBoxplotOption(boxes, { x: "u", ylim }),
+    violin: (ylim) => buildBoxplotOption(boxes, { x: "u", boxpoints: "all", ylim }),
+    line: (ylim) => buildLineOption({ columns }, { ...xy, ylim }),
+    area: (ylim) => buildLineOption({ columns }, { ...xy, area: true, ylim }),
+    scatter: (ylim) => buildScatterOption({ columns }, { ...xy, ylim }),
+    density: (ylim) => buildDensityOption(density, { ylim }),
+    "density ridges": (ylim) => buildDensityOption(density, { mode: "ridge", ylim }),
+    histogram: (ylim) => buildHistogramOption(histogram, { ylim }),
+    "histogram ridges": (ylim) => buildHistogramOption(histogram, { mode: "ridge", ylim }),
+    "time series": (ylim) => buildTimeSeriesOption({ columns }, { ...xy, ylim }),
+    significance: (ylim) => buildSignificanceOption(tests, { ylim }),
+  };
+  const yRange = (option: Record<string, unknown>) => {
+    const { min, max } = [option.yAxis].flat()[0] as Axis;
+    return [min ?? null, max ?? null];
+  };
+
+  for (const [name, build] of Object.entries(charts)) {
+    it(`takes its value without the member in a ${name} chart`, () => {
+      const [min, max] = yRange(build(null));
+      expect(yRange(build([0.05, null]))).toEqual([0.05, max]);
+      expect(yRange(build([null, 8]))).toEqual([min, 8]);
+    });
+
+    it(`stops where it leaves no axis in a ${name} chart`, () => {
+      expect(() => build([1000, null])).toThrow(/`ylim` must start below .*, not at 1000\./);
+      expect(() => build([null, -1000])).toThrow(/`ylim` must end above .*, not at -1000\./);
+    });
+  }
+
+  it("holds one number at least, and finite ones", () => {
+    expect(statedLimits([null, 2], "ylim")).toEqual([null, 2]);
+    expect(() => statedLimits([null, null], "ylim")).toThrow(/at least one number/);
+    expect(() => statedLimits([null], "ylim")).toThrow(/two increasing/);
+    expect(() => statedLimits([null, Number.POSITIVE_INFINITY], "ylim")).toThrow(/finite/);
+  });
+
+  it("adds up stacked bars on each side of zero", () => {
+    const data = { columns: { x: ["a", "a"], y: [3, 4], g: ["u", "v"] } };
+    const build = (ylim: Limits, stack: boolean) => () =>
+      buildBarOption(data, { ...xy, group: "g", stack, ylim });
+    expect(build([5, null], true)).not.toThrow();
+    expect(build([5, null], false)).toThrow(/start below 4/);
+    expect(() =>
+      buildBarOption({ columns: { x: ["a"], y: [0] } }, { ...xy, ylim: [0, null] }),
+    ).not.toThrow();
+  });
+
+  it("follows the data in a 3D scatter chart, which leaves out the points beyond the other", () => {
+    const xyz = { ...xy, z: "z" };
+    const build = (zlim: Limits | null) =>
+      buildScatter3DOption({ columns }, { ...xyz, zlim }) as Record<string, Axis> & {
+        series: { data: unknown[] }[];
+      };
+    const open = build([2, null]);
+    expect(open.zAxis3D).toMatchObject({ min: 2, max: build(null).zAxis3D?.max });
+    expect(open.series[0]?.data).toHaveLength(3);
+    expect(() => build([9, null])).toThrow(/at least one complete observation/);
+  });
+
+  it("keeps the zeitgeber labels on its side", () => {
+    const option = buildTimeSeriesOption(
+      { columns },
+      { ...xy, zt: "h", xlim: [3, null] },
+    ) as unknown as { series: { type: string; data: unknown[][] }[] };
+    const labels = option.series.find((s) => s.type === "custom");
+    expect(labels?.data.map(([x]) => x)).toEqual([3, 4]);
+  });
+
+  it("is shared by the axes of a square plot of one scale", () => {
+    const equal = (xlim: Limits | null, ylim: Limits | null) =>
+      equalAxisLimits([1, 2], [3, 5], xlim, ylim, 0, true, true).xlim;
+    expect(equal(null, null)).toEqual([1, 5]);
+    expect(equal([0, null], null)).toEqual([0, 5]);
+    expect(equal([0, null], [null, 9])).toEqual([0, 9]);
+    expect(equal([0, null], [0, 9])).toEqual([0, 9]);
+    expect(() => equal([0, null], [1, 9])).toThrow(/same interval, but `xlim` is \[0, null\]/);
+    expect(() => equal([9, null], [null, 0])).toThrow(/same interval/);
+    expect(() => equal(null, [7, null])).toThrow(/`ylim` must start below 5/);
   });
 });
 

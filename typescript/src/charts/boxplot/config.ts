@@ -8,7 +8,15 @@ import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
 import { type AxisNames, axisName } from "../../shared/labels.ts";
 import { axisZoom, cartesianGrid, type MarginMembers } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
-import { type AxisLimits, calcLimits, finiteRange, memberLimits } from "../../shared/limits.ts";
+import {
+  type AxisLimits,
+  calcLimits,
+  fillLimits,
+  finiteRange,
+  limitRange,
+  type StatedLimits,
+  statedLimits,
+} from "../../shared/limits.ts";
 import { progressive } from "../../shared/progressive.ts";
 import { asArray, type ColumnNames } from "../../shared/source.ts";
 import { RTEMIS_PALETTE, SIGN_COLORS } from "../../theme/tokens.ts";
@@ -98,7 +106,7 @@ export interface BoxplotChartConfig
   /** Color each box of a one-series chart by its category. Default `false`. */
   readonly color_by_group?: boolean;
   /** Value axis limits, `[min, max]`. */
-  readonly ylim?: readonly [number, number] | null;
+  readonly ylim?: StatedLimits | null;
   /** Bottom axis name; unset, from {@link boxplotAxisNames}; an empty string draws none. */
   readonly xlab?: string | null;
   /** Left axis name; unset, from {@link boxplotAxisNames}; an empty string draws none. */
@@ -479,9 +487,12 @@ export function buildBoxplotOption(
     geometry !== "box" ||
     paired ||
     comparisons.length > 0;
-  const valueLimits =
-    memberLimits(config.ylim, "ylim") ?? (padded ? calcLimits(limits, 0.05) : null);
-  const axisLimits = valueLimits ?? limits;
+  const stated = statedLimits(config.ylim, "ylim");
+  const derive = () => calcLimits(limits, padded ? 0.05 : 0);
+  const axisLimits = stated || padded ? (fillLimits(stated, derive, "ylim") ?? limits) : limits;
+  const valueRange = padded
+    ? { min: axisLimits[0], max: axisLimits[1] }
+    : limitRange(config.ylim, "ylim", derive);
 
   const categoryAxis: Record<string, unknown> = {
     type: "category",
@@ -494,7 +505,7 @@ export function buildBoxplotOption(
   const valueAxis: Record<string, unknown> = {
     type: "value",
     scale: true,
-    ...(valueLimits ? { min: valueLimits[0], max: valueLimits[1] } : {}),
+    ...valueRange,
   };
   const xAxis = horizontal ? valueAxis : categoryAxis;
   const yAxis = horizontal ? categoryAxis : valueAxis;

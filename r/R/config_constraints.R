@@ -229,7 +229,7 @@ method(config_ordered_limits, class_any) <- function(config) {
   errors <- character()
   for (name in intersect(LIMIT_MEMBERS, S7::prop_names(config))) {
     value <- prop(config, name)
-    if (!is.null(value) && length(value) == 2L && value[[1L]] >= value[[2L]]) {
+    if (length(value) == 2L && isTRUE(value[[1L]] >= value[[2L]])) {
       errors <- c(
         errors,
         paste0(

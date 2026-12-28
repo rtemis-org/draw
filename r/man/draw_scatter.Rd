@@ -96,12 +96,14 @@ rows. \code{"gam"} has a band at that size.}
 overriding the theme palette for this chart.}
 
 \item{xlim}{Optional Numeric [length 2]: X-axis limits \code{c(min, max)}.
-Defaults to the range of \code{x} extended by \code{pad}.}
+Defaults to the range of \code{x} extended by \code{pad}. An end of \code{NA}, as in
+\code{c(0, NA)}, follows the data.}
 
 \item{ylim}{Optional Numeric [length 2]: Y-axis limits \code{c(min, max)}.
 Defaults to the range of \code{y} extended by \code{pad}. With \code{fit}, the range
 takes in the curves and their bands. A band that would take more than half
-of the axis beyond the points is cut at the limits of the points and curves.}
+of the axis beyond the points is cut at the limits of the points and curves.
+An end of \code{NA} follows the data.}
 
 \item{pad}{Numeric \verb{[0, Inf)}: Fraction of the data range to extend each
 axis by when \code{xlim} / \code{ylim} are not given. The default matches base R's

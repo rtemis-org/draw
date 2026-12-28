@@ -7,7 +7,12 @@ import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
 import { type AxisNames, axisName, valueLabel } from "../../shared/labels.ts";
 import { axisZoom, cartesianGrid, type MarginMembers } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
-import { limitRange } from "../../shared/limits.ts";
+import {
+  type AxisLimits,
+  calcLimitsFromZero,
+  limitRange,
+  type StatedLimits,
+} from "../../shared/limits.ts";
 import {
   asArray,
   type ColumnNames,
@@ -60,7 +65,7 @@ export interface BarChartConfig
   /** Series colors, or bar colors for one series; unset uses the theme palette. */
   readonly palette?: ColumnNames | null;
   /** Value axis limits, `[min, max]`; unset fits the data. */
-  readonly ylim?: readonly [number, number] | null;
+  readonly ylim?: StatedLimits | null;
   /** Bottom axis name; unset, from {@link barAxisNames}; an empty string draws none. */
   readonly xlab?: string | null;
   /** Left axis name; unset, from {@link barAxisNames}; an empty string draws none. */
@@ -212,7 +217,7 @@ export function buildBarOption(
   };
   const value: Record<string, unknown> = {
     type: "value",
-    ...limitRange(config.ylim, "ylim"),
+    ...limitRange(config.ylim, "ylim", () => barRange(series, Boolean(stack))),
   };
   const xAxis = horizontal ? value : category;
   const yAxis = horizontal ? category : value;
@@ -235,6 +240,17 @@ export function buildBarOption(
     series: builtSeries,
     ...(appearance.animation === undefined ? {} : { animation: appearance.animation }),
   };
+}
+
+/** The range of the bars and zero; stacked bars add up on each side of zero. */
+function barRange(series: readonly BarSeries[], isStacked: boolean): AxisLimits | null {
+  const ends = (series[0]?.data ?? []).flatMap((_, i) => {
+    const values = series.map((s) => s.data[i] ?? 0);
+    if (!isStacked) return values;
+    const sum = (sign: number) => values.reduce((a, v) => (v * sign > 0 ? a + v : a), 0);
+    return [sum(-1), sum(1)];
+  });
+  return calcLimitsFromZero(ends, 0);
 }
 
 /** The category permutation for an order: input order, or stable by total across series. */

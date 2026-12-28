@@ -403,6 +403,13 @@ method(boxplot_option, class_any) <- function(
     show_x_grid = show_x_grid,
     show_y_grid = show_y_grid
   )
+  # The builder knows the ends of the densities and of the brackets.
+  if (geometry == "box" && is.null(comparisons)) {
+    marks <- lapply(cells, function(cell) {
+      c(cell[["stats"]], cell[["points"]][["value"]])
+    })
+    check_open_limits(ylim, unlist(marks), "ylim")
+  }
   data <- list(
     variables = I(unname(variables)),
     levels = if (grouped) I(levels),

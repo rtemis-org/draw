@@ -5,7 +5,7 @@ import { formatNumber } from "../../shared/format.ts";
 import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
 import { axisZoom, withAutoTop, xyZoom } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
-import { calcLimits, calcLimitsFromZero, memberLimits } from "../../shared/limits.ts";
+import { calcLimits, calcLimitsFromZero, fillLimits, statedLimits } from "../../shared/limits.ts";
 import { progressive } from "../../shared/progressive.ts";
 import { asArray, type ColumnNames, distinct, rowsByValue } from "../../shared/source.ts";
 import { SIGN_COLORS } from "../../theme/tokens.ts";
@@ -65,8 +65,8 @@ export interface SignificanceChartConfig extends CaptionMember, GridlineMembers,
   readonly point_size?: number;
   readonly xlab?: string | null;
   readonly ylab?: string | null;
-  readonly xlim?: readonly number[] | null;
-  readonly ylim?: readonly number[] | null;
+  readonly xlim?: readonly (number | null)[] | null;
+  readonly ylim?: readonly (number | null)[] | null;
   readonly margin_top?: number | null;
   readonly margin_right?: number | null;
   readonly margin_bottom?: number | null;
@@ -363,15 +363,20 @@ export function buildSignificanceOption(
 
   const kept = (v: readonly (number | null)[]) => v.filter((_, i) => keep[i]);
   const xRange = volcano
-    ? (memberLimits(config.xlim, "xlim") ??
-      calcLimits([...kept(data.estimate), ...(reference ? [xThresh] : [])], 0.12))
+    ? fillLimits(
+        statedLimits(config.xlim, "xlim"),
+        () => calcLimits([...kept(data.estimate), ...(reference ? [xThresh] : [])], 0.12),
+        "xlim",
+      )
     : null;
   // A bar is read by its height from zero, so the axis of the bars starts there,
   // and its labels stand below its line.
   const yDerive = volcano ? calcLimits : calcLimitsFromZero;
-  const yRange =
-    memberLimits(config.ylim, "ylim") ??
-    yDerive([0, ...kept(values), ...(reference ? [threshold] : [])], 0.12);
+  const yRange = fillLimits(
+    statedLimits(config.ylim, "ylim"),
+    () => yDerive([0, ...kept(values), ...(reference ? [threshold] : [])], 0.12),
+    "ylim",
+  );
   if (cap !== null && cappedShown.length > 0 && yRange && (cap < yRange[0] || cap > yRange[1])) {
     throw new Error("Expand ylim to include zero_cap, or change the display transform.");
   }

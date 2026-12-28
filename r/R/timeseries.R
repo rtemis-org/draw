@@ -37,7 +37,7 @@
 #'   `y2` column where there is one alone. `""` draws no label.
 #' @param xlim,ylim Optional Numeric: Limits of the time axis and of the left
 #'   axis, length 2. What lies beyond them is cut off. `NULL` derives them from
-#'   the data. [setup_TimeSeriesConfig()] takes `xlim` as dates or date-times as
+#'   the data, and an end of `NA`, as in `c(0, NA)`, that end. [setup_TimeSeriesConfig()] takes `xlim` as dates or date-times as
 #'   well; a config holds epoch milliseconds.
 #' @inheritParams LineConfig
 #' @return TimeSeriesConfig: Validated portable settings.

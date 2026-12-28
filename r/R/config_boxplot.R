@@ -215,12 +215,8 @@ BoxplotConfig <- new_class(
         FALSE,
         description = "Color each box of a one-series chart by its category."
       ),
-      ylim = prop_array(
-        prop_number(),
-        nullable = TRUE,
-        min_items = 2L,
-        max_items = 2L,
-        description = "Value axis limits. Unset fits the drawn marks."
+      ylim = axis_limits_property(
+        "Value axis limits. Unset fits the drawn marks."
       ),
       xlab = prop_string(
         NULL,

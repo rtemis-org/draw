@@ -453,6 +453,9 @@ resolve <- new_generic(
 #' Values that resolve to NULL are left alone: there was nothing to derive
 #' from, which is not the same as having derived a null.
 #'
+#' The limits of an axis with an open end, `NA`, take the filled limits and keep
+#' their origin: the author stated them.
+#'
 #' @param config [ChartConfig]: The chart configuration.
 #' @param values Named list: Candidate values, one per property name.
 #'
@@ -464,10 +467,15 @@ resolve <- new_generic(
 config_derive <- function(config, values) {
   origin <- config@origin
   for (nm in names(values)) {
-    if (!is.null(prop(config, nm)) || is.null(values[[nm]])) {
+    given <- prop(config, nm)
+    is_open <- is.numeric(given) && anyNA(given)
+    if (is.null(values[[nm]]) || !(is.null(given) || is_open)) {
       next
     }
     prop(config, nm) <- values[[nm]]
+    if (is_open) {
+      next
+    }
     # A config built by its bare constructor carries no origin map -- provenance
     # is what `setup_*()` adds -- so there is nothing to stamp.
     if (!is.null(origin) && nm %in% names(origin)) {

@@ -3,7 +3,13 @@ import { membersOf } from "../../options/members.ts";
 import { type FitMembers, POOLED_FIT_COLOR } from "../../shared/fit.ts";
 import { escapeHtml, formatNumber, tickLabel } from "../../shared/format.ts";
 import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
-import { type LimitMembers, memberLimits, type NiceAxis, niceAxis } from "../../shared/limits.ts";
+import {
+  fillLimits,
+  type LimitMembers,
+  type NiceAxis,
+  niceAxis,
+  statedLimits,
+} from "../../shared/limits.ts";
 import {
   asArray,
   type ColumnNames,
@@ -59,7 +65,7 @@ export interface Scatter3DChartConfig
   readonly ylab?: string | null;
   readonly zlab?: string | null;
   /** Z axis limits; unset derives them from the data. */
-  readonly zlim?: readonly number[] | null;
+  readonly zlim?: readonly (number | null)[] | null;
   /** Draw the gridlines at the ticks of the z axis; unset draws them. */
   readonly show_z_grid?: boolean | null;
   /** Group colors; unset uses the theme palette. */
@@ -218,7 +224,7 @@ function surfaceWithin(
  * The ECharts-GL option of a 3D scatter chart: one `scatter3D` series of
  * points per group, one `line3D` path per run of consecutive complete
  * observations of a group, and one `surface` per surface of the data; axes
- * spanning the complete observations and the surfaces at nice limits
+ * spanning the complete observations and the surfaces at round limits
  * ({@link niceAxis}, about four intervals) or at the limits the config sets,
  * beyond which nothing is drawn; each tick labeled at the
  * interval's decimals; a 100-unit box under the configured camera; a tooltip
@@ -252,13 +258,17 @@ export function buildScatter3DOption(
     throw new Error("A 3D scatter chart needs at least one complete observation.");
   // ECharts-GL draws what lies beyond the limits of an axis outside the box.
   const limits = [
-    memberLimits(config.xlim, "xlim"),
-    memberLimits(config.ylim, "ylim"),
-    memberLimits(config.zlim, "zlim"),
+    statedLimits(config.xlim, "xlim"),
+    statedLimits(config.ylim, "ylim"),
+    statedLimits(config.zlim, "zlim"),
   ];
   const isWithin = (value: number | null | undefined, d: number) => {
     const own = limits[d];
-    return !own || (typeof value === "number" && value >= own[0] && value <= own[1]);
+    if (!own) return true;
+    const [min, max] = own;
+    return (
+      typeof value === "number" && (min === null || value >= min) && (max === null || value <= max)
+    );
   };
   const isLimited = limits.some((own) => own !== null);
   const keep = isLimited
@@ -339,12 +349,15 @@ export function buildScatter3DOption(
   const gridlines = [config.show_x_grid, config.show_y_grid, config.show_z_grid];
   const axes = values.map((v, d) => {
     const own = limits[d];
-    const [min, max] = own ?? axisRange(v);
+    const derived = axisRange(v);
+    const member = ["xlim", "ylim", "zlim"][d] as string;
+    const [min, max] = fillLimits(own ?? null, () => derived, member) ?? derived;
     return withGridlines(
       {
         type: "value",
         ...valueAxis(min, max),
-        ...(own ? { min, max } : {}),
+        ...(typeof own?.[0] === "number" ? { min } : {}),
+        ...(typeof own?.[1] === "number" ? { max } : {}),
         name: labels[d],
         nameGap: 25,
         axisLabel: { formatter: axisTicks(niceAxis(min, max), d === 2) },

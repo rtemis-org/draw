@@ -288,10 +288,12 @@ export const CHART_OPTIONS: ChartOptions = {
     },
     ylim: {
       type: ["array", "null"],
-      items: { type: "number" },
+      items: { type: ["number", "null"] },
       minItems: 2,
       maxItems: 2,
-      description: "Value axis limits, minimum and maximum. Unset fits the data.",
+      contains: { type: "number" },
+      description:
+        "Value axis limits, minimum and maximum. Unset fits the data. An end of null follows the data.",
       default: BAR_DEFAULTS.ylim,
     },
     xlab: {
@@ -585,10 +587,12 @@ export const CHART_OPTIONS: ChartOptions = {
     },
     ylim: {
       type: ["array", "null"],
-      items: { type: "number" },
+      items: { type: ["number", "null"] },
       minItems: 2,
       maxItems: 2,
-      description: "Value axis limits. Unset fits the drawn marks.",
+      contains: { type: "number" },
+      description:
+        "Value axis limits. Unset fits the drawn marks. An end of null follows the data.",
       default: BOXPLOT_DEFAULTS.ylim,
     },
     xlab: {
@@ -1101,18 +1105,22 @@ export const CHART_OPTIONS: ChartOptions = {
     },
     xlim: {
       type: ["array", "null"],
-      items: { type: "number" },
+      items: { type: ["number", "null"] },
       minItems: 2,
       maxItems: 2,
-      description: "X axis limits. Unset derives them from the data.",
+      contains: { type: "number" },
+      description:
+        "X axis limits. Unset derives them from the data. An end of null follows the data.",
       default: DENSITY_DEFAULTS.xlim,
     },
     ylim: {
       type: ["array", "null"],
-      items: { type: "number" },
+      items: { type: ["number", "null"] },
       minItems: 2,
       maxItems: 2,
-      description: "Y axis limits. Unset derives them from the data.",
+      contains: { type: "number" },
+      description:
+        "Y axis limits. Unset derives them from the data. An end of null follows the data.",
       default: DENSITY_DEFAULTS.ylim,
     },
     x: {
@@ -1802,19 +1810,22 @@ export const CHART_OPTIONS: ChartOptions = {
     },
     xlim: {
       type: ["array", "null"],
-      items: { type: "number" },
+      items: { type: ["number", "null"] },
       minItems: 2,
       maxItems: 2,
+      contains: { type: "number" },
       description:
-        "X axis limits. Unset derives them from the data. On a time axis, epoch milliseconds.",
+        "X axis limits. Unset derives them from the data. On a time axis, epoch milliseconds. An end of null follows the data.",
       default: HISTOGRAM_DEFAULTS.xlim,
     },
     ylim: {
       type: ["array", "null"],
-      items: { type: "number" },
+      items: { type: ["number", "null"] },
       minItems: 2,
       maxItems: 2,
-      description: "Y axis limits. Unset derives them from the data.",
+      contains: { type: "number" },
+      description:
+        "Y axis limits. Unset derives them from the data. An end of null follows the data.",
       default: HISTOGRAM_DEFAULTS.ylim,
     },
     mode: {
@@ -2242,19 +2253,22 @@ export const CHART_OPTIONS: ChartOptions = {
     },
     xlim: {
       type: ["array", "null"],
-      items: { type: "number" },
+      items: { type: ["number", "null"] },
       minItems: 2,
       maxItems: 2,
+      contains: { type: "number" },
       description:
-        "X axis limits. Unset derives them from the data. On a time axis, epoch milliseconds.",
+        "X axis limits. Unset derives them from the data. On a time axis, epoch milliseconds. An end of null follows the data.",
       default: LINE_DEFAULTS.xlim,
     },
     ylim: {
       type: ["array", "null"],
-      items: { type: "number" },
+      items: { type: ["number", "null"] },
       minItems: 2,
       maxItems: 2,
-      description: "Y axis limits. Unset derives them from the data.",
+      contains: { type: "number" },
+      description:
+        "Y axis limits. Unset derives them from the data. An end of null follows the data.",
       default: LINE_DEFAULTS.ylim,
     },
     xlab: {
@@ -3453,18 +3467,22 @@ export const CHART_OPTIONS: ChartOptions = {
     },
     xlim: {
       type: ["array", "null"],
-      items: { type: "number" },
+      items: { type: ["number", "null"] },
       minItems: 2,
       maxItems: 2,
-      description: "X axis limits. Unset derives them from the data.",
+      contains: { type: "number" },
+      description:
+        "X axis limits. Unset derives them from the data. An end of null follows the data.",
       default: SCATTER_DEFAULTS.xlim,
     },
     ylim: {
       type: ["array", "null"],
-      items: { type: "number" },
+      items: { type: ["number", "null"] },
       minItems: 2,
       maxItems: 2,
-      description: "Y axis limits. Unset derives them from the data.",
+      contains: { type: "number" },
+      description:
+        "Y axis limits. Unset derives them from the data. An end of null follows the data.",
       default: SCATTER_DEFAULTS.ylim,
     },
     xlab: {
@@ -3535,26 +3553,32 @@ export const CHART_OPTIONS: ChartOptions = {
     },
     xlim: {
       type: ["array", "null"],
-      items: { type: "number" },
+      items: { type: ["number", "null"] },
       minItems: 2,
       maxItems: 2,
-      description: "X axis limits. Unset derives them from the data.",
+      contains: { type: "number" },
+      description:
+        "X axis limits. Unset derives them from the data. An end of null follows the data.",
       default: SCATTER3D_DEFAULTS.xlim,
     },
     ylim: {
       type: ["array", "null"],
-      items: { type: "number" },
+      items: { type: ["number", "null"] },
       minItems: 2,
       maxItems: 2,
-      description: "Y axis limits. Unset derives them from the data.",
+      contains: { type: "number" },
+      description:
+        "Y axis limits. Unset derives them from the data. An end of null follows the data.",
       default: SCATTER3D_DEFAULTS.ylim,
     },
     zlim: {
       type: ["array", "null"],
-      items: { type: "number" },
+      items: { type: ["number", "null"] },
       minItems: 2,
       maxItems: 2,
-      description: "Z axis limits. Unset derives them from the data.",
+      contains: { type: "number" },
+      description:
+        "Z axis limits. Unset derives them from the data. An end of null follows the data.",
       default: SCATTER3D_DEFAULTS.zlim,
     },
     x: {
@@ -3929,19 +3953,22 @@ export const CHART_OPTIONS: ChartOptions = {
     },
     xlim: {
       type: ["array", "null"],
-      items: { type: "number" },
+      items: { type: ["number", "null"] },
       minItems: 2,
       maxItems: 2,
+      contains: { type: "number" },
       description:
-        "X axis limits of the volcano view, two increasing numbers. Unset derives them from the data.",
+        "X axis limits of the volcano view, two increasing numbers. Unset derives them from the data. An end of null follows the data.",
       default: SIGNIFICANCE_DEFAULTS.xlim,
     },
     ylim: {
       type: ["array", "null"],
-      items: { type: "number" },
+      items: { type: ["number", "null"] },
       minItems: 2,
       maxItems: 2,
-      description: "Y axis limits, two increasing numbers. Unset derives them from the data.",
+      contains: { type: "number" },
+      description:
+        "Y axis limits, two increasing numbers. Unset derives them from the data. An end of null follows the data.",
       default: SIGNIFICANCE_DEFAULTS.ylim,
     },
     margin_top: {
@@ -4518,19 +4545,22 @@ export const CHART_OPTIONS: ChartOptions = {
     },
     xlim: {
       type: ["array", "null"],
-      items: { type: "number" },
+      items: { type: ["number", "null"] },
       minItems: 2,
       maxItems: 2,
+      contains: { type: "number" },
       description:
-        "X axis limits. Unset derives them from the data. On a time axis, epoch milliseconds.",
+        "X axis limits. Unset derives them from the data. On a time axis, epoch milliseconds. An end of null follows the data.",
       default: TIMESERIES_DEFAULTS.xlim,
     },
     ylim: {
       type: ["array", "null"],
-      items: { type: "number" },
+      items: { type: ["number", "null"] },
       minItems: 2,
       maxItems: 2,
-      description: "Y axis limits. Unset derives them from the data.",
+      contains: { type: "number" },
+      description:
+        "Y axis limits. Unset derives them from the data. An end of null follows the data.",
       default: TIMESERIES_DEFAULTS.ylim,
     },
     margin_top: {

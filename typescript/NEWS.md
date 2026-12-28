@@ -6,6 +6,8 @@
 
 ## New options
 
+* One end of `xlim`, `ylim`, and `zlim` may be `null` and follows the data: `ylim: [0, null]` starts the axis at 0. A stated end beyond the data stops with an error that names both, such as `` `ylim` must start below 7.1, where the data set the end of the axis, not at 10. `` Two empty ends stop as well: leave the member unset. The option of each of these members states `contains`, what at least one of its ends is. `value_limits`, `freq_range`, and `time_range` take two numbers.
+
 * `FIT_OPTIONS` of `@rtemis/draw/options`: the arguments of `fit_params` by the `fit` that takes them, `degree` of a polynomial, `span` of loess, and `k` and `engine` of a GAM, each with its type, bounds, default, and description.
 
 * The option of each pair of limits states `maxItems: 2` beside `minItems: 2`.

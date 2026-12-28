@@ -2726,9 +2726,41 @@ var RtemisDraw = (() => {
     }
     return [min, max];
   }
-  function limitRange(limits, member) {
-    const own = memberLimits(limits, member);
-    return own ? { min: own[0], max: own[1] } : {};
+  function statedLimits(limits, member) {
+    if (!limits || limits.length === 0) return null;
+    const [min = null, max = null] = limits;
+    if (limits.length !== 2 || min !== null && max !== null) {
+      return memberLimits(limits, member);
+    }
+    if (min === null && max === null) {
+      throw new Error(
+        `\`${member}\` must hold at least one number, not [null, null]. Leave it out for limits that follow the data.`
+      );
+    }
+    if (!Number.isFinite(min ?? max)) {
+      throw new Error(`\`${member}\` must hold finite numbers, not [${min}, ${max}].`);
+    }
+    return [min, max];
+  }
+  function fillLimits(stated, derive, member) {
+    if (!stated) return derive();
+    const [from, to] = stated;
+    if (from !== null && to !== null) return [from, to];
+    const derived = derive();
+    if (!derived) return null;
+    const [min, max] = [from ?? derived[0], to ?? derived[1]];
+    if (min < max) return [min, max];
+    const [low, high] = [min, max].map((v) => Number(v.toPrecision(12)));
+    throw new Error(
+      from === null ? `\`${member}\` must end above ${low}, where the data set the start of the axis, not at ${high}.` : `\`${member}\` must start below ${high}, where the data set the end of the axis, not at ${low}.`
+    );
+  }
+  function limitRange(limits, member, derive) {
+    const stated = statedLimits(limits, member);
+    if (!stated) return {};
+    fillLimits(stated, derive, member);
+    const [min, max] = stated;
+    return { ...min === null ? {} : { min }, ...max === null ? {} : { max } };
   }
   var DEFAULT_PAD = SCATTER_DEFAULTS.pad;
   function finiteRange(values) {
@@ -2763,18 +2795,20 @@ var RtemisDraw = (() => {
   }
   function equalAxisLimits(x, y, xlim, ylim, pad, square, equalAxes) {
     if (!square || !equalAxes) return { xlim, ylim };
-    if (xlim && ylim) {
-      const same = xlim.every(
-        (v, i) => Math.abs(v - ylim[i]) <= 15e-9 * Math.max(1, Math.abs(v))
+    const [min, max] = [0, 1].map((i) => xlim?.[i] ?? ylim?.[i] ?? null);
+    const agrees = (own) => [min, max].every((v, i) => {
+      const end = own?.[i] ?? null;
+      return v === null || end === null || Math.abs(v - end) <= 15e-9 * Math.max(1, Math.abs(v));
+    });
+    if (xlim && ylim && (!agrees(ylim) || min !== null && max !== null && min >= max)) {
+      const text = (own) => own.map(String).join(", ");
+      throw new Error(
+        `\`square\` and \`equal_axes\` together require both axes to span the same interval, but \`xlim\` is [${text(xlim)}] and \`ylim\` is [${text(ylim)}]. Give them the same limits, or unset one of the two.`
       );
-      if (!same) {
-        throw new Error(
-          `\`square\` and \`equal_axes\` together require both axes to span the same interval, but \`xlim\` is [${xlim.join(", ")}] and \`ylim\` is [${ylim.join(", ")}]. Give them the same limits, or unset one of the two.`
-        );
-      }
-      return { xlim, ylim };
     }
-    const common = xlim ?? ylim ?? calcLimits([...x ?? [], ...y], pad);
+    const stated = min === null && max === null ? null : [min, max];
+    const pooled = () => calcLimits([...x ?? [], ...y], pad);
+    const common = fillLimits(stated, pooled, xlim ? "xlim" : "ylim");
     return common ? { xlim: common, ylim: common } : { xlim, ylim };
   }
   function extent(values, low = Number.POSITIVE_INFINITY, high = Number.NEGATIVE_INFINITY) {
@@ -2915,7 +2949,7 @@ var RtemisDraw = (() => {
     };
     const value = {
       type: "value",
-      ...limitRange(config.ylim, "ylim")
+      ...limitRange(config.ylim, "ylim", () => barRange(series, Boolean(stack)))
     };
     const xAxis = horizontal ? value : category;
     const yAxis = horizontal ? category : value;
@@ -2935,6 +2969,15 @@ var RtemisDraw = (() => {
       series: builtSeries,
       ...appearance.animation === void 0 ? {} : { animation: appearance.animation }
     };
+  }
+  function barRange(series, isStacked) {
+    const ends = (series[0]?.data ?? []).flatMap((_, i) => {
+      const values = series.map((s) => s.data[i] ?? 0);
+      if (!isStacked) return values;
+      const sum = (sign) => values.reduce((a, v) => v * sign > 0 ? a + v : a, 0);
+      return [sum(-1), sum(1)];
+    });
+    return calcLimitsFromZero(ends, 0);
   }
   function order(categories, series, how) {
     const index = categories.map((_, i) => i);
@@ -3391,8 +3434,10 @@ var RtemisDraw = (() => {
       });
     }
     const padded = overlays.some((o) => o.renderItem === BOXPLOT_POINTS) || geometry !== "box" || paired || comparisons.length > 0;
-    const valueLimits = memberLimits(config.ylim, "ylim") ?? (padded ? calcLimits(limits, 0.05) : null);
-    const axisLimits = valueLimits ?? limits;
+    const stated = statedLimits(config.ylim, "ylim");
+    const derive = () => calcLimits(limits, padded ? 0.05 : 0);
+    const axisLimits = stated || padded ? fillLimits(stated, derive, "ylim") ?? limits : limits;
+    const valueRange = padded ? { min: axisLimits[0], max: axisLimits[1] } : limitRange(config.ylim, "ylim", derive);
     const categoryAxis2 = {
       type: "category",
       data: categories,
@@ -3404,7 +3449,7 @@ var RtemisDraw = (() => {
     const valueAxis3 = {
       type: "value",
       scale: true,
-      ...valueLimits ? { min: valueLimits[0], max: valueLimits[1] } : {}
+      ...valueRange
     };
     const xAxis = horizontal ? valueAxis3 : categoryAxis2;
     const yAxis = horizontal ? categoryAxis2 : valueAxis3;
@@ -4458,6 +4503,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const { names, xlab } = input;
     const rows = names.length;
     const [low, high] = input.y;
+    const derived = [low < 0 ? low * 1.05 : 0, high > 0 ? high * 1.05 : 1];
+    const [bottom, top] = fillLimits(input.ylim, () => derived, "ylim") ?? derived;
     return {
       ...input.common,
       legend: { show: false },
@@ -4488,8 +4535,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         (name, i) => withGridlines(
           {
             type: "value",
-            min: input.ylim?.[0] ?? (low < 0 ? low * 1.05 : 0),
-            max: input.ylim?.[1] ?? (high > 0 ? high * 1.05 : 1),
+            min: bottom,
+            max: top,
             gridIndex: i,
             name,
             nameGap: 55,
@@ -4560,9 +4607,9 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         common,
         series,
         names,
-        x: memberLimits(config.xlim, "xlim") ?? extent(xs),
+        x: fillLimits(statedLimits(config.xlim, "xlim"), () => extent(xs), "xlim") ?? extent(xs),
         y: extent(ys, 0, 0),
-        ylim: memberLimits(config.ylim, "ylim"),
+        ylim: statedLimits(config.ylim, "ylim"),
         xlab,
         zoom: config.zoom ?? DENSITY_DEFAULTS.zoom,
         gridlines: config
@@ -4572,13 +4619,13 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       type: "value",
       scale: true,
       ...xlab ? { name: xlab } : {},
-      ...limitRange(config.xlim, "xlim")
+      ...limitRange(config.xlim, "xlim", () => extent(xs))
     };
     const yAxis = {
       type: "value",
       min: 0,
       ...ylab ? { name: ylab } : {},
-      ...limitRange(config.ylim, "ylim")
+      ...limitRange(config.ylim, "ylim", () => calcLimitsFromZero(ys, 0))
     };
     const grid = cartesianGrid(config, Boolean(xlab || ylab));
     const dataZoom = config.zoom ?? DENSITY_DEFAULTS.zoom ? axisZoom("x", grid, { filterMode: "none" }) : void 0;
@@ -7925,13 +7972,14 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     };
     if (ridge && samples2.length > 1) {
       const curveX = series.filter((s) => s.type === "line").flatMap((s) => s.data.map((d) => d[0]));
+      const xRange = extent(curveX, edges[0], edges[edges.length - 1]);
       return ridgeOption({
         common,
         series,
         names,
-        x: memberLimits(config.xlim, "xlim") ?? extent(curveX, edges[0], edges[edges.length - 1]),
+        x: fillLimits(statedLimits(config.xlim, "xlim"), () => xRange, "xlim") ?? xRange,
         y: [low, high],
-        ylim: memberLimits(config.ylim, "ylim"),
+        ylim: statedLimits(config.ylim, "ylim"),
         xlab,
         ...time ? { xAxis: timeAxis } : {},
         zoom: config.zoom ?? HISTOGRAM_DEFAULTS.zoom,
@@ -7941,14 +7989,14 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const xAxis = {
       ...time ? timeAxis : { type: "value", scale: true },
       ...xlab ? { name: xlab } : {},
-      ...limitRange(config.xlim, "xlim")
+      ...limitRange(config.xlim, "xlim", () => extent(edges))
     };
     const yAxis = {
       type: "value",
       min: low < 0 ? low * 1.05 : 0,
       ...barMode === "stack" && high > 0 ? { max: high * 1.05 } : {},
       ...ylab ? { name: ylab } : {},
-      ...limitRange(config.ylim, "ylim")
+      ...limitRange(config.ylim, "ylim", () => calcLimitsFromZero([low, high], 0))
     };
     const grid = cartesianGrid(config, Boolean(xlab || ylab));
     const dataZoom = config.zoom ?? HISTOGRAM_DEFAULTS.zoom ? axisZoom("x", grid, { filterMode: "none" }) : void 0;
@@ -8288,15 +8336,19 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const limits = equalAxisLimits(
       xNum,
       yValues,
-      memberLimits(config.xlim, "xlim"),
-      memberLimits(config.ylim, "ylim"),
+      statedLimits(config.xlim, "xlim"),
+      statedLimits(config.ylim, "ylim"),
       pad,
       config.square ?? LINE_DEFAULTS.square,
       equalAxes
     );
-    const xLim = xNum ? limits.xlim ?? calcLimits(xNum, pad) : null;
+    const xLim = xNum ? fillLimits(limits.xlim, () => calcLimits(xNum, pad), "xlim") : null;
     const yDerive = area ? calcLimitsFromZero : calcLimits;
-    const yLim = limits.ylim ?? yDerive(stack ? stackedValues(series, xKey) : yValues, pad);
+    const yLim = fillLimits(
+      limits.ylim,
+      () => yDerive(stack ? stackedValues(series, xKey) : yValues, pad),
+      "ylim"
+    );
     const memberPalette = asArray(config.palette);
     const palette = memberPalette.length > 0 || !config.fit ? memberPalette : appearance.palette ?? RTEMIS_PALETTE;
     const targets = series.map((s, i) => ({
@@ -9353,14 +9405,14 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const limits = equalAxisLimits(
       drawnX,
       drawnY,
-      memberLimits(config.xlim, "xlim"),
-      memberLimits(config.ylim, "ylim"),
+      statedLimits(config.xlim, "xlim"),
+      statedLimits(config.ylim, "ylim"),
       pad,
       config.square ?? SCATTER_DEFAULTS.square,
       config.equal_axes ?? SCATTER_DEFAULTS.equal_axes
     );
-    const xLim = limits.xlim ?? calcLimits(drawnX, pad);
-    const yLim = limits.ylim ?? calcLimits(drawnY, pad);
+    const xLim = fillLimits(limits.xlim, () => calcLimits(drawnX, pad), "xlim");
+    const yLim = fillLimits(limits.ylim, () => calcLimits(drawnY, pad), "ylim");
     const fits = config.fit ? fitSeries(data.fits ?? [], series, config) : null;
     const nameOf = (s) => fits?.names.get(s) ?? s.name;
     const alpha = config.point_alpha ?? autoAlpha(drawnX.length);
@@ -10981,13 +11033,15 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     if (complete === 0)
       throw new Error("A 3D scatter chart needs at least one complete observation.");
     const limits = [
-      memberLimits(config.xlim, "xlim"),
-      memberLimits(config.ylim, "ylim"),
-      memberLimits(config.zlim, "zlim")
+      statedLimits(config.xlim, "xlim"),
+      statedLimits(config.ylim, "ylim"),
+      statedLimits(config.zlim, "zlim")
     ];
     const isWithin = (value, d) => {
       const own = limits[d];
-      return !own || typeof value === "number" && value >= own[0] && value <= own[1];
+      if (!own) return true;
+      const [min, max] = own;
+      return typeof value === "number" && (min === null || value >= min) && (max === null || value <= max);
     };
     const isLimited = limits.some((own) => own !== null);
     const keep = isLimited ? isComplete.map((c, i) => c && [xs, ys, zs].every((col, d) => isWithin(col[i], d))) : isComplete;
@@ -11061,12 +11115,15 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const gridlines = [config.show_x_grid, config.show_y_grid, config.show_z_grid];
     const axes = values.map((v, d) => {
       const own = limits[d];
-      const [min, max] = own ?? axisRange(v);
+      const derived = axisRange(v);
+      const member = ["xlim", "ylim", "zlim"][d];
+      const [min, max] = fillLimits(own ?? null, () => derived, member) ?? derived;
       return withGridlines(
         {
           type: "value",
           ...valueAxis2(min, max),
-          ...own ? { min, max } : {},
+          ...typeof own?.[0] === "number" ? { min } : {},
+          ...typeof own?.[1] === "number" ? { max } : {},
           name: labels[d],
           nameGap: 25,
           axisLabel: { formatter: axisTicks(niceAxis(min, max), d === 2) }
@@ -11356,9 +11413,17 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     }
     const note = cap !== null && cappedShown.length > 0 ? `p = 0 shown at ${cap} (triangles)` : null;
     const kept = (v) => v.filter((_, i) => keep[i]);
-    const xRange = volcano ? memberLimits(config.xlim, "xlim") ?? calcLimits([...kept(data.estimate), ...reference ? [xThresh] : []], 0.12) : null;
+    const xRange = volcano ? fillLimits(
+      statedLimits(config.xlim, "xlim"),
+      () => calcLimits([...kept(data.estimate), ...reference ? [xThresh] : []], 0.12),
+      "xlim"
+    ) : null;
     const yDerive = volcano ? calcLimits : calcLimitsFromZero;
-    const yRange = memberLimits(config.ylim, "ylim") ?? yDerive([0, ...kept(values), ...reference ? [threshold] : []], 0.12);
+    const yRange = fillLimits(
+      statedLimits(config.ylim, "ylim"),
+      () => yDerive([0, ...kept(values), ...reference ? [threshold] : []], 0.12),
+      "ylim"
+    );
     if (cap !== null && cappedShown.length > 0 && yRange && (cap < yRange[0] || cap > yRange[1])) {
       throw new Error("Expand ylim to include zero_cap, or change the display transform.");
     }
@@ -12779,21 +12844,21 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       }
     }
     const names = timeSeriesAxisNames(config);
+    const xs = time ? column(data.columns, config.x, "x").map(timeMs) : column(data.columns, config.x, "x").map(
+      (v) => typeof v === "number" && Number.isFinite(v) ? v : null
+    );
     const xAxis = {
       type: time ? "time" : "value",
       scale: true,
       ...time ? { axisLabel: { ...TIME_AXIS_LABEL } } : {},
       ...names.x ? { name: names.x } : {},
-      ...limitRange(config.xlim, "xlim")
+      ...limitRange(config.xlim, "xlim", () => calcLimits(xs))
     };
     if (config.zt || config.shade_bin) {
       if (config.x2) {
         throw new Error("Zeitgeber labels and shading follow `x`: unset `x2`.");
       }
     }
-    const xs = time ? column(data.columns, config.x, "x").map(timeMs) : column(data.columns, config.x, "x").map(
-      (v) => typeof v === "number" && Number.isFinite(v) ? v : null
-    );
     const order2 = sortedRows(xs);
     if (config.zt) {
       const every = config.show_zt_every ?? TIMESERIES_DEFAULTS.show_zt_every;
@@ -12805,11 +12870,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
           );
         }
       });
-      const [from, to] = memberLimits(config.xlim, "xlim") ?? [
-        Number.NEGATIVE_INFINITY,
-        Number.POSITIVE_INFINITY
-      ];
-      const isShown = (t) => t >= from && t <= to;
+      const [from, to] = statedLimits(config.xlim, "xlim") ?? [null, null];
+      const isShown = (t) => (from === null || t >= from) && (to === null || t <= to);
       const keep = order2.filter(
         (row, k) => (k % every === 0 || labels[row] === 0) && isShown(xs[row])
       );
@@ -12859,13 +12921,16 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         series[0].markArea = { silent: true, label: { show: false }, data: area };
       }
     }
+    const leftRange = () => calcLimits(
+      series.filter((s) => s.type === "line" && s.yAxisIndex === 0).flatMap((s) => s.data.map(([, y]) => y))
+    );
     const yAxis = [
       withGridlines(
         {
           type: "value",
           scale: true,
           ...names.y ? { name: names.y } : {},
-          ...limitRange(config.ylim, "ylim")
+          ...limitRange(config.ylim, "ylim", leftRange)
         },
         config.show_y_grid
       )

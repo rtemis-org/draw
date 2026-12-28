@@ -6,7 +6,14 @@ import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
 import { type AxisNames, axisName, onlyColumn } from "../../shared/labels.ts";
 import { axisZoom, cartesianGrid, type MarginMembers } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
-import { extent, type LimitMembers, limitRange, memberLimits } from "../../shared/limits.ts";
+import {
+  calcLimitsFromZero,
+  extent,
+  fillLimits,
+  type LimitMembers,
+  limitRange,
+  statedLimits,
+} from "../../shared/limits.ts";
 import { ridgeOption } from "../../shared/ridge.ts";
 import { asArray, type ColumnNames } from "../../shared/source.ts";
 import type { BandwidthRule, DensityKernel } from "./kde.ts";
@@ -147,9 +154,9 @@ export function buildDensityOption(
       common,
       series,
       names,
-      x: memberLimits(config.xlim, "xlim") ?? extent(xs),
+      x: fillLimits(statedLimits(config.xlim, "xlim"), () => extent(xs), "xlim") ?? extent(xs),
       y: extent(ys, 0, 0),
-      ylim: memberLimits(config.ylim, "ylim"),
+      ylim: statedLimits(config.ylim, "ylim"),
       xlab,
       zoom: config.zoom ?? DENSITY_DEFAULTS.zoom,
       gridlines: config,
@@ -160,13 +167,13 @@ export function buildDensityOption(
     type: "value",
     scale: true,
     ...(xlab ? { name: xlab } : {}),
-    ...limitRange(config.xlim, "xlim"),
+    ...limitRange(config.xlim, "xlim", () => extent(xs)),
   };
   const yAxis: Record<string, unknown> = {
     type: "value",
     min: 0,
     ...(ylab ? { name: ylab } : {}),
-    ...limitRange(config.ylim, "ylim"),
+    ...limitRange(config.ylim, "ylim", () => calcLimitsFromZero(ys, 0)),
   };
   const grid = cartesianGrid(config, Boolean(xlab || ylab));
   const dataZoom =

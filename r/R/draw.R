@@ -29,7 +29,9 @@ DEFAULT_MARGINS <- c(top = 36, right = 36, bottom = 36, left = 36)
 #' limits pass through untouched.
 #'
 #' @param x,y Numeric: The values on each axis. `y` may be a list of series.
-#' @param xlim,ylim Optional Numeric: Author-supplied limits, length 2.
+#' @param xlim,ylim Optional Numeric: Author-supplied limits, length 2, of which
+#'   one may be `NA`. Each end is the one stated for either axis, or that of the
+#'   data.
 #' @param pad Numeric `[0, Inf)`: Fraction of the range to pad a derived
 #'   interval by.
 #' @param square,equal_axes Logical: The two requests.
@@ -43,8 +45,11 @@ equal_axis_limits <- function(x, y, xlim, ylim, pad, square, equal_axes) {
   if (!square || !equal_axes) {
     return(list(xlim = xlim, ylim = ylim))
   }
+  stated <- if (is.null(xlim)) ylim else xlim
   if (!is.null(xlim) && !is.null(ylim)) {
-    if (!isTRUE(all.equal(as.numeric(xlim), as.numeric(ylim)))) {
+    stated <- ifelse(is.na(xlim), ylim, xlim)
+    gap <- abs(stated - ylim) > 1.5e-8 * pmax(1, abs(stated))
+    if (any(gap, na.rm = TRUE) || isTRUE(stated[[1L]] >= stated[[2L]])) {
       abort(
         "`square` and `equal_axes` together require both axes to span the ",
         "same interval, but `xlim` is [",
@@ -55,11 +60,10 @@ equal_axis_limits <- function(x, y, xlim, ylim, pad, square, equal_axes) {
         class = c("rtemis_value_error", "rtemis_input_error")
       )
     }
-    return(list(xlim = xlim, ylim = ylim))
   }
-  # One stated window governs both axes; with neither stated, the data does.
-  common <- xlim %||% ylim
-  if (is.null(common)) {
+  # An end stated for one axis governs both; an end of neither follows the data.
+  common <- stated
+  if (is.null(common) || anyNA(common)) {
     values <- c(
       if (is.null(x)) NULL else as.numeric(x),
       if (is.list(y)) unlist(y, use.names = FALSE) else as.numeric(y)
@@ -69,7 +73,11 @@ equal_axis_limits <- function(x, y, xlim, ylim, pad, square, equal_axes) {
     if (length(values) == 0L) {
       return(list(xlim = xlim, ylim = ylim))
     }
-    common <- calc_limits(values, pad)
+    common <- fill_limits(
+      common,
+      calc_limits(values, pad),
+      if (is.null(xlim)) "ylim" else "xlim"
+    )
   }
   list(xlim = common, ylim = common)
 } # /rtemis.draw::equal_axis_limits
@@ -820,10 +828,11 @@ is_time_axis <- function(x) {
 #'   `c(min, max)`. Only supported when `x` is numeric or a time; passing
 #'   `xlim` with a categorical `x` errors. On a time axis, give it in the same
 #'   class as `x` (or as epoch milliseconds). Defaults to the range of `x`
-#'   extended by `pad`.
+#'   extended by `pad`. An end of `NA` follows the data.
 #' @param ylim Optional Numeric \[length 2\]: Y-axis limits `c(min, max)`.
 #'   Defaults to the range of all `y` values across series, and of the curves
-#'   and bands of `fit` as in [draw_scatter()], extended by `pad`.
+#'   and bands of `fit` as in [draw_scatter()], extended by `pad`. An end of
+#'   `NA`, as in `c(0, NA)`, follows the data.
 #' @param pad Numeric `[0, Inf)`: Fraction of the data range to extend each
 #'   axis by when `xlim` / `ylim` are not given. The default matches base R's
 #'   `xaxs = "r"`, which extends the range by 4% at each end.
@@ -1649,7 +1658,8 @@ draw_pie <- function(
 #' @param palette Optional Character: Series colors, overriding the theme
 #'   palette for this chart. `NULL` uses the theme's.
 #' @param xlim,ylim Optional Numeric \[length 2\]: Axis limits `c(min, max)`.
-#'   What lies beyond them is cut off. `NULL` derives them from the data.
+#'   What lies beyond them is cut off. `NULL` derives them from the data, and an
+#'   end of `NA`, as in `c(0, NA)`, that end.
 #' @param xlab Optional Character: X-axis title. `NULL` and `""` draw no title.
 #' @param ylab Optional Character: Y-axis title. `NULL` names it "Density",
 #'   and `""` draws no title.
@@ -1820,7 +1830,8 @@ draw_density <- function(
 #' @param palette Optional Character: Series colors, overriding the theme
 #'   palette for this chart. `NULL` uses the theme's.
 #' @param xlim,ylim Optional Numeric \[length 2\]: Axis limits `c(min, max)`.
-#'   What lies beyond them is cut off. `NULL` derives them from the data.
+#'   What lies beyond them is cut off. `NULL` derives them from the data, and an
+#'   end of `NA`, as in `c(0, NA)`, that end.
 #' @param xlab Optional Character: X-axis title. `NULL` and `""` draw no title.
 #' @param ylab Optional Character: Y-axis title. `NULL` names it after a
 #'   bar's height: the normalization ("Count", "Percent", ...) or the bin

@@ -121,11 +121,12 @@ axis by when \code{xlim} / \code{ylim} are not given. The default matches base R
 \code{c(min, max)}. Only supported when \code{x} is numeric or a time; passing
 \code{xlim} with a categorical \code{x} errors. On a time axis, give it in the same
 class as \code{x} (or as epoch milliseconds). Defaults to the range of \code{x}
-extended by \code{pad}.}
+extended by \code{pad}. An end of \code{NA} follows the data.}
 
 \item{ylim}{Optional Numeric [length 2]: Y-axis limits \code{c(min, max)}.
 Defaults to the range of all \code{y} values across series, and of the curves
-and bands of \code{fit} as in \code{\link[=draw_scatter]{draw_scatter()}}, extended by \code{pad}.}
+and bands of \code{fit} as in \code{\link[=draw_scatter]{draw_scatter()}}, extended by \code{pad}. An end of
+\code{NA}, as in \code{c(0, NA)}, follows the data.}
 
 \item{square}{Logical: If TRUE, draw the plotting box square -- equal height
 and width in pixels, excluding axis labels and margins.}

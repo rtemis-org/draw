@@ -138,7 +138,7 @@ y axis. \code{NULL} follows the type of the axis, as \code{show_x_grid} does.}
 
 \item{xlim, ylim}{Optional Numeric: Limits of the time axis and of the left
 axis, length 2. What lies beyond them is cut off. \code{NULL} derives them from
-the data. \code{\link[=setup_TimeSeriesConfig]{setup_TimeSeriesConfig()}} takes \code{xlim} as dates or date-times as
+the data, and an end of \code{NA}, as in \code{c(0, NA)}, that end. \code{\link[=setup_TimeSeriesConfig]{setup_TimeSeriesConfig()}} takes \code{xlim} as dates or date-times as
 well; a config holds epoch milliseconds.}
 
 \item{margin_top, margin_right, margin_bottom, margin_left}{Optional Integer

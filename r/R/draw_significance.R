@@ -171,8 +171,8 @@ method(significance_request, SignificanceConfig) <- function(
   if (
     any(capped) &&
       !is.null(config@ylim) &&
-      (prepared[["zero_cap"]] < config@ylim[[1L]] ||
-        prepared[["zero_cap"]] > config@ylim[[2L]])
+      (isTRUE(prepared[["zero_cap"]] < config@ylim[[1L]]) ||
+        isTRUE(prepared[["zero_cap"]] > config@ylim[[2L]]))
   ) {
     abort(
       "Expand `ylim` to include `zero_cap`, or change the display transform.",

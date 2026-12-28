@@ -242,6 +242,9 @@ method(density_option, class_any) <- function(
       )
     })
   )
+  drawn <- function(axis) unlist(lapply(data[["samples"]], `[[`, axis))
+  check_open_limits(xlim, drawn("x"), "xlim", pad = 0)
+  check_open_limits(ylim, drawn("y"), "ylim", pad = 0, from_zero = TRUE)
   BuildRequest(
     type = "density",
     data = as.character(jsonlite::toJSON(
@@ -400,6 +403,7 @@ method(histogram_option, class_any) <- function(
       )
     }
   }
+  check_open_limits(xlim, edges, "xlim", pad = 0)
   widths <- diff(edges)
   equal_width <- max(abs(widths / widths[[1L]] - 1)) < 1e-7
   if (

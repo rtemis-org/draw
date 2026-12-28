@@ -4,7 +4,7 @@
  */
 import { type GridlineMembers, withGridlines } from "./gridlines.ts";
 import { withAutoTop } from "./layout.ts";
-import type { AxisLimits } from "./limits.ts";
+import { type AxisLimits, fillLimits, type StatedLimits } from "./limits.ts";
 
 /** What a ridge layout needs from a built distribution chart. */
 export interface RidgeInput {
@@ -19,7 +19,7 @@ export interface RidgeInput {
   /** The lowest and highest height of every row. */
   readonly y: readonly [number, number];
   /** The limits of every row's y axis; `null` derives them from `y`. */
-  readonly ylim: AxisLimits | null;
+  readonly ylim: StatedLimits | null;
   /** Bottom axis name; `null` draws none. */
   readonly xlab: string | null;
   /** Members of the x axes beside their range: the type and the labels of a time axis. */
@@ -41,6 +41,8 @@ export function ridgeOption(input: RidgeInput): Record<string, unknown> {
   const { names, xlab } = input;
   const rows = names.length;
   const [low, high] = input.y;
+  const derived: AxisLimits = [low < 0 ? low * 1.05 : 0, high > 0 ? high * 1.05 : 1];
+  const [bottom, top] = fillLimits(input.ylim, () => derived, "ylim") ?? derived;
   return {
     ...input.common,
     legend: { show: false },
@@ -71,8 +73,8 @@ export function ridgeOption(input: RidgeInput): Record<string, unknown> {
       withGridlines(
         {
           type: "value",
-          min: input.ylim?.[0] ?? (low < 0 ? low * 1.05 : 0),
-          max: input.ylim?.[1] ?? (high > 0 ? high * 1.05 : 1),
+          min: bottom,
+          max: top,
           gridIndex: i,
           name,
           nameGap: 55,

@@ -28,8 +28,8 @@
 #' @param line_width Numeric `(0, 100]`: Path width in pixels.
 #' @param xlim,ylim,zlim Optional Numeric: Axis limits, length 2. Observations
 #'   beyond them are left out, a path ends at them, and a surface shows its part
-#'   within them. `NULL` derives them from the data. A fit uses every
-#'   observation.
+#'   within them. `NULL` derives them from the data, and an end of `NA`, as in
+#'   `c(0, NA)`, that end. A fit uses every observation.
 #' @param xlab,ylab,zlab Optional Character: Axis names.
 #' @param show_x_grid,show_y_grid,show_z_grid Optional Logical: Draw the
 #'   gridlines at the ticks of the axis. `NULL` draws them. An exported SVG

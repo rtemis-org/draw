@@ -91,9 +91,11 @@ or above x_thresh. \code{NULL} uses the theme's positive color.}
 
 \item{ylab}{Optional Character: Y-axis label.}
 
-\item{xlim}{Optional Numeric: Exactly two increasing finite volcano x-axis limits. Not used by the categorical view.}
+\item{xlim}{Optional Numeric: Limits of the volcano's x axis, the lower
+first. An end of \code{NA} follows the data. The categorical view takes none.}
 
-\item{ylim}{Optional Numeric: Exactly two increasing finite y-axis limits.}
+\item{ylim}{Optional Numeric: Limits of the y axis, the lower first. An end
+of \code{NA}, as in \code{c(0, NA)}, follows the data.}
 
 \item{margin_top}{Optional Integer [0, Inf): Top plot margin in pixels.}
 

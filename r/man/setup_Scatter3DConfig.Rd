@@ -107,8 +107,8 @@ holds the edges of the box alone.}
 
 \item{xlim, ylim, zlim}{Optional Numeric: Axis limits, length 2. Observations
 beyond them are left out, a path ends at them, and a surface shows its part
-within them. \code{NULL} derives them from the data. A fit uses every
-observation.}
+within them. \code{NULL} derives them from the data, and an end of \code{NA}, as in
+\code{c(0, NA)}, that end. A fit uses every observation.}
 
 \item{fit_per_group}{Logical: Fit each group. \code{FALSE} fits one surface over
 every group, drawn in gray under its own legend entry.}

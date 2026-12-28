@@ -10,7 +10,13 @@ import {
   TIME_AXIS_LABEL,
 } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
-import { extent, type LimitMembers, limitRange, memberLimits } from "../../shared/limits.ts";
+import {
+  calcLimits,
+  extent,
+  type LimitMembers,
+  limitRange,
+  statedLimits,
+} from "../../shared/limits.ts";
 import {
   asArray,
   type ColumnNames,
@@ -372,23 +378,23 @@ export function buildTimeSeriesOption(
   }
 
   const names = timeSeriesAxisNames(config);
+  const xs = time
+    ? column(data.columns, config.x as string, "x").map(timeMs)
+    : column(data.columns, config.x as string, "x").map((v) =>
+        typeof v === "number" && Number.isFinite(v) ? v : null,
+      );
   const xAxis: Record<string, unknown> = {
     type: time ? "time" : "value",
     scale: true,
     ...(time ? { axisLabel: { ...TIME_AXIS_LABEL } } : {}),
     ...(names.x ? { name: names.x } : {}),
-    ...limitRange(config.xlim, "xlim"),
+    ...limitRange(config.xlim, "xlim", () => calcLimits(xs)),
   };
   if (config.zt || config.shade_bin) {
     if (config.x2) {
       throw new Error("Zeitgeber labels and shading follow `x`: unset `x2`.");
     }
   }
-  const xs = time
-    ? column(data.columns, config.x as string, "x").map(timeMs)
-    : column(data.columns, config.x as string, "x").map((v) =>
-        typeof v === "number" && Number.isFinite(v) ? v : null,
-      );
   const order = sortedRows(xs);
   if (config.zt) {
     const every = config.show_zt_every ?? TIMESERIES_DEFAULTS.show_zt_every;
@@ -401,11 +407,8 @@ export function buildTimeSeriesOption(
       }
     });
     // The labels stand outside the plot, which does not cut them off.
-    const [from, to] = memberLimits(config.xlim, "xlim") ?? [
-      Number.NEGATIVE_INFINITY,
-      Number.POSITIVE_INFINITY,
-    ];
-    const isShown = (t: number) => t >= from && t <= to;
+    const [from, to] = statedLimits(config.xlim, "xlim") ?? [null, null];
+    const isShown = (t: number) => (from === null || t >= from) && (to === null || t <= to);
     const keep = order.filter(
       (row, k) => (k % every === 0 || labels[row] === 0) && isShown(xs[row] as number),
     );
@@ -457,6 +460,12 @@ export function buildTimeSeriesOption(
     }
   }
 
+  const leftRange = () =>
+    calcLimits(
+      series
+        .filter((s) => s.type === "line" && s.yAxisIndex === 0)
+        .flatMap((s) => (s.data as [number, number | null][]).map(([, y]) => y)),
+    );
   // The gridlines of the right axis would cross those of the left one.
   const yAxis: Record<string, unknown>[] = [
     withGridlines(
@@ -464,7 +473,7 @@ export function buildTimeSeriesOption(
         type: "value",
         scale: true,
         ...(names.y ? { name: names.y } : {}),
-        ...limitRange(config.ylim, "ylim"),
+        ...limitRange(config.ylim, "ylim", leftRange),
       },
       config.show_y_grid,
     ),

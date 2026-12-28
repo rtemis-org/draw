@@ -74,6 +74,25 @@ gridline_properties <- function(axes = c("x", "y")) {
   props
 }
 
+#' Property of the limits of an axis
+#'
+#' Two numbers, the lower first, of which one may be missing: that end of the
+#' axis follows the data. In JSON it is `null`.
+#' @param description Character: What the limits are, and what unset gives.
+#' @return Validated S7 property with its schema metadata.
+#' @keywords internal
+#' @noRd
+axis_limits_property <- function(description) {
+  prop_array(
+    prop_number(nullable = TRUE),
+    contains = prop_number(),
+    nullable = TRUE,
+    min_items = 2L,
+    max_items = 2L,
+    description = paste(description, "An end of null follows the data.")
+  )
+}
+
 #' Axis limit properties of a chart
 #'
 #' The validator of the class checks their order (`config_ordered_limits()`).
@@ -85,17 +104,11 @@ gridline_properties <- function(axes = c("x", "y")) {
 #' @noRd
 limit_properties <- function(axes = c("x", "y"), is_time = FALSE) {
   props <- lapply(axes, function(axis) {
-    prop_array(
-      prop_number(),
-      nullable = TRUE,
-      min_items = 2L,
-      max_items = 2L,
-      description = paste0(
-        toupper(axis),
-        " axis limits. Unset derives them from the data.",
-        if (is_time && axis == "x") " On a time axis, epoch milliseconds."
-      )
-    )
+    axis_limits_property(paste0(
+      toupper(axis),
+      " axis limits. Unset derives them from the data.",
+      if (is_time && axis == "x") " On a time axis, epoch milliseconds."
+    ))
   })
   names(props) <- paste0(axes, "lim")
   props

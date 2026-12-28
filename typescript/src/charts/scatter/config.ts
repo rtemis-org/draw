@@ -27,7 +27,9 @@ import {
   calcLimits,
   equalAxisLimits,
   extent,
-  memberLimits,
+  fillLimits,
+  type StatedLimits,
+  statedLimits,
 } from "../../shared/limits.ts";
 import { progressive } from "../../shared/progressive.ts";
 import {
@@ -116,9 +118,9 @@ export interface ScatterChartConfig
   /** Fraction of the data range each axis extends by when its limits are unset. Default `0.04`. */
   readonly pad?: number;
   /** X axis limits, `[min, max]`; on a time axis, epoch milliseconds. */
-  readonly xlim?: readonly [number, number] | null;
+  readonly xlim?: StatedLimits | null;
   /** Y axis limits, `[min, max]`. */
-  readonly ylim?: readonly [number, number] | null;
+  readonly ylim?: StatedLimits | null;
   /** X axis name; unset, from {@link scatterAxisNames}; an empty string draws none. */
   readonly xlab?: string | null;
   /** Y axis name; unset, from {@link scatterAxisNames}; an empty string draws none. */
@@ -232,14 +234,14 @@ export function buildScatterOption(
   const limits = equalAxisLimits(
     drawnX,
     drawnY,
-    memberLimits(config.xlim, "xlim"),
-    memberLimits(config.ylim, "ylim"),
+    statedLimits(config.xlim, "xlim"),
+    statedLimits(config.ylim, "ylim"),
     pad,
     config.square ?? SCATTER_DEFAULTS.square,
     config.equal_axes ?? SCATTER_DEFAULTS.equal_axes,
   );
-  const xLim = limits.xlim ?? calcLimits(drawnX, pad);
-  const yLim = limits.ylim ?? calcLimits(drawnY, pad);
+  const xLim = fillLimits(limits.xlim, () => calcLimits(drawnX, pad), "xlim");
+  const yLim = fillLimits(limits.ylim, () => calcLimits(drawnY, pad), "ylim");
 
   const fits = config.fit ? fitSeries(data.fits ?? [], series, config) : null;
   const nameOf = (s: PointSeries) => fits?.names.get(s) ?? s.name;

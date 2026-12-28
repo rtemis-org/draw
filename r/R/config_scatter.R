@@ -86,7 +86,8 @@
 #'   true-versus-predicted plot whose identity line runs at 45 degrees; the two
 #'   axes are then made to span the same interval.
 #' @param xlim,ylim Optional Numeric: Axis limits, length 2. `NULL` derives them
-#'   from the data, padded by `pad`.
+#'   from the data, padded by `pad`, and an end of `NA`, as in `c(0, NA)`, that
+#'   end.
 #' @param xlab,ylab Optional Character: Axis labels. `NULL` names the x axis
 #'   after the `x` column, and the y axis after the `y` column where there is
 #'   one alone. `""` draws no label.
@@ -248,19 +249,11 @@ ScatterConfig <- new_class(
           "are not given."
         )
       ),
-      xlim = prop_array(
-        prop_number(),
-        nullable = TRUE,
-        min_items = 2L,
-        max_items = 2L,
-        description = "X axis limits. Unset derives them from the data."
+      xlim = axis_limits_property(
+        "X axis limits. Unset derives them from the data."
       ),
-      ylim = prop_array(
-        prop_number(),
-        nullable = TRUE,
-        min_items = 2L,
-        max_items = 2L,
-        description = "Y axis limits. Unset derives them from the data."
+      ylim = axis_limits_property(
+        "Y axis limits. Unset derives them from the data."
       ),
       xlab = prop_string(
         NULL,
@@ -503,12 +496,18 @@ method(resolve, ScatterConfig) <- function(config, data = NULL, ...) {
   config_derive(
     config,
     list(
-      xlim = common[["xlim"]] %||%
+      xlim = fill_limits(
+        common[["xlim"]],
         if (!is.null(numeric_x %||% time_x)) {
           calc_limits(numeric_x %||% time_x, config@pad)
         },
-      ylim = common[["ylim"]] %||%
+        "xlim"
+      ),
+      ylim = fill_limits(
+        common[["ylim"]],
         if (!is.null(ys)) calc_limits(ys, config@pad),
+        "ylim"
+      ),
       point_alpha = if (!is.null(keep)) auto_alpha(sum(keep) * length(config@y))
     )
   )

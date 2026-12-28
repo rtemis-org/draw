@@ -25,7 +25,8 @@
 #' @param palette Optional Character: Series colors, overriding the theme
 #'   palette for this chart. `NULL` uses the theme's.
 #' @param xlim,ylim Optional Numeric: Axis limits, length 2. What lies beyond
-#'   them is cut off. `NULL` derives them from the data.
+#'   them is cut off. `NULL` derives them from the data, and an end of `NA`, as
+#'   in `c(0, NA)`, that end.
 #'   On a time axis `xlim` is in epoch milliseconds.
 #' @param xlab,ylab Optional Character: Axis labels. `NULL` names the x axis
 #'   after the `x` column where there is one alone, and the y axis after a bar's

@@ -365,7 +365,7 @@ test_that("draw_line rejects xlim on non-numeric x", {
 
 test_that("draw_line rejects malformed xlim/ylim", {
   expect_error(draw_line(x = 1:3, y = 1:3, xlim = 1))
-  expect_error(draw_line(x = 1:3, y = 1:3, ylim = c(1, NA)))
+  expect_error(draw_line(x = 1:3, y = 1:3, ylim = c(NA, NA)))
   expect_error(draw_line(x = 1:3, y = 1:3, ylim = "bad"))
 })
 
@@ -635,7 +635,7 @@ test_that("draw_scatter honors explicit xlim and ylim (no padding)", {
 
 test_that("draw_scatter rejects malformed xlim/ylim", {
   expect_error(draw_scatter(x = 1:3, y = 1:3, xlim = 1))
-  expect_error(draw_scatter(x = 1:3, y = 1:3, ylim = c(NA, 1)))
+  expect_error(draw_scatter(x = 1:3, y = 1:3, ylim = c(1, Inf)))
   expect_error(draw_scatter(x = 1:3, y = 1:3, xlim = "bad"))
 })
 

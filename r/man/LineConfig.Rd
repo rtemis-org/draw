@@ -210,8 +210,9 @@ numeric x.}
 by when the limits are not given.}
 
 \item{xlim, ylim}{Optional Numeric: Axis limits, length 2. \code{NULL} derives them
-from the data, padded by \code{pad}. On a time axis \code{xlim} is in epoch
-milliseconds, the unit the chart positions by.}
+from the data, padded by \code{pad}, and an end of \code{NA}, as in \code{c(0, NA)}, that
+end. On a time axis \code{xlim} is in epoch milliseconds, the unit the chart
+positions by.}
 
 \item{xlab, ylab}{Optional Character: Axis labels. \code{NULL} names the x axis
 after the \code{x} column, and the y axis after the \code{y} column where there is

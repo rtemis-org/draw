@@ -58,8 +58,9 @@
 #'   ROC curve; the two axes are then made to span the same interval. Requires a
 #'   numeric x.
 #' @param xlim,ylim Optional Numeric: Axis limits, length 2. `NULL` derives them
-#'   from the data, padded by `pad`. On a time axis `xlim` is in epoch
-#'   milliseconds, the unit the chart positions by.
+#'   from the data, padded by `pad`, and an end of `NA`, as in `c(0, NA)`, that
+#'   end. On a time axis `xlim` is in epoch milliseconds, the unit the chart
+#'   positions by.
 #' @param xlab,ylab Optional Character: Axis labels. `NULL` names the x axis
 #'   after the `x` column, and the y axis after the `y` column where there is
 #'   one alone ("Mean X" for its mean). `""` draws no label.
@@ -188,22 +189,14 @@ LineConfig <- new_class(
           "are not given."
         )
       ),
-      xlim = prop_array(
-        prop_number(),
-        nullable = TRUE,
-        min_items = 2L,
-        max_items = 2L,
-        description = paste(
+      xlim = axis_limits_property(
+        paste(
           "X axis limits. Unset derives them from the data.",
           "On a time axis, epoch milliseconds."
         )
       ),
-      ylim = prop_array(
-        prop_number(),
-        nullable = TRUE,
-        min_items = 2L,
-        max_items = 2L,
-        description = "Y axis limits. Unset derives them from the data."
+      ylim = axis_limits_property(
+        "Y axis limits. Unset derives them from the data."
       ),
       xlab = prop_string(
         NULL,
@@ -524,20 +517,26 @@ method(resolve, LineConfig) <- function(config, data = NULL, ...) {
   config_derive(
     config,
     list(
-      xlim = common[["xlim"]] %||%
+      xlim = fill_limits(
+        common[["xlim"]],
         if (!is.null(numeric_x %||% time_x)) {
           calc_limits(numeric_x %||% time_x, config@pad)
         },
+        "xlim"
+      ),
       # A stacked axis spans the sums, which the builder derives. A filled
       # area is read by its height from zero, so its axis holds zero.
-      ylim = common[["ylim"]] %||%
+      ylim = fill_limits(
+        common[["ylim"]],
         if (!is.null(y_all) && !config@stack) {
           if (config@area) {
             calc_limits_from_zero(y_all, config@pad)
           } else {
             calc_limits(y_all, config@pad)
           }
-        }
+        },
+        "ylim"
+      )
     )
   )
 }

@@ -56,7 +56,7 @@ saving time, stop the call where \code{y} is set; a bar that counts rows holds
 those of both.}
 
 \item{ylim}{Optional Numeric: Value axis minimum and maximum. \code{NULL} fits
-the data.}
+the data, and so does an end of \code{NA}, as in \code{c(0, NA)}.}
 
 \item{stack}{Logical: If TRUE, stack the series instead of grouping them.}
 

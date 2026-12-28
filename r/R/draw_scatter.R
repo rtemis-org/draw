@@ -130,11 +130,13 @@
 #' @param palette Optional Character: Series colors, one per group in order,
 #'   overriding the theme palette for this chart.
 #' @param xlim Optional Numeric \[length 2\]: X-axis limits `c(min, max)`.
-#'   Defaults to the range of `x` extended by `pad`.
+#'   Defaults to the range of `x` extended by `pad`. An end of `NA`, as in
+#'   `c(0, NA)`, follows the data.
 #' @param ylim Optional Numeric \[length 2\]: Y-axis limits `c(min, max)`.
 #'   Defaults to the range of `y` extended by `pad`. With `fit`, the range
 #'   takes in the curves and their bands. A band that would take more than half
 #'   of the axis beyond the points is cut at the limits of the points and curves.
+#'   An end of `NA` follows the data.
 #' @param pad Numeric `[0, Inf)`: Fraction of the data range to extend each
 #'   axis by when `xlim` / `ylim` are not given. The default matches base R's
 #'   `xaxs = "r"`, which extends the range by 4% at each end.

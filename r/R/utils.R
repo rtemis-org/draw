@@ -678,9 +678,10 @@ resolve_margins <- function(margins) {
 
 #' Validate an axis-limits argument
 #'
-#' Checks that a user-supplied `xlim`/`ylim`/`zlim` value is either `NULL` or a
-#' length-2 numeric vector. Errors with a corrective [rtemis.core::abort()] message
-#' otherwise. Returns the value invisibly so callers can chain if desired.
+#' Checks that a user-supplied `xlim`/`ylim`/`zlim` value is either `NULL` or two
+#' finite numbers, of which one may be `NA`. Errors with a corrective
+#' [rtemis.core::abort()] message otherwise. Returns the value invisibly so
+#' callers can chain if desired.
 #'
 #' @param value Any: User-supplied limits value.
 #' @param arg Character: Name of the caller argument (e.g. `"xlim"`) used in
@@ -692,15 +693,60 @@ validate_axis_lim <- function(value, arg) {
   if (is.null(value)) {
     return(invisible(value))
   }
-  if (!is.numeric(value) || length(value) != 2L || !all(is.finite(value))) {
+  is_open <- is.na(value) & !is.nan(value)
+  if (
+    !is.numeric(value) ||
+      length(value) != 2L ||
+      all(is_open) ||
+      !all(is.finite(value) | is_open)
+  ) {
     abort(
       "`",
       arg,
-      "` must be a length-2 finite numeric vector or `NULL`.",
+      "` must hold two finite numbers, or one and `NA` for the end that ",
+      "follows the data.",
       class = c("rtemis_type_error", "rtemis_input_error")
     )
   }
   invisible(value)
+}
+
+
+#' Take the open end of axis limits from the data
+#'
+#' The `@rtemis/draw` builders fill the same end (`fillLimits()`). A stated end
+#' beyond the derived one stops the call: it leaves no axis.
+#'
+#' @param limits Optional Numeric: Limits of an axis, of which one may be `NA`.
+#' @param derived Optional Numeric: The limits that the data give.
+#' @param arg Character: Name of the argument, for the error message.
+#' @return Optional Numeric: `derived` for `NULL` limits, and `limits` with its
+#'   open end filled otherwise.
+#' @keywords internal
+#' @noRd
+fill_limits <- function(limits, derived, arg) {
+  if (is.null(limits)) {
+    return(derived)
+  }
+  is_open <- is.na(limits)
+  if (is.null(derived) || !any(is_open)) {
+    return(limits)
+  }
+  filled <- ifelse(is_open, derived, limits)
+  if (filled[[1L]] >= filled[[2L]]) {
+    abort_data(
+      "`",
+      arg,
+      if (is_open[[1L]]) "` must end above " else "` must start below ",
+      chart_text(filled[is_open]),
+      ", where the data set the ",
+      if (is_open[[1L]]) "start" else "end",
+      " of the axis, not at ",
+      chart_text(filled[!is_open]),
+      "."
+    )
+  }
+  filled
 }
 
 

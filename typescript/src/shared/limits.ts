@@ -9,12 +9,15 @@ import { SCATTER_DEFAULTS } from "../options/defaults.ts";
 /** An axis's `[min, max]`. */
 export type AxisLimits = readonly [number, number];
 
+/** The limits of an axis as a config states them. An end of `null` takes the value it has without the member. */
+export type StatedLimits = readonly [number | null, number | null];
+
 /** The limit members of a config whose axes ECharts scales to the data. */
 export interface LimitMembers {
-  /** X axis limits; unset derives them from the data. On a time axis, epoch milliseconds. */
-  readonly xlim?: readonly number[] | null;
-  /** Y axis limits; unset derives them from the data. */
-  readonly ylim?: readonly number[] | null;
+  /** X axis limits; unset, and an end of `null`, follow the data. On a time axis, epoch milliseconds. */
+  readonly xlim?: readonly (number | null)[] | null;
+  /** Y axis limits; unset, and an end of `null`, follow the data. */
+  readonly ylim?: readonly (number | null)[] | null;
 }
 
 /** The limits of a member of two numbers, or `null` where unset; another length or order stops with an error. */
@@ -32,13 +35,70 @@ export function memberLimits(
   return [min, max];
 }
 
-/** The `min` and `max` of an ECharts axis with the limits of a member; none where unset. */
-export function limitRange(
-  limits: readonly number[] | null | undefined,
+/**
+ * The limits that a member states for an axis, or `null` where unset. One end
+ * may be `null`; any other value than two increasing numbers stops with an error.
+ */
+export function statedLimits(
+  limits: readonly (number | null)[] | null | undefined,
   member: string,
+): StatedLimits | null {
+  if (!limits || limits.length === 0) return null;
+  const [min = null, max = null] = limits;
+  if (limits.length !== 2 || (min !== null && max !== null)) {
+    return memberLimits(limits as readonly number[], member);
+  }
+  if (min === null && max === null) {
+    throw new Error(
+      `\`${member}\` must hold at least one number, not [null, null]. Leave it out for limits that follow the data.`,
+    );
+  }
+  if (!Number.isFinite(min ?? max)) {
+    throw new Error(`\`${member}\` must hold finite numbers, not [${min}, ${max}].`);
+  }
+  return [min, max];
+}
+
+/**
+ * The limits of an axis with each open end taken from `derive`, or `null` where
+ * an end has no value. A stated end beyond the derived one stops with an error,
+ * since ECharts would reverse the axis.
+ */
+export function fillLimits(
+  stated: StatedLimits | null,
+  derive: () => AxisLimits | null,
+  member: string,
+): AxisLimits | null {
+  if (!stated) return derive();
+  const [from, to] = stated;
+  if (from !== null && to !== null) return [from, to];
+  const derived = derive();
+  if (!derived) return null;
+  const [min, max] = [from ?? derived[0], to ?? derived[1]];
+  if (min < max) return [min, max];
+  const [low, high] = [min, max].map((v) => Number(v.toPrecision(12)));
+  throw new Error(
+    from === null
+      ? `\`${member}\` must end above ${low}, where the data set the start of the axis, not at ${high}.`
+      : `\`${member}\` must start below ${high}, where the data set the end of the axis, not at ${low}.`,
+  );
+}
+
+/**
+ * The `min` and `max` of an axis that ECharts scales to the data: the stated
+ * ends of a member alone. `derive` gives the ends of the data, for the check of
+ * {@link fillLimits}.
+ */
+export function limitRange(
+  limits: readonly (number | null)[] | null | undefined,
+  member: string,
+  derive: () => AxisLimits | null,
 ): { min?: number; max?: number } {
-  const own = memberLimits(limits, member);
-  return own ? { min: own[0], max: own[1] } : {};
+  const stated = statedLimits(limits, member);
+  if (!stated) return {};
+  fillLimits(stated, derive, member);
+  const [min, max] = stated;
+  return { ...(min === null ? {} : { min }), ...(max === null ? {} : { max }) };
 }
 
 /** Fraction of the data range each axis extends by when its limits are unset. */
@@ -96,31 +156,38 @@ export function calcLimitsFromZero(
 
 /**
  * The limits of a plot that is both square and equally scaled, whose two axes
- * span one interval: the limits given for either axis, or the padded range of
- * both axes' values. Either request alone leaves the limits as given.
+ * span one interval. Each of its ends is the one stated for either axis, or that
+ * of the padded range of both axes' values. Either request alone leaves the
+ * limits as stated.
  */
 export function equalAxisLimits(
   x: readonly unknown[] | null,
   y: readonly unknown[],
-  xlim: AxisLimits | null,
-  ylim: AxisLimits | null,
+  xlim: StatedLimits | null,
+  ylim: StatedLimits | null,
   pad: number,
   square: boolean,
   equalAxes: boolean,
-): { xlim: AxisLimits | null; ylim: AxisLimits | null } {
+): { xlim: StatedLimits | null; ylim: StatedLimits | null } {
   if (!square || !equalAxes) return { xlim, ylim };
-  if (xlim && ylim) {
-    const same = xlim.every(
-      (v, i) => Math.abs(v - (ylim[i] as number)) <= 1.5e-8 * Math.max(1, Math.abs(v)),
+  const [min, max] = [0, 1].map((i) => xlim?.[i] ?? ylim?.[i] ?? null) as [
+    number | null,
+    number | null,
+  ];
+  const agrees = (own: StatedLimits | null) =>
+    [min, max].every((v, i) => {
+      const end = own?.[i] ?? null;
+      return v === null || end === null || Math.abs(v - end) <= 1.5e-8 * Math.max(1, Math.abs(v));
+    });
+  if (xlim && ylim && (!agrees(ylim) || (min !== null && max !== null && min >= max))) {
+    const text = (own: StatedLimits) => own.map(String).join(", ");
+    throw new Error(
+      `\`square\` and \`equal_axes\` together require both axes to span the same interval, but \`xlim\` is [${text(xlim)}] and \`ylim\` is [${text(ylim)}]. Give them the same limits, or unset one of the two.`,
     );
-    if (!same) {
-      throw new Error(
-        `\`square\` and \`equal_axes\` together require both axes to span the same interval, but \`xlim\` is [${xlim.join(", ")}] and \`ylim\` is [${ylim.join(", ")}]. Give them the same limits, or unset one of the two.`,
-      );
-    }
-    return { xlim, ylim };
   }
-  const common = xlim ?? ylim ?? calcLimits([...(x ?? []), ...y], pad);
+  const stated: StatedLimits | null = min === null && max === null ? null : [min, max];
+  const pooled = () => calcLimits([...(x ?? []), ...y], pad);
+  const common = fillLimits(stated, pooled, xlim ? "xlim" : "ylim");
   return common ? { xlim: common, ylim: common } : { xlim, ylim };
 }
 
@@ -143,7 +210,7 @@ export function extent(
   return [min, max];
 }
 
-/** A value axis with ticks at multiples of a nice interval. */
+/** A value axis with ticks at multiples of a round interval. */
 export interface NiceAxis {
   readonly min: number;
   readonly max: number;

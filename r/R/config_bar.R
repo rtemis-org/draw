@@ -46,7 +46,7 @@
 #' @param palette Optional Character: Series colors, overriding the theme
 #'   palette for this chart. `NULL` uses the theme's.
 #' @param ylim Optional Numeric: Value axis minimum and maximum. `NULL` fits
-#'   the data.
+#'   the data, and so does an end of `NA`, as in `c(0, NA)`.
 #' @param xlab,ylab Optional Character: Axis labels. `NULL` names the category
 #'   axis after the `x` column, and the value axis after what a bar shows: the
 #'   `y` column ("Mean X" for its mean), or "Count". `""` draws no label.
@@ -133,12 +133,8 @@ BarConfig <- new_class(
         nullable = TRUE,
         description = "Series colors, overriding the theme palette. Unset uses the theme's."
       ),
-      ylim = prop_array(
-        prop_number(),
-        nullable = TRUE,
-        min_items = 2L,
-        max_items = 2L,
-        description = "Value axis limits, minimum and maximum. Unset fits the data."
+      ylim = axis_limits_property(
+        "Value axis limits, minimum and maximum. Unset fits the data."
       ),
       xlab = prop_string(
         NULL,
@@ -385,6 +381,16 @@ method(compile, BarConfig) <- function(config, data = NULL, theme = NULL, ...) {
   }
   if (!is.null(config@y)) {
     check_one_row(config, data)
+  }
+  # The builder adds up the bars of a stack.
+  if (!config@stack) {
+    check_open_limits(
+      config@ylim,
+      unlist(data[config@y %||% frequency], use.names = FALSE),
+      "ylim",
+      pad = 0,
+      from_zero = TRUE
+    )
   }
   BuildRequest(
     type = "bar",
