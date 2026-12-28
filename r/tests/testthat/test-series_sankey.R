@@ -334,10 +334,10 @@ test_that("draw_sankey handles factor source/target columns", {
   expect_identical(node_names, c("A", "B", "C"))
 })
 
-test_that("draw_sankey respects orient argument", {
+test_that("draw_sankey respects orientation", {
   links <- data.frame(source = "A", target = "B", value = 1)
   expect_identical(
-    sankey_series(draw_sankey(links, orient = "vertical"))[["orient"]],
+    sankey_series(draw_sankey(links, orientation = "vertical"))[["orient"]],
     "vertical"
   )
 })
@@ -359,7 +359,7 @@ test_that("vertical Sankey labels fit native nodes in browser and SVG geometry",
     ),
     value = c(80, 20, 40, 40)
   )
-  widget <- draw_sankey(links, orient = "vertical", label_font_size = 14)
+  widget <- draw_sankey(links, orientation = "vertical", label_font_size = 14)
   payload <- built_payload(widget)
   expect_equal(payload$option$series[[1]]$right, 12)
   path <- tempfile(fileext = ".json")

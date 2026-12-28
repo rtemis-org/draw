@@ -39,7 +39,8 @@ theme_light(
   colorbar_font_size = NULL,
   legend_item_gap = NULL,
   a3 = NULL,
-  echarts = NULL
+  echarts = NULL,
+  color = NULL
 )
 }
 \arguments{
@@ -126,6 +127,9 @@ each \code{NULL} member from their scheme.}
 the projection of the tokens: objects merge recursively, any other value
 replaces, and \code{NULL} inside the patch removes a key. Keys are ECharts'
 camelCase names. Only ECharts charts read it.}
+
+\item{color}{Deprecated Character: Old name of \code{palette}, which the next
+release removes.}
 }
 \value{
 \link{Theme}: Theme object.

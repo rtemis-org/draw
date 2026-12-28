@@ -37,7 +37,8 @@ setup_SpectrogramConfig(
   legend_placement = "outside",
   legend_orientation = NULL,
   legend_title = NULL,
-  caption = NULL
+  caption = NULL,
+  colormap_reverse = NULL
 )
 }
 \arguments{
@@ -116,6 +117,10 @@ title. A title does not add a missing legend.}
 \item{caption}{Optional Character: Text drawn below the plot, at the left, in
 the subtitle color and size of the theme. It wraps to the width of the
 chart, and the bottom margin grows by its height. \code{NULL} draws none.}
+
+\item{colormap_reverse}{Deprecated Logical: Old name of \code{reverse_colormap},
+which the next release removes. The next release also removes \code{"diverging"},
+the old name of the colormap \code{"theme"}.}
 }
 \value{
 \link{SpectrogramConfig} object.

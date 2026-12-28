@@ -288,6 +288,10 @@ HEATMAP_ORIGIN_NAMES <- setdiff(
 #'   computed from which arguments were supplied; pass it only when restoring a
 #'   config that already carries provenance.
 #' @param writer Optional Named character: Which interface wrote the config.
+#' @param colorbar_orient Deprecated Character \{"vertical", "horizontal"\}: Old
+#'   name of `legend_orientation`, which the next release removes.
+#'   `"horizontal"` also sets `legend_position = "bottom"`, unless the call gives
+#'   a position.
 #'
 #' @return [HeatmapConfig] object.
 #'
@@ -337,10 +341,26 @@ setup_HeatmapConfig <- function(
   caption = NULL,
   xlab = NULL,
   ylab = NULL,
-  category_label_angle = 90
+  category_label_angle = 90,
+  colorbar_orient = NULL
 ) {
   clean_integer_args(HeatmapConfig)
-  origin <- origin %||% chart_origin(match.call(), HEATMAP_ORIGIN_NAMES)
+  placed <- NULL
+  if (!is.null(colorbar_orient)) {
+    placed <- renamed_colorbar_orient(
+      colorbar_orient,
+      !missing(legend_orientation),
+      !missing(legend_position)
+    )
+    legend_orientation <- placed[["legend_orientation"]]
+    legend_position <- placed[["legend_position"]] %||% legend_position
+  }
+  origin <- origin %||%
+    chart_origin(
+      match.call(),
+      HEATMAP_ORIGIN_NAMES,
+      also = if (!is.null(placed[["legend_position"]])) "legend_position"
+    )
   HeatmapConfig(
     row_names = row_names,
     col_names = col_names,

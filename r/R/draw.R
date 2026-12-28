@@ -2054,6 +2054,10 @@ draw_histogram <- function(
 #'   container. `NULL` lets htmlwidgets generate one.
 #' @param filename Optional Character: If provided, save the widget to this file via
 #'   [save_drawing()].
+#' @param colorbar_orient Deprecated Character \{"vertical", "horizontal"\}: Old
+#'   name of `legend_orientation`, which the next release removes.
+#'   `"horizontal"` also sets `legend_position = "bottom"`, unless the call gives
+#'   a position.
 #' @return htmlwidget: Widget object.
 #' @export
 #'
@@ -2115,8 +2119,18 @@ draw_heatmap <- function(
   caption = NULL,
   xlab = NULL,
   ylab = NULL,
-  category_label_angle = 90
+  category_label_angle = 90,
+  colorbar_orient = NULL
 ) {
+  if (!is.null(colorbar_orient)) {
+    placed <- renamed_colorbar_orient(
+      colorbar_orient,
+      !missing(legend_orientation),
+      !missing(legend_position)
+    )
+    legend_orientation <- placed[["legend_orientation"]]
+    legend_position <- placed[["legend_position"]] %||% legend_position
+  }
   x <- as_doubles(x)
   margin <- pixel_margins(margins)
   config <- setup_HeatmapConfig(
@@ -2221,6 +2235,8 @@ draw_heatmap <- function(
 #'   container. `NULL` lets htmlwidgets generate one.
 #' @param filename Optional Character: If provided, save the widget to this file
 #'   via [save_drawing()].
+#' @param orient Deprecated Character: Old name of `orientation`, which the next
+#'   release removes.
 #' @return htmlwidget: Widget object.
 #' @examples
 #' links <- data.frame(
@@ -2246,8 +2262,17 @@ draw_sankey <- function(
   width = NULL,
   height = NULL,
   element_id = NULL,
-  filename = NULL
+  filename = NULL,
+  orient = NULL
 ) {
+  if (!is.null(orient)) {
+    orientation <- renamed_argument(
+      orient,
+      "orient",
+      "orientation",
+      !missing(orientation)
+    )
+  }
   links <- as_doubles(links)
   rtemis.core::check_tabular(links)
   margin <- pixel_margins(margins)

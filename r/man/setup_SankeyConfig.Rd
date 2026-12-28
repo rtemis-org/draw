@@ -23,7 +23,8 @@ setup_SankeyConfig(
   title = NULL,
   dat_path = NULL,
   origin = NULL,
-  writer = NULL
+  writer = NULL,
+  orient = NULL
 )
 }
 \arguments{
@@ -69,6 +70,9 @@ computed from which arguments were supplied; pass it only when restoring a
 config that already carries provenance.}
 
 \item{writer}{Optional Named character: Which interface wrote the config.}
+
+\item{orient}{Deprecated Character: Old name of \code{orientation}, which the next
+release removes.}
 }
 \value{
 \link{SankeyConfig} object.

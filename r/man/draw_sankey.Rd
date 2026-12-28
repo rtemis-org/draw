@@ -20,7 +20,8 @@ draw_sankey(
   width = NULL,
   height = NULL,
   element_id = NULL,
-  filename = NULL
+  filename = NULL,
+  orient = NULL
 )
 }
 \arguments{
@@ -69,6 +70,9 @@ container. \code{NULL} lets htmlwidgets generate one.}
 
 \item{filename}{Optional Character: If provided, save the widget to this file
 via \code{\link[=save_drawing]{save_drawing()}}.}
+
+\item{orient}{Deprecated Character: Old name of \code{orientation}, which the next
+release removes.}
 }
 \value{
 htmlwidget: Widget object.

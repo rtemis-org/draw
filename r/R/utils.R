@@ -972,3 +972,119 @@ is_integer_property <- function(property) {
   }
   identical(declaration[["factory"]], "prop_integer")
 } # /rtemis.draw::is_integer_property
+
+
+# %% renamed_argument ----
+#' The value of an argument that the call gives by its old name
+#'
+#' Warns that the next release removes the old name, and stops where the call
+#' gives the argument by both names. A function holds each old name last among
+#' its arguments, with the default `NULL`.
+#'
+#' @param value Value given by the old name.
+#' @param old,new Character: The old and the new name of the argument.
+#' @param is_new_given Logical: Whether the call gives the argument by its new
+#'   name as well.
+#' @param advice Character: What the warning says to write in place of the old
+#'   name.
+#'
+#' @return `value`.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+renamed_argument <- function(
+  value,
+  old,
+  new,
+  is_new_given,
+  advice = paste0("`", new, "`")
+) {
+  if (is_new_given) {
+    abort(
+      "`",
+      old,
+      "` and `",
+      new,
+      "` must not be given together: `",
+      old,
+      "` is the old name of `",
+      new,
+      "`. Give `",
+      new,
+      "` alone.",
+      class = c("rtemis_value_error", "rtemis_input_error")
+    )
+  }
+  warn_renamed(old, advice)
+  value
+} # /rtemis.draw::renamed_argument
+
+#' The orientation and the position of a legend by `colorbar_orient`
+#'
+#' A horizontal color scale stands below the cells, unless the call gives a
+#' position.
+#'
+#' @param value Character: The value of `colorbar_orient`.
+#' @param is_orientation_given,is_position_given Logical: Whether the call gives
+#'   `legend_orientation` and `legend_position`.
+#'
+#' @return Named list: `legend_orientation`, and `legend_position`, `NULL` where
+#'   the position stays.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+renamed_colorbar_orient <- function(
+  value,
+  is_orientation_given,
+  is_position_given
+) {
+  is_below <- identical(value, "horizontal") && !is_position_given
+  orientation <- renamed_argument(
+    value,
+    "colorbar_orient",
+    "legend_orientation",
+    is_orientation_given,
+    paste0(
+      "`legend_orientation`",
+      if (is_below) {
+        ", with `legend_position = \"bottom\"` for a horizontal scale below the cells"
+      }
+    )
+  )
+  list(
+    legend_orientation = orientation,
+    legend_position = if (is_below) "bottom"
+  )
+} # /rtemis.draw::renamed_colorbar_orient
+
+# The colormap of a spectrogram, `"theme"` for its old name `"diverging"`.
+renamed_diverging <- function(colormap) {
+  if (!identical(colormap, "diverging")) {
+    return(colormap)
+  }
+  warn_renamed("colormap = \"diverging\"", "`colormap = \"theme\"`")
+  "theme"
+}
+
+# The new name of each argument that a setup function takes by its old name.
+RENAMED_MEMBERS <- c(
+  colorbar_orient = "legend_orientation",
+  colormap_reverse = "reverse_colormap",
+  orient = "orientation"
+)
+
+# Warns that `old`, the code of an argument's name or value, has the new form `new`.
+warn_renamed <- function(old, new) {
+  warn(
+    "`",
+    old,
+    "` is now ",
+    new,
+    "; the next release of rtemis.draw removes `",
+    old,
+    "`.",
+    use_warning = TRUE
+  )
+}

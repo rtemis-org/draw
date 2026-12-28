@@ -210,6 +210,9 @@ SPECTROGRAM_ORIGIN_NAMES <- setdiff(
 #'   computed from which arguments were supplied; pass it only when restoring a
 #'   config that already carries provenance.
 #' @param writer Optional Named character: Which interface wrote the config.
+#' @param colormap_reverse Deprecated Logical: Old name of `reverse_colormap`,
+#'   which the next release removes. The next release also removes `"diverging"`,
+#'   the old name of the colormap `"theme"`.
 #'
 #' @return [SpectrogramConfig] object.
 #'
@@ -254,9 +257,19 @@ setup_SpectrogramConfig <- function(
   legend_placement = "outside",
   legend_orientation = NULL,
   legend_title = NULL,
-  caption = NULL
+  caption = NULL,
+  colormap_reverse = NULL
 ) {
   clean_integer_args(SpectrogramConfig)
+  if (!is.null(colormap_reverse)) {
+    reverse_colormap <- renamed_argument(
+      colormap_reverse,
+      "colormap_reverse",
+      "reverse_colormap",
+      !missing(reverse_colormap)
+    )
+  }
+  colormap <- renamed_diverging(colormap)
   origin <- origin %||% chart_origin(match.call(), SPECTROGRAM_ORIGIN_NAMES)
   SpectrogramConfig(
     sample_rate = sample_rate,

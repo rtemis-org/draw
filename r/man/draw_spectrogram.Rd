@@ -40,7 +40,8 @@ draw_spectrogram(
   legend_placement = "outside",
   legend_orientation = NULL,
   legend_title = NULL,
-  caption = NULL
+  caption = NULL,
+  colormap_reverse = NULL
 )
 }
 \arguments{
@@ -103,7 +104,8 @@ e.g. \code{c(20, 8000)}. Applied after STFT computation.}
 \code{"viridis"}, \code{"cividis"}, \code{"mako"}, \code{"rocket"}, \code{"turbo"}), \code{"theme"}
 for a negative-background-positive scale in the theme's sign colors
 (suitable for signed data such as EEG/MEG amplitudes), or a character vector of >= 2 hex colors for a
-custom ramp.}
+custom ramp. \code{"diverging"} is the deprecated name of \code{"theme"}, which the
+next release removes.}
 
 \item{reverse_colormap}{Logical: Reverse the colormap direction.}
 
@@ -170,6 +172,9 @@ title. A title does not add a missing legend.}
 \item{caption}{Optional Character: Text drawn below the plot, at the left, in
 the subtitle color and size of the theme. It wraps to the width of the
 chart, and the bottom margin grows by its height. \code{NULL} draws none.}
+
+\item{colormap_reverse}{Deprecated Logical: Old name of \code{reverse_colormap},
+which the next release removes.}
 }
 \value{
 htmlwidget

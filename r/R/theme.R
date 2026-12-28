@@ -937,6 +937,8 @@ theme_record <- function(theme = NULL) {
 #'   font of every rtemis plot, e.g. `options(rtemis.font_family = "Geist")`. A
 #'   widget uses the font when the viewer's system has it installed or the page
 #'   loads it.
+#' @param color Deprecated Character: Old name of `palette`, which the next
+#'   release removes.
 #' @return [Theme]: Theme object.
 #' @author EDG
 #' @export
@@ -978,8 +980,12 @@ theme_light <- function(
   colorbar_font_size = NULL,
   legend_item_gap = NULL,
   a3 = NULL,
-  echarts = NULL
+  echarts = NULL,
+  color = NULL
 ) {
+  if (!is.null(color)) {
+    palette <- renamed_argument(color, "color", "palette", !missing(palette))
+  }
   Theme(
     scheme = "light",
     font_family = font_family,
@@ -1070,8 +1076,12 @@ theme_dark <- function(
   colorbar_font_size = NULL,
   legend_item_gap = NULL,
   a3 = NULL,
-  echarts = NULL
+  echarts = NULL,
+  color = NULL
 ) {
+  if (!is.null(color)) {
+    palette <- renamed_argument(color, "color", "palette", !missing(palette))
+  }
   Theme(
     scheme = "dark",
     font_family = font_family,

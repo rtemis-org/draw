@@ -4,8 +4,6 @@
 
 These calls drew a wrong or an empty chart. Each stops with an error that names the column, the row, or the name at fault.
 
-* **Arguments with a new name.** `draw_spectrogram()` takes `reverse_colormap` for `colormap_reverse`, and `colormap = "theme"` for `"diverging"`. `theme_light()` and `theme_dark()` take `palette` for `color`. `draw_sankey()` takes `orientation` for `orient`. `draw_heatmap()` takes `legend_position = "bottom"` for `colorbar_orient = "horizontal"`.
-
 * **Text or a factor as `y` of a `BarConfig`.** Convert the column first: `as.numeric(y)`, or `as.numeric(as.character(y))` for a factor.
 
 * **A factor as `value` of `draw_choropleth()` or as `weight` of `draw_network()`.** Convert it with `as.numeric(as.character(value))`; the chart drew the positions of the levels.
@@ -35,6 +33,18 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 * **A missing `label` or `group` in `draw_gantt()`, or a missing `source` or `target` in `draw_sankey()`.** Leave the row out, or name the category: `tasks$group[is.na(tasks$group)] <- "Unknown"`.
 
 * **A value that is no color,** such as `palette = "Dark 3"` or `colormap = "Blues 3"`. Write the colors of a scheme: `colormap = hcl.colors(9, "Blues 3")`. A browser has no color for such a value. A `colormap` takes the names of eight schemes, such as `"viridis"`.
+
+## Arguments with a new name
+
+Each old name still works in this release, with a warning that states the new one. The next release removes the old names.
+
+* `draw_heatmap()` and `setup_HeatmapConfig()` take `legend_orientation` for `colorbar_orient`. For `colorbar_orient = "horizontal"`, give `legend_orientation = "horizontal"` and `legend_position = "bottom"`, which draws the color scale below the cells.
+
+* `draw_spectrogram()` and `setup_SpectrogramConfig()` take `reverse_colormap` for `colormap_reverse`, and `colormap = "theme"` for `colormap = "diverging"`.
+
+* `draw_sankey()` and `setup_SankeyConfig()` take `orientation` for `orient`.
+
+* `theme_light()` and `theme_dark()` take `palette` for `color`.
 
 ## Changes
 

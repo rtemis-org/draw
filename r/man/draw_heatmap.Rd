@@ -50,7 +50,8 @@ draw_heatmap(
   caption = NULL,
   xlab = NULL,
   ylab = NULL,
-  category_label_angle = 90
+  category_label_angle = 90,
+  colorbar_orient = NULL
 )
 }
 \arguments{
@@ -223,6 +224,11 @@ axis. \code{NULL} and \code{""} draw none.}
 under a horizontal category axis where they do not all fit level. Labels
 that fit stay level, and so do those of a vertical axis. See "Category
 labels" in \code{\link[=draw_bar]{draw_bar()}}.}
+
+\item{colorbar_orient}{Deprecated Character \{"vertical", "horizontal"\}: Old
+name of \code{legend_orientation}, which the next release removes.
+\code{"horizontal"} also sets \code{legend_position = "bottom"}, unless the call gives
+a position.}
 }
 \value{
 htmlwidget: Widget object.

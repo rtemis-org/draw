@@ -541,7 +541,8 @@ spectrogram_request <- function(
 #'   `"viridis"`, `"cividis"`, `"mako"`, `"rocket"`, `"turbo"`), `"theme"`
 #'   for a negative-background-positive scale in the theme's sign colors
 #'   (suitable for signed data such as EEG/MEG amplitudes), or a character vector of >= 2 hex colors for a
-#'   custom ramp.
+#'   custom ramp. `"diverging"` is the deprecated name of `"theme"`, which the
+#'   next release removes.
 #' @param reverse_colormap Logical: Reverse the colormap direction.
 #' @param n_colors Integer `[2, Inf)`: Number of discrete colors in the
 #'   generated palette.
@@ -568,6 +569,8 @@ spectrogram_request <- function(
 #'   large-spectrogram performance advisory.
 #' @param filename Optional Character: If provided, the widget is saved via
 #'   [save_drawing()].
+#' @param colormap_reverse Deprecated Logical: Old name of `reverse_colormap`,
+#'   which the next release removes.
 #' @return htmlwidget
 #' @examples
 #' if (requireNamespace("signal", quietly = TRUE)) {
@@ -613,8 +616,18 @@ draw_spectrogram <- function(
   legend_placement = "outside",
   legend_orientation = NULL,
   legend_title = NULL,
-  caption = NULL
+  caption = NULL,
+  colormap_reverse = NULL
 ) {
+  if (!is.null(colormap_reverse)) {
+    reverse_colormap <- renamed_argument(
+      colormap_reverse,
+      "colormap_reverse",
+      "reverse_colormap",
+      !missing(reverse_colormap)
+    )
+  }
+  colormap <- renamed_diverging(colormap)
   x <- as_doubles(x)
   time <- as_doubles(time)
   frequency <- as_doubles(frequency)

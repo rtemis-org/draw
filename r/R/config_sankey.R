@@ -174,6 +174,8 @@ SANKEY_ORIGIN_NAMES <- setdiff(
 #'   computed from which arguments were supplied; pass it only when restoring a
 #'   config that already carries provenance.
 #' @param writer Optional Named character: Which interface wrote the config.
+#' @param orient Deprecated Character: Old name of `orientation`, which the next
+#'   release removes.
 #'
 #' @return [SankeyConfig] object.
 #'
@@ -206,9 +208,18 @@ setup_SankeyConfig <- function(
   title = NULL,
   dat_path = NULL,
   origin = NULL,
-  writer = NULL
+  writer = NULL,
+  orient = NULL
 ) {
   clean_integer_args(SankeyConfig)
+  if (!is.null(orient)) {
+    orientation <- renamed_argument(
+      orient,
+      "orient",
+      "orientation",
+      !missing(orientation)
+    )
+  }
   origin <- origin %||% chart_origin(match.call(), SANKEY_ORIGIN_NAMES)
   SankeyConfig(
     source = source,
