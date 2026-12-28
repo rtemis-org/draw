@@ -83,7 +83,7 @@ TimeSeriesConfig <- new_class(
 #' Set Up a Time Series Configuration
 #' @inheritParams TimeSeriesConfig
 #' @inheritParams ChartConfig
-#' @inheritParams draw_line legend_position legend_placement legend_title
+#' @inheritParams draw_line legend_position legend_placement legend_orientation legend_title
 #' @return TimeSeriesConfig: Validated settings.
 #' @export
 #' @examples
@@ -113,6 +113,7 @@ setup_TimeSeriesConfig <- function(
   writer = NULL,
   legend_position = "top",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
   zt = NULL,
   shade_bin = NULL,
@@ -167,6 +168,7 @@ setup_TimeSeriesConfig <- function(
     writer = writer,
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title
   )
 }
@@ -509,6 +511,7 @@ draw_ts <- function(
     meta = legend_meta(
       config@legend_position,
       config@legend_placement,
+      config@legend_orientation,
       config@legend_title
     )
   )
@@ -576,6 +579,7 @@ draw_xt <- function(
     meta = legend_meta(
       config@legend_position,
       config@legend_placement,
+      config@legend_orientation,
       config@legend_title
     )
   )

@@ -50,13 +50,11 @@
 #'   [rtemis.core::ddSci()] writes them. `NULL` takes 0 where the values and the
 #'   limits of the color scale are whole numbers, such as counts, and 2 otherwise.
 #' @param show_colorbar Logical: Draw the color bar.
-#' @param colorbar_orient Character \{"vertical", "horizontal"\}: Color bar
-#'   orientation.
 #' @param xlab,ylab Optional Character: Names of the columns' axis and the rows'
 #'   axis. `NULL` and `""` draw none.
 #' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer
 #'   `[0, Inf)`: Override the auto-computed margins, per side.
-#' @inheritParams draw_line caption category_label_angle legend_position legend_placement legend_title
+#' @inheritParams draw_line caption category_label_angle legend_position legend_placement legend_orientation legend_title
 #' @inheritParams ChartConfig
 #'
 #' @return `HeatmapConfig` object.
@@ -197,11 +195,6 @@ HeatmapConfig <- new_class(
         )
       ),
       show_colorbar = prop_boolean(TRUE, description = "Draw the color bar."),
-      colorbar_orient = prop_string(
-        "vertical",
-        enum = c("vertical", "horizontal"),
-        description = "Color bar orientation."
-      ),
       xlab = prop_string(
         NULL,
         min_length = 0L,
@@ -295,7 +288,6 @@ setup_HeatmapConfig <- function(
   show_values = FALSE,
   value_digits = NULL,
   show_colorbar = TRUE,
-  colorbar_orient = "vertical",
   title = NULL,
   margin_top = NULL,
   margin_right = NULL,
@@ -304,8 +296,9 @@ setup_HeatmapConfig <- function(
   dat_path = NULL,
   origin = NULL,
   writer = NULL,
-  legend_position = if (colorbar_orient == "horizontal") "bottom" else "right",
+  legend_position = "right",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
   caption = NULL,
   xlab = NULL,
@@ -339,7 +332,6 @@ setup_HeatmapConfig <- function(
     show_values = show_values,
     value_digits = value_digits,
     show_colorbar = show_colorbar,
-    colorbar_orient = colorbar_orient,
     xlab = xlab,
     ylab = ylab,
     title = title,
@@ -352,6 +344,7 @@ setup_HeatmapConfig <- function(
     dat_path = dat_path,
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title,
     origin = origin,
     writer = writer

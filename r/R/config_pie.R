@@ -23,7 +23,7 @@
 #'   plain pie.
 #' @param palette Optional Character: Slice colors, overriding the theme
 #'   palette for this chart. `NULL` uses the theme's.
-#' @inheritParams draw_line legend_position legend_placement legend_title
+#' @inheritParams draw_line legend_position legend_placement legend_orientation legend_title
 #' @inheritParams ChartConfig
 #'
 #' @return `PieConfig` object.
@@ -132,6 +132,7 @@ setup_PieConfig <- function(
   writer = NULL,
   legend_position = "top",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL
 ) {
   clean_integer_args(PieConfig)
@@ -150,6 +151,7 @@ setup_PieConfig <- function(
     dat_path = dat_path,
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title,
     origin = origin,
     writer = writer

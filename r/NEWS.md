@@ -4,7 +4,7 @@
 
 These calls drew a wrong or an empty chart. Each stops with an error that names the column, the row, or the name at fault.
 
-* **Arguments with a new name.** `draw_spectrogram()` takes `reverse_colormap` for `colormap_reverse`, and `colormap = "theme"` for `"diverging"`. `theme_light()` and `theme_dark()` take `palette` for `color`. `draw_sankey()` takes `orientation` for `orient`.
+* **Arguments with a new name.** `draw_spectrogram()` takes `reverse_colormap` for `colormap_reverse`, and `colormap = "theme"` for `"diverging"`. `theme_light()` and `theme_dark()` take `palette` for `color`. `draw_sankey()` takes `orientation` for `orient`. `draw_heatmap()` takes `legend_position = "bottom"` for `colorbar_orient = "horizontal"`.
 
 * **Text or a factor as `y` of a `BarConfig`.** Convert the column first: `as.numeric(y)`, or `as.numeric(as.character(y))` for a factor.
 
@@ -37,6 +37,8 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 * **A value that is no color,** such as `palette = "Dark 3"` or `colormap = "viridis"`. Write the colors of a scheme: `colormap = hcl.colors(9, "viridis")`. A browser has no color for such a value. `draw_spectrogram()` takes the name of its schemes.
 
 ## Changes
+
+* Every chart with `legend_position` gains `legend_orientation`: `"vertical"` stacks the entries of a legend in one column, also above or below the plot, and `"horizontal"` sets them in rows, also beside it. It sets the direction of a heatmap's or a spectrogram's color scale as well.
 
 * The labels of the categories under bars, boxes, or a line are turned by 90 degrees where they do not all fit side by side, so every one is drawn down to 14 pixels a category; below that, labels are left out at even steps. `category_label_angle = 45` turns them by 45 degrees, down to 20 pixels. A bar or a line chart left out labels, and those of a box plot ran over each other. See "Category labels" in `?draw_bar`.
 

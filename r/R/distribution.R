@@ -184,6 +184,7 @@ method(density_option, class_any) <- function(
   zoom = FALSE,
   legend_position = "top",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
   caption = NULL
 ) {
@@ -211,6 +212,7 @@ method(density_option, class_any) <- function(
     margin_left = margin[["left"]],
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title
   )
   # The value axis says what the curve's height is, unless the author names it.
@@ -309,6 +311,7 @@ method(histogram_option, class_any) <- function(
   zoom = FALSE,
   legend_position = "top",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
   is_whole = holds_whole_numbers(x),
   caption = NULL
@@ -345,6 +348,7 @@ method(histogram_option, class_any) <- function(
     margin_left = margin[["left"]],
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title
   )
   # The value axis says what a bar's height is, unless the author names it.

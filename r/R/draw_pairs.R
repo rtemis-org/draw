@@ -521,7 +521,7 @@ pairs_height <- function(n_variables) {
 #'   pixels per variable, at least 400.
 #' @param element_id Optional Character: HTML element ID.
 #' @param filename Optional Character: Path to save the drawing to.
-#' @inheritParams draw_line legend_position legend_placement legend_title
+#' @inheritParams draw_line legend_position legend_placement legend_orientation legend_title
 #'
 #' @return An `htmlwidget` object.
 #'
@@ -551,6 +551,7 @@ draw_pairs <- function(
   filename = NULL,
   legend_position = "top",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL
 ) {
   check_dots_empty(...)
@@ -580,6 +581,7 @@ draw_pairs <- function(
     margin_left = margin[["left"]],
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title
   )
   draw(
@@ -589,6 +591,11 @@ draw_pairs <- function(
     height = height %||% pairs_height(ncol(x)),
     element_id = element_id,
     filename = filename,
-    meta = legend_meta(legend_position, legend_placement, legend_title)
+    meta = legend_meta(
+      legend_position,
+      legend_placement,
+      legend_orientation,
+      legend_title
+    )
   )
 } # /rtemis.draw::draw_pairs

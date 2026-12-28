@@ -38,7 +38,7 @@
 #' @param xlab,ylab Optional Character: Axis labels. `""` draws no label.
 #' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer
 #'   `[0, Inf)`: Plot margins in pixels.
-#' @inheritParams draw_line caption category_label_angle legend_position legend_placement legend_title
+#' @inheritParams draw_line caption category_label_angle legend_position legend_placement legend_orientation legend_title
 #' @inheritParams ChartConfig
 #'
 #' @return `BoxplotConfig` object.
@@ -322,6 +322,7 @@ setup_BoxplotConfig <- function(
   writer = NULL,
   legend_position = "top",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
   geometry = "box",
   bandwidth = NULL,
@@ -385,6 +386,7 @@ setup_BoxplotConfig <- function(
     dat_path = dat_path,
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title,
     origin = origin,
     writer = writer
@@ -457,6 +459,7 @@ method(compile, BoxplotConfig) <- function(
     ylim = config@ylim,
     legend_position = config@legend_position,
     legend_placement = config@legend_placement,
+    legend_orientation = config@legend_orientation,
     legend_title = config@legend_title
   )
 }

@@ -507,6 +507,7 @@ render_meta <- new_generic(
         legend_meta(
           config@legend_position,
           config@legend_placement,
+          config@legend_orientation,
           config@legend_title
         ),
         meta

@@ -128,7 +128,7 @@ method(metric_data, class_data.frame) <- function(data, metric = NULL) {
 #'   split = rep(c("Training", "Test"), each = 3), metric = "rsq",
 #'   value = c(.9, .85, .8, .7, .65, .6))
 #' draw_metric(scores)
-#' @inheritParams draw_line legend_position legend_placement legend_title
+#' @inheritParams draw_line legend_position legend_placement legend_orientation legend_title
 draw_metric <- function(
   data,
   metric = NULL,
@@ -144,6 +144,7 @@ draw_metric <- function(
   ...,
   legend_position = "top",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL
 ) {
   records <- metric_data(data, metric)
@@ -157,6 +158,7 @@ draw_metric <- function(
     ylab = ylab,
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title,
     ...
   )

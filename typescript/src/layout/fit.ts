@@ -66,6 +66,8 @@ export interface FitLegendMembers {
   readonly position?: string | null;
   /** `outside` or `inside` the plotting area. */
   readonly placement?: string | null;
+  /** `horizontal` or `vertical`; unset follows the position (`legendOrientation()`). */
+  readonly orientation?: string | null;
   readonly title?: string | null;
   /** The title sits above a horizontal legend's items rather than before its first row. */
   readonly titleAbove?: boolean | null;
@@ -326,6 +328,7 @@ function fitWithMembers(
     option: type === "pairs" ? { ...option, grid: [option.grid].flat().slice(0, 1) } : option,
     position: members.position ?? null,
     placement: members.placement ?? null,
+    orientation: members.orientation ?? null,
     title: members.title ?? null,
     titleAbove: members.titleAbove ?? false,
     target: members.target ?? null,
@@ -352,6 +355,7 @@ function fitWithMembers(
       option,
       position: members.position ?? null,
       placement: members.placement ?? null,
+      orientation: members.orientation ?? null,
       title: members.title ?? null,
       heatmap: hints.heatmap ?? null,
       foot,

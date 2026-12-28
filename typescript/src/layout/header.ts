@@ -15,10 +15,11 @@ import {
   hasDefaultMargins,
   withAutoTop,
 } from "../shared/layout.ts";
+import { isBeside, legendOrientation } from "../shared/legend.ts";
 import type { FitContext, FitHints } from "./fit.ts";
 import type { EChartsInstance, LooseOption } from "./instance.ts";
 import { COLOR_KEY_TITLE_ID, hasKeys, SIZE_KEY_ID } from "./keys.ts";
-import { LEGEND_TITLE_ID } from "./legend.ts";
+import { LEGEND_SHARE, LEGEND_TITLE_ID } from "./legend.ts";
 import { type LayoutRect, paintedExtent, paintedExtents } from "./measure.ts";
 import { contentTop } from "./title.ts";
 
@@ -49,8 +50,6 @@ export interface HeaderFit {
   drop(): void;
 }
 
-/** The share of the chart's height that a legend above or below the plot takes at the most. */
-const LEGEND_SHARE = 1 / 3;
 /** ECharts' padding above the text of a title. */
 const TITLE_PADDING = 5;
 /** Pixels by which a drawn margin can differ from the one asked for. */
@@ -71,9 +70,9 @@ const bottomOf = (box: LayoutRect) => box.y + box.height;
 
 /**
  * Wraps the entries of a legend above or below the plot into rows as wide as the
- * plot. A legend of the type `scroll` whose rows take more than a third of the
+ * plot, or into a column. A legend of the type `scroll` whose rows take more than a third of the
  * chart's height turns pages instead; one of the type `plain` shows every entry.
- * `layoutLegend()` sets the width of a legend placed by members.
+ * `layoutLegend()` sets the size of a legend placed by members.
  */
 export function wrapLegend(
   chart: EChartsInstance,
@@ -84,7 +83,11 @@ export function wrapLegend(
   const plot = chart.getModel().getComponent("grid")?.coordinateSystem?.getRect();
   const model = chart.getModel().getComponent("legend");
   if (!plot || !model || model.get("show") === false) return;
-  const isVertical = authored.orient === "vertical";
+  // Beside the plot, `layoutLegend()` gives a column the plot's height.
+  const isVertical = members
+    ? !isBeside(members.position) &&
+      legendOrientation(members.position, members.orientation) === "vertical"
+    : authored.orient === "vertical";
   const most = Math.floor(chart.getHeight() * LEGEND_SHARE);
   const textStyle = model.getModel("textStyle");
   const gap: number = model.get("itemGap");

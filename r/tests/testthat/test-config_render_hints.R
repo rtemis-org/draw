@@ -112,7 +112,7 @@ test_that("all three round-trip and draw the same", {
     list(
       cfg = setup_HeatmapConfig(
         cluster_rows = TRUE,
-        colorbar_orient = "horizontal"
+        legend_position = "bottom"
       ),
       data = hm()
     ),

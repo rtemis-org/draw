@@ -574,7 +574,7 @@ spectrogram_request <- function(
 #'   draw_spectrogram(sig, sample_rate = 8000)
 #' }
 #' @export
-#' @inheritParams draw_line caption legend_position legend_placement legend_title
+#' @inheritParams draw_line caption legend_position legend_placement legend_orientation legend_title
 draw_spectrogram <- function(
   x,
   sample_rate = NULL,
@@ -609,6 +609,7 @@ draw_spectrogram <- function(
   verbosity = 1L,
   legend_position = "right",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
   caption = NULL
 ) {
@@ -666,6 +667,7 @@ draw_spectrogram <- function(
     margin_left = margins[["left"]],
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title
   )
   draw(

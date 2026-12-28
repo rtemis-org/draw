@@ -12,6 +12,8 @@ LEGEND_POSITIONS <- c(
   "bottom-right"
 )
 
+LEGEND_ORIENTATIONS <- c("horizontal", "vertical")
+
 #' Shared legend properties
 #' @param position Character: Default anchor.
 #' @param placement Character: Default relation to the plotting area.
@@ -29,6 +31,16 @@ legend_properties <- function(position = "top", placement = "outside") {
       placement,
       enum = c("outside", "inside"),
       description = "Place the legend outside or inside the plotting area."
+    ),
+    legend_orientation = prop_string(
+      NULL,
+      enum = LEGEND_ORIENTATIONS,
+      nullable = TRUE,
+      description = paste(
+        "Entries of the legend in rows (horizontal) or in a column (vertical),",
+        "and the direction of a color scale's bar. Unset follows the position:",
+        "vertical at the left or right, horizontal elsewhere."
+      )
     ),
     legend_title = prop_string(
       NULL,
@@ -85,33 +97,38 @@ LegendLayout <- new_class(
 #' Build renderer hints from shared legend settings
 #' @param legend_position Character: Edge or corner anchor.
 #' @param legend_placement Character: Outside or inside the plotting area.
+#' @param legend_orientation Optional Character: Entries in rows or in a
+#'   column; `NULL` follows the position.
 #' @param legend_title Optional Character: Legend title; `NULL` draws none.
-#' @return Named list for the browser and SVG renderers. `legendTitle` is
-#'   present only when `legend_title` is set.
+#' @return Named list for the browser and SVG renderers. `legendOrientation`
+#'   and `legendTitle` are present only when their arguments are set.
 #' @keywords internal
 #' @noRd
 legend_meta <- function(
   legend_position = "top",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL
 ) {
   layout <- LegendLayout(
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title
   )
   meta <- list(
     legendPosition = layout@legend_position,
     legendPlacement = layout@legend_placement
   )
+  meta[["legendOrientation"]] <- layout@legend_orientation
   meta[["legendTitle"]] <- layout@legend_title
   meta
 }
 
 #' Serialize a semantic legend layout
 #' @param x LegendLayout: Validated layout.
-#' @return Plain named list with portable configuration fields; `legend_title`
-#'   is present only when set.
+#' @return Plain named list with portable configuration fields;
+#'   `legend_orientation` and `legend_title` are present only when set.
 #' @keywords internal
 #' @noRd
 method(to_list, LegendLayout) <- function(x) {
@@ -119,6 +136,7 @@ method(to_list, LegendLayout) <- function(x) {
     legend_position = x@legend_position,
     legend_placement = x@legend_placement
   )
+  out[["legend_orientation"]] <- x@legend_orientation
   out[["legend_title"]] <- x@legend_title
   out
 }

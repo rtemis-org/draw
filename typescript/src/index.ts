@@ -423,7 +423,8 @@ export {
   placeZoomSlider,
   ZOOM_SLIDER_ID,
 } from "./shared/layout.ts";
-export type { LegendMembers } from "./shared/legend.ts";
+export type { LegendMembers, LegendOrientation } from "./shared/legend.ts";
+export { legendOrientation } from "./shared/legend.ts";
 export type { AxisLimits } from "./shared/limits.ts";
 export { calcLimits, calcLimitsFromZero, DEFAULT_PAD } from "./shared/limits.ts";
 export { RENDERER_NAMES, registerRenderers } from "./shared/renderers.ts";

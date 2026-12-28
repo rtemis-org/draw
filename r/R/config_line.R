@@ -65,7 +65,7 @@
 #' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer
 #'   `[0, Inf)`: Plot margins in pixels.
 #' @inheritParams ScatterConfig fit fit_params fit_per_group se se_times rsq n_fit fit_alpha fit_name
-#' @inheritParams draw_line caption category_label_angle legend_position legend_placement legend_title
+#' @inheritParams draw_line caption category_label_angle legend_position legend_placement legend_orientation legend_title
 #' @inheritParams ChartConfig
 #'
 #' @return `LineConfig` object.
@@ -403,6 +403,7 @@ setup_LineConfig <- function(
   writer = NULL,
   legend_position = "top",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
   fit = NULL,
   fit_params = NULL,
@@ -460,6 +461,7 @@ setup_LineConfig <- function(
     dat_path = dat_path,
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title,
     origin = origin,
     writer = writer

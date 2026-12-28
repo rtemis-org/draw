@@ -89,7 +89,7 @@
 #'   `[0, Inf)`: Plot margins in pixels.
 #' @param dat_path Optional Character: Path to the data, read at draw time. The
 #'   serializable alternative to passing `data` to [draw()].
-#' @inheritParams draw_line caption legend_position legend_placement legend_title
+#' @inheritParams draw_line caption legend_position legend_placement legend_orientation legend_title
 #' @inheritParams ChartConfig
 #'
 #' @return `ScatterConfig` object.
@@ -371,6 +371,7 @@ setup_ScatterConfig <- function(
   diagonal_color = NULL,
   legend_position = "top",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
   fit_name = NULL,
   rug = FALSE,
@@ -426,6 +427,7 @@ setup_ScatterConfig <- function(
     dat_path = dat_path,
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title,
     origin = origin,
     writer = writer
@@ -570,6 +572,7 @@ method(render_meta, ScatterConfig) <- function(config, option) {
   legend_meta(
     config@legend_position,
     config@legend_placement,
+    config@legend_orientation,
     config@legend_title
   )
 }

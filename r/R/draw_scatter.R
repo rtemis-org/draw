@@ -151,7 +151,7 @@
 #'   container. `NULL` lets htmlwidgets generate one.
 #' @param filename Optional Character: If provided, save the widget to this file
 #'   via [save_drawing()].
-#' @inheritParams draw_line caption legend_position legend_placement legend_title
+#' @inheritParams draw_line caption legend_position legend_placement legend_orientation legend_title
 #'
 #' @return htmlwidget: Widget object.
 #'
@@ -209,6 +209,7 @@ draw_scatter <- function(
   diagonal_color = NULL,
   legend_position = "top",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
   fit_name = NULL,
   rug = FALSE,
@@ -263,6 +264,7 @@ draw_scatter <- function(
     zoom = zoom,
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title
   )
   draw(
@@ -272,7 +274,12 @@ draw_scatter <- function(
     height = height,
     element_id = element_id,
     filename = filename,
-    meta = legend_meta(legend_position, legend_placement, legend_title)
+    meta = legend_meta(
+      legend_position,
+      legend_placement,
+      legend_orientation,
+      legend_title
+    )
   )
 } # /rtemis.draw::draw_scatter
 
@@ -329,6 +336,7 @@ scatter_request <- function(
   zoom = FALSE,
   legend_position = "top",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
   caption = NULL
 ) {
@@ -432,6 +440,7 @@ scatter_request <- function(
     margin_left = margin[["left"]],
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title
   )
   data <- as.data.frame(data, stringsAsFactors = FALSE)

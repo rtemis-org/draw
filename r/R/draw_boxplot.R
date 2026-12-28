@@ -127,6 +127,7 @@ method(boxplot_option, class_any) <- function(
   ylim = NULL,
   legend_position = "top",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
   caption = NULL,
   category_label_angle = 90
@@ -400,6 +401,7 @@ method(boxplot_option, class_any) <- function(
     margin_left = margin[["left"]],
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title
   )
   data <- list(
@@ -532,7 +534,7 @@ method(boxplot_option, class_any) <- function(
 #' draw_boxplot(list(Training = c(.8, .9, .85), Test = c(.7, .8, .75)),
 #'   boxpoints = "all", observation = c("Fold1", "Fold2", "Fold3"))
 #' draw_boxplot(iris["Sepal.Length"], group = iris["Species"])
-#' @inheritParams draw_line caption category_label_angle legend_position legend_placement legend_title
+#' @inheritParams draw_line caption category_label_angle legend_position legend_placement legend_orientation legend_title
 draw_boxplot <- function(
   x,
   labels = NULL,
@@ -561,6 +563,7 @@ draw_boxplot <- function(
   mean_marker = FALSE,
   legend_position = "top",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
   geometry = "box",
   bandwidth = NULL,
@@ -619,6 +622,7 @@ draw_boxplot <- function(
     ylim = ylim,
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title
   )
   draw(
@@ -628,7 +632,12 @@ draw_boxplot <- function(
     height = height,
     element_id = element_id,
     filename = filename,
-    meta = legend_meta(legend_position, legend_placement, legend_title)
+    meta = legend_meta(
+      legend_position,
+      legend_placement,
+      legend_orientation,
+      legend_title
+    )
   )
 }
 

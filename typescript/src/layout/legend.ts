@@ -2,9 +2,10 @@
  * The categorical legend laid out from its members against the drawn
  * geometry: `position` (an edge or a corner of the plotting area),
  * `placement` (outside the plotting area, which gives up the legend's band,
- * or inside it), and `title`. ECharts' LegendView wraps the items into rows;
- * whole legend components pack into rows of their own, and a title sits
- * before a horizontal legend's first row, or above the items. ECharts
+ * or inside it), `orientation` (rows or a column), and `title`. ECharts'
+ * LegendView wraps the items into rows; whole legend components pack into rows
+ * of their own, and a title sits before a horizontal legend's first row, or
+ * above the items. ECharts
  * legends and color scales have no title field, so the title is one silent
  * graphic text element in the legend's font, bold. Reads ECharts'
  * LegendOption (component/legend/LegendModel.ts) and GridOption
@@ -12,6 +13,7 @@
  */
 import type { AspectHint } from "../charts/line/config.ts";
 import { HEADER_GAP, HEADER_TOP, hasAutoTop } from "../shared/layout.ts";
+import { isBeside, legendOrientation } from "../shared/legend.ts";
 import { aspectGrid, fitAspectAxes } from "./aspect.ts";
 import { hasGrids } from "./hold.ts";
 import type { EChartsInstance, EChartsModule, LooseOption, OptionRecord } from "./instance.ts";
@@ -20,6 +22,9 @@ import { wrapWords } from "./wrap.ts";
 
 /** The id of the legend title's graphic element. */
 export const LEGEND_TITLE_ID = "rtemis-legend-title";
+
+/** The share of the chart's height that a legend above or below the plot takes at the most. */
+export const LEGEND_SHARE = 1 / 3;
 
 /** A legend title measured in the legend's font, bold, and wrapped to a width. */
 export interface LegendTitle {
@@ -123,6 +128,8 @@ export interface LegendFitContext {
   readonly position?: string | null;
   /** `outside` or `inside` the plotting area; unset is `inside`. */
   readonly placement?: string | null;
+  /** `horizontal` or `vertical`; unset follows the position. */
+  readonly orientation?: string | null;
   readonly title?: string | null;
   /** The title sits above a horizontal legend's items rather than before its first row. */
   readonly titleAbove?: boolean;
@@ -154,7 +161,10 @@ export function layoutLegend(
   if (!position || context.target === "visualMap") return;
   // A position without a placement keeps the inside placement of a corner.
   const inside = (context.placement || "inside") === "inside";
-  const vertical = position === "left" || position === "right";
+  // The position decides which margin the legend takes, and the orientation
+  // the arrangement of its entries.
+  const beside = isBeside(position);
+  const vertical = legendOrientation(position, context.orientation) === "vertical";
   const lower = position.startsWith("bottom");
   const right = position.endsWith("right");
   const left = position.endsWith("left");
@@ -216,7 +226,7 @@ export function layoutLegend(
       : { x: gap, y: header, width: width - 2 * gap, height: height - header - gap };
   };
   const initial = area();
-  const availableWidth = vertical
+  const availableWidth = beside
     ? Math.max(60, Math.min(initial.width * 0.4, 240))
     : Math.max(1, initial.width - (inside ? 2 * gap : 0));
   // A title sits before the first row of a horizontal legend, with the rows
@@ -237,7 +247,12 @@ export function layoutLegend(
   const indent = inline && title ? title.width + 10 : 0;
   const lead = title && !inline ? title.height + 2 : 0;
   const itemsWidth = availableWidth - indent;
-  const availableHeight = Math.max(1, initial.height - (inside ? 2 * gap : 0) - lead);
+  // A column above or below the plot continues in a further column, or in pages.
+  const share = beside || inside ? Number.POSITIVE_INFINITY : height * LEGEND_SHARE;
+  const availableHeight = Math.max(
+    1,
+    Math.min(initial.height - (inside ? 2 * gap : 0), share) - lead,
+  );
   const legends = models.map((model) => {
     const font = model.getModel("textStyle").getFont();
     const natural = Math.max(
@@ -264,7 +279,11 @@ export function layoutLegend(
   // The bounds of a legend that turns pages hold the entries of every page.
   const boxes = models.map((model) => {
     const box = bounds(model);
-    return { ...box, height: box.height, width: Math.min(box.width, itemsWidth) };
+    return {
+      ...box,
+      height: vertical ? Math.min(box.height, availableHeight) : box.height,
+      width: Math.min(box.width, itemsWidth),
+    };
   });
   // Annotation families stay together, and whole components pack into
   // horizontal rows rather than each taking a full-width band.
@@ -285,10 +304,10 @@ export function layoutLegend(
     indent + Math.max(...rows.map((row) => row.width)),
     title && !inline ? title.width + 2 * title.padLeft : 0,
   );
-  const extra = vertical ? legendWidth + gap : legendHeight + gap + (lower ? offset : 0);
+  const extra = beside ? legendWidth + gap : legendHeight + gap + (lower ? offset : 0);
   /** The left edge of a row `w` pixels wide against the plotting area `grid`. */
   const rowX = (w: number, grid: Box) =>
-    vertical
+    beside
       ? inside
         ? right
           ? grid.x + grid.width - w - gap
@@ -314,13 +333,13 @@ export function layoutLegend(
     const line = Math.max(models[0].get("itemHeight"), text);
     return Math.max(0, titleLine - lead - pad - line / 2 + offset);
   };
-  const upper = !vertical && !lower && !inside ? upperTop() : 0;
+  const upper = !beside && !lower && !inside ? upperTop() : 0;
   /** The least top margin of a plot under that legend. */
   const underLegend = Math.max(header, upper + legendHeight - pad + gap);
   if (!inside) {
     grids = grids.map((g) => {
       const next = { ...g };
-      if (vertical) {
+      if (beside) {
         const side = right ? "right" : "left";
         next[side] = px(g[side], width, 36) + extra;
       } else if (lower) {
@@ -338,10 +357,10 @@ export function layoutLegend(
       update.series = series.map((s) => {
         if (s?.type !== "pie") return {};
         return {
-          left: gap + (vertical && left ? extra : 0),
-          right: gap + (vertical && right ? extra : 0),
-          top: !vertical && !lower ? underLegend : header,
-          bottom: gap + (!vertical && lower ? extra : 0),
+          left: gap + (beside && left ? extra : 0),
+          right: gap + (beside && right ? extra : 0),
+          top: !beside && !lower ? underLegend : header,
+          bottom: gap + (!beside && lower ? extra : 0),
         };
       });
     }
@@ -351,7 +370,7 @@ export function layoutLegend(
         ? source.dataZoom
         : [source.dataZoom]
       : null;
-    if (!vertical && lower && zooms) {
+    if (!beside && lower && zooms) {
       update.dataZoom = zooms.map((z) =>
         z.type === "slider" ? { bottom: px(z.bottom, height, 0) + extra } : {},
       );
@@ -365,10 +384,10 @@ export function layoutLegend(
   let top = inside
     ? lower
       ? grid.y + grid.height - legendHeight - gap
-      : vertical
+      : beside
         ? grid.y + (grid.height - legendHeight) / 2
         : grid.y + gap
-    : vertical
+    : beside
       ? grid.y + (grid.height - legendHeight) / 2
       : lower
         ? height - (context.foot ?? 0) - gap - legendHeight - offset

@@ -726,14 +726,20 @@ is_time_axis <- function(x) {
 #'
 #' @param legend_position Character \{"top", "bottom", "left", "right",
 #'   "top-left", "top-right", "bottom-left", "bottom-right"\}: Legend anchor.
-#'   Top/bottom anchors use horizontal rows; left/right anchors use a vertical
-#'   column. Corner anchors align within the top or bottom row.
+#'   Corner anchors align the legend with a side of the plotting area, above or
+#'   below the plot.
 #' @param legend_placement Character \{"outside", "inside"\}: Relation to the
 #'   plotting area. Outside placement reserves space for the complete legend;
 #'   inside placement overlays the data. Neither setting adds a missing legend.
+#' @param legend_orientation Optional Character \{"horizontal", "vertical"\}:
+#'   Entries of the legend in rows (`"horizontal"`) or in one column
+#'   (`"vertical"`), and the direction of a color scale's bar. `NULL` follows
+#'   `legend_position`: vertical at the left or right, horizontal elsewhere.
+#'   A column above or below the plot takes at most a third of the chart's
+#'   height.
 #' @param legend_title Optional Character: Title drawn with the legend or
-#'   colorbar: above left/right legends and vertical colorbars, before the
-#'   first row of top/bottom legends and horizontal colorbars. `NULL` draws no
+#'   colorbar: above vertical legends and colorbars, before the first row of
+#'   horizontal legends and colorbars. `NULL` draws no
 #'   title. A title does not add a missing legend.
 #'
 #' @details
@@ -905,6 +911,7 @@ draw_line <- function(
   filename = NULL,
   legend_position = "top",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
   fit = NULL,
   fit_params = NULL,
@@ -1035,6 +1042,7 @@ draw_line <- function(
     margin_left = margin[["left"]],
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title,
     fit = fit,
     fit_params = fit_params,
@@ -1073,7 +1081,12 @@ draw_line <- function(
     height = height,
     element_id = element_id,
     filename = filename,
-    meta = legend_meta(legend_position, legend_placement, legend_title)
+    meta = legend_meta(
+      legend_position,
+      legend_placement,
+      legend_orientation,
+      legend_title
+    )
   )
 }
 
@@ -1396,7 +1409,7 @@ build_block_mark_area <- function(x, blocks, block_color, block_opacity) {
 #'
 #' @examples
 #' draw_bar(x = c("A", "B", "C"), y = c(3, 7, 2), title = "Counts")
-#' @inheritParams draw_line caption category_label_angle legend_position legend_placement legend_title
+#' @inheritParams draw_line caption category_label_angle legend_position legend_placement legend_orientation legend_title
 draw_bar <- function(
   x,
   y = NULL,
@@ -1416,6 +1429,7 @@ draw_bar <- function(
   order = "input",
   legend_position = "top",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
   zoom = FALSE,
   caption = NULL,
@@ -1458,6 +1472,7 @@ draw_bar <- function(
     bar_width = bar_width,
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title,
     zoom = zoom
   )
@@ -1473,7 +1488,12 @@ draw_bar <- function(
     height = height,
     element_id = element_id,
     filename = filename,
-    meta = legend_meta(legend_position, legend_placement, legend_title)
+    meta = legend_meta(
+      legend_position,
+      legend_placement,
+      legend_orientation,
+      legend_title
+    )
   )
 }
 
@@ -1512,7 +1532,7 @@ draw_bar <- function(
 #'   values = c(1048, 735, 580),
 #'   labels = c("Chrome", "Firefox", "Safari")
 #' )
-#' @inheritParams draw_line legend_position legend_placement legend_title
+#' @inheritParams draw_line legend_position legend_placement legend_orientation legend_title
 draw_pie <- function(
   values,
   labels = NULL,
@@ -1527,6 +1547,7 @@ draw_pie <- function(
   filename = NULL,
   legend_position = "top",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
   label_format = "name",
   percent_digits = 1L,
@@ -1558,6 +1579,7 @@ draw_pie <- function(
     title = title,
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title
   )
   draw(
@@ -1635,7 +1657,7 @@ draw_pie <- function(
 #'
 #' @examples
 #' draw_density(iris[["Sepal.Length"]], xlab = "Sepal length")
-#' @inheritParams draw_line caption legend_position legend_placement legend_title
+#' @inheritParams draw_line caption legend_position legend_placement legend_orientation legend_title
 draw_density <- function(
   x,
   group = NULL,
@@ -1655,6 +1677,7 @@ draw_density <- function(
   filename = NULL,
   legend_position = "top",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
   bandwidth = NULL,
   kernel = "gaussian",
@@ -1688,6 +1711,7 @@ draw_density <- function(
     zoom = zoom,
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title
   )
 
@@ -1698,7 +1722,12 @@ draw_density <- function(
     height = height,
     element_id = element_id,
     filename = filename,
-    meta = legend_meta(legend_position, legend_placement, legend_title)
+    meta = legend_meta(
+      legend_position,
+      legend_placement,
+      legend_orientation,
+      legend_title
+    )
   )
 }
 
@@ -1786,7 +1815,7 @@ draw_density <- function(
 #'
 #' @examples
 #' draw_histogram(iris[["Sepal.Length"]], xlab = "Sepal length")
-#' @inheritParams draw_line caption legend_position legend_placement legend_title
+#' @inheritParams draw_line caption legend_position legend_placement legend_orientation legend_title
 draw_histogram <- function(
   x,
   group = NULL,
@@ -1803,6 +1832,7 @@ draw_histogram <- function(
   filename = NULL,
   legend_position = "top",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
   bins = NULL,
   bin_edges = NULL,
@@ -1864,7 +1894,12 @@ draw_histogram <- function(
     height = height,
     element_id = element_id,
     filename = filename,
-    meta = legend_meta(legend_position, legend_placement, legend_title)
+    meta = legend_meta(
+      legend_position,
+      legend_placement,
+      legend_orientation,
+      legend_title
+    )
   )
 }
 
@@ -1964,8 +1999,6 @@ draw_histogram <- function(
 #'   [rtemis.core::ddSci()] writes them. `NULL` takes 0 where the values and the
 #'   limits of the color scale are whole numbers, such as counts, and 2 otherwise.
 #' @param show_colorbar Logical: Whether to display the continuous color-scale bar.
-#' @param colorbar_orient Character \{"vertical", "horizontal"\}: Orientation of the
-#'   color bar.
 #' @param xlab,ylab Optional Character: Names of the columns' axis and the rows'
 #'   axis. `NULL` and `""` draw none.
 #' @param title Optional Character: Chart title.
@@ -1998,7 +2031,7 @@ draw_histogram <- function(
 #'   ylab = "Cylinders",
 #'   legend_title = "Cars"
 #' )
-#' @inheritParams draw_line caption category_label_angle legend_position legend_placement legend_title
+#' @inheritParams draw_line caption category_label_angle legend_position legend_placement legend_orientation legend_title
 draw_heatmap <- function(
   x,
   row_names = NULL,
@@ -2022,7 +2055,6 @@ draw_heatmap <- function(
   show_values = FALSE,
   value_digits = NULL,
   show_colorbar = TRUE,
-  colorbar_orient = "vertical",
   title = NULL,
   theme = NULL,
   margins = NULL,
@@ -2030,8 +2062,9 @@ draw_heatmap <- function(
   height = NULL,
   element_id = NULL,
   filename = NULL,
-  legend_position = if (colorbar_orient == "horizontal") "bottom" else "right",
+  legend_position = "right",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
   row_tree = NULL,
   col_tree = NULL,
@@ -2073,7 +2106,6 @@ draw_heatmap <- function(
     show_values = show_values,
     value_digits = value_digits,
     show_colorbar = show_colorbar,
-    colorbar_orient = colorbar_orient,
     xlab = xlab,
     ylab = ylab,
     title = title,
@@ -2085,6 +2117,7 @@ draw_heatmap <- function(
     margin_left = margin[["left"]],
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title
   )
   draw(

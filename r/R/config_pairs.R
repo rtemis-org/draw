@@ -20,7 +20,7 @@
 #'   palette for this chart. `NULL` uses the theme's.
 #' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer
 #'   `[0, Inf)`: Plot margins in pixels.
-#' @inheritParams draw_line legend_position legend_placement legend_title
+#' @inheritParams draw_line legend_position legend_placement legend_orientation legend_title
 #' @inheritParams ChartConfig
 #'
 #' @return `PairsConfig` object.
@@ -151,6 +151,7 @@ setup_PairsConfig <- function(
   margin_left = NULL,
   legend_position = "top",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
   dat_path = NULL,
   origin = NULL,
@@ -174,6 +175,7 @@ setup_PairsConfig <- function(
     margin_left = margin_left,
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title,
     dat_path = dat_path,
     origin = origin,

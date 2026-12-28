@@ -272,7 +272,7 @@ test_that("vertical heatmap colorbars stay centered on the plotted data", {
       cluster_cols = TRUE,
       dendro_col_side = "bottom"
     ),
-    draw_heatmap(m, show_values = TRUE, colorbar_orient = "horizontal"),
+    draw_heatmap(m, show_values = TRUE, legend_position = "bottom"),
     draw_heatmap(m, show_values = TRUE, show_colorbar = FALSE)
   )
   path <- tempfile(fileext = ".json")

@@ -110,7 +110,7 @@ method(pr_input, class_any) <- function(
 #' @examples
 #' draw_pr(factor(c("no", "yes", "no", "yes")), c(.1, .8, .5, .5))
 #' draw_pr(data.frame(recall = c(0, 0.5, 1), precision = c(1, 1, 0.5)))
-#' @inheritParams draw_line legend_position legend_placement legend_title
+#' @inheritParams draw_line legend_position legend_placement legend_orientation legend_title
 draw_pr <- function(
   true_labels,
   predicted_prob = NULL,
@@ -118,6 +118,7 @@ draw_pr <- function(
   ...,
   legend_position = "top",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
   theme = NULL,
   width = NULL,
@@ -136,6 +137,7 @@ draw_pr <- function(
     omitted = binding("omitted"),
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title,
     ...
   )

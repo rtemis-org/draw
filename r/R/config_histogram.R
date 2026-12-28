@@ -28,7 +28,7 @@
 #'   the data, and `""` draws no label.
 #' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer
 #'   `[0, Inf)`: Plot margins in pixels.
-#' @inheritParams draw_line caption legend_position legend_placement legend_title
+#' @inheritParams draw_line caption legend_position legend_placement legend_orientation legend_title
 #' @inheritParams ChartConfig
 #'
 #' @return `HistogramConfig` object.
@@ -288,6 +288,7 @@ setup_HistogramConfig <- function(
   writer = NULL,
   legend_position = "top",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
   bins = NULL,
   bin_edges = NULL,
@@ -376,6 +377,7 @@ setup_HistogramConfig <- function(
     dat_path = dat_path,
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title,
     origin = origin,
     writer = writer
@@ -481,6 +483,7 @@ method(compile, HistogramConfig) <- function(
     zoom = config@zoom,
     legend_position = config@legend_position,
     legend_placement = config@legend_placement,
+    legend_orientation = config@legend_orientation,
     legend_title = config@legend_title,
     is_whole = holds_whole_numbers(lapply(config@x, function(k) data[[k]]))
   )

@@ -258,6 +258,7 @@ draw_survival <- function(
   n_risk = NULL,
   legend_position = "top",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
   theme = NULL,
   width = NULL,
@@ -295,6 +296,7 @@ draw_survival <- function(
     n_risk = n_risk,
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title,
     ...
   )

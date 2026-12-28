@@ -28,7 +28,7 @@
 #'   the data, and `""` draws no label.
 #' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer
 #'   `[0, Inf)`: Plot margins in pixels.
-#' @inheritParams draw_line caption legend_position legend_placement legend_title
+#' @inheritParams draw_line caption legend_position legend_placement legend_orientation legend_title
 #' @inheritParams ChartConfig
 #'
 #' @return `DensityConfig` object.
@@ -213,6 +213,7 @@ setup_DensityConfig <- function(
   writer = NULL,
   legend_position = "top",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
   bandwidth = NULL,
   kernel = "gaussian",
@@ -264,6 +265,7 @@ setup_DensityConfig <- function(
     dat_path = dat_path,
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title,
     origin = origin,
     writer = writer
@@ -333,6 +335,7 @@ method(compile, DensityConfig) <- function(
     zoom = config@zoom,
     legend_position = config@legend_position,
     legend_placement = config@legend_placement,
+    legend_orientation = config@legend_orientation,
     legend_title = config@legend_title
   )
 }

@@ -5,7 +5,7 @@ import { type CategoryLabelMember, categoryLabels } from "../../shared/category.
 import { colorRamp, dark3, divergingRamp } from "../../shared/color.ts";
 import { ddSci, escapeHtml } from "../../shared/format.ts";
 import { type MarginMembers, withAutoTop } from "../../shared/layout.ts";
-import type { LegendMembers } from "../../shared/legend.ts";
+import { type LegendMembers, legendOrientation } from "../../shared/legend.ts";
 import { progressive } from "../../shared/progressive.ts";
 import { asArray, type ColumnNames } from "../../shared/source.ts";
 import { darkThemeTokens, lightThemeTokens, SIGN_COLORS } from "../../theme/tokens.ts";
@@ -75,8 +75,6 @@ export interface HeatmapChartConfig
   readonly value_digits?: number | null;
   /** Draw the color scale. Default `true`. */
   readonly show_colorbar?: boolean;
-  /** Orientation of the color scale. Default `"vertical"`. */
-  readonly colorbar_orient?: "vertical" | "horizontal";
   /** Name of the columns' axis; unset or empty draws none. */
   readonly xlab?: string | null;
   /** Name of the rows' axis; unset or empty draws none. */
@@ -276,6 +274,12 @@ const NAME_ROOM = 24;
 export const RIGHT_MARGIN = 20;
 const SCALE_ROOM = 70;
 
+/** Whether the color scale is vertical, which the builder places at the right rather than below the cells. */
+function hasVerticalScale(config: HeatmapChartConfig): boolean {
+  const position = config.legend_position ?? HEATMAP_DEFAULTS.legend_position;
+  return legendOrientation(position, config.legend_orientation) === "vertical";
+}
+
 /** The layout every heatmap derives from its labels and members. */
 function layout(data: HeatmapData, config: HeatmapChartConfig) {
   const values = data.values;
@@ -309,7 +313,7 @@ function layout(data: HeatmapData, config: HeatmapChartConfig) {
   const longest = (names: readonly string[]) => Math.max(0, ...names.map((s) => s.length));
   const angle = config.category_label_angle ?? HEATMAP_DEFAULTS.category_label_angle;
   const rotate = longest(colNames) > 4 ? angle : 0;
-  const vertical = (config.colorbar_orient ?? HEATMAP_DEFAULTS.colorbar_orient) === "vertical";
+  const vertical = hasVerticalScale(config);
   const showBar = config.show_colorbar ?? HEATMAP_DEFAULTS.show_colorbar;
   const set = (side: "top" | "right" | "bottom" | "left", auto: number) => {
     const v = config[`margin_${side}`];
@@ -375,7 +379,7 @@ function layout(data: HeatmapData, config: HeatmapChartConfig) {
  */
 export function heatmapHints(data: HeatmapData, config: HeatmapChartConfig): HeatmapHints {
   const l = layout(data, config);
-  const vertical = (config.colorbar_orient ?? HEATMAP_DEFAULTS.colorbar_orient) === "vertical";
+  const vertical = hasVerticalScale(config);
   return {
     legendReserveRight:
       (config.show_colorbar ?? HEATMAP_DEFAULTS.show_colorbar) &&
@@ -717,7 +721,7 @@ export function buildHeatmapOption(
 
   const rowLabels = rowAxis.data;
   const colLabels = colAxis.data;
-  const vertical = (config.colorbar_orient ?? HEATMAP_DEFAULTS.colorbar_orient) === "vertical";
+  const vertical = hasVerticalScale(config);
   const single = grids.length === 1;
   const scale = {
     type: "continuous",

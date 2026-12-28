@@ -391,7 +391,7 @@ summarize_varimp <- function(
 #' )
 #' draw_varimp(scores, measure = "gain")
 #' draw_varimp(scores, measure = "gain", type = "boxplot")
-#' @inheritParams draw_line legend_position legend_placement legend_title
+#' @inheritParams draw_line legend_position legend_placement legend_orientation legend_title
 draw_varimp <- function(
   x,
   measure = NULL,
@@ -413,6 +413,7 @@ draw_varimp <- function(
   ...,
   legend_position = "top",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL
 ) {
   check_character_scalar(type)
@@ -484,6 +485,7 @@ draw_varimp <- function(
           title = title,
           legend_position = legend_position,
           legend_placement = legend_placement,
+          legend_orientation = legend_orientation,
           legend_title = legend_title
         ),
         settings
@@ -500,6 +502,7 @@ draw_varimp <- function(
       title = title,
       legend_position = legend_position,
       legend_placement = legend_placement,
+      legend_orientation = legend_orientation,
       legend_title = legend_title,
       ...
     )
