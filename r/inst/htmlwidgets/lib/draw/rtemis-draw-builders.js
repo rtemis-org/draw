@@ -7234,7 +7234,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       return group[step] ? palette[group[step] - 1] : color;
     });
   }
-  var MISSING_CELLS_ID = "rtemis-missing-cells";
+  var MISSING_CELLS_NAME = "rtemis-missing-cells";
   function missingColor(background, neutral) {
     return colorRamp([background, neutral], 6)[3];
   }
@@ -7562,7 +7562,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const missingIndex = series.length;
     if (missing.length > 0) {
       series.push({
-        id: MISSING_CELLS_ID,
+        name: MISSING_CELLS_NAME,
         type: "heatmap",
         animation: false,
         emphasis: { disabled: true },
@@ -7616,7 +7616,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         formatter: (p) => {
           if (!Array.isArray(p.value)) return "";
           const v = p.value[2];
-          const isMissing4 = typeof v !== "number" || p.seriesId === MISSING_CELLS_ID;
+          const isMissing4 = typeof v !== "number" || p.seriesName === MISSING_CELLS_NAME;
           let text = isMissing4 ? "NA" : ddSci(v, digits);
           if (showValues && p.data?.label?.formatter) text = p.data.label.formatter;
           const note = p.data?.note ? `<br>${escapeHtml(p.data.note)}` : "";

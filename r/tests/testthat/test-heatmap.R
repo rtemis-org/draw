@@ -416,8 +416,8 @@ test_that("a missing cell is gray, and one that `triangle` hides is blank", {
   gaps <- function(...) {
     option <- raw_option(draw_heatmap(...))
     series <- option[["series"]]
-    ids <- vapply(series, function(s) s[["id"]] %||% "", character(1L))
-    missing <- series[ids == "rtemis-missing-cells"]
+    names <- vapply(series, function(s) s[["name"]] %||% "", character(1L))
+    missing <- series[names == "rtemis-missing-cells"]
     if (length(missing) == 0L) {
       return(NULL)
     }

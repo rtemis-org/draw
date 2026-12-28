@@ -77,6 +77,15 @@ const gaps = {
     [1, 2, null],
   ],
 };
+const row_tree = { merge: [[-1, -2]], height: [1], order: [2, 1] };
+const col_tree = {
+  merge: [
+    [-1, -2],
+    [1, -3],
+  ],
+  height: [1, 2],
+  order: [2, 1, 3],
+};
 const density = (variable: string) => ({
   variable,
   samples: [{ n: 6, x: [0, 5], y: [0.1, 0.2] }],
@@ -106,6 +115,8 @@ const EXAMPLES: Readonly<Record<Exclude<ChartType, "scatter3d">, readonly Exampl
     ...corpus("bar"),
     [table, { x: "k", y: "y", group: "g" }],
     [table, { x: "k", y: "y", group: "g", mode: "stack", orientation: "horizontal" }],
+    [table, { x: "k", y: "y", group: "g", caption: "Note." }],
+    [table, { x: "k", y: "y", group: "g", caption: "Note.", title: "Bars" }],
   ],
   boxplot: corpus("boxplot"),
   calibration: shared("calibration"),
@@ -137,7 +148,9 @@ const EXAMPLES: Readonly<Record<Exclude<ChartType, "scatter3d">, readonly Exampl
     ...shared("heatmap"),
     [gaps],
     [gaps, { triangle: "upper", show_values: true, legend_position: "bottom" }],
-    [{ ...gaps, row_tree: { merge: [[-1, -2]], height: [1], order: [2, 1] } }, { row_cut: 2 }],
+    [{ ...gaps, row_tree }, { row_cut: 2 }],
+    [{ ...gaps, col_tree }],
+    [{ ...gaps, row_tree, col_tree }],
   ],
   histogram: [
     [{ edges: [0, 2, 4], samples: [{ name: "x", n: 7, counts: [2, 5] }] }],
@@ -157,7 +170,10 @@ const EXAMPLES: Readonly<Record<Exclude<ChartType, "scatter3d">, readonly Exampl
     [table, { x: "x", y: "y" }],
     [table, { x: "k", y: "y", group: "g", category_label_angle: 45 }],
   ],
-  pairs: [[pairs, { variables: ["x", "z", "g"], group: null }]],
+  pairs: [
+    [pairs, { variables: ["x", "z", "g"], group: null }],
+    [pairs, { variables: ["x", "z"], group: null }],
+  ],
   pie: [[{ columns: { k: ["a", "b"], n: [4, 2] } }, { labels: "k", values: "n" }]],
   pr: [[curves, { variant: "per_resample" }]],
   radar: [[table, { indicators: ["x", "y", "z"], group: "g", aggregate: "mean" }]],
@@ -225,8 +241,14 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-/** Draw and fit one example; returns the SVG. */
-function draw(type: ChartType, [data, config = {}]: Example, dark: boolean): string {
+/** The components that a host replaces with each option it sends. */
+const REPLACED = [
+  ...["title", "legend", "grid", "xAxis", "yAxis", "radar", "dataset", "dataZoom", "toolbox"],
+  ...["visualMap", "graphic", "series"],
+];
+
+/** Draw and fit `examples` in one chart, each in place of the one before; returns the last SVG. */
+function draw(type: ChartType, examples: readonly Example[], dark = false): string {
   const build = builders[type] as (d: unknown, c: unknown) => Record<string, unknown>;
   const tokens = dark ? darkThemeTokens() : lightThemeTokens();
   const chart = echarts.init(null, themeObject(tokens), {
@@ -236,18 +258,29 @@ function draw(type: ChartType, [data, config = {}]: Example, dark: boolean): str
     height: 500,
   });
   try {
-    const option = build(data, config);
-    chart.setOption({ ...option, animation: false });
-    const hints =
-      type === "heatmap"
-        ? { hints: { heatmap: heatmapHints(data as never, config as never) } }
-        : {};
-    fitChart(echarts, chart, { type, option, ...hints });
+    for (const [data, config = {}] of examples) {
+      const option = build(data, config);
+      chart.setOption({ ...option, animation: false }, { replaceMerge: REPLACED });
+      const hints =
+        type === "heatmap"
+          ? { hints: { heatmap: heatmapHints(data as never, config as never) } }
+          : {};
+      fitChart(echarts, chart, { type, option, ...hints });
+    }
     return chart.renderToSVGString();
   } finally {
     chart.dispose();
   }
 }
+
+/** The elements of an SVG without their order, classes, and numbers, which the drawing is free of. */
+const elements = (svg: string): string[] =>
+  svg
+    .replace(/<style[\s\S]*?<\/style>/g, "")
+    .replace(/ (class|ecmeta_\w+)="[^"]*"/g, "")
+    .replace(/zr\d+-[a-z]+-?\d+/g, "")
+    .split(/>\s*</)
+    .sort();
 
 describe("a development build of ECharts", () => {
   it("refuses a heatmap series without a visualMap", () => {
@@ -270,10 +303,25 @@ describe("a development build of ECharts", () => {
     examples.forEach((example, i) => {
       it(`draws ${type}, example ${i + 1}, without a message`, () => {
         for (const dark of [false, true]) {
-          expect(draw(type as ChartType, example, dark)).toMatch(/<(path|text|rect|circle)/);
+          expect(draw(type as ChartType, [example], dark)).toMatch(/<(path|text|rect|circle)/);
         }
         expect(written.flatMap((spy) => spy.mock.calls)).toEqual([]);
       });
     });
+    // `replaceMerge` keeps a component that has an `id`, with its place and the
+    // members that the new option leaves unset.
+    if (examples.length > 1) {
+      it(`draws each example of ${type} in place of another as it draws it first`, () => {
+        examples.forEach((example, i) => {
+          const first = elements(draw(type as ChartType, [example]));
+          for (const j of new Set([i - 1, i + 1])) {
+            const before = examples.at(j % examples.length) as Example;
+            const label = `${type}, example ${i + 1} after ${examples.indexOf(before) + 1}`;
+            expect(elements(draw(type as ChartType, [before, example])), label).toEqual(first);
+          }
+        });
+        expect(written.flatMap((spy) => spy.mock.calls)).toEqual([]);
+      });
+    }
   }
 });
