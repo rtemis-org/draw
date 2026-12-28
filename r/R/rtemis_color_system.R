@@ -170,7 +170,7 @@ web_color <- function(x) {
 #' @noRd
 color_values <- function(x) {
   names <- grep(
-    "(^|_)(color|palette|colormap|bg)$|^residue_(fill|stroke)$",
+    "(^|_)(color|palette|bg)$|^colormap$|^residue_(fill|stroke)$",
     S7::prop_names(x),
     value = TRUE
   )
@@ -182,8 +182,12 @@ color_values <- function(x) {
   if (isTRUE(values[["link_color"]] %in% c("gradient", "source", "target"))) {
     values[["link_color"]] <- NULL
   }
-  schemes <- c("choropleth", "spectrogram")
-  if (length(values[["colormap"]]) == 1L && x@type %in% schemes) {
+  # The enumeration of a choropleth and `draw_spectrogram()` check their names.
+  scheme <- values[["colormap"]]
+  checked <- c("choropleth", "spectrogram")
+  if (
+    length(scheme) == 1L && (x@type %in% checked || scheme %in% COLORMAP_NAMES)
+  ) {
     values[["colormap"]] <- NULL
   }
   values[lengths(values) > 0L]
@@ -212,16 +216,15 @@ color_issues <- function(x) {
     }
     held <- c(wrong, value)[[1L]]
     known <- tolower(held) %in% tolower(grDevices::hcl.pals())
-    scheme <- if (known) {
-      held
-    } else if (scale) {
-      "viridis"
-    }
     paste0(
       "@",
       name,
       if (scale) {
-        " must hold two or more hex codes or color names, not '"
+        paste0(
+          " must be one of ",
+          paste(COLORMAP_NAMES, collapse = ", "),
+          ", or hold two or more hex codes or color names, not '"
+        )
       } else if (name == "palette") {
         " must hold hex codes or color names, not '"
       } else {
@@ -229,8 +232,8 @@ color_issues <- function(x) {
       },
       held,
       "'.",
-      if (!is.null(scheme)) {
-        paste0(" Write a scheme as `hcl.colors(9, \"", scheme, "\")`.")
+      if (known) {
+        paste0(" Write a scheme as `hcl.colors(9, \"", held, "\")`.")
       }
     )
   }))

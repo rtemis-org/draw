@@ -1985,8 +1985,10 @@ draw_histogram <- function(
 #'   matrices (e.g. correlation matrices). When `TRUE`, both `width` and `height`
 #'   are calculated from the number of cells; supply explicit `width`/`height` to
 #'   override.
-#' @param colormap Optional Character: Color palette — a vector of 2 or more colors
-#'   defining the continuous color scale from `zlim[1]` to `zlim[2]`. When `NULL`
+#' @param colormap Optional Character: The name of a color scheme (`"magma"`,
+#'   `"inferno"`, `"plasma"`, `"viridis"`, `"cividis"`, `"rocket"`, `"mako"`,
+#'   `"turbo"`), or a vector of 2 or more colors, which defines
+#'   the continuous color scale from `zlim[1]` to `zlim[2]`. When `NULL`
 #'   (default) a diverging negative-background-positive palette in the theme's
 #'   sign colors is used when data spans zero (with the theme's background
 #'   pinned exactly at 0, even for asymmetric ranges), otherwise the half of
@@ -1994,6 +1996,8 @@ draw_histogram <- function(
 #'   value is positive, background to positive when no value is negative. Two
 #'   variants (light / dark) are computed automatically and the JS binding
 #'   selects the correct one based on the active theme.
+#' @param reverse_colormap Logical: Reverse the color scale. Without a
+#'   `colormap`, negative and positive values exchange their colors.
 #' @param zlim Optional Numeric: Length-2 vector `c(min, max)` for the color scale.
 #'   Defaults to the observed data range. For correlation matrices, `c(-1, 1)` is
 #'   recommended.
@@ -2072,6 +2076,7 @@ draw_heatmap <- function(
   dendro_col_side = "top",
   square_cells = NULL,
   colormap = NULL,
+  reverse_colormap = FALSE,
   zlim = NULL,
   show_values = FALSE,
   value_digits = NULL,
@@ -2120,6 +2125,7 @@ draw_heatmap <- function(
     dendro_row_side = dendro_row_side,
     dendro_col_side = dendro_col_side,
     colormap = colormap,
+    reverse_colormap = reverse_colormap,
     zlim = zlim,
     show_notes = show_notes,
     row_cut = row_cut,

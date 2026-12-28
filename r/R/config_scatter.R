@@ -35,8 +35,12 @@
 #'   scale. Excludes `group`.
 #' @param color_scale_type Character: Color scale of `color`: `"sequential"`, from
 #'   the lowest to the highest value, or `"diverging"`, centered on zero.
-#' @param colormap Optional Character: Colors of the color scale, low to
-#'   high, at least two. `NULL` uses the theme's sign colors.
+#' @param colormap Optional Character: The name of a color scheme (`"magma"`,
+#'   `"inferno"`, `"plasma"`, `"viridis"`, `"cividis"`, `"rocket"`, `"mako"`,
+#'   `"turbo"`), or two or more colors of the color scale, low to high. `NULL`
+#'   uses the theme's sign colors.
+#' @param reverse_colormap Logical: Reverse the color scale, one from the theme
+#'   as well.
 #' @param fit Optional Character: Model fitted to each series: `"glm"`,
 #'   `"polynomial"`, `"loess"`, `"gam"`, or an rtemis supervised learning
 #'   algorithm name such as `"LINAD"`, which requires the rtemis package.
@@ -180,11 +184,15 @@ ScatterConfig <- new_class(
       colormap = prop_array(
         prop_string(),
         nullable = TRUE,
-        min_items = 2L,
         description = paste(
-          "Colors of the color scale, low to high. Unset uses the theme's",
-          "sign colors."
+          "Name of a color scheme (magma, inferno, plasma, viridis, cividis,",
+          "rocket, mako, turbo), or two or more colors of the color scale, low",
+          "to high. Unset uses the theme's sign colors."
         )
+      ),
+      reverse_colormap = prop_boolean(
+        FALSE,
+        description = "Reverse the color scale, one from the theme as well."
       ),
       color_title = prop_string(
         NULL,
@@ -341,6 +349,7 @@ setup_ScatterConfig <- function(
   color = NULL,
   color_scale_type = "sequential",
   colormap = NULL,
+  reverse_colormap = FALSE,
   color_title = NULL,
   size_title = NULL,
   fit = NULL,
@@ -395,6 +404,7 @@ setup_ScatterConfig <- function(
     color = color,
     color_scale_type = color_scale_type,
     colormap = colormap,
+    reverse_colormap = reverse_colormap,
     color_title = color_title,
     size_title = size_title,
     fit = fit,

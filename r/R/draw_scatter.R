@@ -76,8 +76,12 @@
 #'   color scale. Excludes `group`.
 #' @param color_scale_type Character \{"sequential", "diverging"\}: Color scale of
 #'   `color`: from the lowest to the highest value, or centered on zero.
-#' @param colormap Optional Character: Colors of the color scale, low to
-#'   high, at least two. `NULL` uses the theme's sign colors.
+#' @param colormap Optional Character: The name of a color scheme (`"magma"`,
+#'   `"inferno"`, `"plasma"`, `"viridis"`, `"cividis"`, `"rocket"`, `"mako"`,
+#'   `"turbo"`), or two or more colors of the color scale, low to high. `NULL`
+#'   uses the theme's sign colors.
+#' @param reverse_colormap Logical: Reverse the color scale, one from the theme
+#'   as well.
 #' @param color_title Optional Character: Title of the color scale.
 #' @param size_title Optional Character: Title of the size key.
 #' @param fit Optional Character: Model fitted to `y` on `x` and drawn as a
@@ -221,6 +225,7 @@ draw_scatter <- function(
   color = NULL,
   color_scale_type = "sequential",
   colormap = NULL,
+  reverse_colormap = FALSE,
   fit_per_group = TRUE,
   point_size = 6,
   color_title = NULL,
@@ -235,6 +240,7 @@ draw_scatter <- function(
     color = color,
     color_scale_type = color_scale_type,
     colormap = colormap,
+    reverse_colormap = reverse_colormap,
     color_title = color_title,
     size_title = size_title,
     fit = fit,
@@ -310,6 +316,7 @@ scatter_request <- function(
   color = NULL,
   color_scale_type = "sequential",
   colormap = NULL,
+  reverse_colormap = FALSE,
   color_title = NULL,
   size_title = NULL,
   fit = NULL,
@@ -412,6 +419,7 @@ scatter_request <- function(
     color = if (!is.null(data[["color"]])) "color",
     color_scale_type = color_scale_type,
     colormap = colormap,
+    reverse_colormap = reverse_colormap,
     color_title = color_title,
     size_title = size_title,
     hover = if (!is.null(data[["hover"]])) "hover",

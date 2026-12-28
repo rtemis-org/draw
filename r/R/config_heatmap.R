@@ -38,8 +38,12 @@
 #' @param square_cells Optional Logical: Force square cells, sizing the
 #'   container to match. A filled viewer or browser window keeps its height and
 #'   the grid fits within it.
-#' @param colormap Optional Character: Colors defining the continuous scale.
-#'   `NULL` derives a theme-aware diverging or sequential scale.
+#' @param colormap Optional Character: The name of a color scheme (`"magma"`,
+#'   `"inferno"`, `"plasma"`, `"viridis"`, `"cividis"`, `"rocket"`, `"mako"`,
+#'   `"turbo"`), or two or more colors defining the continuous scale. `NULL`
+#'   derives a theme-aware diverging or sequential scale.
+#' @param reverse_colormap Logical: Reverse the color scale. Without a
+#'   `colormap`, negative and positive values exchange their colors.
 #' @param zlim Optional Numeric: Color-scale limits, length 2.
 #' @param show_notes Logical: Print supplied cell notes instead of numeric values.
 #' @param row_cut,col_cut Optional Integer: Number of clusters for branch coloring,
@@ -155,9 +159,14 @@ HeatmapConfig <- new_class(
         prop_string(),
         nullable = TRUE,
         description = paste(
-          "Colors defining the continuous scale. Unset derives a theme-aware",
-          "diverging or sequential scale."
+          "Name of a color scheme (magma, inferno, plasma, viridis, cividis,",
+          "rocket, mako, turbo), or two or more colors defining the continuous",
+          "scale. Unset derives a theme-aware diverging or sequential scale."
         )
+      ),
+      reverse_colormap = prop_boolean(
+        FALSE,
+        description = "Reverse the color scale, one from the theme as well."
       ),
       zlim = prop_array(
         prop_number(),
@@ -281,6 +290,7 @@ setup_HeatmapConfig <- function(
   dendro_row_side = "right",
   dendro_col_side = "top",
   colormap = NULL,
+  reverse_colormap = FALSE,
   zlim = NULL,
   show_notes = FALSE,
   row_cut = NULL,
@@ -325,6 +335,7 @@ setup_HeatmapConfig <- function(
     dendro_row_side = dendro_row_side,
     dendro_col_side = dendro_col_side,
     colormap = colormap,
+    reverse_colormap = reverse_colormap,
     zlim = zlim,
     show_notes = show_notes,
     row_cut = row_cut,

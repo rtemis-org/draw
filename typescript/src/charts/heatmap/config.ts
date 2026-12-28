@@ -3,6 +3,7 @@ import { membersOf } from "../../options/members.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { type CategoryLabelMember, categoryLabels } from "../../shared/category.ts";
 import { colorRamp, dark3, divergingRamp } from "../../shared/color.ts";
+import { colormapColors } from "../../shared/colormaps.ts";
 import { ddSci, escapeHtml } from "../../shared/format.ts";
 import { type MarginMembers, withAutoTop } from "../../shared/layout.ts";
 import { type LegendMembers, legendOrientation } from "../../shared/legend.ts";
@@ -56,8 +57,13 @@ export interface HeatmapChartConfig
   readonly dendro_row_side?: "right" | "left";
   /** Side of the column dendrogram. Default `"top"`. */
   readonly dendro_col_side?: "top" | "bottom";
-  /** Color scale of at least two colors; unset derives one from the theme's sign colors. */
+  /**
+   * A color scheme of `COLORMAPS`, or two or more colors, low to high; unset
+   * derives a scale from the theme's sign colors.
+   */
   readonly colormap?: ColumnNames | null;
+  /** Reverse the color scale, one from the theme as well. Default `false`. */
+  readonly reverse_colormap?: boolean;
   /** Color scale limits; unset is the range of the values. */
   readonly zlim?: readonly number[] | null;
   /** Write each cell's note in place of its value. Default `false`. */
@@ -527,22 +533,27 @@ export function buildHeatmapOption(
       ? [config.zlim[0] as number, config.zlim[1] as number]
       : [lo, hi];
   const digits = config.value_digits ?? (whole && zlim.every(Number.isInteger) ? 0 : 2);
-  const memberColors = asArray(config.colormap);
+  const memberColors = colormapColors(config.colormap);
+  const isReversed = config.reverse_colormap ?? HEATMAP_DEFAULTS.reverse_colormap;
   const bg =
     appearance.background ?? (appearance.dark ? darkThemeTokens() : lightThemeTokens()).bg_color;
   let colormap: string[];
-  if (memberColors.length > 0) {
-    colormap = [...memberColors];
+  if (memberColors) {
+    colormap = isReversed ? [...memberColors].reverse() : [...memberColors];
   } else {
+    // Reversed, the signs exchange their colors, and zero keeps the background.
     const sign = appearance.signColors ?? SIGN_COLORS;
+    const [negative, positive] = isReversed
+      ? [sign.positive, sign.negative]
+      : [sign.negative, sign.positive];
     colormap =
       zlim[0] < 0 && zlim[1] > 0
-        ? divergingRamp(sign.negative, bg, sign.positive, zlim)
+        ? divergingRamp(negative, bg, positive, zlim)
         : zlim[0] === 0 && zlim[1] === 0
           ? [bg, bg]
           : zlim[1] <= 0
-            ? colorRamp([sign.negative, bg], 101)
-            : colorRamp([bg, sign.positive], 101);
+            ? colorRamp([negative, bg], 101)
+            : colorRamp([bg, positive], 101);
   }
 
   const labelled = showValues || notes !== null;

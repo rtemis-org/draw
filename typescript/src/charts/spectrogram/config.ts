@@ -2,7 +2,7 @@ import { SPECTROGRAM_DEFAULTS } from "../../options/defaults.ts";
 import { membersOf } from "../../options/members.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { colorRamp, divergingRamp } from "../../shared/color.ts";
-import { COLORMAPS, type ColormapName } from "../../shared/colormaps.ts";
+import { schemeColors } from "../../shared/colormaps.ts";
 import { ddSci, escapeHtml, tickLabel } from "../../shared/format.ts";
 import { type MarginMembers, withAutoTop } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
@@ -112,12 +112,7 @@ export function spectrogramColors(
         (appearance.dark ? darkThemeTokens() : lightThemeTokens()).bg_color;
       colors = divergingRamp(sign.negative, bg, sign.positive, sym, n);
     } else {
-      const table = COLORMAPS[name as ColormapName];
-      if (!table) {
-        throw new Error(
-          `Colormap '${name}' is not recognized; use one of ${Object.keys(COLORMAPS).join(", ")}, theme, or two or more colors.`,
-        );
-      }
+      const table = schemeColors(name, ["theme"]);
       colors = n === table.length ? [...table] : colorRamp(table, n);
     }
   } else {

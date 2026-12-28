@@ -191,7 +191,7 @@ describe("buildScatterOption", () => {
         { columns: { x: [1, 2], y: [1, 2], c: [1, 2] } },
         { x: "x", y: "y", color: "c", colormap: ["#000000"] },
       ),
-    ).toThrow(/at least two colors/);
+    ).toThrow(/two or more colors, not '#000000'/);
   });
 
   it("puts square, equally scaled axes on one interval with an identity line", () => {

@@ -41,9 +41,9 @@
   fn(n)
 }
 
-# Named color schemes of the spectrogram builder (@rtemis/draw's COLORMAPS),
-# and `"theme"`, the diverging scale in the theme's sign colors.
-SPECTROGRAM_COLORMAPS <- c(
+# Named color schemes of the builders (@rtemis/draw's COLORMAPS), which the
+# color scales of a heatmap, a scatter chart, and a spectrogram take.
+COLORMAP_NAMES <- c(
   "magma",
   "inferno",
   "plasma",
@@ -51,9 +51,11 @@ SPECTROGRAM_COLORMAPS <- c(
   "cividis",
   "rocket",
   "mako",
-  "turbo",
-  "theme"
+  "turbo"
 )
+
+# `"theme"` is a scale of the spectrogram between the theme's sign colors.
+SPECTROGRAM_COLORMAPS <- c(COLORMAP_NAMES, "theme")
 
 # -- spectrogram_data ----------------------------------------------------------
 

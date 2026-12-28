@@ -9,6 +9,7 @@ import { MAX_SYMBOL_SIZE, type SymbolScale, symbolSizer } from "../../layout/sym
 import { SCATTER_DEFAULTS } from "../../options/defaults.ts";
 import { membersOf } from "../../options/members.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
+import { colormapColors } from "../../shared/colormaps.ts";
 import { type FitCurve, type FitMembers, type FitTarget, fitSeries } from "../../shared/fit.ts";
 import { escapeHtml, formatNumber } from "../../shared/format.ts";
 import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
@@ -63,8 +64,13 @@ export interface ScatterChartConfig
    * value, or `"diverging"` centered on zero. Default `"sequential"`.
    */
   readonly color_scale_type?: "sequential" | "diverging";
-  /** Colors of the color scale, low to high; unset uses the theme's sign colors. */
+  /**
+   * A color scheme of `COLORMAPS`, or two or more colors, low to high; unset
+   * uses the theme's sign colors.
+   */
   readonly colormap?: ColumnNames | null;
+  /** Reverse the color scale, one from the theme as well. Default `false`. */
+  readonly reverse_colormap?: boolean;
   /** Title of the color scale; unset uses the `color` column's name. */
   readonly color_title?: string | null;
   /** Title of the size key; unset uses the `size` column's name. */
@@ -484,16 +490,12 @@ function colorScale(
   } else if (min === max) {
     max = min + 1;
   }
-  const given = asArray(config.colormap);
-  if (given.length === 1) {
-    throw new Error("`colormap` needs at least two colors, low to high.");
-  }
   const colors =
-    given.length > 0
-      ? given
-      : diverging
-        ? [SIGN_COLORS.negative, SIGN_COLORS.neutral, SIGN_COLORS.positive]
-        : [SIGN_COLORS.neutral, SIGN_COLORS.positive];
+    colormapColors(config.colormap) ??
+    (diverging
+      ? [SIGN_COLORS.negative, SIGN_COLORS.neutral, SIGN_COLORS.positive]
+      : [SIGN_COLORS.neutral, SIGN_COLORS.positive]);
+  const isReversed = config.reverse_colormap ?? SCATTER_DEFAULTS.reverse_colormap;
   return {
     type: "continuous",
     dimension: 2,
@@ -508,7 +510,7 @@ function colorScale(
     itemHeight: COLOR_SCALE_LENGTH,
     right: 10,
     top,
-    inRange: { color: colors },
+    inRange: { color: isReversed ? [...colors].reverse() : colors },
     text: [config.color_title ?? config.color, ""],
   };
 }

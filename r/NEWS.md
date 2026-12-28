@@ -34,13 +34,15 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * **A missing `label` or `group` in `draw_gantt()`, or a missing `source` or `target` in `draw_sankey()`.** Leave the row out, or name the category: `tasks$group[is.na(tasks$group)] <- "Unknown"`.
 
-* **A value that is no color,** such as `palette = "Dark 3"` or `colormap = "viridis"`. Write the colors of a scheme: `colormap = hcl.colors(9, "viridis")`. A browser has no color for such a value. `draw_spectrogram()` takes the name of its schemes.
+* **A value that is no color,** such as `palette = "Dark 3"` or `colormap = "Blues 3"`. Write the colors of a scheme: `colormap = hcl.colors(9, "Blues 3")`. A browser has no color for such a value. A `colormap` takes the names of eight schemes, such as `"viridis"`.
 
 ## Changes
 
 * Every chart with `legend_position` gains `legend_orientation`: `"vertical"` stacks the entries of a legend in one column, also above or below the plot, and `"horizontal"` sets them in rows, also beside it. It sets the direction of a heatmap's or a spectrogram's color scale as well.
 
 * Every chart with axes but the heatmaps gains `show_x_grid` and `show_y_grid`, and `draw_scatter3d()` `show_z_grid` as well, which draw or hide the gridlines at the ticks of one axis. `NULL` follows the type of the axis: drawn for numbers, and not for categories or times.
+
+* `colormap` of `draw_heatmap()` and of `draw_scatter()` takes the name of a scheme, as in `draw_spectrogram()`: `"magma"`, `"inferno"`, `"plasma"`, `"viridis"`, `"cividis"`, `"rocket"`, `"mako"`, or `"turbo"`. Both gain `reverse_colormap`.
 
 * The labels of the categories under bars, boxes, or a line are turned by 90 degrees where they do not all fit side by side, so every one is drawn down to 14 pixels a category; below that, labels are left out at even steps. `category_label_angle = 45` turns them by 45 degrees, down to 20 pixels. A bar or a line chart left out labels, and those of a box plot ran over each other. See "Category labels" in `?draw_bar`.
 
