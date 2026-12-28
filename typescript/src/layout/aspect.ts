@@ -9,6 +9,7 @@
  */
 import type { AspectHint } from "../charts/line/config.ts";
 import type { EChartsInstance, LooseOption, OptionRecord } from "./instance.ts";
+import type { LayoutRect } from "./measure.ts";
 
 /** An aspect hint, with the box's preferred width in pixels, if any. */
 export interface AspectFitHint extends AspectHint {
@@ -67,18 +68,29 @@ export function aspectGrid(option: OptionRecord, aspect: AspectHint): LooseOptio
   };
 }
 
+/** The largest box of the hint's ratio within `rect`, centered. */
+export function aspectRect(rect: LayoutRect, { ratio }: AspectHint): LayoutRect {
+  const width = Math.min(rect.width, rect.height / ratio);
+  const height = width * ratio;
+  return {
+    x: rect.x + (rect.width - width) / 2,
+    y: rect.y + (rect.height - height) / 2,
+    width,
+    height,
+  };
+}
+
 /**
  * Constrains a drawn chart's plotting area to the aspect ratio within the
  * rectangle ECharts laid out, centered, and fixes it there.
  */
 export function fitAspectAxes(chart: EChartsInstance, aspect: AspectHint): void {
-  const rect = chart.getModel().getComponent("grid").coordinateSystem.getRect();
-  const width = Math.min(rect.width, rect.height / aspect.ratio);
-  const height = width * aspect.ratio;
+  const drawn = chart.getModel().getComponent("grid").coordinateSystem.getRect();
+  const { x, y, width, height } = aspectRect(drawn, aspect);
   chart.setOption({
     grid: {
-      left: rect.x + (rect.width - width) / 2,
-      top: rect.y + (rect.height - height) / 2,
+      left: x,
+      top: y,
       width,
       height,
       containLabel: false,

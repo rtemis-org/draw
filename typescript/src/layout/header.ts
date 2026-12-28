@@ -22,7 +22,7 @@ import type { EChartsInstance, LooseOption } from "./instance.ts";
 import { COLOR_KEY_TITLE_ID, hasKeys, keyPlacement, SIZE_KEY_ID } from "./keys.ts";
 import { LEGEND_SHARE, LEGEND_TITLE_ID } from "./legend.ts";
 import { type LayoutRect, paintedExtent, paintedExtents } from "./measure.ts";
-import { legendPlace, titlePlace } from "./place.ts";
+import { graphicBox, legendPlace, titlePlace } from "./place.ts";
 import { contentTop } from "./title.ts";
 
 /** What a host's user sets of the header, beside the title and the legend members. */
@@ -170,25 +170,34 @@ export function boxHeader(
     const model = component(type);
     return model ? paintedExtent(chart.getViewOfComponentModel(model).group) : null;
   };
-  const move = (title: number | null, legend: number | null) => {
+  /** Moves the title and the legend to a `top`, and the title of the legend by `by` pixels. */
+  const move = (title: number | null, legend: number | null, by = 0) => {
     // An update of a component that the chart lacks would create it.
     const isMoved = (type: string, top: number | null) =>
       top !== null && component(type) && component(type).get("top") !== top;
     const update: LooseOption = {};
     if (isMoved("title", title)) update.title = [{ top: title }];
     if (isMoved("legend", legend)) update.legend = [{ top: legend }];
+    const heading = by !== 0 && legend !== null ? graphicBox(chart, LEGEND_TITLE_ID) : null;
+    if (heading) {
+      update.graphic = { elements: [{ id: LEGEND_TITLE_ID, top: heading.y + by }] };
+    }
     if (Object.keys(update).length > 0) chart.setOption(update);
   };
   return {
     reset: () => move(top, isAbove && !isPlaced ? authored?.top : null),
     drop: () => {
       const legend = isAbove ? boxOf("legend") : null;
-      const boxes = [top === null ? null : boxOf("title"), legend].filter((box) => box !== null);
+      const boxes = [
+        top === null ? null : boxOf("title"),
+        legend,
+        legend ? graphicBox(chart, LEGEND_TITLE_ID) : null,
+      ].filter((box) => box !== null);
       if (boxes.length === 0) return;
       const by = contentTop(chart) - HEADER_GAP - Math.max(...boxes.map(bottomOf));
       if (!(by > TOLERANCE) || !Number.isFinite(by)) return;
       const above = legend ? component("legend").get("top") : null;
-      move(top === null ? null : top + by, typeof above === "number" ? above + by : null);
+      move(top === null ? null : top + by, typeof above === "number" ? above + by : null, by);
     },
   };
 }
@@ -203,7 +212,17 @@ export function fitHeader(chart: EChartsInstance, context: FitContext): HeaderFi
   const grids = list(option.grid);
   const [first] = grids;
   if (!first || !(members || hint)) return null;
-  const isAuto = hint != null || grids.some(hasAutoTop);
+  const titles = list(option.title);
+  const hasOneTitle = titles.filter((title) => title.id !== CAPTION_ID).length < 2;
+  /**
+   * Whether a title names a panel, such as one of several confusion matrices, by
+   * an alignment of its own. The chart's own fit places it with the plots, whose
+   * margins stay, and the title of the chart stands above it.
+   */
+  const isPanelTitle = (title: LooseOption | undefined) =>
+    !hasOneTitle && title?.id !== CAPTION_ID && title?.textAlign != null && Boolean(title.text);
+  const hasPanelTitles = titles.some(isPanelTitle);
+  const isAuto = !hasPanelTitles && (hint != null || grids.some(hasAutoTop));
   const gap = hint?.gap ?? HEADER_GAP;
   const model = () => chart.getModel();
   const position = members?.position ?? "";
@@ -261,20 +280,15 @@ export function fitHeader(chart: EChartsInstance, context: FitContext): HeaderFi
     return view ? paintedExtent(view.group) : null;
   };
   const isFree = titlePlace(chart) !== null;
-  const isTitled = !isFree && list(option.title)[0]?.id !== CAPTION_ID;
+  const isTitled = !isFree && titles[0]?.id !== CAPTION_ID && !isPanelTitle(titles[0]);
   const titleModel = () => (isTitled ? model().getComponent("title") : null);
-  const graphicBox = (id: string) => {
-    const graphic = model().getComponent("graphic");
-    const element = graphic && chart.getViewOfComponentModel(graphic)?._elMap?.get(id);
-    return element ? paintedExtent(element) : null;
-  };
-  const legendTitle = () => graphicBox(LEGEND_TITLE_ID);
+  const legendTitle = () => graphicBox(chart, LEGEND_TITLE_ID);
   const keyBoxes = () => [
     boxOf(model().getComponent("visualMap")),
-    graphicBox(COLOR_KEY_TITLE_ID),
-    graphicBox(SIZE_KEY_ID),
+    graphicBox(chart, COLOR_KEY_TITLE_ID),
+    graphicBox(chart, SIZE_KEY_ID),
   ];
-  /** The plot's rectangles, and its upper edge with what the axes write above it. */
+  /** The edges of the plots, with what the axes and the titles of panels write above and below. */
   const plot = () => {
     const rects: LayoutRect[] = [];
     model().eachComponent("grid", (grid: EChartsInstance) => {
@@ -292,6 +306,10 @@ export function fitHeader(chart: EChartsInstance, context: FitContext): HeaderFi
         if (view && axis.get("show") !== false) texts.push(...paintedExtents(view.group, "text"));
       });
     }
+    titles.forEach((title, i) => {
+      const box = isPanelTitle(title) ? boxOf(model().getComponent("title", i)) : null;
+      if (box) texts.push(box);
+    });
     const above = texts.filter((box) => bottomOf(box) <= top + 1).map((box) => box.y);
     const below = texts.filter((box) => box.y >= bottom - 1).map(bottomOf);
     model().eachComponent({ mainType: "dataZoom", subType: "slider" }, (zoom: EChartsInstance) => {

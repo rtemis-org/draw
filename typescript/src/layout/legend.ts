@@ -14,7 +14,7 @@
 import type { AspectHint } from "../charts/line/config.ts";
 import { HEADER_GAP, HEADER_TOP, hasAutoTop } from "../shared/layout.ts";
 import { isBeside, legendOrientation } from "../shared/legend.ts";
-import { aspectGrid, fitAspectAxes } from "./aspect.ts";
+import { aspectGrid, aspectRect, fitAspectAxes } from "./aspect.ts";
 import { hasGrids } from "./hold.ts";
 import type { EChartsInstance, EChartsModule, LooseOption, OptionRecord } from "./instance.ts";
 import { paintedExtent } from "./measure.ts";
@@ -330,7 +330,8 @@ export function layoutLegend(
   const pad = ([] as number[]).concat(models[0].get("padding") ?? 5)[0] as number;
   /** The top of the legend's rows above the plot: on the title's line, or below what they meet. */
   const upperTop = () => {
-    const x = rowX(legendWidth, area());
+    // The aspect box narrows the plot, and the legend moves inward with its edge.
+    const x = rowX(legendWidth, aspect ? aspectRect(area(), aspect) : area());
     const met = above.filter((b) => b.x < x + legendWidth + gap && x < b.x + b.width + gap);
     if (met.length > 0) return Math.max(...met.map((b) => b.y + b.height)) + gap - pad + offset;
     if (titleLine === null) return HEADER_TOP + offset;

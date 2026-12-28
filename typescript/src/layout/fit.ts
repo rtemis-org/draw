@@ -31,10 +31,10 @@ import {
   placeColorScale,
   withoutKeyColumn,
 } from "./keys.ts";
-import { layoutLegend } from "./legend.ts";
+import { LEGEND_TITLE_ID, layoutLegend } from "./legend.ts";
 import { fitMargins, narrowedAspect } from "./margins.ts";
 import { paintedExtent } from "./measure.ts";
-import { legendPlace } from "./place.ts";
+import { graphicBox, legendPlace } from "./place.ts";
 import { centerColorScales, layoutColorScale } from "./scales.ts";
 import { fitSteps, hasUnfittedSteps } from "./steps.ts";
 import { fitSymbolsAndKeys } from "./symbols.ts";
@@ -232,7 +232,7 @@ function layOut(
   return { height };
 }
 
-/** Whether the title of a chart without a plotting area runs into a legend that the members place. */
+/** Whether the title of a chart without a plotting area runs into a legend that the members place, or into its title. */
 function isTitleMet(chart: FitChart, { members }: FitContext): boolean {
   // biome-ignore lint/suspicious/noExplicitAny: the steps read ECharts' untyped model API.
   const instance = chart as any;
@@ -241,13 +241,14 @@ function isTitleMet(chart: FitChart, { members }: FitContext): boolean {
     const model = instance.getModel().getComponent(type);
     return model ? paintedExtent(instance.getViewOfComponentModel(model).group) : null;
   });
-  return Boolean(
-    title &&
-      legend &&
-      title.x < legend.x + legend.width + HEADER_GAP &&
-      legend.x < title.x + title.width + HEADER_GAP &&
-      title.y < legend.y + legend.height &&
-      legend.y < title.y + title.height,
+  return [legend, graphicBox(instance, LEGEND_TITLE_ID)].some(
+    (box) =>
+      title &&
+      box &&
+      title.x < box.x + box.width + HEADER_GAP &&
+      box.x < title.x + title.width + HEADER_GAP &&
+      title.y < box.y + box.height &&
+      box.y < title.y + title.height,
   );
 }
 
