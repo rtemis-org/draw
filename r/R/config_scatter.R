@@ -87,8 +87,9 @@
 #'   axes are then made to span the same interval.
 #' @param xlim,ylim Optional Numeric: Axis limits, length 2. `NULL` derives them
 #'   from the data, padded by `pad`.
-#' @param xlab,ylab Optional Character: Axis labels. `NULL` derives them from
-#'   the data, and `""` draws no label.
+#' @param xlab,ylab Optional Character: Axis labels. `NULL` names the x axis
+#'   after the `x` column, and the y axis after the `y` column where there is
+#'   one alone. `""` draws no label.
 #' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer
 #'   `[0, Inf)`: Plot margins in pixels.
 #' @param dat_path Optional Character: Path to the data, read at draw time. The
@@ -467,10 +468,9 @@ setup_ScatterConfig <- function(
 
 
 # %% resolve.ScatterConfig ----
-# Fills in what the data determines: axis labels from the bound column names,
-# axis limits from the rows drawn, and point opacity from their number. A
-# property the author set is kept. `palette` stays NULL, so each interface
-# applies its own.
+# Fills in what the data determines: axis limits from the rows drawn, and point
+# opacity from their number. A property the author set is kept. The builder
+# names the axes, and `palette` stays NULL, so each interface applies its own.
 method(resolve, ScatterConfig) <- function(config, data = NULL, ...) {
   data <- measure_columns(data, config@y)
   keep <- if (!is.null(data) && !is.null(config@x) && !is.null(config@y)) {
@@ -499,8 +499,6 @@ method(resolve, ScatterConfig) <- function(config, data = NULL, ...) {
   config_derive(
     config,
     list(
-      xlab = config@x,
-      ylab = if (length(config@y) == 1L) config@y,
       xlim = common[["xlim"]] %||%
         if (!is.null(numeric_x %||% time_x)) {
           calc_limits(numeric_x %||% time_x, config@pad)

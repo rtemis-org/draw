@@ -403,8 +403,12 @@ config_margins <- function(config) {
 #'   container geometry. Those belong to the interface, are recomputed by each
 #'   one, and are never written into a document: a height computed for an IDE
 #'   pane is wrong in a large web canvas.
-#' - **Anything with nothing to derive from.** Labels come from column names, so
-#'   a config that names no columns gets no labels.
+#' - **Anything the chart's builder names.** An unset `xlab` or `ylab` of a bar,
+#'   line, scatter, time series, boxplot, histogram, or density chart stays
+#'   `NULL`, and the chart draws the name of the column, or of what the axis
+#'   shows, such as "Count".
+#' - **Anything with nothing to derive from.** A config that names no columns
+#'   gets no axis limits.
 #'
 #' Resolving is **idempotent** and never overwrites a value that is already
 #' set, so resolving twice is the same as resolving once. [compile()] relies on
@@ -412,7 +416,7 @@ config_margins <- function(config) {
 #' again without changing the result.
 #'
 #' Data is optional. With none available, the values that need it stay unset,
-#' and the ones that come from the column names are still derived. That makes
+#' and the ones that come from the config alone are still derived. That makes
 #' `resolve()` total -- it has no failing input -- so a caller can always ask
 #' for the most complete config obtainable from what it has.
 #'
@@ -427,7 +431,7 @@ config_margins <- function(config) {
 #' @export
 #'
 #' @examples
-#' # Axis limits come from the data; the labels come from the column names.
+#' # The axis limits come from the data.
 #' resolve(setup_ScatterConfig(x = "wt", y = "mpg"), data = mtcars)@xlim
 resolve <- new_generic(
   "resolve",

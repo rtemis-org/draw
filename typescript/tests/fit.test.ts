@@ -368,7 +368,8 @@ describe.skipIf(!echarts)("a narrow chart", () => {
 
   it("narrows the default margins above and below with the surface, and starts the plot below a title", () => {
     for (const title of [null, "CRP by age"]) {
-      const option = buildScatterOption(aged, { x: "age", y: "crp", title }, { animation: false });
+      const config = { x: "age", y: "crp", title, xlab: "", ylab: "" };
+      const option = buildScatterOption(aged, config, { animation: false });
       const chart = narrow(option);
       const fitted = { type: "scatter", option, members: members("top") };
       /** Pixels from the title to the plot. */

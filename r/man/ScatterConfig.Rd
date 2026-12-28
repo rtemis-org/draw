@@ -220,8 +220,9 @@ by when \code{xlim} / \code{ylim} are not given. The default matches base R's
 \item{xlim, ylim}{Optional Numeric: Axis limits, length 2. \code{NULL} derives them
 from the data, padded by \code{pad}.}
 
-\item{xlab, ylab}{Optional Character: Axis labels. \code{NULL} derives them from
-the data, and \code{""} draws no label.}
+\item{xlab, ylab}{Optional Character: Axis labels. \code{NULL} names the x axis
+after the \code{x} column, and the y axis after the \code{y} column where there is
+one alone. \code{""} draws no label.}
 
 \item{margin_top, margin_right, margin_bottom, margin_left}{Optional Integer
 \verb{[0, Inf)}: Plot margins in pixels.}

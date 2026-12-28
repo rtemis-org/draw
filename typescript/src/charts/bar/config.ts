@@ -4,6 +4,7 @@ import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { type CategoryLabelMember, categoryLabels } from "../../shared/category.ts";
 import { tooltipValue } from "../../shared/format.ts";
 import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
+import { type AxisNames, axisName, valueLabel } from "../../shared/labels.ts";
 import { axisZoom, cartesianGrid, type MarginMembers } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import {
@@ -59,9 +60,9 @@ export interface BarChartConfig
   readonly palette?: ColumnNames | null;
   /** Value axis limits, `[min, max]`; unset fits the data. */
   readonly ylim?: readonly [number, number] | null;
-  /** Bottom axis name; unset draws none. */
+  /** Bottom axis name; unset, from {@link barAxisNames}; an empty string draws none. */
   readonly xlab?: string | null;
-  /** Left axis name; unset draws none. */
+  /** Left axis name; unset, from {@link barAxisNames}; an empty string draws none. */
   readonly ylab?: string | null;
   /** Chart title. */
   readonly title?: string | null;
@@ -75,6 +76,19 @@ export interface BarAppearance {
 
 /** Every member of {@link BarChartConfig}, checked against `chart/bar/v1`. */
 export const BAR_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(BAR_DEFAULTS);
+
+/**
+ * The axis names of a bar chart. Unset, the category axis is named after the
+ * `x` column and the value axis after its measure, {@link valueLabel}.
+ */
+export function barAxisNames(config: BarChartConfig): AxisNames {
+  const measure = valueLabel(config);
+  const horizontal = config.horizontal ?? BAR_DEFAULTS.horizontal;
+  return {
+    x: axisName(config.xlab, horizontal ? measure : config.x),
+    y: axisName(config.ylab, horizontal ? config.x : measure),
+  };
+}
 
 interface BarSeries {
   readonly name: string;
@@ -201,10 +215,11 @@ export function buildBarOption(
   };
   const xAxis = horizontal ? value : category;
   const yAxis = horizontal ? category : value;
-  if (config.xlab) Object.assign(xAxis, { name: config.xlab });
-  if (config.ylab) Object.assign(yAxis, { name: config.ylab });
+  const names = barAxisNames(config);
+  if (names.x) Object.assign(xAxis, { name: names.x });
+  if (names.y) Object.assign(yAxis, { name: names.y });
 
-  const grid = cartesianGrid(config, Boolean(config.xlab || config.ylab));
+  const grid = cartesianGrid(config, Boolean(names.x || names.y));
   const dataZoom =
     (config.zoom ?? BAR_DEFAULTS.zoom) ? axisZoom(horizontal ? "y" : "x", grid) : undefined;
 

@@ -159,12 +159,15 @@ method(distribution_density, class_numeric) <- function(x, config) {
 #' (`distribution_density()`); `@rtemis/draw`'s density builder draws the
 #' curves and lays out `mode`.
 #' @inheritParams draw_density
+#' @param columns Optional Character: The names of the columns of `x`, after
+#'   which the builder names the axes. `NULL` for vectors.
 #' @return [BuildRequest] of type `"density"`.
 #' @keywords internal
 #' @noRd
 density_option <- new_generic("density_option", "x")
 method(density_option, class_any) <- function(
   x,
+  columns = NULL,
   group = NULL,
   n = 512,
   bw = "nrd0",
@@ -195,6 +198,7 @@ method(density_option, class_any) <- function(
   check_zoom_flag(zoom)
   margin <- pixel_margins(margins)
   config <- setup_DensityConfig(
+    x = columns,
     mode = mode,
     order = order,
     n = n,
@@ -223,8 +227,6 @@ method(density_option, class_any) <- function(
     show_x_grid = show_x_grid,
     show_y_grid = show_y_grid
   )
-  # The value axis says what the curve's height is, unless the author names it.
-  config <- config_derive(config, list(ylab = "Density"))
   samples <- distribution_order(
     distribution_samples(x, group, na_rm, verbosity),
     order
@@ -286,12 +288,15 @@ histogram_fill_alpha <- function(samples, bar_mode, mode) {
 #' @inheritParams draw_histogram
 #' @param is_whole Logical: Whether the columns hold whole numbers, whose
 #'   default bins are at least 1 wide.
+#' @param columns Optional Character: The names of the columns of `x`, after
+#'   which the builder names the axes. `NULL` for vectors.
 #' @return [BuildRequest] of type `"histogram"`.
 #' @keywords internal
 #' @noRd
 histogram_option <- new_generic("histogram_option", "x")
 method(histogram_option, class_any) <- function(
   x,
+  columns = NULL,
   group = NULL,
   breaks = NULL,
   palette = NULL,
@@ -331,6 +336,7 @@ method(histogram_option, class_any) <- function(
   check_zoom_flag(zoom)
   margin <- pixel_margins(margins)
   config <- setup_HistogramConfig(
+    x = columns,
     bin_stat = bin_stat,
     bar_mode = bar_mode,
     mode = mode,
@@ -367,8 +373,6 @@ method(histogram_option, class_any) <- function(
     show_x_grid = show_x_grid,
     show_y_grid = show_y_grid
   )
-  # The value axis says what a bar's height is, unless the author names it.
-  config <- config_derive(config, list(ylab = histogram_value_label(config)))
   samples <- distribution_order(
     distribution_samples(x, group, na_rm, verbosity),
     order

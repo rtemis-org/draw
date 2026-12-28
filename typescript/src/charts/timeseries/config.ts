@@ -2,6 +2,7 @@ import { TIMESERIES_DEFAULTS } from "../../options/defaults.ts";
 import { membersOf } from "../../options/members.ts";
 import { escapeHtml, tooltipValue } from "../../shared/format.ts";
 import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
+import { type AxisNames, axisName, onlyColumn } from "../../shared/labels.ts";
 import {
   axisZoom,
   cartesianGrid,
@@ -78,8 +79,11 @@ export interface TimeSeriesChartConfig
   readonly points?: boolean;
   /** A slider, Shift+wheel zoom, and drag panning on the time axis. Default `false`. */
   readonly zoom?: boolean;
+  /** Time axis name; unset, from {@link timeSeriesAxisNames}; an empty string draws none. */
   readonly xlab?: string | null;
+  /** Left axis name; unset, from {@link timeSeriesAxisNames}; an empty string draws none. */
   readonly ylab?: string | null;
+  /** Right axis name; unset, from {@link timeSeriesAxisNames}; an empty string draws none. */
   readonly y2lab?: string | null;
   /** Series colors; unset uses the theme palette. */
   readonly palette?: ColumnNames | null;
@@ -88,6 +92,20 @@ export interface TimeSeriesChartConfig
 
 /** Every member of {@link TimeSeriesChartConfig}, checked against `chart/timeseries/v1`. */
 export const TIMESERIES_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(TIMESERIES_DEFAULTS);
+
+/**
+ * The axis names of a time series chart. Unset, the time axis is named after
+ * the `x` column, and each value axis after its column where it has one alone.
+ */
+export function timeSeriesAxisNames(
+  config: TimeSeriesChartConfig,
+): AxisNames & { readonly y2: string | null } {
+  return {
+    x: axisName(config.xlab, config.x),
+    y: axisName(config.ylab, onlyColumn(config.y)),
+    y2: axisName(config.y2lab, onlyColumn(config.y2)),
+  };
+}
 
 /** The rolling-window members of a config. */
 export type RollingMembers = Pick<
@@ -353,11 +371,12 @@ export function buildTimeSeriesOption(
     }
   }
 
+  const names = timeSeriesAxisNames(config);
   const xAxis: Record<string, unknown> = {
     type: time ? "time" : "value",
     scale: true,
     ...(time ? { axisLabel: { ...TIME_AXIS_LABEL } } : {}),
-    ...(config.xlab ? { name: config.xlab } : {}),
+    ...(names.x ? { name: names.x } : {}),
     ...limitRange(config.xlim, "xlim"),
   };
   if (config.zt || config.shade_bin) {
@@ -444,7 +463,7 @@ export function buildTimeSeriesOption(
       {
         type: "value",
         scale: true,
-        ...(config.ylab ? { name: config.ylab } : {}),
+        ...(names.y ? { name: names.y } : {}),
         ...limitRange(config.ylim, "ylim"),
       },
       config.show_y_grid,
@@ -455,11 +474,11 @@ export function buildTimeSeriesOption(
       type: "value",
       scale: true,
       position: "right",
-      ...(config.y2lab ? { name: config.y2lab } : {}),
+      ...(names.y2 ? { name: names.y2 } : {}),
       splitLine: { show: false },
     });
   }
-  const grid = cartesianGrid(config, Boolean(config.xlab || config.ylab || config.y2lab));
+  const grid = cartesianGrid(config, Boolean(names.x || names.y || names.y2));
   const dataZoom = (config.zoom ?? TIMESERIES_DEFAULTS.zoom) ? axisZoom("x", grid) : undefined;
   const palette = asArray(config.palette);
   return {

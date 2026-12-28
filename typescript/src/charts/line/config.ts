@@ -5,6 +5,7 @@ import { type CategoryLabelMember, categoryLabels } from "../../shared/category.
 import { type FitCurve, type FitMembers, type FitTarget, fitSeries } from "../../shared/fit.ts";
 import { tooltipValue } from "../../shared/format.ts";
 import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
+import { type AxisNames, axisName, valueLabel } from "../../shared/labels.ts";
 import {
   axisZoom,
   cartesianGrid,
@@ -102,9 +103,9 @@ export interface LineChartConfig
   readonly xlim?: readonly [number, number] | null;
   /** Y axis limits, `[min, max]`. Unset pads the data range. */
   readonly ylim?: readonly [number, number] | null;
-  /** X axis name; unset draws none. */
+  /** X axis name; unset, from {@link lineAxisNames}; an empty string draws none. */
   readonly xlab?: string | null;
-  /** Y axis name; unset draws none. */
+  /** Y axis name; unset, from {@link lineAxisNames}; an empty string draws none. */
   readonly ylab?: string | null;
   /** Chart title. */
   readonly title?: string | null;
@@ -129,6 +130,14 @@ export interface LineAppearance {
 
 /** Every member of {@link LineChartConfig}, checked against `chart/line/v1`. */
 export const LINE_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(LINE_DEFAULTS);
+
+/**
+ * The axis names of a line chart. Unset, the x axis is named after the `x`
+ * column and the y axis after its measure, {@link valueLabel}.
+ */
+export function lineAxisNames(config: LineChartConfig): AxisNames {
+  return { x: axisName(config.xlab, config.x), y: axisName(config.ylab, valueLabel(config)) };
+}
 
 type XType = "value" | "time" | "category";
 
@@ -291,9 +300,10 @@ export function buildLineOption(
     if (markArea && builtSeries[0]) builtSeries[0].markArea = markArea;
   }
 
+  const names = lineAxisNames(config);
   const xAxis: Record<string, unknown> = {
     type: xType,
-    ...(config.xlab ? { name: config.xlab } : {}),
+    ...(names.x ? { name: names.x } : {}),
     ...(categories ? { data: categories } : {}),
     ...(xType === "value" ? { scale: true } : {}),
     ...(xLim ? { min: xLim[0], max: xLim[1] } : {}),
@@ -303,14 +313,14 @@ export function buildLineOption(
   };
   const yAxis: Record<string, unknown> = {
     type: "value",
-    ...(config.ylab ? { name: config.ylab } : {}),
+    ...(names.y ? { name: names.y } : {}),
     scale: true,
     ...(yLim ? { min: yLim[0], max: yLim[1] } : {}),
     splitLine: NO_CORNER_LINES,
     ...(xLim ? { axisLine: zeroAxisLine(xLim) } : {}),
   };
 
-  const grid = cartesianGrid(config, Boolean(config.xlab || config.ylab));
+  const grid = cartesianGrid(config, Boolean(names.x || names.y));
   const dataZoom = (config.zoom ?? LINE_DEFAULTS.zoom) ? axisZoom("x", grid) : undefined;
   const legendNames = [
     ...new Set(

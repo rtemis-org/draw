@@ -7,7 +7,6 @@ export type {
 export {
   buildDensityOption,
   DENSITY_CHART_CONFIG_MEMBERS,
-  DENSITY_VALUE_LABEL,
 } from "./config.ts";
 export type {
   BandwidthRule,

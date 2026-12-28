@@ -27,8 +27,10 @@
 #' @param xlim,ylim Optional Numeric: Axis limits, length 2. What lies beyond
 #'   them is cut off. `NULL` derives them from the data.
 #'   On a time axis `xlim` is in epoch milliseconds.
-#' @param xlab,ylab Optional Character: Axis labels. `NULL` derives them from
-#'   the data, and `""` draws no label.
+#' @param xlab,ylab Optional Character: Axis labels. `NULL` names the x axis
+#'   after the `x` column where there is one alone, and the y axis after a bar's
+#'   height: the normalization ("Count", "Percent", ...) or the bin statistic
+#'   of the column ("Mean X"). `""` draws no label.
 #' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer
 #'   `[0, Inf)`: Plot margins in pixels.
 #' @inheritParams draw_line caption legend_position legend_placement legend_orientation legend_title show_x_grid show_y_grid
@@ -419,20 +421,13 @@ setup_HistogramConfig <- function(
 
 
 # %% resolve.HistogramConfig ----
-# The x label and the bar opacity. The label is the name of the bound column. The y
-# axis shows a bin count, which has no name in the data -- and a constant like
-# "Density" would be an invented default, not a derivation. Labels come from
-# names; no name, no label. If such a label is wanted it belongs in the builder,
-# applying to the vector path too, rather than being written into the document
-# by one of them. The opacity depends on whether bars overlap, which the data
-# decides through the number of nonempty samples.
+# The bar opacity: it depends on whether bars overlap, which the data decides
+# through the number of nonempty samples. The builder names the axes.
 method(resolve, HistogramConfig) <- function(config, data = NULL, ...) {
   x <- histogram_config_x(config, data)
   config_derive(
     config,
     list(
-      xlab = if (length(config@x) == 1L) config@x else NULL,
-      ylab = histogram_value_label(config),
       fill_alpha = if (!is.null(x)) {
         histogram_fill_alpha(
           distribution_samples(
@@ -489,6 +484,7 @@ method(compile, HistogramConfig) <- function(
   }
   histogram_option(
     x = x,
+    columns = config@x,
     bin_stat = config@bin_stat,
     bar_mode = config@bar_mode,
     mode = config@mode,
@@ -509,7 +505,7 @@ method(compile, HistogramConfig) <- function(
     na_rm = config@na_rm,
     palette = config@palette,
     xlab = config@xlab,
-    ylab = config@ylab %||% histogram_value_label(config),
+    ylab = config@ylab,
     title = config@title,
     caption = config@caption,
     xlim = config@xlim,

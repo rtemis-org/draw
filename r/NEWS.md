@@ -56,6 +56,10 @@ Each old name still works in this release, with a warning that states the new on
 
 * `setup_TimeSeriesConfig()` draws the rolling mean by default, as `draw_ts()` does; `roll_fn = "none"` draws the observations alone. `draw_xt()` has the argument `roll_fn`, `"none"` by default, and draws what it drew.
 
+* `resolve()` leaves an unset `xlab`, `ylab`, or `y2lab` of a bar, line, scatter, time series, histogram, or density chart `NULL`, and a document of the config states no name. The chart draws the name that `resolve()` filled in. `y2lab = ""` draws no name of the right axis.
+
+* The tooltip of a scatter chart whose `xlab` or `ylab` is `""` names the value by its column; it wrote no name.
+
 * The labels of the comparisons in `draw_boxplot()` and of the zeitgeber times in `draw_ts()` follow the text size of the theme.
 
 * Every chart with `legend_position` gains `legend_orientation`: `"vertical"` stacks the entries of a legend in one column, also above or below the plot, and `"horizontal"` sets them in rows, also beside it. It sets the direction of a heatmap's or a spectrogram's color scale as well.

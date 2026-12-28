@@ -3,6 +3,7 @@ import { membersOf } from "../../options/members.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { tooltipValue } from "../../shared/format.ts";
 import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
+import { type AxisNames, axisName, onlyColumn } from "../../shared/labels.ts";
 import { axisZoom, cartesianGrid, type MarginMembers } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { extent, type LimitMembers, limitRange, memberLimits } from "../../shared/limits.ts";
@@ -50,9 +51,9 @@ export interface DensityChartConfig
   readonly na_rm?: boolean;
   /** Series colors; unset uses the theme palette. */
   readonly palette?: ColumnNames | null;
-  /** Bottom axis name; unset or empty draws none. */
+  /** Bottom axis name; unset, from {@link densityAxisNames}; an empty string draws none. */
   readonly xlab?: string | null;
-  /** Left axis name; unset or empty draws none. */
+  /** Left axis name; unset, from {@link densityAxisNames}; an empty string draws none. */
   readonly ylab?: string | null;
   /** Chart title. */
   readonly title?: string | null;
@@ -90,8 +91,16 @@ export interface DensityAppearance {
   readonly animation?: boolean;
 }
 
-/** The value axis name a host derives for a density chart when the author sets none. */
-export const DENSITY_VALUE_LABEL = "Density";
+/**
+ * The axis names of a density chart. Unset, the x axis is named after the `x`
+ * column where there is one alone, and the value axis "Density".
+ */
+export function densityAxisNames(config: DensityChartConfig): AxisNames {
+  return {
+    x: axisName(config.xlab, onlyColumn(config.x)),
+    y: axisName(config.ylab, "Density"),
+  };
+}
 
 /**
  * Build the ECharts option of a density chart from host-computed curves and
@@ -125,8 +134,7 @@ export function buildDensityOption(
   const ys = samples.flatMap((s) => s.y);
   const palette = asArray(config.palette);
   const colors = palette.length > 0 ? palette : appearance.palette;
-  const xlab = config.xlab || null;
-  const ylab = config.ylab || null;
+  const { x: xlab, y: ylab } = densityAxisNames(config);
   const common = {
     ...titleAndCaption(config.title ? { text: config.title } : null, config),
     tooltip: { trigger: "axis", valueFormatter: tooltipValue },

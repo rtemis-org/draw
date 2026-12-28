@@ -75,10 +75,12 @@ since a sum over fewer values is smaller by construction.}
 
 \item{points}{Logical: Show raw points; FALSE draws raw lines.}
 
-\item{xlab, ylab}{Optional Character: Axis labels. \code{NULL} derives them from
-the data, and \code{""} draws no label.}
+\item{xlab, ylab}{Optional Character: Axis labels. \code{NULL} names the x axis
+after the \code{x} column, and the y axis after the \code{y} column where there is
+one alone ("Mean X" for its mean). \code{""} draws no label.}
 
-\item{y2lab}{Optional Character: Secondary axis name.}
+\item{y2lab}{Optional Character: Right axis label. \code{NULL} names it after the
+\code{y2} column where there is one alone. \code{""} draws no label.}
 
 \item{palette}{Optional Character: Series colors, overriding the theme
 palette for this chart. \code{NULL} uses the theme's.}

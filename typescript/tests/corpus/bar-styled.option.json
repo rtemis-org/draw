@@ -27,7 +27,8 @@
     "axisPointer": {
       "type": "none"
     },
-    "inverse": true
+    "inverse": true,
+    "name": "quarter"
   },
   "grid": {
     "top": 36,

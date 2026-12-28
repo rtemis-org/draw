@@ -11,10 +11,12 @@
     ],
     "axisPointer": {
       "type": "none"
-    }
+    },
+    "name": "satisfaction"
   },
   "yAxis": {
-    "type": "value"
+    "type": "value",
+    "name": "Count"
   },
   "grid": {
     "top": 36,
@@ -22,7 +24,7 @@
     "bottom": 36,
     "left": 36,
     "outerBoundsMode": "same",
-    "outerBoundsContain": "axisLabel"
+    "outerBoundsContain": "all"
   },
   "series": [
     {

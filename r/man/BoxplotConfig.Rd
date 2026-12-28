@@ -189,7 +189,9 @@ already names each box.}
 \item{ylim}{Optional Numeric [length 2]: Value axis limits. \code{NULL} fits
 the drawn marks.}
 
-\item{xlab, ylab}{Optional Character: Axis labels. \code{""} draws no label.}
+\item{xlab, ylab}{Optional Character: Axis labels. \code{NULL} names the value axis
+after the column of \code{x} where there is one alone and the group levels are
+the categories, and draws no other label. \code{""} draws no label.}
 
 \item{margin_top, margin_right, margin_bottom, margin_left}{Optional Integer
 \verb{[0, Inf)}: Plot margins in pixels.}

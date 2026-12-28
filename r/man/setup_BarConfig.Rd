@@ -65,8 +65,9 @@ the data.}
 \item{palette}{Optional Character: Series colors, overriding the theme
 palette for this chart. \code{NULL} uses the theme's.}
 
-\item{xlab, ylab}{Optional Character: Axis labels. \code{NULL} derives them from
-the data, and \code{""} draws no label.}
+\item{xlab, ylab}{Optional Character: Axis labels. \code{NULL} names the category
+axis after the \code{x} column, and the value axis after what a bar shows: the
+\code{y} column ("Mean X" for its mean), or "Count". \code{""} draws no label.}
 
 \item{title}{Optional Character: Chart title. Declared here because it is the
 one property every chart type has; \code{palette} is not (four take a \code{colormap}

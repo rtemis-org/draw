@@ -2,10 +2,10 @@
   "600x400": {
     "plots": [
       {
-        "x": 91.5,
+        "x": 122.9,
         "y": 43,
-        "width": 365.1,
-        "height": 297.7
+        "width": 333.7,
+        "height": 266.3
       }
     ],
     "legend": null,
@@ -20,16 +20,16 @@
   "390x420": {
     "plots": [
       {
-        "x": 91.5,
+        "x": 122.9,
         "y": 43,
-        "width": 150,
-        "height": 317.7
+        "width": 118.6,
+        "height": 286.3
       }
     ],
     "legend": null,
     "colorScale": {
       "x": 254.5,
-      "y": 82.8,
+      "y": 71.4,
       "width": 60.5,
       "height": 154
     },

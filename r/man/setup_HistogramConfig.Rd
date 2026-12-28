@@ -61,8 +61,10 @@ edges; the setup function writes them as \code{bins} or \code{bin_edges}.}
 \item{palette}{Optional Character: Series colors, overriding the theme
 palette for this chart. \code{NULL} uses the theme's.}
 
-\item{xlab, ylab}{Optional Character: Axis labels. \code{NULL} derives them from
-the data, and \code{""} draws no label.}
+\item{xlab, ylab}{Optional Character: Axis labels. \code{NULL} names the x axis
+after the \code{x} column where there is one alone, and the y axis after a bar's
+height: the normalization ("Count", "Percent", ...) or the bin statistic
+of the column ("Mean X"). \code{""} draws no label.}
 
 \item{title}{Optional Character: Chart title. Declared here because it is the
 one property every chart type has; \code{palette} is not (four take a \code{colormap}

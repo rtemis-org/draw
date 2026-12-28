@@ -135,8 +135,9 @@ palette for this chart. \code{NULL} uses the theme's.}
 \item{ylim}{Optional Numeric: Value axis minimum and maximum. \code{NULL} fits
 the data.}
 
-\item{xlab, ylab}{Optional Character: Axis labels. \code{NULL} derives them from
-the data, and \code{""} draws no label.}
+\item{xlab, ylab}{Optional Character: Axis labels. \code{NULL} names the category
+axis after the \code{x} column, and the value axis after what a bar shows: the
+\code{y} column ("Mean X" for its mean), or "Count". \code{""} draws no label.}
 
 \item{margin_top, margin_right, margin_bottom, margin_left}{Optional Integer
 \verb{[0, Inf)}: Plot margins in pixels.}

@@ -830,8 +830,8 @@ is_time_axis <- function(x) {
 #'   pixels on both axes. Set both for a plot that is square *and* to scale,
 #'   such as an ROC curve; the two axes are then made to span the same
 #'   interval. Requires a numeric `x`. See Details.
-#' @param xlab Optional Character: X-axis title. `""` draws no title.
-#' @param ylab Optional Character: Y-axis title. `""` draws no title.
+#' @param xlab Optional Character: X-axis title. `NULL` and `""` draw no title.
+#' @param ylab Optional Character: Y-axis title. `NULL` and `""` draw no title.
 #' @param title Optional Character: Chart title.
 #' @param caption Optional Character: Text drawn below the plot, at the left, in
 #'   the subtitle color and size of the theme. It wraps to the width of the
@@ -1020,6 +1020,8 @@ draw_line <- function(
   }
   validate_axis_lim(xlim, "xlim")
   validate_axis_lim(ylim, "ylim")
+  # The builder would name the axes after the columns of `data`, so an axis
+  # without a label takes none.
   config <- setup_LineConfig(
     x = own[["x"]],
     y = names(values),
@@ -1040,8 +1042,8 @@ draw_line <- function(
     equal_axes = equal_axes,
     xlim = xlim,
     ylim = ylim,
-    xlab = xlab,
-    ylab = ylab,
+    xlab = xlab %||% "",
+    ylab = ylab %||% "",
     title = title,
     caption = caption,
     category_label_angle = category_label_angle,
@@ -1065,16 +1067,11 @@ draw_line <- function(
     fit_alpha = fit_alpha,
     fit_name = fit_name
   )
-  # resolve() names the axes after the bound columns, which here are internal,
-  # so the request carries only the limits it derives; the axes are named only
-  # when `xlab` or `ylab` is given.
   given <- data
   data <- line_rows(config, given)
   check_line(config, data)
   report_line_omissions(config, given, data)
-  resolved <- resolve(config, data = data)
-  config@xlim <- resolved@xlim
-  config@ylim <- resolved@ylim
+  config <- resolve(config, data = data)
   draw(
     BuildRequest(
       type = "line",
@@ -1396,10 +1393,10 @@ build_block_mark_area <- function(x, blocks, block_color, block_opacity) {
 #' @param stack Logical: Whether to stack bars.
 #' @param horizontal Logical: Whether to draw horizontal bars.
 #' @inheritParams BarConfig
-#' @param xlab Optional Character: X-axis title (bottom axis). `""` draws no
-#'   title.
-#' @param ylab Optional Character: Y-axis title (left axis). `""` draws no
-#'   title.
+#' @param xlab Optional Character: X-axis title (bottom axis). `NULL` and `""`
+#'   draw no title.
+#' @param ylab Optional Character: Y-axis title (left axis). `NULL` and `""`
+#'   draw no title.
 #' @param title Optional Character: Chart title.
 #' @param theme Optional [Theme]: Theme override. The palette inside the theme can be
 #'   overridden per-chart with the `palette` argument.
@@ -1453,9 +1450,8 @@ draw_bar <- function(
   check_zoom_flag(zoom)
   margin <- pixel_margins(margins)
   # The categories and value series, in `order`, as columns: `.category` and
-  # one column per series. The request is built without `resolve()`, which
-  # would name the axes after these columns, so the axes are named only when
-  # `xlab` or `ylab` is given.
+  # one column per series. The builder would name the axes after these columns,
+  # so an axis without a label takes none.
   input <- bar_input(x, y, order)
   values <- if (is.list(input[["y"]])) {
     input[["y"]]
@@ -1473,8 +1469,8 @@ draw_bar <- function(
     stack = stack,
     horizontal = horizontal,
     palette = palette,
-    xlab = xlab,
-    ylab = ylab,
+    xlab = xlab %||% "",
+    ylab = ylab %||% "",
     title = title,
     caption = caption,
     category_label_angle = category_label_angle,
@@ -1651,7 +1647,7 @@ draw_pie <- function(
 #'   palette for this chart. `NULL` uses the theme's.
 #' @param xlim,ylim Optional Numeric \[length 2\]: Axis limits `c(min, max)`.
 #'   What lies beyond them is cut off. `NULL` derives them from the data.
-#' @param xlab Optional Character: X-axis title. `""` draws no title.
+#' @param xlab Optional Character: X-axis title. `NULL` and `""` draw no title.
 #' @param ylab Optional Character: Y-axis title. `NULL` names it "Density",
 #'   and `""` draws no title.
 #' @param title Optional Character: Chart title.
@@ -1822,7 +1818,7 @@ draw_density <- function(
 #'   palette for this chart. `NULL` uses the theme's.
 #' @param xlim,ylim Optional Numeric \[length 2\]: Axis limits `c(min, max)`.
 #'   What lies beyond them is cut off. `NULL` derives them from the data.
-#' @param xlab Optional Character: X-axis title. `""` draws no title.
+#' @param xlab Optional Character: X-axis title. `NULL` and `""` draw no title.
 #' @param ylab Optional Character: Y-axis title. `NULL` names it after a
 #'   bar's height: the normalization ("Count", "Percent", ...) or the bin
 #'   statistic of the column ("Mean X"). `""` draws no title.

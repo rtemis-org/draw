@@ -360,11 +360,6 @@ method(boxplot_option, class_any) <- function(
       cell
     })
   }
-  # One column whose group levels are the categories names the value axis
-  # after the column; in the legend layout the column is itself the category.
-  value_name <- if (layout == "x-axis" && length(x) == 1L) {
-    names(variables)[[1L]]
-  }
   config <- setup_BoxplotConfig(
     x = unname(variables),
     labels = if (!is.null(labels)) names(variables),
@@ -392,8 +387,8 @@ method(boxplot_option, class_any) <- function(
     group_layout = group_layout,
     color_by_group = color_by_group,
     ylim = ylim,
-    xlab = xlab %||% if (horizontal) value_name,
-    ylab = ylab %||% if (!horizontal) value_name,
+    xlab = xlab,
+    ylab = ylab,
     title = title,
     caption = caption,
     category_label_angle = category_label_angle,
@@ -510,7 +505,9 @@ method(boxplot_option, class_any) <- function(
 #' @param na_rm Logical: Remove missing values. FALSE rejects missing input.
 #' @param palette Optional Character: Box colors, recycled across boxes or groups.
 #' @param fill_alpha Numeric `[0, 1]`: Box fill opacity.
-#' @param xlab,ylab Optional Character: Axis labels. `""` draws no label.
+#' @param xlab,ylab Optional Character: Axis labels. `NULL` names the value axis
+#'   after the vector of `x` where there is one alone and the group levels are
+#'   the categories, and draws no other label. `""` draws no label.
 #' @param title Optional Character: Chart title.
 #' @param verbosity Integer `[0, Inf)`: Verbosity for missing-value messages.
 #' @param order Character `{"input", "mean", "median"}`: Keep input order or sort

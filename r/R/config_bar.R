@@ -47,8 +47,9 @@
 #'   palette for this chart. `NULL` uses the theme's.
 #' @param ylim Optional Numeric: Value axis minimum and maximum. `NULL` fits
 #'   the data.
-#' @param xlab,ylab Optional Character: Axis labels. `NULL` derives them from
-#'   the data, and `""` draws no label.
+#' @param xlab,ylab Optional Character: Axis labels. `NULL` names the category
+#'   axis after the `x` column, and the value axis after what a bar shows: the
+#'   `y` column ("Mean X" for its mean), or "Count". `""` draws no label.
 #' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer
 #'   `[0, Inf)`: Plot margins in pixels.
 #' @inheritParams draw_line caption category_label_angle legend_position legend_placement legend_orientation legend_title show_x_grid show_y_grid
@@ -332,19 +333,9 @@ setup_BarConfig <- function(
 
 
 # %% resolve.BarConfig ----
-# Axis labels only: a bar chart's category axis is the data itself and its value
-# axis is scaled by ECharts, so there are no limits to derive. The value-axis
-# label comes from the single bound column, and is left unset for several --
-# there is no one name to use, which is the same "no name, no label" rule.
-method(resolve, BarConfig) <- function(config, data = NULL, ...) {
-  config_derive(
-    config,
-    list(
-      xlab = if (!config@horizontal) config@x else value_label(config),
-      ylab = if (!config@horizontal) value_label(config) else config@x
-    )
-  )
-}
+# The category axis is the data itself, and the builder scales the value axis
+# and names both, so a bar chart has nothing to derive.
+method(resolve, BarConfig) <- function(config, data = NULL, ...) config
 
 
 # %% compile.BarConfig ----

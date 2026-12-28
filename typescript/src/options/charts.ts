@@ -592,13 +592,13 @@ export const CHART_OPTIONS: ChartOptions = {
     xlab: {
       type: ["string", "null"],
       description:
-        "X axis label. Unset names what the axis measures, and an empty string draws no label.",
+        "X axis label. Unset, a horizontal chart of one column whose group levels are the categories names the axis after the column, and any other chart draws no label. An empty string draws no label.",
       default: BOXPLOT_DEFAULTS.xlab,
     },
     ylab: {
       type: ["string", "null"],
       description:
-        "Y axis label. Unset names what the axis measures, and an empty string draws no label.",
+        "Y axis label. Unset, a vertical chart of one column whose group levels are the categories names the axis after the column, and any other chart draws no label. An empty string draws no label.",
       default: BOXPLOT_DEFAULTS.ylab,
     },
     margin_top: {
@@ -4601,9 +4601,8 @@ export const CHART_OPTIONS: ChartOptions = {
     },
     y2lab: {
       type: ["string", "null"],
-      minLength: 1,
       description:
-        "Name of the right axis. Unset uses the name of its column where it has one alone.",
+        "Name of the right axis. Unset uses the name of its column where it has one alone, and an empty string draws no name.",
       default: TIMESERIES_DEFAULTS.y2lab,
     },
     window: {

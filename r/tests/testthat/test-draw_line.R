@@ -370,9 +370,8 @@ test_that("aggregate combines the rows of each x and group, and names the axis",
     group = "source",
     aggregate = "sum"
   )
-  resolved <- resolve(config, data = power_generation)
-  expect_identical(resolved@ylab, "Sum of gwh")
   opt <- node_option(compile(config, data = power_generation))
+  expect_identical(opt$yAxis$name, "Sum of gwh")
   expect_identical(opt$xAxis$data, c("Q1", "Q2", "Q3", "Q4"))
   solar <- power_generation[power_generation$source == "Solar", ]
   expect_equal(
@@ -381,7 +380,7 @@ test_that("aggregate combines the rows of each x and group, and names the axis",
   )
   # The limits are those of the sums drawn.
   expect_equal(
-    resolved@ylim,
+    resolve(config, data = power_generation)@ylim,
     calc_limits(c(
       79,
       191,

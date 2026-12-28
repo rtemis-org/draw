@@ -140,10 +140,12 @@
 #'   and width in pixels, excluding axis labels and margins.
 #' @param equal_axes Logical: If TRUE, give one data unit the same size in
 #'   pixels on both axes. See Details.
-#' @param xlab Optional Character: X-axis title. `""` draws no title. NULL uses
-#'   the column name of a one-column data frame `x`.
-#' @param ylab Optional Character: Y-axis title. `""` draws no title. NULL uses
-#'   the column name of a one-column data frame `y`.
+#' @param xlab Optional Character: X-axis title. `NULL` uses the column
+#'   name of a one-column data frame `x`, and draws none for a vector. `""` draws
+#'   no title.
+#' @param ylab Optional Character: Y-axis title. `NULL` uses the column
+#'   name of a one-column data frame `y`, and draws none for a vector. `""` draws
+#'   no title.
 #' @param title Optional Character: Chart title.
 #' @param theme Optional [Theme]: Theme override.
 #' @param margins Optional Named numeric vector or named list: Plot margins in
@@ -357,8 +359,10 @@ scatter_request <- function(
   margin <- pixel_margins(margins)
   x_column <- column_input(x)
   y_column <- column_input(y)
-  xlab <- xlab %||% x_column[["name"]]
-  ylab <- ylab %||% y_column[["name"]]
+  # The chart data name their columns "x" and "y", which the builder would draw
+  # at the axes of vectors without a name.
+  xlab <- xlab %||% x_column[["name"]] %||% ""
+  ylab <- ylab %||% y_column[["name"]] %||% ""
   input <- scatter_input(
     x_column[["value"]],
     y_column[["value"]],

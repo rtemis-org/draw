@@ -39,7 +39,6 @@ var RtemisDraw = (() => {
     DEFAULT_PAIRS_POINT_SIZE: () => DEFAULT_PAIRS_POINT_SIZE,
     DEFAULT_POINT_SIZE: () => DEFAULT_POINT_SIZE,
     DENSITY_CHART_CONFIG_MEMBERS: () => DENSITY_CHART_CONFIG_MEMBERS,
-    DENSITY_VALUE_LABEL: () => DENSITY_VALUE_LABEL,
     DIAGRAM_GRAYS: () => DIAGRAM_GRAYS,
     DIAGRAM_SERIES: () => DIAGRAM_SERIES,
     FIT_EVENTS: () => FIT_EVENTS,
@@ -173,7 +172,6 @@ var RtemisDraw = (() => {
     hierarchyOf: () => hierarchyOf,
     hierarchyPalette: () => hierarchyPalette,
     histogramEdges: () => histogramEdges,
-    histogramValueLabel: () => histogramValueLabel,
     joinChoropleth: () => joinChoropleth,
     kernelDensity: () => kernelDensity,
     keyPlacement: () => keyPlacement,
@@ -219,7 +217,6 @@ var RtemisDraw = (() => {
     themeOption: () => themeOption,
     timeLabel: () => timeLabel,
     timeMs: () => timeMs,
-    valueLabel: () => valueLabel,
     zoomSliderStyle: () => zoomSliderStyle
   });
 
@@ -1451,8 +1448,8 @@ var RtemisDraw = (() => {
       type: tokens.grid_style
     });
     const splitLine = Object.keys(gridLine).length > 0 ? { lineStyle: gridLine } : void 0;
-    const axisName = present({ nameLocation: tokens.axis_name_location, nameTextStyle });
-    const valueAxis3 = present({ ...axisName, axisLabel, axisLine, axisTick, splitLine });
+    const axisName2 = present({ nameLocation: tokens.axis_name_location, nameTextStyle });
+    const valueAxis3 = present({ ...axisName2, axisLabel, axisLine, axisTick, splitLine });
     const gridLine3D = present({ color: tokens.grid_color, opacity: tokens.grid_opacity });
     const axis3D = present({
       axisLabel: present({ ...axisLabelText, fontFamily: textStyle.fontFamily }),
@@ -1514,7 +1511,7 @@ var RtemisDraw = (() => {
       ...SERIES_THEME,
       radar,
       categoryAxis: present({
-        ...axisName,
+        ...axisName2,
         axisLabel,
         axisLine,
         axisTick,
@@ -2698,8 +2695,39 @@ var RtemisDraw = (() => {
     return typeof value === "number" && Number.isFinite(value) ? value : null;
   }
 
+  // src/shared/labels.ts
+  function axisName(given, derived) {
+    return (given ?? derived) || null;
+  }
+  function onlyColumn(names) {
+    const columns = asArray(names);
+    return columns.length === 1 ? columns[0] : null;
+  }
+  function valueLabel(config) {
+    if (asArray(config.y).length === 0) return "Count";
+    const only = onlyColumn(config.y);
+    switch (config.aggregate ?? BAR_DEFAULTS.aggregate) {
+      case "mean":
+        return only === null ? "Mean" : `Mean ${only}`;
+      case "median":
+        return only === null ? "Median" : `Median ${only}`;
+      case "sum":
+        return only === null ? "Sum" : `Sum of ${only}`;
+      default:
+        return only;
+    }
+  }
+
   // src/charts/bar/config.ts
   var BAR_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(BAR_DEFAULTS);
+  function barAxisNames(config) {
+    const measure = valueLabel(config);
+    const horizontal = config.horizontal ?? BAR_DEFAULTS.horizontal;
+    return {
+      x: axisName(config.xlab, horizontal ? measure : config.x),
+      y: axisName(config.ylab, horizontal ? config.x : measure)
+    };
+  }
   function buildBarOption(data, config, appearance = {}) {
     const source = data.columns;
     const yColumns = asArray(config.y);
@@ -2785,9 +2813,10 @@ var RtemisDraw = (() => {
     };
     const xAxis = horizontal ? value : category;
     const yAxis = horizontal ? category : value;
-    if (config.xlab) Object.assign(xAxis, { name: config.xlab });
-    if (config.ylab) Object.assign(yAxis, { name: config.ylab });
-    const grid = cartesianGrid(config, Boolean(config.xlab || config.ylab));
+    const names = barAxisNames(config);
+    if (names.x) Object.assign(xAxis, { name: names.x });
+    if (names.y) Object.assign(yAxis, { name: names.y });
+    const grid = cartesianGrid(config, Boolean(names.x || names.y));
     const dataZoom = config.zoom ?? BAR_DEFAULTS.zoom ? axisZoom(horizontal ? "y" : "x", grid) : void 0;
     return {
       ...titleAndCaption(config.title ? { text: config.title } : null, config),
@@ -3114,6 +3143,13 @@ var RtemisDraw = (() => {
 
   // src/charts/boxplot/config.ts
   var BOXPLOT_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(BOXPLOT_DEFAULTS);
+  function boxplotAxisNames(config, column2) {
+    const horizontal = config.horizontal ?? BOXPLOT_DEFAULTS.horizontal;
+    return {
+      x: axisName(config.xlab, horizontal ? column2 : null),
+      y: axisName(config.ylab, horizontal ? null : column2)
+    };
+  }
   function buildBoxplotOption(data, config, appearance = {}) {
     const variables = data.variables;
     if (variables.length === 0) {
@@ -3375,9 +3411,13 @@ var RtemisDraw = (() => {
     };
     const xAxis = horizontal ? valueAxis3 : categoryAxis2;
     const yAxis = horizontal ? categoryAxis2 : valueAxis3;
-    if (config.xlab) Object.assign(xAxis, { name: config.xlab });
-    if (config.ylab) Object.assign(yAxis, { name: config.ylab });
-    const grid = cartesianGrid(config, Boolean(config.xlab || config.ylab));
+    const names = boxplotAxisNames(
+      config,
+      layout2 === "x-axis" && variables.length === 1 ? name(variables[0]) : null
+    );
+    if (names.x) Object.assign(xAxis, { name: names.x });
+    if (names.y) Object.assign(yAxis, { name: names.y });
+    const grid = cartesianGrid(config, Boolean(names.x || names.y));
     const dataZoom = config.zoom ?? BOXPLOT_DEFAULTS.zoom ? axisZoom(horizontal ? "y" : "x", grid) : void 0;
     const named = series.filter((s) => s.name !== null);
     return {
@@ -4448,7 +4488,12 @@ ${rate(r.balancedAccuracy)}`, summary2) }
 
   // src/charts/density/config.ts
   var DENSITY_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(DENSITY_DEFAULTS);
-  var DENSITY_VALUE_LABEL = "Density";
+  function densityAxisNames(config) {
+    return {
+      x: axisName(config.xlab, onlyColumn(config.x)),
+      y: axisName(config.ylab, "Density")
+    };
+  }
   function buildDensityOption(data, config, appearance = {}) {
     const samples2 = data.samples;
     if (samples2.length === 0) {
@@ -4472,8 +4517,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const ys = samples2.flatMap((s) => s.y);
     const palette = asArray(config.palette);
     const colors = palette.length > 0 ? palette : appearance.palette;
-    const xlab = config.xlab || null;
-    const ylab = config.ylab || null;
+    const { x: xlab, y: ylab } = densityAxisNames(config);
     const common = {
       ...titleAndCaption(config.title ? { text: config.title } : null, config),
       tooltip: { trigger: "axis", valueFormatter: tooltipValue },
@@ -7656,9 +7700,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         return "Count density";
     }
   }
-  function histogramValueLabel(config, name = (column2) => column2) {
-    const xs = asArray(config.x);
-    const only = xs.length === 1 ? name(xs[0]) : null;
+  function histogramValueLabel(config) {
+    const only = onlyColumn(config.x);
     switch (config.bin_stat ?? HISTOGRAM_DEFAULTS.bin_stat) {
       case "sum":
         return only === null ? "Sum" : `Sum of ${only}`;
@@ -7673,6 +7716,12 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         return height === "Height" ? "Count" : height;
       }
     }
+  }
+  function histogramAxisNames(config) {
+    return {
+      x: axisName(config.xlab, onlyColumn(config.x)),
+      y: axisName(config.ylab, histogramValueLabel(config))
+    };
   }
   function isTimeColumn(data, config) {
     const xs = asArray(config.x);
@@ -7819,8 +7868,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const [low, high] = extent([...totals, ...curveHeights], 0, 0);
     const palette = asArray(config.palette);
     const colors = palette.length > 0 ? palette : appearance.palette;
-    const xlab = config.xlab || null;
-    const ylab = config.ylab || null;
+    const { x: xlab, y: ylab } = histogramAxisNames(config);
     const common = {
       ...titleAndCaption(config.title ? { text: config.title } : null, config),
       tooltip: {
@@ -8128,6 +8176,9 @@ ${rate(r.balancedAccuracy)}`, summary2) }
 
   // src/charts/line/config.ts
   var LINE_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(LINE_DEFAULTS);
+  function lineAxisNames(config) {
+    return { x: axisName(config.xlab, config.x), y: axisName(config.ylab, valueLabel(config)) };
+  }
   function buildLineOption(data, config, appearance = {}) {
     const yColumns = asArray(config.y);
     if (!config.x || yColumns.length === 0) {
@@ -8242,9 +8293,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       const markArea = blockMarkArea(data, config, config.blocks, xNum, xText);
       if (markArea && builtSeries[0]) builtSeries[0].markArea = markArea;
     }
+    const names = lineAxisNames(config);
     const xAxis = {
       type: xType,
-      ...config.xlab ? { name: config.xlab } : {},
+      ...names.x ? { name: names.x } : {},
       ...categories ? { data: categories } : {},
       ...xType === "value" ? { scale: true } : {},
       ...xLim ? { min: xLim[0], max: xLim[1] } : {},
@@ -8254,13 +8306,13 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     };
     const yAxis = {
       type: "value",
-      ...config.ylab ? { name: config.ylab } : {},
+      ...names.y ? { name: names.y } : {},
       scale: true,
       ...yLim ? { min: yLim[0], max: yLim[1] } : {},
       splitLine: NO_CORNER_LINES,
       ...xLim ? { axisLine: zeroAxisLine(xLim) } : {}
     };
-    const grid = cartesianGrid(config, Boolean(config.xlab || config.ylab));
+    const grid = cartesianGrid(config, Boolean(names.x || names.y));
     const dataZoom = config.zoom ?? LINE_DEFAULTS.zoom ? axisZoom("x", grid) : void 0;
     const legendNames = [
       ...new Set(
@@ -9200,6 +9252,9 @@ ${rate(r.balancedAccuracy)}`, summary2) }
 
   // src/charts/scatter/config.ts
   var SCATTER_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(SCATTER_DEFAULTS);
+  function scatterAxisNames(config) {
+    return { x: axisName(config.xlab, config.x), y: axisName(config.ylab, onlyColumn(config.y)) };
+  }
   var DEFAULT_POINT_SIZE = SCATTER_DEFAULTS.point_size;
   function autoAlpha(n) {
     return Math.min(0.9, Math.max(0.15, 0.9 - 0.15 * Math.log10(Math.max(n, 1))));
@@ -9311,11 +9366,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         [...points, ...fits?.series ?? []].map((s) => s.name).filter((n) => typeof n === "string")
       )
     ];
-    const xName = config.xlab ?? null;
-    const yName = config.ylab ?? null;
+    const names = scatterAxisNames(config);
     const xAxis = {
       type: time ? "time" : "value",
-      ...xName ? { name: xName } : {},
+      ...names.x ? { name: names.x } : {},
       ...time ? {} : { scale: true },
       ...xLim ? { min: xLim[0], max: xLim[1] } : {},
       splitLine: NO_CORNER_LINES2,
@@ -9324,13 +9378,13 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     };
     const yAxis = {
       type: "value",
-      ...yName ? { name: yName } : {},
+      ...names.y ? { name: names.y } : {},
       scale: true,
       ...yLim ? { min: yLim[0], max: yLim[1] } : {},
       splitLine: NO_CORNER_LINES2,
       ...xLim && !time ? { axisLine: zeroAxisLine2(xLim) } : {}
     };
-    const grid = cartesianGrid(config, Boolean(xName || yName));
+    const grid = cartesianGrid(config, Boolean(names.x || names.y));
     const sizeKey = size && maxSize > 0 ? {
       title: config.size_title ?? config.size,
       items: sizeKeyValues(minSize, maxSize).map((value) => ({
@@ -9350,7 +9404,13 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       ...titleAndCaption(config.title ? { text: config.title } : null, config),
       tooltip: {
         trigger: "item",
-        formatter: pointTooltip(config, series.length > 1, xName ?? config.x, yColumns, time)
+        formatter: pointTooltip(
+          config,
+          series.length > 1,
+          names.x ?? config.x,
+          names.y ?? onlyColumn(yColumns) ?? "y",
+          time
+        )
       },
       ...legendNames.length > 0 ? { legend: { data: legendNames, itemStyle: { opacity: 1 } } } : {},
       xAxis: withGridlines(xAxis, config.show_x_grid),
@@ -9469,12 +9529,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       text: [config.color_title ?? config.color, ""]
     };
   }
-  function pointTooltip(config, named, xName, yColumns, time) {
+  function pointTooltip(config, named, xName, yName, time) {
     return (params) => {
       const p = params;
       const value = Array.isArray(p.value) ? p.value : [];
       const x = time && typeof value[0] === "number" ? new Date(value[0]).toISOString().slice(0, 19).replace("T", " ") : formatNumber(value[0]);
-      const yName = yColumns.length === 1 ? config.ylab ?? yColumns[0] : config.ylab ?? "y";
       const lines = [
         ...config.hover && p.name ? [`<b>${escapeHtml(p.name)}</b>`] : [],
         ...named && p.seriesName ? [`${p.marker ?? ""}${escapeHtml(p.seriesName)}`] : [],
@@ -12470,6 +12529,13 @@ ${rate(r.balancedAccuracy)}`, summary2) }
 
   // src/charts/timeseries/config.ts
   var TIMESERIES_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(TIMESERIES_DEFAULTS);
+  function timeSeriesAxisNames(config) {
+    return {
+      x: axisName(config.xlab, config.x),
+      y: axisName(config.ylab, onlyColumn(config.y)),
+      y2: axisName(config.y2lab, onlyColumn(config.y2))
+    };
+  }
   var SUMMARIES = {
     mean: (v) => v.reduce((a, b) => a + b, 0) / v.length,
     min: (v) => extent(v)[0],
@@ -12647,11 +12713,12 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         });
       }
     }
+    const names = timeSeriesAxisNames(config);
     const xAxis = {
       type: time ? "time" : "value",
       scale: true,
       ...time ? { axisLabel: { ...TIME_AXIS_LABEL } } : {},
-      ...config.xlab ? { name: config.xlab } : {},
+      ...names.x ? { name: names.x } : {},
       ...limitRange(config.xlim, "xlim")
     };
     if (config.zt || config.shade_bin) {
@@ -12732,7 +12799,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         {
           type: "value",
           scale: true,
-          ...config.ylab ? { name: config.ylab } : {},
+          ...names.y ? { name: names.y } : {},
           ...limitRange(config.ylim, "ylim")
         },
         config.show_y_grid
@@ -12743,11 +12810,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         type: "value",
         scale: true,
         position: "right",
-        ...config.y2lab ? { name: config.y2lab } : {},
+        ...names.y2 ? { name: names.y2 } : {},
         splitLine: { show: false }
       });
     }
-    const grid = cartesianGrid(config, Boolean(config.xlab || config.ylab || config.y2lab));
+    const grid = cartesianGrid(config, Boolean(names.x || names.y || names.y2));
     const dataZoom = config.zoom ?? TIMESERIES_DEFAULTS.zoom ? axisZoom("x", grid) : void 0;
     const palette = asArray(config.palette);
     return {
@@ -15178,23 +15245,6 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
   function fitState(chart) {
     return hasUnfittedSteps(chart) ? `${keyState(chart)} steps` : keyState(chart);
-  }
-
-  // src/shared/labels.ts
-  function valueLabel(config, name = (column2) => column2) {
-    const ys = asArray(config.y);
-    if (ys.length === 0) return "Count";
-    const only = ys.length === 1 ? name(ys[0]) : null;
-    switch (config.aggregate ?? BAR_DEFAULTS.aggregate) {
-      case "mean":
-        return only === null ? "Mean" : `Mean ${only}`;
-      case "median":
-        return only === null ? "Median" : `Median ${only}`;
-      case "sum":
-        return only === null ? "Sum" : `Sum of ${only}`;
-      default:
-        return only;
-    }
   }
 
   // src/shared/layers.ts

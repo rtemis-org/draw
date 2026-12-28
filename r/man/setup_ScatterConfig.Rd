@@ -136,8 +136,9 @@ axes are then made to span the same interval.}
 \item{xlim, ylim}{Optional Numeric: Axis limits, length 2. \code{NULL} derives them
 from the data, padded by \code{pad}.}
 
-\item{xlab, ylab}{Optional Character: Axis labels. \code{NULL} derives them from
-the data, and \code{""} draws no label.}
+\item{xlab, ylab}{Optional Character: Axis labels. \code{NULL} names the x axis
+after the \code{x} column, and the y axis after the \code{y} column where there is
+one alone. \code{""} draws no label.}
 
 \item{title}{Optional Character: Chart title. Declared here because it is the
 one property every chart type has; \code{palette} is not (four take a \code{colormap}

@@ -166,7 +166,10 @@ describe.skipIf(!echarts)("fitHeader", () => {
     for (const position of ["top-right", "top-left", "bottom-right", "bottom-left"]) {
       const members = { position, placement: "outside" };
       for (const config of [{ color: "y" }, { size: "y" }, { size: "y", group: "g" }]) {
-        const { title, legend, plot, chart } = draw(scatter(config), { type: "scatter", members });
+        const { title, legend, plot, chart } = draw(scatter({ ...config, xlab: "" }), {
+          type: "scatter",
+          members,
+        });
         const context = `${position} ${JSON.stringify(config)}`;
         const isAbove = position.startsWith("top") && legend !== undefined;
         const header = isAbove ? legend : null;

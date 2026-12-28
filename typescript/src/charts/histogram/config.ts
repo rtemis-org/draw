@@ -3,6 +3,7 @@ import { membersOf } from "../../options/members.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { escapeHtml, formatNumber, tooltipValue } from "../../shared/format.ts";
 import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
+import { type AxisNames, axisName, onlyColumn } from "../../shared/labels.ts";
 import { axisZoom, cartesianGrid, type MarginMembers } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { extent, type LimitMembers, limitRange, memberLimits } from "../../shared/limits.ts";
@@ -95,9 +96,9 @@ export interface HistogramChartConfig
   readonly zoom?: boolean;
   /** Series colors; unset uses the theme palette. */
   readonly palette?: ColumnNames | null;
-  /** Bottom axis name; unset or empty draws none. */
+  /** Bottom axis name; unset, from {@link histogramAxisNames}; an empty string draws none. */
   readonly xlab?: string | null;
-  /** Left axis name; unset or empty draws none. */
+  /** Left axis name; unset, from {@link histogramAxisNames}; an empty string draws none. */
   readonly ylab?: string | null;
   /** Chart title. */
   readonly title?: string | null;
@@ -160,19 +161,13 @@ function heightName(config: HistogramChartConfig): string {
 }
 
 /**
- * The value axis name a host derives for a histogram when the author sets
- * none, which says what a bar's height is: the normalization ("Count",
- * "Probability", "Percent", "Density", "Count density"), or the statistic of
- * the x values in a bin, with the column when `x` is one column ("Sum of X",
- * "Mean X", "Minimum X", "Maximum X"). `name` maps a column name to its
- * display text. rtemis.draw's `resolve()` derives the same text.
+ * The name of a histogram's value axis, which says what a bar's height is: the
+ * normalization ("Count", "Probability", "Percent", "Density", "Count
+ * density"), or the statistic of the x values in a bin, with the column when
+ * `x` is one column ("Sum of X", "Mean X", "Minimum X", "Maximum X").
  */
-export function histogramValueLabel(
-  config: HistogramChartConfig,
-  name: (column: string) => string = (column) => column,
-): string {
-  const xs = asArray(config.x);
-  const only = xs.length === 1 ? name(xs[0] as string) : null;
+export function histogramValueLabel(config: HistogramChartConfig): string {
+  const only = onlyColumn(config.x);
   switch (config.bin_stat ?? HISTOGRAM_DEFAULTS.bin_stat) {
     case "sum":
       return only === null ? "Sum" : `Sum of ${only}`;
@@ -187,6 +182,18 @@ export function histogramValueLabel(
       return height === "Height" ? "Count" : height;
     }
   }
+}
+
+/**
+ * The axis names of a histogram. Unset, the x axis is named after the `x`
+ * column where there is one alone, and the value axis after a bar's height,
+ * {@link histogramValueLabel}.
+ */
+export function histogramAxisNames(config: HistogramChartConfig): AxisNames {
+  return {
+    x: axisName(config.xlab, onlyColumn(config.x)),
+    y: axisName(config.ylab, histogramValueLabel(config)),
+  };
 }
 
 /**
@@ -396,8 +403,7 @@ export function buildHistogramOption(
 
   const palette = asArray(config.palette);
   const colors = palette.length > 0 ? palette : appearance.palette;
-  const xlab = config.xlab || null;
-  const ylab = config.ylab || null;
+  const { x: xlab, y: ylab } = histogramAxisNames(config);
   const common = {
     ...titleAndCaption(config.title ? { text: config.title } : null, config),
     tooltip: {

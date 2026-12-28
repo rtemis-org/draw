@@ -60,7 +60,7 @@ computing densities.}
 \item{palette}{Optional Character: Series colors, overriding the theme
 palette for this chart. \code{NULL} uses the theme's.}
 
-\item{xlab}{Optional Character: X-axis title. \code{""} draws no title.}
+\item{xlab}{Optional Character: X-axis title. \code{NULL} and \code{""} draw no title.}
 
 \item{ylab}{Optional Character: Y-axis title. \code{NULL} names it "Density",
 and \code{""} draws no title.}

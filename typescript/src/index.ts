@@ -164,7 +164,6 @@ export type {
 export {
   buildDensityOption,
   DENSITY_CHART_CONFIG_MEMBERS,
-  DENSITY_VALUE_LABEL,
   kernelDensity,
   ruleBandwidth,
 } from "./charts/density/index.ts";
@@ -217,7 +216,6 @@ export {
   classCount,
   HISTOGRAM_CHART_CONFIG_MEMBERS,
   histogramEdges,
-  histogramValueLabel,
   pretty,
 } from "./charts/histogram/index.ts";
 export type {
@@ -414,8 +412,6 @@ export { ddSci, formatNumber, SIGNIFICANT_DIGITS } from "./shared/format.ts";
 export type { GridlineMembers } from "./shared/gridlines.ts";
 export type { HierarchyData, HierarchyMembers, HierarchyNode } from "./shared/hierarchy.ts";
 export { hierarchyDepth, hierarchyFromTable, hierarchyOf } from "./shared/hierarchy.ts";
-export type { MeasureMembers } from "./shared/labels.ts";
-export { valueLabel } from "./shared/labels.ts";
 export type { Layer } from "./shared/layers.ts";
 export { appendLayers } from "./shared/layers.ts";
 export type { MarginMembers } from "./shared/layout.ts";

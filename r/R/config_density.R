@@ -26,8 +26,9 @@
 #'   palette for this chart. `NULL` uses the theme's.
 #' @param xlim,ylim Optional Numeric: Axis limits, length 2. What lies beyond
 #'   them is cut off. `NULL` derives them from the data.
-#' @param xlab,ylab Optional Character: Axis labels. `NULL` derives them from
-#'   the data, and `""` draws no label.
+#' @param xlab,ylab Optional Character: Axis labels. `NULL` names the x axis
+#'   after the `x` column where there is one alone, and the y axis "Density".
+#'   `""` draws no label.
 #' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer
 #'   `[0, Inf)`: Plot margins in pixels.
 #' @inheritParams draw_line caption legend_position legend_placement legend_orientation legend_title show_x_grid show_y_grid
@@ -311,20 +312,8 @@ setup_DensityConfig <- function(
 
 
 # %% resolve.DensityConfig ----
-# Only the x label: it is the name of the bound column. The y axis shows an estimated density,
-# which has no name in the data -- and a constant like "Density" would be an
-# invented default, not a derivation. Labels come from names; no name, no label.
-# If such a label is wanted it belongs in the builder, applying to the vector
-# path too, rather than being written into the document by one of them.
-method(resolve, DensityConfig) <- function(config, data = NULL, ...) {
-  config_derive(
-    config,
-    list(
-      xlab = if (length(config@x) == 1L) config@x else NULL,
-      ylab = "Density"
-    )
-  )
-}
+# The builder names the axes, so a density chart has nothing to derive.
+method(resolve, DensityConfig) <- function(config, data = NULL, ...) config
 
 
 # %% compile.DensityConfig ----
@@ -353,6 +342,7 @@ method(compile, DensityConfig) <- function(
   }
   density_option(
     x = x,
+    columns = config@x,
     mode = config@mode,
     order = config@order,
     group = config_column(data, config@group, "group"),

@@ -75,7 +75,9 @@ produce the same plot.}
 
 \item{na_rm}{Logical: Remove missing values. FALSE rejects missing input.}
 
-\item{xlab, ylab}{Optional Character: Axis labels. \code{""} draws no label.}
+\item{xlab, ylab}{Optional Character: Axis labels. \code{NULL} names the value axis
+after the vector of \code{x} where there is one alone and the group levels are
+the categories, and draws no other label. \code{""} draws no label.}
 
 \item{title}{Optional Character: Chart title.}
 

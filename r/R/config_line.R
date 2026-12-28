@@ -60,8 +60,9 @@
 #' @param xlim,ylim Optional Numeric: Axis limits, length 2. `NULL` derives them
 #'   from the data, padded by `pad`. On a time axis `xlim` is in epoch
 #'   milliseconds, the unit the chart positions by.
-#' @param xlab,ylab Optional Character: Axis labels. `NULL` derives them from
-#'   the data, and `""` draws no label.
+#' @param xlab,ylab Optional Character: Axis labels. `NULL` names the x axis
+#'   after the `x` column, and the y axis after the `y` column where there is
+#'   one alone ("Mean X" for its mean). `""` draws no label.
 #' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer
 #'   `[0, Inf)`: Plot margins in pixels.
 #' @inheritParams ScatterConfig fit fit_params fit_per_group se se_times rsq n_fit fit_alpha fit_name
@@ -491,9 +492,8 @@ setup_LineConfig <- function(
 
 
 # %% resolve.LineConfig ----
-# Labels from the bound columns, as for bar: one y column names the value axis,
-# several name none. Limits are derived only for a numeric x, since a
-# categorical axis has no range to pad.
+# Limits only, and only for a numeric x or a time, since a categorical axis has
+# no range to pad. The builder names the axes.
 method(resolve, LineConfig) <- function(config, data = NULL, ...) {
   # Limits are those of the points drawn: the combined rows.
   data <- line_rows(config, data)
@@ -521,8 +521,6 @@ method(resolve, LineConfig) <- function(config, data = NULL, ...) {
   config_derive(
     config,
     list(
-      xlab = config@x,
-      ylab = if (!is.null(config@y)) value_label(config),
       xlim = common[["xlim"]] %||%
         if (!is.null(numeric_x %||% time_x)) {
           calc_limits(numeric_x %||% time_x, config@pad)

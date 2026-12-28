@@ -13,6 +13,7 @@ import { colormapColors } from "../../shared/colormaps.ts";
 import { type FitCurve, type FitMembers, type FitTarget, fitSeries } from "../../shared/fit.ts";
 import { escapeHtml, formatNumber } from "../../shared/format.ts";
 import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
+import { type AxisNames, axisName, onlyColumn } from "../../shared/labels.ts";
 import { cartesianGrid, type MarginMembers, TIME_AXIS_LABEL, xyZoom } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { type AxisLimits, calcLimits, equalAxisLimits, extent } from "../../shared/limits.ts";
@@ -106,9 +107,9 @@ export interface ScatterChartConfig
   readonly xlim?: readonly [number, number] | null;
   /** Y axis limits, `[min, max]`. */
   readonly ylim?: readonly [number, number] | null;
-  /** X axis name; unset draws none. */
+  /** X axis name; unset, from {@link scatterAxisNames}; an empty string draws none. */
   readonly xlab?: string | null;
-  /** Y axis name; unset draws none. */
+  /** Y axis name; unset, from {@link scatterAxisNames}; an empty string draws none. */
   readonly ylab?: string | null;
   /** Chart title. */
   readonly title?: string | null;
@@ -130,6 +131,14 @@ export interface ScatterAppearance {
 
 /** Every member of {@link ScatterChartConfig}, checked against `chart/scatter/v1`. */
 export const SCATTER_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(SCATTER_DEFAULTS);
+
+/**
+ * The axis names of a scatter chart. Unset, the x axis is named after the `x`
+ * column, and the y axis after the `y` column where there is one alone.
+ */
+export function scatterAxisNames(config: ScatterChartConfig): AxisNames {
+  return { x: axisName(config.xlab, config.x), y: axisName(config.ylab, onlyColumn(config.y)) };
+}
 
 /** Default symbol diameter in pixels of points without `size`. */
 export const DEFAULT_POINT_SIZE: number = SCATTER_DEFAULTS.point_size;
@@ -298,11 +307,10 @@ export function buildScatterOption(
     ),
   ];
 
-  const xName = config.xlab ?? null;
-  const yName = config.ylab ?? null;
+  const names = scatterAxisNames(config);
   const xAxis: Record<string, unknown> = {
     type: time ? "time" : "value",
-    ...(xName ? { name: xName } : {}),
+    ...(names.x ? { name: names.x } : {}),
     ...(time ? {} : { scale: true }),
     ...(xLim ? { min: xLim[0], max: xLim[1] } : {}),
     splitLine: NO_CORNER_LINES,
@@ -311,14 +319,14 @@ export function buildScatterOption(
   };
   const yAxis: Record<string, unknown> = {
     type: "value",
-    ...(yName ? { name: yName } : {}),
+    ...(names.y ? { name: names.y } : {}),
     scale: true,
     ...(yLim ? { min: yLim[0], max: yLim[1] } : {}),
     splitLine: NO_CORNER_LINES,
     ...(xLim && !time ? { axisLine: zeroAxisLine(xLim) } : {}),
   };
 
-  const grid = cartesianGrid(config, Boolean(xName || yName));
+  const grid = cartesianGrid(config, Boolean(names.x || names.y));
   // The keys stand in a column right of the plot: the color scale, then the
   // size key. A host that measures (`fitKeys()`) places them again.
   const sizeKey: SizeKeySpec | null =
@@ -350,7 +358,13 @@ export function buildScatterOption(
     ...titleAndCaption(config.title ? { text: config.title } : null, config),
     tooltip: {
       trigger: "item",
-      formatter: pointTooltip(config, series.length > 1, xName ?? config.x, yColumns, time),
+      formatter: pointTooltip(
+        config,
+        series.length > 1,
+        names.x ?? config.x,
+        names.y ?? onlyColumn(yColumns) ?? "y",
+        time,
+      ),
     },
     ...(legendNames.length > 0 ? { legend: { data: legendNames, itemStyle: { opacity: 1 } } } : {}),
     xAxis: withGridlines(xAxis, config.show_x_grid),
@@ -523,7 +537,7 @@ function pointTooltip(
   config: ScatterChartConfig,
   named: boolean,
   xName: string,
-  yColumns: readonly string[],
+  yName: string,
   time: boolean,
 ): (params: unknown) => string {
   return (params: unknown) => {
@@ -538,7 +552,6 @@ function pointTooltip(
       time && typeof value[0] === "number"
         ? new Date(value[0]).toISOString().slice(0, 19).replace("T", " ")
         : formatNumber(value[0]);
-    const yName = yColumns.length === 1 ? (config.ylab ?? yColumns[0]) : (config.ylab ?? "y");
     const lines = [
       ...(config.hover && p.name ? [`<b>${escapeHtml(p.name)}</b>`] : []),
       ...(named && p.seriesName ? [`${p.marker ?? ""}${escapeHtml(p.seriesName)}`] : []),

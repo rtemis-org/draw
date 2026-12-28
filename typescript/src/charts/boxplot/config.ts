@@ -5,6 +5,7 @@ import { type CategoryLabelMember, categoryLabels } from "../../shared/category.
 import { withAlpha } from "../../shared/color.ts";
 import { tooltipValue } from "../../shared/format.ts";
 import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
+import { type AxisNames, axisName } from "../../shared/labels.ts";
 import { axisZoom, cartesianGrid, type MarginMembers } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { type AxisLimits, calcLimits, finiteRange } from "../../shared/limits.ts";
@@ -98,9 +99,9 @@ export interface BoxplotChartConfig
   readonly color_by_group?: boolean;
   /** Value axis limits, `[min, max]`. */
   readonly ylim?: readonly [number, number] | null;
-  /** Bottom axis name; unset draws none. */
+  /** Bottom axis name; unset, from {@link boxplotAxisNames}; an empty string draws none. */
   readonly xlab?: string | null;
-  /** Left axis name; unset draws none. */
+  /** Left axis name; unset, from {@link boxplotAxisNames}; an empty string draws none. */
   readonly ylab?: string | null;
   /** Chart title. */
   readonly title?: string | null;
@@ -171,6 +172,20 @@ export interface BoxplotAppearance {
   readonly animation?: boolean;
   /** The theme's neutral color (`neutral_color`); unset is rtemis.draw's, `SIGN_COLORS.neutral`. */
   readonly neutral?: string;
+}
+
+/**
+ * The axis names of a boxplot. Unset, the value axis is named after `column`:
+ * the only value column, where the group levels are the categories. Everywhere
+ * else the columns are the categories or the legend's entries, which name
+ * them, and `column` is `null`.
+ */
+export function boxplotAxisNames(config: BoxplotChartConfig, column: string | null): AxisNames {
+  const horizontal = config.horizontal ?? BOXPLOT_DEFAULTS.horizontal;
+  return {
+    x: axisName(config.xlab, horizontal ? column : null),
+    y: axisName(config.ylab, horizontal ? null : column),
+  };
 }
 
 interface BoxSeries {
@@ -482,10 +497,14 @@ export function buildBoxplotOption(
   };
   const xAxis = horizontal ? valueAxis : categoryAxis;
   const yAxis = horizontal ? categoryAxis : valueAxis;
-  if (config.xlab) Object.assign(xAxis, { name: config.xlab });
-  if (config.ylab) Object.assign(yAxis, { name: config.ylab });
+  const names = boxplotAxisNames(
+    config,
+    layout === "x-axis" && variables.length === 1 ? name(variables[0] as string) : null,
+  );
+  if (names.x) Object.assign(xAxis, { name: names.x });
+  if (names.y) Object.assign(yAxis, { name: names.y });
 
-  const grid = cartesianGrid(config, Boolean(config.xlab || config.ylab));
+  const grid = cartesianGrid(config, Boolean(names.x || names.y));
   const dataZoom =
     (config.zoom ?? BOXPLOT_DEFAULTS.zoom) ? axisZoom(horizontal ? "y" : "x", grid) : undefined;
   const named = series.filter((s) => s.name !== null);

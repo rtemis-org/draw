@@ -2,8 +2,9 @@
 # ::rtemis.draw::
 # 2026- EDG rtemis.org
 
-# Axis labels: `NULL` derives the label from the data, and `""` draws no axis
-# name, on every chart whose config derives its labels.
+# Axis labels: the builder names an axis whose label is `NULL` after its column
+# or what it shows, and `""` draws no axis name. A chart drawn from vectors
+# names an axis by its label alone.
 
 label_data <- function() {
   data.frame(
@@ -13,14 +14,33 @@ label_data <- function() {
   )
 }
 
-# Each config whose labels derive from the data, set up with empty labels.
-blank_configs <- function() {
+# Each config whose axes the builder names, set up with the given labels.
+labeled_configs <- function(...) {
   list(
-    scatter = setup_ScatterConfig(x = "u", y = "v", xlab = "", ylab = ""),
-    line = setup_LineConfig(x = "u", y = "v", xlab = "", ylab = ""),
-    bar = setup_BarConfig(x = "g", y = "u", xlab = "", ylab = ""),
-    histogram = setup_HistogramConfig(x = "u", xlab = "", ylab = ""),
-    density = setup_DensityConfig(x = "u", xlab = "", ylab = "")
+    scatter = setup_ScatterConfig(x = "u", y = "v", ...),
+    line = setup_LineConfig(x = "u", y = "v", ...),
+    bar = setup_BarConfig(x = "g", y = "u", ...),
+    histogram = setup_HistogramConfig(x = "u", ...),
+    density = setup_DensityConfig(x = "u", ...),
+    timeseries = setup_TimeSeriesConfig(x = "u", y = "v", ...),
+    boxplot = setup_BoxplotConfig(x = "u", group = "g", ...)
+  )
+}
+
+# The names a request or widget draws at its x and y axes, `NA` for none.
+drawn_names <- function(x) {
+  option <- built_option(x, simplify = FALSE)
+  vapply(
+    c("xAxis", "yAxis"),
+    function(axis) {
+      axis <- option[[axis]]
+      if (is.null(names(axis))) {
+        axis <- axis[[1L]]
+      }
+      axis[["name"]] %||% NA_character_
+    },
+    character(1L),
+    USE.NAMES = FALSE
   )
 }
 
@@ -29,24 +49,22 @@ blank_configs <- function() {
 
 test_that("an empty label is valid and resolve() keeps it", {
   d <- label_data()
-  for (config in blank_configs()) {
+  for (config in labeled_configs(xlab = "", ylab = "")) {
     r <- resolve(config, data = d)
     expect_identical(r@xlab, "")
     expect_identical(r@ylab, "")
   }
-  expect_identical(setup_BoxplotConfig(x = "u", xlab = "")@xlab, "")
+  expect_identical(setup_TimeSeriesConfig(y2lab = "")@y2lab, "")
 })
 
-test_that("an unset label still derives from the data", {
+test_that("resolve() leaves an unset label to the builder", {
   d <- label_data()
-  expect_identical(
-    resolve(setup_ScatterConfig(x = "u", y = "v"), data = d)@xlab,
-    "u"
-  )
-  expect_identical(
-    resolve(setup_HistogramConfig(x = "u"), data = d)@xlab,
-    "u"
-  )
+  for (config in labeled_configs()) {
+    r <- resolve(config, data = d)
+    expect_null(r@xlab)
+    expect_null(r@ylab)
+    expect_identical(r@origin[["ylab"]], "default")
+  }
 })
 
 test_that("each schema accepts an empty label: no minLength", {
@@ -75,31 +93,56 @@ test_that("each schema accepts an empty label: no minLength", {
 
 # %% drawn axes ----
 
-test_that("an empty label draws no axis name", {
-  d <- label_data()
-  configs <- blank_configs()
+test_that("the builder names an axis without a label, and an empty label draws none", {
   skip_if_no_node()
-  ts <- built_option(
-    compile(
-      setup_TimeSeriesConfig(x = "u", y = "v", xlab = "", ylab = ""),
-      data = d
-    ),
+  d <- label_data()
+  names <- list(
+    scatter = c("u", "v"),
+    line = c("u", "v"),
+    bar = c("g", "u"),
+    histogram = c("u", "Count"),
+    density = c("u", "Density"),
+    timeseries = c("u", "v"),
+    boxplot = c(NA, "u")
+  )
+  for (type in names(names)) {
+    unset <- labeled_configs()[[type]]
+    expect_identical(
+      drawn_names(compile(unset, data = d)),
+      names[[type]],
+      info = type
+    )
+    blank <- labeled_configs(xlab = "", ylab = "")[[type]]
+    expect_identical(
+      drawn_names(compile(blank, data = d)),
+      c(NA_character_, NA_character_),
+      info = type
+    )
+  }
+})
+
+test_that("a chart of vectors draws no name of its internal columns", {
+  skip_if_no_node()
+  u <- 1:20
+  v <- seq(2, 40, by = 2)
+  none <- c(NA_character_, NA_character_)
+  expect_identical(drawn_names(draw_scatter(u, v)), none)
+  expect_identical(drawn_names(draw_line(u, v)), none)
+  expect_identical(drawn_names(draw_line(u, list(a = v))), none)
+  expect_identical(drawn_names(draw_bar(letters[u], v)), none)
+  expect_identical(drawn_names(draw_ts(v, u)), none)
+  expect_identical(drawn_names(draw_boxplot(list(a = u, b = v))), none)
+  expect_identical(drawn_names(draw_density(v)), c(NA, "Density"))
+  expect_identical(drawn_names(draw_histogram(v)), c(NA, "Count"))
+  right <- built_option(
+    draw_xt(u, list(a = v), y2 = list(b = v)),
     simplify = FALSE
   )
-  expect_null(ts[["xAxis"]][["name"]])
-  expect_null(ts[["yAxis"]][["name"]])
-  for (type in c("scatter", "line", "bar", "histogram", "density")) {
-    option <- built_option(compile(configs[[type]], data = d))
-    expect_null(option[["xAxis"]][["name"]])
-    expect_null(option[["yAxis"]][["name"]])
-  }
-  option <- built_option(draw_boxplot(
-    list(a = d[["u"]], b = d[["v"]]),
-    xlab = "",
-    ylab = ""
-  ))
-  expect_null(option[["xAxis"]][["name"]])
-  expect_null(option[["yAxis"]][["name"]])
+  expect_null(right[["yAxis"]][[2L]][["name"]])
+  expect_identical(
+    drawn_names(draw_ts(v, u, xlab = "Day", ylab = "Dose")),
+    c("Day", "Dose")
+  )
 })
 
 test_that("axis_title() draws a label and drops NULL or an empty string", {

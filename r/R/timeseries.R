@@ -33,7 +33,8 @@
 #' @param points Logical: Show raw points; FALSE draws raw lines.
 #' @param zt,shade_bin Optional Character: Columns of zeitgeber labels and zero/one shading flags.
 #' @param show_zt_every Integer `[1, Inf)`: Zeitgeber label stride; phase zero remains visible.
-#' @param y2lab Optional Character: Secondary axis name.
+#' @param y2lab Optional Character: Right axis label. `NULL` names it after the
+#'   `y2` column where there is one alone. `""` draws no label.
 #' @param xlim,ylim Optional Numeric: Limits of the time axis and of the left
 #'   axis, length 2. What lies beyond them is cut off. `NULL` derives them from
 #'   the data. [setup_TimeSeriesConfig()] takes `xlim` as dates or date-times as
@@ -99,10 +100,11 @@ TimeSeriesConfig <- new_class(
       ),
       y2lab = prop_string(
         NULL,
+        min_length = 0L,
         nullable = TRUE,
         description = paste(
           "Name of the right axis. Unset uses the name of its column where it",
-          "has one alone."
+          "has one alone, and an empty string draws no name."
         )
       ),
       window = prop_integer(
@@ -536,16 +538,8 @@ timeseries_request <- function(config, data) {
 } # /rtemis.draw::timeseries_request
 
 
-method(resolve, TimeSeriesConfig) <- function(config, data = NULL, ...) {
-  config_derive(
-    config,
-    list(
-      xlab = config@x,
-      ylab = if (length(config@y) == 1L) config@y else NULL,
-      y2lab = if (length(config@y2) == 1L) config@y2 else NULL
-    )
-  )
-}
+# The builder names the axes, so a time series chart has nothing to derive.
+method(resolve, TimeSeriesConfig) <- function(config, data = NULL, ...) config
 
 # The option is built in JavaScript by @rtemis/draw, so compiling a time
 # series config gives the request the widget and SVG export pass to
@@ -704,6 +698,9 @@ draw_xt <- function(
 # %% bound_config ----
 #' A time series config with its column bindings set
 #'
+#' The columns are those `timeseries_table()` makes of vectors, whose names the
+#' builder would draw at the axes; an axis without a label takes none.
+#'
 #' @param config [TimeSeriesConfig]: The chart configuration.
 #' @param bindings Named list: Members naming columns.
 #'
@@ -715,6 +712,9 @@ draw_xt <- function(
 bound_config <- function(config, bindings) {
   for (name in names(bindings)) {
     prop(config, name) <- bindings[[name]]
+  }
+  for (name in c("xlab", "ylab", "y2lab")) {
+    prop(config, name) <- prop(config, name) %||% ""
   }
   config
 } # /rtemis.draw::bound_config

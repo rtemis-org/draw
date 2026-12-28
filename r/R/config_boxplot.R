@@ -35,7 +35,9 @@
 #' @param palette Optional Character: Box colors, overriding the theme palette
 #'   for this chart. `NULL` uses the theme palette.
 #' @param fill_alpha Numeric `[0, 1]`: Box fill opacity.
-#' @param xlab,ylab Optional Character: Axis labels. `""` draws no label.
+#' @param xlab,ylab Optional Character: Axis labels. `NULL` names the value axis
+#'   after the column of `x` where there is one alone and the group levels are
+#'   the categories, and draws no other label. `""` draws no label.
 #' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer
 #'   `[0, Inf)`: Plot margins in pixels.
 #' @inheritParams draw_line caption category_label_angle legend_position legend_placement legend_orientation legend_title show_x_grid show_y_grid
@@ -224,8 +226,9 @@ BoxplotConfig <- new_class(
         min_length = 0L,
         nullable = TRUE,
         description = paste(
-          "X axis label. Unset names what the axis measures, and an empty",
-          "string draws no label."
+          "X axis label. Unset, a horizontal chart of one column whose group",
+          "levels are the categories names the axis after the column, and any",
+          "other chart draws no label. An empty string draws no label."
         )
       ),
       ylab = prop_string(
@@ -233,8 +236,9 @@ BoxplotConfig <- new_class(
         min_length = 0L,
         nullable = TRUE,
         description = paste(
-          "Y axis label. Unset names what the axis measures, and an empty",
-          "string draws no label."
+          "Y axis label. Unset, a vertical chart of one column whose group",
+          "levels are the categories names the axis after the column, and any",
+          "other chart draws no label. An empty string draws no label."
         )
       ),
       margin_top = prop_integer(
@@ -420,8 +424,7 @@ setup_BoxplotConfig <- function(
 # %% resolve.BoxplotConfig ----
 # The box labels are the bound column names, which the builder already derives
 # from the named list it is handed -- so nothing is resolved here beyond
-# recording that. Axis labels are not derived: a boxplot's category axis is the
-# box names and its value axis has no single bound column to name it.
+# recording that. The builder names the axes.
 method(resolve, BoxplotConfig) <- function(config, data = NULL, ...) {
   config
 }
