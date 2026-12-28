@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import * as draw from "../src/index.ts";
 import { CHART_DEFAULTS } from "../src/options/defaults.ts";
-import { CHART_OPTIONS, type ChartOption, type OptionChart } from "../src/options/index.ts";
+import {
+  CHART_OPTIONS,
+  type ChartOption,
+  type OptionChart,
+  THEME_OPTIONS,
+} from "../src/options/index.ts";
+import { A3_THEME_MEMBERS, A3_THEME_TOKENS } from "../src/theme/tokens.ts";
 
 const typeOf = (value: unknown) =>
   value === null ? "null" : Array.isArray(value) ? "array" : typeof value;
@@ -63,5 +69,39 @@ describe("the options of the charts", () => {
     const members = (draw as Record<string, unknown>)[`${type.toUpperCase()}_CHART_CONFIG_MEMBERS`];
     expect(members).toEqual(Object.keys(CHART_DEFAULTS[type]));
     expect(Object.isFrozen(members)).toBe(true);
+  });
+});
+
+describe("the options of the themes", () => {
+  const { light, dark } = THEME_OPTIONS;
+
+  it("name what an author sets of a theme document", () => {
+    const set = draw.THEME_DOCUMENT_MEMBERS.filter(
+      (name) => !["scheme", "origin", "writer"].includes(name),
+    );
+    expect(Object.keys(light)).toEqual(set);
+    expect(Object.keys(dark)).toEqual(set);
+  });
+
+  it.each(["light", "dark"] as const)("give each token of the %s theme its value", (scheme) => {
+    const tokens: Record<string, unknown> = {
+      ...(scheme === "light" ? draw.lightThemeTokens() : draw.darkThemeTokens()),
+    };
+    for (const [name, option] of Object.entries(THEME_OPTIONS[scheme])) {
+      expect(option.default, name).toEqual(tokens[name] ?? null);
+      expect(broken(option, option.default), name).toEqual([]);
+    }
+  });
+
+  it("give each color of an A3 diagram the default of its scheme", () => {
+    const colors = (option: ChartOption) => option.properties as Record<string, ChartOption>;
+    expect(Object.keys(colors(light.a3))).toEqual([...A3_THEME_MEMBERS]);
+    expect(colors(light.a3).label_color?.default).toBe(A3_THEME_TOKENS.light.label_color);
+    expect(colors(dark.a3).label_color?.default).toBe(A3_THEME_TOKENS.dark.label_color);
+  });
+
+  it("each say what the token does", () => {
+    for (const [name, option] of Object.entries(light))
+      expect(option.description, name).toBeTruthy();
   });
 });

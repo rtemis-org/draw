@@ -110,6 +110,20 @@ Choropleth maps are drawn by MapLibre GL. `mapFeatures(topology, resolution, fea
 
 The other backends read the same tokens: `networkTheme(tokens)` gives the Sigma.js network's palette, sign colors, label color, font, scheme, and backgrounds; `choroplethTheme(tokens)` the MapLibre map's background, foreground, font, scheme, and overlay panels; `diagramTheme(tokens)` Pele's CSS variables.
 
+## Options
+
+`@rtemis/draw/options` holds the options as data, for a host that builds its controls from them. Each option gives its type, its allowed values or bounds, its default, and its description, in the words of JSON Schema.
+
+```ts
+import { CHART_OPTIONS, THEME_OPTIONS } from "@rtemis/draw/options"
+
+CHART_OPTIONS.bar.order.enum // ["input", "increasing", "decreasing"]
+CHART_OPTIONS.bar.order.default // "input"
+THEME_OPTIONS.dark.bg_color.default // "#181818"
+```
+
+`CHART_OPTIONS` holds the members of each chart's config, by the chart's type. `THEME_OPTIONS` holds the tokens of the light and of the dark theme. A default of `null` leaves the member unset, and the builder computes its value. Both are generated from the config classes of rtemis.draw with `just ts-options`, as are the defaults that the builders read.
+
 ## Fit
 
 `fit(echarts, chart, context)` lays out a drawn chart on its surface. A host calls it after `setOption` and after a resize, outside ECharts' render pass, with the option it set as `context.option`, the chart type as `context.type`, and the build-time hints (`heatmapHints()`, `aspectHints`, `a3SurfaceHints()`) as `context.hints`. With legend members (`context.members`: position, placement, title), it narrows the side margins that the config leaves unset, gives a horizontal axis the ticks its width holds, scales the symbols of a scatter chart's `size` column where the config sets no `point_size`, and fits the Gantt chart's labels and legend, an A3 diagram's rail and glyph scale, the fixed-aspect box, square heatmap cells, Sankey labels, the categorical legend at the members' position, edge-aligned pie labels, the scatter chart's keys or the color scale, and value axis end labels. With an A3 diagram's hints (`context.hints.a3`), with or without members, it fits the A3 rail and glyph scale. Without members, it squares heatmap cells, places the scatter chart's keys at `context.placement` or any other chart's vertical color scale, and aligns the legend row with the plot area. It returns `state`, which `fitState(chart)` compares to skip a pass when nothing moved, and `height`, the height an unbounded A3 surface takes; `FIT_EVENTS` names the chart events after which a host fits again. `attachLabelLayouts(option)` installs, before `setOption`, the label layouts a built option asks for by flag, which JSON cannot carry (repelled labels, a heatmap's truncated cell notes). Each step is exported on its own as well (`fitGantt()`, `fitA3()`, `fitAspectBox()`, `fitAspectAxes()`, `fitSquareCells()`, `fitSankey()`, `layoutLegend()`, `fitPieLabels()`, `layoutColorScale()`, `centerColorScales()`, `fitEndpointLabels()`). `fit()` also aligns the title with the plotting area: `title_position` of the theme places it at the left edge, in the center, or at the right edge, and `title_align_to: "chart"` aligns it with everything that the chart draws, from the name of the y axis to a legend beside the plot. A title that the host places in pixels stays. The plot begins 12 pixels below the title and a legend at the top, which share a line where they fit; a top margin of the config stays. A host without legend members asks for the same by `context.hints.header`: `gap` in place of the 12 pixels, and `top` and `bottom`, the pixels that its margins add. Its legend wraps into rows as wide as the plot, and turns pages where they would take more than a third of the chart's height.
@@ -120,6 +134,8 @@ rtemis.draw ships the builders as one script, `r/inst/htmlwidgets/lib/draw/rtemi
 
 ```sh
 just ts-test          # type check, Biome, Vitest
+just ts-options       # write the options and the defaults from the R classes
+just ts-options-check # fail when they differ from the R classes
 just ts-bundle        # build, then copy the bundle into the R package
 just ts-bundle-check  # fail when the R package's copy differs from a fresh build
 ```

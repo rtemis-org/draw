@@ -922,6 +922,166 @@ var RtemisDraw = (() => {
     border_width: 1,
     palette: null
   });
+  var LIGHT_THEME_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    scheme: "light",
+    font_family: null,
+    base_font_size: 12,
+    title_font_size: null,
+    subtitle_font_size: null,
+    axis_label_font_size: null,
+    legend_font_size: null,
+    tooltip_font_size: null,
+    color_scale_font_size: null,
+    font_weight: null,
+    title_font_weight: null,
+    title_position: "left",
+    title_align_to: "plot_area",
+    palette: Object.freeze([
+      "#6CA3A0",
+      "#F08904",
+      "#BE2E5F",
+      "#B3CFE8",
+      "#0F6A66",
+      "#FDB808",
+      "#EA384A",
+      "#466D96",
+      "#526551",
+      "#F384FF",
+      "#7D0830",
+      "#375D86",
+      "#B1A7B3",
+      "#7364F2",
+      "#895140",
+      "#C5A267"
+    ]),
+    bg_color: "#ffffff",
+    fg_color: "rgba(0, 0, 0, 0.7)",
+    title_color: null,
+    subtitle_color: "rgba(0, 0, 0, 0.54)",
+    legend_color: null,
+    axis_color: null,
+    grid_color: null,
+    grid_opacity: null,
+    grid_style: null,
+    tooltip_bg: null,
+    tooltip_border_color: null,
+    tooltip_color: null,
+    negative_color: "#2D83D3",
+    neutral_color: "#808080",
+    positive_color: "#C55E28",
+    axis_label_gap: 0.6666666666666666,
+    axis_name_gap: 0.625,
+    axis_name_location: "middle",
+    axis_line_show: null,
+    legend_item_gap: null,
+    a3: Object.freeze({
+      region_palette: Object.freeze([
+        "#0F766E",
+        "#2563EB",
+        "#D97706",
+        "#7C3AED",
+        "#DC2626",
+        "#0891B2"
+      ]),
+      site_palette: Object.freeze(["#0EA5E9", "#14B8A6", "#E11D48", "#A855F7", "#F97316", "#16A34A"]),
+      ptm_palette: Object.freeze(["#0284C7", "#F59E0B", "#10B981", "#8B5CF6", "#EF4444", "#14B8A6"]),
+      processing_palette: Object.freeze([
+        "#D97706",
+        "#DC2626",
+        "#0EA5E9",
+        "#9333EA",
+        "#16A34A",
+        "#DB2777"
+      ]),
+      residue_fill_color: "#efefef",
+      residue_stroke_color: "#44403C",
+      label_color: "#1C1917",
+      position_label_color: "#78716C",
+      variant_color: "#FA6E1E",
+      disease_variant_color: "#E266AE"
+    }),
+    echarts: null
+  });
+  var DARK_THEME_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    scheme: "dark",
+    font_family: null,
+    base_font_size: 12,
+    title_font_size: null,
+    subtitle_font_size: null,
+    axis_label_font_size: null,
+    legend_font_size: null,
+    tooltip_font_size: null,
+    color_scale_font_size: null,
+    font_weight: null,
+    title_font_weight: null,
+    title_position: "left",
+    title_align_to: "plot_area",
+    palette: Object.freeze([
+      "#6CA3A0",
+      "#F08904",
+      "#BE2E5F",
+      "#B3CFE8",
+      "#0F6A66",
+      "#FDB808",
+      "#EA384A",
+      "#466D96",
+      "#526551",
+      "#F384FF",
+      "#7D0830",
+      "#375D86",
+      "#B1A7B3",
+      "#7364F2",
+      "#895140",
+      "#C5A267"
+    ]),
+    bg_color: "#181818",
+    fg_color: "rgba(255, 255, 255, 0.7)",
+    title_color: "rgba(255, 255, 255, 0.9)",
+    subtitle_color: "rgba(255, 255, 255, 0.5)",
+    legend_color: null,
+    axis_color: "rgba(255, 255, 255, 0.3)",
+    grid_color: "rgba(255, 255, 255, 0.1)",
+    grid_opacity: null,
+    grid_style: null,
+    tooltip_bg: "rgba(20, 20, 20, 0.9)",
+    tooltip_border_color: "rgba(255, 255, 255, 0.1)",
+    tooltip_color: null,
+    negative_color: "#2D83D3",
+    neutral_color: "#808080",
+    positive_color: "#C55E28",
+    axis_label_gap: 0.6666666666666666,
+    axis_name_gap: 0.625,
+    axis_name_location: "middle",
+    axis_line_show: null,
+    legend_item_gap: null,
+    a3: Object.freeze({
+      region_palette: Object.freeze([
+        "#0F766E",
+        "#2563EB",
+        "#D97706",
+        "#7C3AED",
+        "#DC2626",
+        "#0891B2"
+      ]),
+      site_palette: Object.freeze(["#0EA5E9", "#14B8A6", "#E11D48", "#A855F7", "#F97316", "#16A34A"]),
+      ptm_palette: Object.freeze(["#0284C7", "#F59E0B", "#10B981", "#8B5CF6", "#EF4444", "#14B8A6"]),
+      processing_palette: Object.freeze([
+        "#D97706",
+        "#DC2626",
+        "#0EA5E9",
+        "#9333EA",
+        "#16A34A",
+        "#DB2777"
+      ]),
+      residue_fill_color: "#181818",
+      residue_stroke_color: "#a1a1aa",
+      label_color: "#fafafa",
+      position_label_color: "#a1a1aa",
+      variant_color: "#fb923c",
+      disease_variant_color: "#f472b6"
+    }),
+    echarts: null
+  });
 
   // src/options/members.ts
   function membersOf(defaults) {
@@ -1074,124 +1234,29 @@ var RtemisDraw = (() => {
   }
 
   // src/theme/tokens.ts
-  var A3_THEME_MEMBERS = Object.freeze([
-    "region_palette",
-    "site_palette",
-    "ptm_palette",
-    "processing_palette",
-    "residue_fill_color",
-    "residue_stroke_color",
-    "label_color",
-    "position_label_color",
-    "variant_color",
-    "disease_variant_color"
-  ]);
-  var A3_PALETTES = Object.freeze({
-    region_palette: Object.freeze(["#0F766E", "#2563EB", "#D97706", "#7C3AED", "#DC2626", "#0891B2"]),
-    site_palette: Object.freeze(["#0EA5E9", "#14B8A6", "#E11D48", "#A855F7", "#F97316", "#16A34A"]),
-    ptm_palette: Object.freeze(["#0284C7", "#F59E0B", "#10B981", "#8B5CF6", "#EF4444", "#14B8A6"]),
-    processing_palette: Object.freeze([
-      "#D97706",
-      "#DC2626",
-      "#0EA5E9",
-      "#9333EA",
-      "#16A34A",
-      "#DB2777"
-    ])
-  });
+  var A3_THEME_MEMBERS = /* @__PURE__ */ membersOf(LIGHT_THEME_DEFAULTS.a3);
   var A3_THEME_TOKENS = Object.freeze({
-    light: Object.freeze({
-      ...A3_PALETTES,
-      residue_fill_color: "#efefef",
-      residue_stroke_color: "#44403C",
-      label_color: "#1C1917",
-      position_label_color: "#78716C",
-      variant_color: "#FA6E1E",
-      disease_variant_color: "#E266AE"
-    }),
-    dark: Object.freeze({
-      ...A3_PALETTES,
-      residue_fill_color: "#181818",
-      residue_stroke_color: "#a1a1aa",
-      label_color: "#fafafa",
-      position_label_color: "#a1a1aa",
-      variant_color: "#fb923c",
-      disease_variant_color: "#f472b6"
-    })
+    light: LIGHT_THEME_DEFAULTS.a3,
+    dark: DARK_THEME_DEFAULTS.a3
   });
   function a3ThemeTokens(scheme, a3) {
     const defaults = A3_THEME_TOKENS[scheme === "dark" ? "dark" : "light"];
     return Object.freeze({ ...defaults, ...present(a3 ?? {}) });
   }
-  var RTEMIS_PALETTE = Object.freeze([
-    "#6CA3A0",
-    "#F08904",
-    "#BE2E5F",
-    "#B3CFE8",
-    "#0F6A66",
-    "#FDB808",
-    "#EA384A",
-    "#466D96",
-    "#526551",
-    "#F384FF",
-    "#7D0830",
-    "#375D86",
-    "#B1A7B3",
-    "#7364F2",
-    "#895140",
-    "#C5A267"
-  ]);
+  var RTEMIS_PALETTE = LIGHT_THEME_DEFAULTS.palette;
   var SIGN_COLORS = Object.freeze({
-    negative: "#2D83D3",
-    neutral: "#808080",
-    positive: "#C55E28"
-  });
-  var THEME_SPACING = Object.freeze({
-    axis_label_gap: 2 / 3,
-    axis_name_gap: 0.625,
-    axis_name_location: "middle"
+    negative: LIGHT_THEME_DEFAULTS.negative_color,
+    neutral: LIGHT_THEME_DEFAULTS.neutral_color,
+    positive: LIGHT_THEME_DEFAULTS.positive_color
   });
   function lightThemeTokens(overrides = {}) {
-    return Object.freeze({
-      scheme: "light",
-      base_font_size: 12,
-      palette: RTEMIS_PALETTE,
-      title_position: "left",
-      title_align_to: "plot_area",
-      ...THEME_SPACING,
-      bg_color: "#ffffff",
-      fg_color: "rgba(0, 0, 0, 0.7)",
-      // The lightest gray with a contrast of 4.5 to 1 against white, in steps of 0.01.
-      subtitle_color: "rgba(0, 0, 0, 0.54)",
-      negative_color: SIGN_COLORS.negative,
-      neutral_color: SIGN_COLORS.neutral,
-      positive_color: SIGN_COLORS.positive,
-      a3: A3_THEME_TOKENS.light,
-      ...overrides
-    });
+    return themeTokens(LIGHT_THEME_DEFAULTS, overrides);
   }
   function darkThemeTokens(overrides = {}) {
-    return Object.freeze({
-      scheme: "dark",
-      base_font_size: 12,
-      palette: RTEMIS_PALETTE,
-      title_position: "left",
-      title_align_to: "plot_area",
-      ...THEME_SPACING,
-      bg_color: "#181818",
-      fg_color: "rgba(255, 255, 255, 0.7)",
-      title_color: "rgba(255, 255, 255, 0.9)",
-      subtitle_color: "rgba(255, 255, 255, 0.5)",
-      axis_color: "rgba(255, 255, 255, 0.3)",
-      grid_color: "rgba(255, 255, 255, 0.1)",
-      tooltip_bg: "rgba(20, 20, 20, 0.9)",
-      tooltip_border_color: "rgba(255, 255, 255, 0.1)",
-      negative_color: SIGN_COLORS.negative,
-      neutral_color: SIGN_COLORS.neutral,
-      positive_color: SIGN_COLORS.positive,
-      a3: A3_THEME_TOKENS.dark,
-      ...overrides
-    });
+    return themeTokens(DARK_THEME_DEFAULTS, overrides);
+  }
+  function themeTokens(defaults, overrides) {
+    return Object.freeze({ ...present(defaults), ...overrides });
   }
   var DEFAULT_FONT_FAMILY = "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
   var GENERIC_FONT_FAMILIES = /* @__PURE__ */ new Set([
@@ -1385,43 +1450,8 @@ var RtemisDraw = (() => {
       timeAxis3D: axis3D
     };
   }
-  var THEME_DOCUMENT_MEMBERS = Object.freeze([
-    "scheme",
-    "font_family",
-    "base_font_size",
-    "title_font_size",
-    "subtitle_font_size",
-    "axis_label_font_size",
-    "legend_font_size",
-    "tooltip_font_size",
-    "color_scale_font_size",
-    "font_weight",
-    "title_font_weight",
-    "title_position",
-    "title_align_to",
-    "palette",
-    "bg_color",
-    "fg_color",
-    "title_color",
-    "subtitle_color",
-    "legend_color",
-    "axis_color",
-    "grid_color",
-    "grid_opacity",
-    "grid_style",
-    "tooltip_bg",
-    "tooltip_border_color",
-    "tooltip_color",
-    "negative_color",
-    "neutral_color",
-    "positive_color",
-    "axis_label_gap",
-    "axis_name_gap",
-    "axis_name_location",
-    "axis_line_show",
-    "legend_item_gap",
-    "a3",
-    "echarts",
+  var THEME_DOCUMENT_MEMBERS = /* @__PURE__ */ Object.freeze([
+    ...membersOf(LIGHT_THEME_DEFAULTS),
     "origin",
     "writer"
   ]);

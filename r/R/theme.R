@@ -74,8 +74,9 @@ A3_PALETTES <- list(
   )
 )
 
-# The A3 tokens of the light and dark themes, as `A3_THEME_TOKENS` in
-# @rtemis/draw `src/theme/tokens.ts`.
+# The A3 tokens of the light and dark themes. `just ts-options` writes them for
+# `A3_THEME_TOKENS` of @rtemis/draw, with the tokens of `theme_light()` and
+# `theme_dark()`.
 A3_THEME_DEFAULTS <- list(
   light = c(
     A3_PALETTES,

@@ -4,6 +4,8 @@
  * The token document is generated from rtemis.draw's `Theme` class.
  */
 
+import { DARK_THEME_DEFAULTS, LIGHT_THEME_DEFAULTS } from "../options/defaults.ts";
+import { membersOf } from "../options/members.ts";
 import { CAPTION_MARGIN } from "../shared/caption.ts";
 import { HEADER_TOP } from "../shared/layout.ts";
 
@@ -35,53 +37,12 @@ export interface A3ThemeTokens {
 }
 
 /** The members of {@link A3ThemeTokens}, as rtemis.draw's `A3Theme` declares them. */
-export const A3_THEME_MEMBERS = Object.freeze([
-  "region_palette",
-  "site_palette",
-  "ptm_palette",
-  "processing_palette",
-  "residue_fill_color",
-  "residue_stroke_color",
-  "label_color",
-  "position_label_color",
-  "variant_color",
-  "disease_variant_color",
-] as const satisfies readonly (keyof A3ThemeTokens)[]);
-
-const A3_PALETTES = Object.freeze({
-  region_palette: Object.freeze(["#0F766E", "#2563EB", "#D97706", "#7C3AED", "#DC2626", "#0891B2"]),
-  site_palette: Object.freeze(["#0EA5E9", "#14B8A6", "#E11D48", "#A855F7", "#F97316", "#16A34A"]),
-  ptm_palette: Object.freeze(["#0284C7", "#F59E0B", "#10B981", "#8B5CF6", "#EF4444", "#14B8A6"]),
-  processing_palette: Object.freeze([
-    "#D97706",
-    "#DC2626",
-    "#0EA5E9",
-    "#9333EA",
-    "#16A34A",
-    "#DB2777",
-  ]),
-});
+export const A3_THEME_MEMBERS = /* @__PURE__ */ membersOf(LIGHT_THEME_DEFAULTS.a3);
 
 /** The A3 tokens of rtemis.draw's light and dark themes. */
 export const A3_THEME_TOKENS: Readonly<Record<ColorScheme, A3ThemeTokens>> = Object.freeze({
-  light: Object.freeze({
-    ...A3_PALETTES,
-    residue_fill_color: "#efefef",
-    residue_stroke_color: "#44403C",
-    label_color: "#1C1917",
-    position_label_color: "#78716C",
-    variant_color: "#FA6E1E",
-    disease_variant_color: "#E266AE",
-  }),
-  dark: Object.freeze({
-    ...A3_PALETTES,
-    residue_fill_color: "#181818",
-    residue_stroke_color: "#a1a1aa",
-    label_color: "#fafafa",
-    position_label_color: "#a1a1aa",
-    variant_color: "#fb923c",
-    disease_variant_color: "#f472b6",
-  }),
+  light: LIGHT_THEME_DEFAULTS.a3,
+  dark: DARK_THEME_DEFAULTS.a3,
 });
 
 /**
@@ -181,87 +142,31 @@ export interface ThemeTokens {
 }
 
 /** rtemis' categorical palette. */
-export const RTEMIS_PALETTE: readonly string[] = Object.freeze([
-  "#6CA3A0",
-  "#F08904",
-  "#BE2E5F",
-  "#B3CFE8",
-  "#0F6A66",
-  "#FDB808",
-  "#EA384A",
-  "#466D96",
-  "#526551",
-  "#F384FF",
-  "#7D0830",
-  "#375D86",
-  "#B1A7B3",
-  "#7364F2",
-  "#895140",
-  "#C5A267",
-]);
+export const RTEMIS_PALETTE: readonly string[] = LIGHT_THEME_DEFAULTS.palette;
 
 /** Sign colors of equal perceived lightness: blue, gray, orange. */
 export const SIGN_COLORS = Object.freeze({
-  negative: "#2D83D3",
-  neutral: "#808080",
-  positive: "#C55E28",
+  negative: LIGHT_THEME_DEFAULTS.negative_color,
+  neutral: LIGHT_THEME_DEFAULTS.neutral_color,
+  positive: LIGHT_THEME_DEFAULTS.positive_color,
 });
-
-/**
- * The axis spacing of rtemis.draw's light and dark themes: tick labels 2/3 em
- * from the plot (8 pixels at the 12-pixel base), axis names 0.625 em clear of
- * the tick labels, and names centered on their axis.
- */
-const THEME_SPACING = Object.freeze({
-  axis_label_gap: 2 / 3,
-  axis_name_gap: 0.625,
-  axis_name_location: "middle",
-} as const);
 
 /** The light theme's tokens, as rtemis.draw's `theme_light()` sets them. */
 export function lightThemeTokens(overrides: Partial<ThemeTokens> = {}): ThemeTokens {
-  return Object.freeze({
-    scheme: "light",
-    base_font_size: 12,
-    palette: RTEMIS_PALETTE,
-    title_position: "left",
-    title_align_to: "plot_area",
-    ...THEME_SPACING,
-    bg_color: "#ffffff",
-    fg_color: "rgba(0, 0, 0, 0.7)",
-    // The lightest gray with a contrast of 4.5 to 1 against white, in steps of 0.01.
-    subtitle_color: "rgba(0, 0, 0, 0.54)",
-    negative_color: SIGN_COLORS.negative,
-    neutral_color: SIGN_COLORS.neutral,
-    positive_color: SIGN_COLORS.positive,
-    a3: A3_THEME_TOKENS.light,
-    ...overrides,
-  });
+  return themeTokens(LIGHT_THEME_DEFAULTS, overrides);
 }
 
 /** The dark theme's tokens, as rtemis.draw's `theme_dark()` sets them. */
 export function darkThemeTokens(overrides: Partial<ThemeTokens> = {}): ThemeTokens {
-  return Object.freeze({
-    scheme: "dark",
-    base_font_size: 12,
-    palette: RTEMIS_PALETTE,
-    title_position: "left",
-    title_align_to: "plot_area",
-    ...THEME_SPACING,
-    bg_color: "#181818",
-    fg_color: "rgba(255, 255, 255, 0.7)",
-    title_color: "rgba(255, 255, 255, 0.9)",
-    subtitle_color: "rgba(255, 255, 255, 0.5)",
-    axis_color: "rgba(255, 255, 255, 0.3)",
-    grid_color: "rgba(255, 255, 255, 0.1)",
-    tooltip_bg: "rgba(20, 20, 20, 0.9)",
-    tooltip_border_color: "rgba(255, 255, 255, 0.1)",
-    negative_color: SIGN_COLORS.negative,
-    neutral_color: SIGN_COLORS.neutral,
-    positive_color: SIGN_COLORS.positive,
-    a3: A3_THEME_TOKENS.dark,
-    ...overrides,
-  });
+  return themeTokens(DARK_THEME_DEFAULTS, overrides);
+}
+
+/** The tokens that a theme sets, and what the host sets in their place. */
+function themeTokens(
+  defaults: typeof LIGHT_THEME_DEFAULTS | typeof DARK_THEME_DEFAULTS,
+  overrides: Partial<ThemeTokens>,
+): ThemeTokens {
+  return Object.freeze({ ...(present(defaults) as unknown as ThemeTokens), ...overrides });
 }
 
 /** Font stack that follows a font family, and the whole stack when none is set. */
@@ -536,43 +441,8 @@ export type ThemeDocument = ThemeTokens & {
 export type ThemeOrigin = "user" | "default" | "derived";
 
 /** The members of a theme document, as rtemis.draw's `Theme` declares them. */
-export const THEME_DOCUMENT_MEMBERS = Object.freeze([
-  "scheme",
-  "font_family",
-  "base_font_size",
-  "title_font_size",
-  "subtitle_font_size",
-  "axis_label_font_size",
-  "legend_font_size",
-  "tooltip_font_size",
-  "color_scale_font_size",
-  "font_weight",
-  "title_font_weight",
-  "title_position",
-  "title_align_to",
-  "palette",
-  "bg_color",
-  "fg_color",
-  "title_color",
-  "subtitle_color",
-  "legend_color",
-  "axis_color",
-  "grid_color",
-  "grid_opacity",
-  "grid_style",
-  "tooltip_bg",
-  "tooltip_border_color",
-  "tooltip_color",
-  "negative_color",
-  "neutral_color",
-  "positive_color",
-  "axis_label_gap",
-  "axis_name_gap",
-  "axis_name_location",
-  "axis_line_show",
-  "legend_item_gap",
-  "a3",
-  "echarts",
+export const THEME_DOCUMENT_MEMBERS = /* @__PURE__ */ Object.freeze([
+  ...membersOf(LIGHT_THEME_DEFAULTS),
   "origin",
   "writer",
 ] as const);
