@@ -175,6 +175,12 @@ describe.skipIf(!echarts)("fitTitle", () => {
     const own = draw(placed, "left", { type: "scatter" });
     expect(own.boxOf("title").x).toBeCloseTo(100 + CAPTION_MARGIN, 0);
     own.chart.dispose();
+    const ended = draw({ ...scatter(), title: { text: "Title", right: 100 } }, "left", {
+      type: "scatter",
+    });
+    const last = ended.boxOf("title");
+    expect(last.x + last.width).toBeCloseTo(640 - 100 - CAPTION_MARGIN, 0);
+    ended.chart.dispose();
     const { chart, boxOf } = draw(scatter({ caption: "Below" }), "right", { type: "scatter" });
     expect(chart.getModel().getComponent("title", 1).get("id")).toBe(CAPTION_ID);
     expect(boxOf("title", 1).x).toBeCloseTo(CAPTION_MARGIN, 0);

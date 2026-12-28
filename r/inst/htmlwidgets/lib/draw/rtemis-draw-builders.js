@@ -12640,12 +12640,12 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       name: "Hawaii",
       share: 1,
       from: [-157.5, 20.5],
-      to: [-97.99, 22.1],
+      to: [-96.7, 22.1],
       frame: [
         [-101.9, INSETS_SOUTH],
         [-101.9, 24.85],
-        [-94.1, 24.85],
-        [-94.1, INSETS_SOUTH]
+        [-92.6, 24.85],
+        [-92.6, INSETS_SOUTH]
       ],
       corner: "bottom-left"
     }
