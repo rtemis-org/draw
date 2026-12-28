@@ -2,6 +2,7 @@
  * The ridge layout of the distribution builders: one row per sample on a
  * shared x range.
  */
+import { withAutoTop } from "./layout.ts";
 
 /** What a ridge layout needs from a built distribution chart. */
 export interface RidgeInput {
@@ -37,13 +38,15 @@ export function ridgeOption(input: RidgeInput): Record<string, unknown> {
   return {
     ...input.common,
     legend: { show: false },
-    grid: names.map((_, i) => ({
-      left: 100,
-      right: 30,
-      top: `${8 + (i * 80) / rows}%`,
-      height: `${64 / rows}%`,
-      outerBoundsMode: "none",
-    })),
+    grid: names.map((_, i) =>
+      withAutoTop({
+        left: 100,
+        right: 30,
+        top: `${8 + (i * 80) / rows}%`,
+        height: `${64 / rows}%`,
+        outerBoundsMode: "none",
+      }),
+    ),
     xAxis: names.map((_, i) => ({
       type: "value",
       ...input.xAxis,

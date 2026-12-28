@@ -1,5 +1,5 @@
 import { escapeHtml, formatNumber } from "../../shared/format.ts";
-import { DEFAULT_MARGIN, type MarginMembers } from "../../shared/layout.ts";
+import { DEFAULT_MARGIN, type MarginMembers, withAutoTop } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { type AxisLimits, calcLimits, DEFAULT_PAD } from "../../shared/limits.ts";
 import { progressive } from "../../shared/progressive.ts";
@@ -262,14 +262,14 @@ export function buildPairsOption(
 
   const margin = (side: "top" | "right" | "bottom" | "left") =>
     config[`margin_${side}`] ?? DEFAULT_MARGIN;
-  const frame = {
+  const margins = {
     top: margin("top"),
     right: margin("right"),
     bottom: margin("bottom"),
     left: margin("left"),
     outerBoundsMode: "none",
   };
-  const grid: Record<string, unknown>[] = [frame];
+  const grid: Record<string, unknown>[] = [withAutoTop(margins, config.margin_top == null)];
   const xAxis: Record<string, unknown>[] = [];
   const yAxis: Record<string, unknown>[] = [];
   const points: Record<string, unknown>[] = [];

@@ -6,6 +6,7 @@
  */
 import { riskNamesEdge } from "../charts/survival/fit.ts";
 import { CAPTION_ID, CAPTION_MARGIN } from "../shared/caption.ts";
+import { HEADER_GAP } from "../shared/layout.ts";
 import type { EChartsInstance, EChartsModule, LooseOption, OptionRecord } from "./instance.ts";
 import { COLOR_KEY_TITLE_ID, SIZE_KEY_ID } from "./keys.ts";
 import { LEGEND_TITLE_ID } from "./legend.ts";
@@ -51,12 +52,61 @@ function drawnBoxes(chart: EChartsInstance, byPlot: boolean): LayoutRect[] {
     // The grid lines of an axis run over the edges of the plot by half their width.
     measure("yAxis", "text");
   } else {
-    model.eachSeries((series: EChartsInstance) => {
-      const view = chart.getViewOfSeriesModel(series);
-      if (view) boxes.push(paintedExtent(view.group));
-    });
+    boxes.push(...seriesBoxes(chart));
   }
   return boxes.filter((box): box is LayoutRect => box !== null && box.width > 0);
+}
+
+/** The pixels that a running animation still moves an element along `axis`. */
+function leftToGo(el: EChartsInstance, axis: "x" | "y"): number {
+  for (const animator of [...(el.animators ?? [])].reverse()) {
+    const end = animator.getTrack?.(axis)?.keyframes?.at(-1)?.value;
+    if (typeof end === "number") return end - el[axis];
+  }
+  return 0;
+}
+
+/** The boxes in pixels of what each series draws, with its labels. */
+function seriesBoxes(chart: EChartsInstance): (LayoutRect | null)[] {
+  const boxes: (LayoutRect | null)[] = [];
+  chart.getModel().eachSeries((series: EChartsInstance) => {
+    const view = chart.getViewOfSeriesModel(series);
+    if (!view) return;
+    // Sectors that grow or move are measured by the circle that they end at.
+    boxes.push(circleOf(series) ?? paintedExtent(view.group));
+    view.group.traverse((el: EChartsInstance) => {
+      const label = el.getTextContent?.();
+      const box = label && !label.ignore ? paintedExtent(label) : null;
+      if (box)
+        boxes.push({ ...box, x: box.x + leftToGo(label, "x"), y: box.y + leftToGo(label, "y") });
+    });
+  });
+  return boxes;
+}
+
+/** The upper edge of what a chart without a plotting area draws: its series, or the axes of a radar. */
+export function contentTop(chart: EChartsInstance): number {
+  const boxes = seriesBoxes(chart);
+  chart.getModel().eachComponent("radar", (radar: EChartsInstance) => {
+    boxes.push(paintedExtent(chart.getViewOfComponentModel(radar).group));
+  });
+  chart.getModel().eachSeries((series: EChartsInstance) => {
+    // The tiles of a treemap grow to this box while the chart first draws.
+    if (series.layoutInfo?.height > 0) boxes.push(series.layoutInfo);
+  });
+  return Math.min(...boxes.filter((box) => box !== null).map((box) => box.y));
+}
+
+/** The circle of the sectors of a pie or a sunburst, which grow to it while the chart first draws. */
+function circleOf(series: EChartsInstance): LayoutRect | null {
+  const data = series.getData();
+  let circle: LayoutRect | null = null;
+  for (let i = 0; i < data.count(); i++) {
+    const { cx, cy, r } = data.getItemLayout(i) ?? {};
+    if (![cx, cy, r].every(Number.isFinite) || 2 * r <= (circle?.width ?? 0)) continue;
+    circle = { x: cx - r, y: cy - r, width: 2 * r, height: 2 * r };
+  }
+  return circle;
 }
 
 /** The union of the plotting areas across the chart, or null for a chart without one. */
@@ -141,13 +191,9 @@ export function fitTitle(
   if (isMoved) chart.setOption({ title: update });
 }
 
-/** The space in pixels between a title and a legend below it, and the least beside it. */
-const LEGEND_SPACE = 10;
-
 /**
  * Moves a legend at the top that the first title meets below that title, for a
- * host that places the legend itself, by the legend's `top` in pixels. The host
- * leaves the room above the plot.
+ * host that places the legend itself, by the legend's `top` in pixels.
  */
 export function clearTitle(
   chart: EChartsInstance,
@@ -166,11 +212,11 @@ export function clearTitle(
   const title = list(option.title)[0]?.text ? extentOf(model.getComponent("title")) : null;
   // Where the legend stands by its own `top`.
   const y = row.y + top - legend.get("top");
-  const below = title ? title.y + title.height + LEGEND_SPACE : 0;
+  const below = title ? title.y + title.height + HEADER_GAP : 0;
   const isMet =
     title !== null &&
-    title.x < row.x + row.width + LEGEND_SPACE &&
-    row.x < title.x + title.width + LEGEND_SPACE &&
+    title.x < row.x + row.width + HEADER_GAP &&
+    row.x < title.x + title.width + HEADER_GAP &&
     title.y < y + row.height &&
     y < below;
   const place = isMet ? top + below - y : top;

@@ -121,6 +121,17 @@ export function paintedExtent(group: unknown, of: "all" | "text" = "all"): Layou
   return extent(group as Element, (el) => of === "all" || typeof el.style?.text === "string");
 }
 
+/** The boxes in surface pixels of each element that a component paints, or of its texts alone. */
+export function paintedExtents(group: unknown, of: "all" | "text" = "all"): LayoutRect[] {
+  const boxes: LayoutRect[] = [];
+  (group as Group).traverse((el) => {
+    if (of === "text" && typeof el.style?.text !== "string") return;
+    const box = el.isGroup ? null : extent(el);
+    if (box) boxes.push(box);
+  });
+  return boxes;
+}
+
 /** The extent of a component's view, or null when it is hidden or absent. */
 function componentExtent(
   chart: Chart,

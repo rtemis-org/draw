@@ -514,7 +514,8 @@ pairs_height <- function(n_variables) {
 #' @param title Optional Character: Chart title.
 #' @param theme Optional [Theme]: Theme override.
 #' @param margins Optional Named numeric vector or named list: Plot margins in
-#'   pixels for any of `"top"`, `"right"`, `"bottom"`, `"left"`.
+#'   pixels for any of `"top"`, `"right"`, `"bottom"`, `"left"`. See
+#'   [draw_line()].
 #' @param width Optional Character or Numeric: Widget width.
 #' @param height Optional Character or Numeric: Widget height. `NULL` takes 130
 #'   pixels per variable, at least 400.
@@ -543,7 +544,7 @@ draw_pairs <- function(
   pad = DEFAULT_PAD,
   title = NULL,
   theme = NULL,
-  margins = DEFAULT_MARGINS,
+  margins = NULL,
   width = NULL,
   height = NULL,
   element_id = NULL,

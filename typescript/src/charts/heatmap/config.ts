@@ -6,7 +6,7 @@ import {
 } from "../../shared/category.ts";
 import { colorRamp, dark3, divergingRamp } from "../../shared/color.ts";
 import { ddSci, escapeHtml } from "../../shared/format.ts";
-import type { MarginMembers } from "../../shared/layout.ts";
+import { type MarginMembers, withAutoTop } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { progressive } from "../../shared/progressive.ts";
 import { asArray, type ColumnNames } from "../../shared/source.ts";
@@ -709,6 +709,7 @@ export function buildHeatmapOption(
         }
       : { left: m.left, right: m.right, top: m.top, bottom: m.bottom, containLabel: false },
   );
+  withAutoTop(grids[0] as object, typeof config.margin_top !== "number");
   xAxes.push(dendro ? { ...colAxis, gridIndex: hmIndex } : colAxis);
   yAxes.push(dendro ? { ...rowAxis, gridIndex: hmIndex } : rowAxis);
   const heatmapIndex = series.length;

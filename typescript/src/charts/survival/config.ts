@@ -1,6 +1,7 @@
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { channelsOf } from "../../shared/color.ts";
 import { ddSci, formatNumber } from "../../shared/format.ts";
+import { withAutoTop } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { progressive } from "../../shared/progressive.ts";
 import { asArray, type ColumnNames } from "../../shared/source.ts";
@@ -459,13 +460,13 @@ export function buildSurvivalOption(
   if (config.risk_table && !risk) {
     throw new Error("Supply risk records to draw the number-at-risk table.");
   }
-  const grid = {
+  const grid = withAutoTop({
     left: GRID_LEFT,
     right: 30,
     top: config.title ? 50 : 25,
     bottom: 60,
     containLabel: false,
-  };
+  });
   if (risk) {
     if (
       risk.counts.length !== curves.length ||

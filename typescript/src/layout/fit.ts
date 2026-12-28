@@ -15,9 +15,11 @@ import { fitPairs } from "../charts/pairs/fit.ts";
 import { fitPieLabels } from "../charts/pie/fit.ts";
 import { fitSankey } from "../charts/sankey/fit.ts";
 import { fitRiskNames, fitSurvivalLabels } from "../charts/survival/fit.ts";
+import { HEADER_GAP } from "../shared/layout.ts";
 import { aspectGrid, fitAspectAxes } from "./aspect.ts";
 import { fitCategoryLabels, fitEndpointLabels, fitTimeTicks, fitValueTicks } from "./axes.ts";
 import { fitCaption } from "./caption.ts";
+import { boxHeader, fitHeader, type HeaderHint, wrapLegend } from "./header.ts";
 import { heatmapLabels } from "./heatmap.ts";
 import { holdSeries } from "./hold.ts";
 import {
@@ -31,6 +33,7 @@ import {
 } from "./keys.ts";
 import { layoutLegend } from "./legend.ts";
 import { fitMargins, narrowedAspect } from "./margins.ts";
+import { paintedExtent } from "./measure.ts";
 import { centerColorScales, layoutColorScale } from "./scales.ts";
 import { fitSteps, hasUnfittedSteps } from "./steps.ts";
 import { fitSymbolsAndKeys } from "./symbols.ts";
@@ -50,6 +53,11 @@ export interface FitHints {
   readonly aspect?: AspectHint | null;
   /** An A3 diagram's glyph sizes, from `a3SurfaceHints()`, with the host's grid and height flags. */
   readonly a3?: A3FitHints | null;
+  /**
+   * What the host's user sets of the space around the header. Unset, the margins
+   * of a host without legend members stay as built.
+   */
+  readonly header?: HeaderHint | null;
 }
 
 /** A chart's legend members, as its config sets them. */
@@ -79,7 +87,7 @@ export interface FitContext {
    * the option puts it and its row aligns with the plot area.
    */
   readonly members?: FitLegendMembers | null;
-  /** Where the keys of a scatter chart sit, for a host without legend members; unset, right of the plot. */
+  /** Where the keys of a scatter chart sit; unset, at the members' position, or right of the plot without members. */
   readonly placement?: KeyPlacement | null;
   /** The surface's height is fixed; an unbounded surface takes that of an A3 diagram or of square heatmap cells. */
   readonly bounded?: boolean;
@@ -108,6 +116,8 @@ export const FIT_EVENTS = Object.freeze([
 
 /** Chart types whose legend and grid only their own fit lays out. */
 const OWN_LAYOUT = new Set(["a3"]);
+/** Chart types with a plotting area whose own fit places the title beside a toolbar. */
+const OWN_HEADER = new Set(["gantt"]);
 
 /**
  * Fits a drawn chart to its surface. With legend members: the margins
@@ -123,21 +133,40 @@ const OWN_LAYOUT = new Set(["a3"]);
  * (`fitCategoryLabels()`), a heatmap the margins of its labels and the values
  * that fit its cells (`heatmapLabels()`), the symbols of a scatter chart's `size` a largest
  * diameter by the plot's width, unless `point_size` is set, and a step line the
- * path that keeps its corners (`fitSteps()`), and a title the edges or the
- * middle of the plotting area (`fitTitle()`). Call after `setOption` and after a
+ * path that keeps its corners (`fitSteps()`), a title the edges or the
+ * middle of the plotting area (`fitTitle()`), and the plot the top margin of its
+ * header (`fitHeader()`). Call after `setOption` and after a
  * resize, outside ECharts' own render pass. Without members, an A3 diagram's
  * hints run the A3 fit and nothing else.
  */
 export function fit(echarts: FitECharts, chart: FitChart, context: FitContext): FitResult {
+  const isBox =
+    !hasPlotEdges(chart, context.type) &&
+    !OWN_LAYOUT.has(context.type ?? "") &&
+    !context.option.grid3D &&
+    typeof (chart as { getViewOfSeriesModel?: unknown }).getViewOfSeriesModel === "function";
+  const header = isBox ? boxHeader(chart, context) : null;
+  header?.reset();
   const { height } = holdSeries(chart, () => layOut(echarts, chart, context));
-  if (!hasPlotEdges(chart, context.type)) titleAndLegend(echarts, chart, context, false);
+  if (!hasPlotEdges(chart, context.type)) {
+    titleAndLegend(echarts, chart, context, false);
+    // The layout placed a legend of the members by a title at the edge of the surface.
+    if (isTitleMet(chart, context)) {
+      holdSeries(chart, () => layOut(echarts, chart, context));
+      titleAndLegend(echarts, chart, context, false);
+    }
+    header?.drop();
+  }
   // The end of the layout draws the series, whose elements the steps change.
   fitSteps(chart);
   return { state: fitState(chart), ...(height === undefined ? {} : { height }) };
 }
 
-/** The most passes a fit takes: each one places the keys beside the plot that the last ticks left. */
-const MAX_PASSES = 3;
+/**
+ * The most passes a fit takes: each one places the keys beside the plot that
+ * the last ticks left, and the plot under the header that the last pass left.
+ */
+const MAX_PASSES = 5;
 
 /**
  * Lays the chart out and then sets the ticks its width holds. The tick labels
@@ -153,11 +182,17 @@ function layOut(
   const instance = chart as any;
   const { members, option } = context;
   const heatmap = heatmapLabels(echarts, instance, context);
+  const isPlaced = hasPlotEdges(instance, context.type) && !OWN_HEADER.has(context.type ?? "");
+  const header = isPlaced ? fitHeader(instance, context) : null;
   let height: number | undefined;
   for (let pass = 0; pass < MAX_PASSES; pass++) {
-    const sized = heatmap?.size() ?? { context };
-    if (members) height = fitWithMembers(echarts, chart, sized.context, members);
-    else fitWithoutMembers(echarts, chart, sized.context);
+    const sized: { context: FitContext; height?: number } = heatmap?.size(
+      header ? header.shift.top + header.shift.bottom : 0,
+    ) ?? { context };
+    const current = header?.apply(sized.context) ?? sized.context;
+    if (members) {
+      height = fitWithMembers(echarts, chart, current, members, header?.shift.bottom ?? 0);
+    } else fitWithoutMembers(echarts, chart, current);
     height = sized.height ?? height;
     const placed = plotArea(instance);
     fitTimeTicks(instance, { option });
@@ -165,12 +200,34 @@ function layOut(
     fitBinTicks(instance, { option });
     if (members) fitValueTicks(instance, { option });
     const isAgain = heatmap?.place() ?? false;
-    if (!isAgain && plotArea(instance) === placed) break;
+    if (header) titleAndLegend(echarts, instance, context, true);
+    const isSettled = header?.settle() ?? true;
+    if (!isAgain && isSettled && plotArea(instance) === placed) break;
   }
   if (members) fitEndpointLabels(instance, { option });
   fitSurvivalLabels(echarts, instance, { option });
   if (hasPlotEdges(instance, context.type)) titleAndLegend(echarts, instance, context, true);
+  header?.drop();
   return { height };
+}
+
+/** Whether the title of a chart without a plotting area runs into a legend that the members place. */
+function isTitleMet(chart: FitChart, { members }: FitContext): boolean {
+  // biome-ignore lint/suspicious/noExplicitAny: the steps read ECharts' untyped model API.
+  const instance = chart as any;
+  if (!members?.position || typeof instance.getViewOfComponentModel !== "function") return false;
+  const [title, legend] = ["title", "legend"].map((type) => {
+    const model = instance.getModel().getComponent(type);
+    return model ? paintedExtent(instance.getViewOfComponentModel(model).group) : null;
+  });
+  return Boolean(
+    title &&
+      legend &&
+      title.x < legend.x + legend.width + HEADER_GAP &&
+      legend.x < title.x + title.width + HEADER_GAP &&
+      title.y < legend.y + legend.height &&
+      legend.y < title.y + title.height,
+  );
 }
 
 /** Places the title, and then a legend that the title meets, for a host that places the legend itself. */
@@ -214,17 +271,19 @@ function fitWithoutMembers(echarts: FitECharts, chart: FitChart, context: FitCon
     } else {
       placeColorScale(chart, { option });
     }
+    if (context.hints?.header) wrapLegend(instance, { option });
     fitLegend(chart, { option });
     if (type === "pairs") fitPairs(echarts, chart, { option });
   }
 }
 
-/** The layout at a host's legend members. Returns the height an A3 diagram takes, if any. */
+/** The layout at a host's legend members, with `under` pixels more below the plot. Returns the height an A3 diagram takes, if any. */
 function fitWithMembers(
   echarts: FitECharts,
   chart: FitChart,
   context: FitContext,
   members: FitLegendMembers,
+  under: number,
 ): number | undefined {
   // biome-ignore lint/suspicious/noExplicitAny: the steps read ECharts' untyped model API.
   const instance = chart as any;
@@ -258,6 +317,7 @@ function fitWithMembers(
   // area the legend aligns with, so they are set before the legend is laid
   // out and again after it changes the axis lengths.
   fitEndpointLabels(instance, { option });
+  wrapLegend(instance, { option, members });
   layoutLegend(echarts, instance, {
     // The first grid of a pairs chart is its plotting area; fitPairs() places
     // the cells in what the legend leaves of it.
@@ -269,6 +329,8 @@ function fitWithMembers(
     target: members.target ?? null,
     aspect: aspect ?? null,
     foot,
+    offset: context.hints?.header?.offset ?? 0,
+    under,
   });
   if (type === "pairs") fitPairs(echarts, instance, { option });
   fitPieLabels(echarts, instance, { option });
@@ -279,7 +341,7 @@ function fitWithMembers(
     });
     fitSymbolsAndKeys(echarts, chart, {
       option: aspect ? { ...option, grid: aspectGrid(option, aspect) } : option,
-      placement: keyPlacement(members.position, members.placement, hasLegend),
+      placement: context.placement ?? keyPlacement(members.position, members.placement, hasLegend),
       foot,
       ...(aspect ? { afterReserve: () => fitAspectAxes(instance, aspect) } : {}),
     });

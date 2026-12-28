@@ -1,6 +1,6 @@
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { formatNumber } from "../../shared/format.ts";
-import { axisZoom, xyZoom } from "../../shared/layout.ts";
+import { axisZoom, withAutoTop, xyZoom } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { calcLimits } from "../../shared/limits.ts";
 import { progressive } from "../../shared/progressive.ts";
@@ -416,6 +416,7 @@ export function buildSignificanceOption(
     top: config.margin_top ?? (note ? 70 : 42),
     bottom: config.margin_bottom ?? (legend ? 68 : 40),
   };
+  withAutoTop(grid, config.margin_top == null);
   const zoom = config.zoom ?? false;
   const xyZoomed = zoom && volcano ? xyZoom(true) : null;
   const dataZoom = zoom ? (volcano ? xyZoomed?.dataZoom : axisZoom("x", grid)) : undefined;

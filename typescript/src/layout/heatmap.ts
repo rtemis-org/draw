@@ -19,8 +19,11 @@ const list = (value: unknown) => ([value ?? []] as unknown[]).flat() as LooseOpt
 
 /** The two steps of a heatmap's labels around the layout of its cells. */
 export interface HeatmapLabels {
-  /** Sets the margins of the labels; returns the context, and the height of an unbounded surface. */
-  size(): { context: FitContext; height?: number };
+  /**
+   * Sets the margins of the labels; returns the context, and the height of an
+   * unbounded surface, whose margins above and below the cells are `extra` pixels deeper.
+   */
+  size(extra?: number): { context: FitContext; height?: number };
   /**
    * Labels the cells that the layout placed. True where the column labels do
    * not fit level: the layout then runs again with room for turned ones.
@@ -74,7 +77,7 @@ export function heatmapLabels(
     chart.setOption({ [kind]: [...before, { axisLabel: label }] });
   };
 
-  const size = () => {
+  const size = (extra = 0) => {
     const width: number = chart.getWidth();
     const isFree = context.bounded === false && hints.squareCells === true;
     const room = (extent: number) => Math.min(LABEL_ROOM, extent * LABEL_SHARE);
@@ -110,7 +113,7 @@ export function heatmapLabels(
     let height: number | undefined;
     const { leftPx = 0, rightPx = 0, topPx = 0, botPx = 0, nRows = 1, nCols = 1 } = heatmap;
     if (isFree && width > leftPx + rightPx) {
-      height = Math.round((nRows * (width - leftPx - rightPx)) / nCols + topPx + botPx);
+      height = Math.round((nRows * (width - leftPx - rightPx)) / nCols + topPx + botPx + extra);
       if (height !== chart.getHeight()) resizeSurface(chart, { width, height });
     }
     return {

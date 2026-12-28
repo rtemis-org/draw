@@ -834,9 +834,11 @@ is_time_axis <- function(x) {
 #'   double-click resets the view.
 #' @param margins Optional Named numeric vector or named list: Plot margins in
 #'   pixels for any of `"top"`, `"right"`, `"bottom"`, `"left"`, e.g.
-#'   `c(left = 80, right = 20)`. With none given, every side is 36 pixels;
+#'   `c(left = 80, right = 20)`. With none given, every side is 36 pixels, and
+#'   down to 8 on a chart narrower than 600 or lower than 300 pixels;
 #'   otherwise only the sides given are fixed. The grid's outer bounds hold the
-#'   axis labels and names.
+#'   axis labels and names. Unless `top` is given, the plot begins 12 pixels
+#'   below the title and a legend at the top.
 #' @param width Optional Character or Numeric: Widget width.
 #' @param height Optional Character or Numeric: Widget height.
 #' @param element_id Optional Character: Explicit DOM element ID for the widget
@@ -896,7 +898,7 @@ draw_line <- function(
   title = NULL,
   theme = NULL,
   zoom = FALSE,
-  margins = DEFAULT_MARGINS,
+  margins = NULL,
   width = NULL,
   height = NULL,
   element_id = NULL,
@@ -1405,7 +1407,7 @@ draw_bar <- function(
   ylab = NULL,
   title = NULL,
   theme = NULL,
-  margins = DEFAULT_MARGINS,
+  margins = NULL,
   width = NULL,
   height = NULL,
   element_id = NULL,
@@ -1645,7 +1647,7 @@ draw_density <- function(
   ylab = NULL,
   title = NULL,
   theme = NULL,
-  margins = DEFAULT_MARGINS,
+  margins = NULL,
   width = NULL,
   height = NULL,
   verbosity = 1L,
@@ -1794,7 +1796,7 @@ draw_histogram <- function(
   ylab = NULL,
   title = NULL,
   theme = NULL,
-  margins = DEFAULT_MARGINS,
+  margins = NULL,
   width = NULL,
   height = NULL,
   element_id = NULL,

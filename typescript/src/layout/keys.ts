@@ -271,6 +271,11 @@ export function sizeKeyOf(option: Record<string, unknown>): SizeKeySpec | undefi
   return info?.sizeKey;
 }
 
+/** Whether a built option draws the keys of a scatter chart: a color scale or a size key. */
+export function hasKeys(option: Record<string, unknown>): boolean {
+  return [option.visualMap ?? []].flat().length > 0 || sizeKeyOf(option) !== undefined;
+}
+
 /** The side each chart's keys took space on, so a later pass can return it. */
 const reserved = new WeakMap<object, KeyPlacement["side"]>();
 
@@ -731,7 +736,9 @@ export function fitLegend(
     drawn !== null && drawn.y < area.y + area.height && drawn.y + drawn.height > area.y;
   if (authored.orient === "vertical" && isBeside) return;
   const width = chart.getWidth();
-  const legendWidth = view.group.getBoundingRect().width;
+  const { width: entries } = view.group.getBoundingRect();
+  // The bounds of a legend that turns pages hold the entries of every page.
+  const legendWidth = model.get("type") === "scroll" ? Math.min(entries, area.width) : entries;
   const anchor =
     authored.right !== undefined && authored.right !== null && authored.left === undefined
       ? "right"

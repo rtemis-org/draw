@@ -150,7 +150,9 @@ describe.skipIf(!echarts)("the labels of a drawn survival chart", () => {
         for (const other of labels.slice(i + 1)) expect(isOver(box, other.box)).toBe(false);
       });
       for (const { text, box } of labels.filter((label) => label.text.endsWith("%"))) {
-        expect({ width, text, over: lines(chart).filter((line) => isOver(box, line)) }).toEqual({
+        // The box holds a blank pixel above and below the digits.
+        const digits = { ...box, y: box.y + 1, height: box.height - 2 };
+        expect({ width, text, over: lines(chart).filter((line) => isOver(digits, line)) }).toEqual({
           width,
           text,
           over: [],

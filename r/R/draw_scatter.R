@@ -143,7 +143,8 @@
 #' @param title Optional Character: Chart title.
 #' @param theme Optional [Theme]: Theme override.
 #' @param margins Optional Named numeric vector or named list: Plot margins in
-#'   pixels for any of `"top"`, `"right"`, `"bottom"`, `"left"`.
+#'   pixels for any of `"top"`, `"right"`, `"bottom"`, `"left"`. See
+#'   [draw_line()].
 #' @param width Optional Character or Numeric: Widget width.
 #' @param height Optional Character or Numeric: Widget height.
 #' @param element_id Optional Character: Explicit DOM element ID for the widget
@@ -197,7 +198,7 @@ draw_scatter <- function(
   ylab = NULL,
   title = NULL,
   theme = NULL,
-  margins = DEFAULT_MARGINS,
+  margins = NULL,
   width = NULL,
   height = NULL,
   element_id = NULL,
@@ -324,7 +325,7 @@ scatter_request <- function(
   xlab = NULL,
   ylab = NULL,
   title = NULL,
-  margins = DEFAULT_MARGINS,
+  margins = NULL,
   zoom = FALSE,
   legend_position = "top",
   legend_placement = "outside",
@@ -364,10 +365,9 @@ scatter_request <- function(
     square,
     equal_axes
   )
-  if (
-    (isTRUE(square) || isTRUE(equal_axes)) &&
-      any(vapply(margin, is.null, logical(1)))
-  ) {
+  # Without a margin, every side takes the default in pixels.
+  unset <- vapply(margin, is.null, logical(1))
+  if ((isTRUE(square) || isTRUE(equal_axes)) && any(unset) && !all(unset)) {
     abort(
       "`square` and `equal_axes` need all four margins in pixels; set ",
       "`margins = c(top = , right = , bottom = , left = )`.",

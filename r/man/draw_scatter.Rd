@@ -24,7 +24,7 @@ draw_scatter(
   ylab = NULL,
   title = NULL,
   theme = NULL,
-  margins = DEFAULT_MARGINS,
+  margins = NULL,
   width = NULL,
   height = NULL,
   element_id = NULL,
@@ -118,7 +118,8 @@ the column name of a one-column data frame \code{y}.}
 \item{theme}{Optional \link{Theme}: Theme override.}
 
 \item{margins}{Optional Named numeric vector or named list: Plot margins in
-pixels for any of \code{"top"}, \code{"right"}, \code{"bottom"}, \code{"left"}.}
+pixels for any of \code{"top"}, \code{"right"}, \code{"bottom"}, \code{"left"}. See
+\code{\link[=draw_line]{draw_line()}}.}
 
 \item{width}{Optional Character or Numeric: Widget width.}
 

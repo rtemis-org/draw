@@ -329,7 +329,7 @@ method(compile, DensityConfig) <- function(
     ylab = config@ylab,
     title = config@title,
     caption = config@caption,
-    margins = config_margins(config) %||% DEFAULT_MARGINS,
+    margins = config_margins(config),
     zoom = config@zoom,
     legend_position = config@legend_position,
     legend_placement = config@legend_placement,

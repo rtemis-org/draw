@@ -241,6 +241,130 @@ var RtemisDraw = (() => {
     return { title: title ? [title, line] : [line] };
   }
 
+  // src/shared/layout.ts
+  var DEFAULT_MARGIN = 36;
+  var DEFAULT_MARGINS = Symbol("default margins");
+  function hasDefaultMargins(grid) {
+    return DEFAULT_MARGINS in grid;
+  }
+  var HEADER_GAP = 12;
+  var HEADER_TOP = 6;
+  var AUTO_TOP = Symbol("top margin of the header");
+  function withAutoTop(grid, isAuto = true) {
+    return isAuto ? Object.assign(grid, { [AUTO_TOP]: true }) : grid;
+  }
+  function hasAutoTop(grid) {
+    return AUTO_TOP in grid;
+  }
+  var LEAST_MARGIN = 8;
+  var NARROW_WIDTH = 300;
+  var FULL_WIDTH = 600;
+  var SHORT_HEIGHT = 150;
+  var FULL_HEIGHT = 300;
+  function marginBetween(extent3, from, to) {
+    const within = Math.max(0, Math.min(1, (extent3 - from) / (to - from)));
+    return Math.round(LEAST_MARGIN + within * (DEFAULT_MARGIN - LEAST_MARGIN));
+  }
+  function sideMargin(width) {
+    return marginBetween(width, NARROW_WIDTH, FULL_WIDTH);
+  }
+  function endMargin(height) {
+    return marginBetween(height, SHORT_HEIGHT, FULL_HEIGHT);
+  }
+  var TIME_AXIS_LABEL = Object.freeze({
+    showMinLabel: false,
+    showMaxLabel: false,
+    hideOverlap: true
+  });
+  var AXIS_LABEL_INSET_EM = 0.09;
+  function axisLabelInset(fontSize) {
+    return fontSize * AXIS_LABEL_INSET_EM;
+  }
+  var SIDES = ["top", "right", "bottom", "left"];
+  function cartesianGrid(config, axisNames) {
+    const set = SIDES.filter((side) => typeof config[`margin_${side}`] === "number");
+    const grid = {};
+    for (const side of SIDES) {
+      const value = config[`margin_${side}`];
+      if (set.length === 0) grid[side] = DEFAULT_MARGIN;
+      else if (typeof value === "number") grid[side] = value;
+    }
+    if (set.length === 0) grid[DEFAULT_MARGINS] = true;
+    grid.outerBoundsMode = "same";
+    grid.outerBoundsContain = axisNames ? "all" : "axisLabel";
+    return withAutoTop(grid, !set.includes("top"));
+  }
+  var ZOOM_SLIDER_ID = "rtemis-zoom-slider";
+  var SLIDER_SIZE = 30;
+  var SLIDER_HANDLE = 7;
+  var SLIDER_GAP = 8;
+  function axisZoom(axis, grid, options = {}) {
+    const side = axis === "x" ? "bottom" : "right";
+    const current = grid[side];
+    const margin = typeof current === "number" ? current : axis === "x" ? 80 : 15;
+    const index = axis === "x" ? { xAxisIndex: 0 } : { yAxisIndex: 0 };
+    grid[side] = margin + SLIDER_HANDLE + SLIDER_SIZE + SLIDER_GAP;
+    return [
+      {
+        type: "slider",
+        id: ZOOM_SLIDER_ID,
+        start: 0,
+        end: 100,
+        ...index,
+        ...options,
+        [side]: margin + SLIDER_HANDLE,
+        ...axis === "x" ? { height: SLIDER_SIZE } : { width: SLIDER_SIZE }
+      },
+      { type: "inside", ...index, ...options, zoomOnMouseWheel: "shift", moveOnMouseMove: true }
+    ];
+  }
+  function placeZoomSlider(option) {
+    const zooms = [option.dataZoom ?? []].flat();
+    const slider = zooms.find((z) => z?.id === ZOOM_SLIDER_ID);
+    const grid = [option.grid ?? []].flat()[0];
+    if (!slider || !grid) return;
+    const side = slider.yAxisIndex !== void 0 ? "right" : "bottom";
+    const current = grid[side];
+    const margin = typeof current === "number" ? current : side === "bottom" ? 80 : 15;
+    slider[side] = margin + SLIDER_HANDLE;
+    grid[side] = margin + SLIDER_HANDLE + SLIDER_SIZE + SLIDER_GAP;
+  }
+  function xyZoom(boxZoom) {
+    const inside = (index) => ({
+      type: "inside",
+      ...index,
+      filterMode: "none",
+      zoomOnMouseWheel: "shift",
+      moveOnMouseMove: true
+    });
+    return {
+      dataZoom: [inside({ xAxisIndex: 0 }), inside({ yAxisIndex: 0 })],
+      toolbox: {
+        show: true,
+        right: 12,
+        top: 8,
+        itemSize: 14,
+        showTitle: false,
+        iconStyle: { borderColor: "#808080" },
+        emphasis: { iconStyle: { borderColor: "#3F6FB5" } },
+        feature: {
+          ...boxZoom ? {
+            dataZoom: {
+              filterMode: "none",
+              brushStyle: {
+                color: "rgba(128,128,128,0.2)",
+                borderColor: "rgba(128,128,128,0.6)",
+                borderWidth: 1
+              },
+              title: { zoom: "Box zoom", back: "Undo zoom" }
+            }
+          } : {},
+          restore: { title: "Reset" }
+        }
+      }
+    };
+  }
+
   // src/theme/tokens.ts
   var A3_THEME_MEMBERS = Object.freeze([
     "region_palette",
@@ -501,6 +625,7 @@ var RtemisDraw = (() => {
       textStyle,
       title: {
         left: tokens.title_position ?? "left",
+        top: HEADER_TOP,
         // `fitTitle()` reads it.
         rtemisAlignTo: tokens.title_align_to ?? "plot_area",
         // The text is as far from the edge as that of a caption.
@@ -970,7 +1095,7 @@ var RtemisDraw = (() => {
     const enableAnimation = options.enableAnimation ?? true;
     const animationDuration = options.animationDuration ?? 220;
     const animationDurationUpdate = options.animationDurationUpdate ?? 140;
-    const titleTop = resolveA3TitleTop(options);
+    const titleTop2 = resolveA3TitleTop(options);
     const titleMarginTop = resolveA3TitleMarginTop(options);
     const series = [];
     const annotationsByPosition = /* @__PURE__ */ new Map();
@@ -1232,7 +1357,7 @@ var RtemisDraw = (() => {
       ...options.title ? {
         title: {
           text: options.title,
-          top: titleTop
+          top: titleTop2
         }
       } : {},
       grid: {
@@ -1671,121 +1796,6 @@ var RtemisDraw = (() => {
   var CATEGORY_LABEL_ANGLE = 90;
   function categoryLabels({ category_label_angle: angle }) {
     return angle == null || angle === CATEGORY_LABEL_ANGLE ? {} : { rtemisLabelAngle: angle };
-  }
-
-  // src/shared/layout.ts
-  var DEFAULT_MARGIN = 36;
-  var DEFAULT_MARGINS = Symbol("default margins");
-  function hasDefaultMargins(grid) {
-    return DEFAULT_MARGINS in grid;
-  }
-  var LEAST_MARGIN = 8;
-  var NARROW_WIDTH = 300;
-  var FULL_WIDTH = 600;
-  var SHORT_HEIGHT = 150;
-  var FULL_HEIGHT = 300;
-  function marginBetween(extent3, from, to) {
-    const within = Math.max(0, Math.min(1, (extent3 - from) / (to - from)));
-    return Math.round(LEAST_MARGIN + within * (DEFAULT_MARGIN - LEAST_MARGIN));
-  }
-  function sideMargin(width) {
-    return marginBetween(width, NARROW_WIDTH, FULL_WIDTH);
-  }
-  function endMargin(height) {
-    return marginBetween(height, SHORT_HEIGHT, FULL_HEIGHT);
-  }
-  var TIME_AXIS_LABEL = Object.freeze({
-    showMinLabel: false,
-    showMaxLabel: false,
-    hideOverlap: true
-  });
-  var AXIS_LABEL_INSET_EM = 0.09;
-  function axisLabelInset(fontSize) {
-    return fontSize * AXIS_LABEL_INSET_EM;
-  }
-  var SIDES = ["top", "right", "bottom", "left"];
-  function cartesianGrid(config, axisNames) {
-    const set = SIDES.filter((side) => typeof config[`margin_${side}`] === "number");
-    const grid = {};
-    for (const side of SIDES) {
-      const value = config[`margin_${side}`];
-      if (set.length === 0) grid[side] = DEFAULT_MARGIN;
-      else if (typeof value === "number") grid[side] = value;
-    }
-    if (set.length === 0) grid[DEFAULT_MARGINS] = true;
-    grid.outerBoundsMode = "same";
-    grid.outerBoundsContain = axisNames ? "all" : "axisLabel";
-    return grid;
-  }
-  var ZOOM_SLIDER_ID = "rtemis-zoom-slider";
-  var SLIDER_SIZE = 30;
-  var SLIDER_HANDLE = 7;
-  var SLIDER_GAP = 8;
-  function axisZoom(axis, grid, options = {}) {
-    const side = axis === "x" ? "bottom" : "right";
-    const current = grid[side];
-    const margin = typeof current === "number" ? current : axis === "x" ? 80 : 15;
-    const index = axis === "x" ? { xAxisIndex: 0 } : { yAxisIndex: 0 };
-    grid[side] = margin + SLIDER_HANDLE + SLIDER_SIZE + SLIDER_GAP;
-    return [
-      {
-        type: "slider",
-        id: ZOOM_SLIDER_ID,
-        start: 0,
-        end: 100,
-        ...index,
-        ...options,
-        [side]: margin + SLIDER_HANDLE,
-        ...axis === "x" ? { height: SLIDER_SIZE } : { width: SLIDER_SIZE }
-      },
-      { type: "inside", ...index, ...options, zoomOnMouseWheel: "shift", moveOnMouseMove: true }
-    ];
-  }
-  function placeZoomSlider(option) {
-    const zooms = [option.dataZoom ?? []].flat();
-    const slider = zooms.find((z) => z?.id === ZOOM_SLIDER_ID);
-    const grid = [option.grid ?? []].flat()[0];
-    if (!slider || !grid) return;
-    const side = slider.yAxisIndex !== void 0 ? "right" : "bottom";
-    const current = grid[side];
-    const margin = typeof current === "number" ? current : side === "bottom" ? 80 : 15;
-    slider[side] = margin + SLIDER_HANDLE;
-    grid[side] = margin + SLIDER_HANDLE + SLIDER_SIZE + SLIDER_GAP;
-  }
-  function xyZoom(boxZoom) {
-    const inside = (index) => ({
-      type: "inside",
-      ...index,
-      filterMode: "none",
-      zoomOnMouseWheel: "shift",
-      moveOnMouseMove: true
-    });
-    return {
-      dataZoom: [inside({ xAxisIndex: 0 }), inside({ yAxisIndex: 0 })],
-      toolbox: {
-        show: true,
-        right: 12,
-        top: 8,
-        itemSize: 14,
-        showTitle: false,
-        iconStyle: { borderColor: "#808080" },
-        emphasis: { iconStyle: { borderColor: "#3F6FB5" } },
-        feature: {
-          ...boxZoom ? {
-            dataZoom: {
-              filterMode: "none",
-              brushStyle: {
-                color: "rgba(128,128,128,0.2)",
-                borderColor: "rgba(128,128,128,0.6)",
-                borderWidth: 1
-              },
-              title: { zoom: "Box zoom", back: "Undo zoom" }
-            }
-          } : {},
-          restore: { title: "Reset" }
-        }
-      }
-    };
   }
 
   // src/shared/source.ts
@@ -2890,14 +2900,14 @@ var RtemisDraw = (() => {
         itemStyle: { opacity: 1 },
         data: labels
       },
-      grid: {
+      grid: withAutoTop({
         left: 70,
         right: 24,
         top: config.title ? 50 : 25,
         bottom: 65,
         containLabel: false,
         outerBoundsMode: "none"
-      },
+      }),
       xAxis: {
         type: "value",
         name: config.xlab ?? "Mean predicted probability",
@@ -3605,14 +3615,14 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const ylab = config.ylab === void 0 ? kind.ylab : config.ylab;
     return {
       ...titleAndCaption(config.title ? { text: config.title } : null, config),
-      grid: {
+      grid: withAutoTop({
         left: 70,
         right: 24,
         top: 25 + (config.title ? 25 : 0),
         bottom: 65,
         containLabel: false,
         outerBoundsMode: "none"
-      },
+      }),
       xAxis: {
         type: "value",
         min: 0,
@@ -3687,13 +3697,15 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     return {
       ...input.common,
       legend: { show: false },
-      grid: names.map((_, i) => ({
-        left: 100,
-        right: 30,
-        top: `${8 + i * 80 / rows}%`,
-        height: `${64 / rows}%`,
-        outerBoundsMode: "none"
-      })),
+      grid: names.map(
+        (_, i) => withAutoTop({
+          left: 100,
+          right: 30,
+          top: `${8 + i * 80 / rows}%`,
+          height: `${64 / rows}%`,
+          outerBoundsMode: "none"
+        })
+      ),
       xAxis: names.map((_, i) => ({
         type: "value",
         ...input.xAxis,
@@ -4583,9 +4595,9 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     if (!(cell > 0)) return;
     const dx = (width - nCols * cell) / 2;
     const dy = (height - nRows * cell) / 2;
-    const list4 = (v) => [v ?? []].flat();
+    const list5 = (v) => [v ?? []].flat();
     const update = {
-      grid: list4(option.grid).map((grid) => {
+      grid: list5(option.grid).map((grid) => {
         const fitted = {
           ...grid,
           containLabel: false,
@@ -4599,7 +4611,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         return fitted;
       })
     };
-    const maps = list4(option.visualMap);
+    const maps = list5(option.visualMap);
     if (maps.length > 0) {
       update.visualMap = maps.map((map) => {
         const side = map.orient === "horizontal" ? "bottom" : "right";
@@ -4764,6 +4776,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         containLabel: false
       } : { left: m.left, right: m.right, top: m.top, bottom: m.bottom, containLabel: false }
     );
+    withAutoTop(grids[0], typeof config.margin_top !== "number");
     xAxes.push(dendro ? { ...colAxis, gridIndex: hmIndex } : colAxis);
     yAxes.push(dendro ? { ...rowAxis, gridIndex: hmIndex } : rowAxis);
     const heatmapIndex = series.length;
@@ -5877,6 +5890,15 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   function paintedExtent(group, of = "all") {
     return extent2(group, (el) => of === "all" || typeof el.style?.text === "string");
   }
+  function paintedExtents(group, of = "all") {
+    const boxes = [];
+    group.traverse((el) => {
+      if (of === "text" && typeof el.style?.text !== "string") return;
+      const box = el.isGroup ? null : extent2(el);
+      if (box) boxes.push(box);
+    });
+    return boxes;
+  }
   function componentExtent(chart, type, keep) {
     const model = chart.getModel().getComponent(type);
     if (!model || model.get("show") === false) return null;
@@ -6037,6 +6059,9 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const graphics = [option.graphic ?? []].flat().flatMap((g) => g.elements ?? [g]);
     const info = graphics.find((g) => g.id === SIZE_KEY_ID)?.info;
     return info?.sizeKey;
+  }
+  function hasKeys(option) {
+    return [option.visualMap ?? []].flat().length > 0 || sizeKeyOf(option) !== void 0;
   }
   var reserved = /* @__PURE__ */ new WeakMap();
   function keyPlacement(legendPosition, legendPlacement, hasLegend) {
@@ -6332,7 +6357,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const isBeside = drawn !== null && drawn.y < area.y + area.height && drawn.y + drawn.height > area.y;
     if (authored.orient === "vertical" && isBeside) return;
     const width = chart.getWidth();
-    const legendWidth = view.group.getBoundingRect().width;
+    const { width: entries } = view.group.getBoundingRect();
+    const legendWidth = model.get("type") === "scroll" ? Math.min(entries, area.width) : entries;
     const anchor = authored.right !== void 0 && authored.right !== null && authored.left === void 0 ? "right" : authored.left === "center" || authored.left === void 0 ? "center" : "left";
     const padding = model.get("padding");
     const [end, start] = Array.isArray(padding) ? [padding[1] ?? padding[0], padding[3] ?? padding[1] ?? padding[0]] : [padding ?? 0, padding ?? 0];
@@ -6884,14 +6910,14 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       (data.associations ?? []).map((a) => [JSON.stringify(a.variables), a])
     );
     const margin = (side) => config[`margin_${side}`] ?? DEFAULT_MARGIN;
-    const frame = {
+    const margins = {
       top: margin("top"),
       right: margin("right"),
       bottom: margin("bottom"),
       left: margin("left"),
       outerBoundsMode: "none"
     };
-    const grid = [frame];
+    const grid = [withAutoTop(margins, config.margin_top == null)];
     const xAxis = [];
     const yAxis = [];
     const points = [];
@@ -8618,6 +8644,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       top: config.margin_top ?? (note ? 70 : 42),
       bottom: config.margin_bottom ?? (legend ? 68 : 40)
     };
+    withAutoTop(grid, config.margin_top == null);
     const zoom = config.zoom ?? false;
     const xyZoomed = zoom && volcano ? xyZoom(true) : null;
     const dataZoom = zoom ? volcano ? xyZoomed?.dataZoom : axisZoom("x", grid) : void 0;
@@ -10963,12 +10990,13 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const anyMargin = ["top", "right", "bottom", "left"].some(
       (side) => typeof set(side) === "number"
     );
-    const grid = anyMargin ? Object.fromEntries(
+    const margins = anyMargin ? Object.fromEntries(
       ["top", "right", "bottom", "left"].flatMap((side) => {
         const v = set(side);
         return typeof v === "number" ? [[side, v]] : [];
       })
     ) : { top: config.title ? 50 : 36, right: 90, bottom: 36, left: 36 };
+    const grid = withAutoTop(margins, typeof set("top") !== "number");
     const axis = (name, labels, ticks) => ({
       type: "category",
       data: labels,
@@ -11797,13 +11825,13 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     if (config.risk_table && !risk) {
       throw new Error("Supply risk records to draw the number-at-risk table.");
     }
-    const grid = {
+    const grid = withAutoTop({
       left: GRID_LEFT,
       right: 30,
       top: config.title ? 50 : 25,
       bottom: 60,
       containLabel: false
-    };
+    });
     if (risk) {
       if (risk.counts.length !== curves.length || risk.counts.some((r) => r.length !== risk.time.length)) {
         throw new Error("Supply one risk count per curve and risk time.");
@@ -12290,10 +12318,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     };
   }
   function axisTooltip(params, rolledIndices, rolling) {
-    const list4 = [params].flat();
-    if (list4.length === 0) return "";
+    const list5 = [params].flat();
+    if (list5.length === 0) return "";
     const rows = /* @__PURE__ */ new Map();
-    for (const p of list4) {
+    for (const p of list5) {
       const y = Array.isArray(p.value) ? p.value[1] : p.value;
       if (typeof y !== "number" || !Number.isFinite(y)) continue;
       const name = p.seriesName ?? "";
@@ -12307,7 +12335,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       const summary2 = row.roll === void 0 ? "" : ` <span style="opacity:0.7">${rolling} ${value(row.roll)}</span>`;
       return `${row.marker}${escapeHtml(name)}&nbsp;&nbsp;<b>${value(row.raw)}</b>${summary2}`;
     });
-    return [escapeHtml(list4[0]?.axisValueLabel ?? ""), ...lines].join("<br/>");
+    return [escapeHtml(list5[0]?.axisValueLabel ?? ""), ...lines].join("<br/>");
   }
 
   // src/charts/choropleth/locations.ts
@@ -13398,111 +13426,6 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     return { option: next, foot, shift };
   }
 
-  // src/layout/heatmap.ts
-  var LABEL_PAD = 12;
-  var LABEL_ROOM = 200;
-  var LABEL_SHARE = 0.5;
-  var list2 = (value) => [value ?? []].flat();
-  function heatmapLabels(echarts, chart, context) {
-    const hints = context.hints?.heatmap;
-    const { labelPx } = hints ?? {};
-    if (!hints || !labelPx) return null;
-    const option = context.option;
-    const cells = () => {
-      let model;
-      chart.getModel().eachSeriesByType("heatmap", (series) => {
-        model ?? (model = series);
-      });
-      return model;
-    };
-    const axisOf = (dim) => cells().coordinateSystem.getAxis(dim);
-    const rows = measureLabels(echarts, axisOf("y").model);
-    const columns = measureLabels(echarts, axisOf("x").model);
-    const columnAxis = list2(option.xAxis).at(-1);
-    const angle = columnAxis.rtemisLabelAngle ?? CATEGORY_LABEL_ANGLE;
-    const [sin, cos] = [Math.sin(angle * Math.PI / 180), Math.cos(angle * Math.PI / 180)];
-    const side = columnAxis.position === "top" ? "top" : "bottom";
-    let turned = false;
-    const setLabel = (kind, label) => {
-      const model = axisOf(kind === "xAxis" ? "x" : "y").model;
-      if (Object.keys(label).every((key) => model.get(["axisLabel", key]) === label[key])) return;
-      const before = list2(option[kind]).slice(1).map(() => ({}));
-      chart.setOption({ [kind]: [...before, { axisLabel: label }] });
-    };
-    const size = () => {
-      const width = chart.getWidth();
-      const isFree = context.bounded === false && hints.squareCells === true;
-      const room = (extent3) => Math.min(LABEL_ROOM, extent3 * LABEL_SHARE);
-      const rowRoom = room(width);
-      const columnRoom = room(isFree ? width : chart.getHeight());
-      const depth = turned ? Math.min(columns.widest * sin + columns.height * cos, columnRoom) : columns.height;
-      const grown = (fixed, label) => fixed === null ? 0 : Math.ceil(label) + LABEL_PAD - fixed;
-      const left = grown(labelPx.left, Math.min(rows.widest, rowRoom));
-      const deep = grown(labelPx.bottom, depth);
-      const grids = list2(option.grid).map((grid) => ({
-        ...grid,
-        ...grid.width == null ? { left: grid.left + left } : {},
-        ...grid.height == null ? { [side]: grid[side] + deep } : {}
-      }));
-      const key = side === "top" ? "topPx" : "botPx";
-      const heatmap = {
-        ...hints,
-        leftPx: (hints.leftPx ?? 0) + left,
-        [key]: (hints[key] ?? 0) + deep
-      };
-      if (labelPx.left !== null) setLabel("yAxis", { width: rowRoom, overflow: "truncate" });
-      setLabel("xAxis", {
-        rotate: turned ? angle : 0,
-        ...labelPx.bottom === null || !turned ? { width: null, overflow: null } : { width: (columnRoom - columns.height * cos) / sin, overflow: "truncate" }
-      });
-      chart.setOption({ grid: grids });
-      let height;
-      const { leftPx = 0, rightPx = 0, topPx = 0, botPx = 0, nRows = 1, nCols = 1 } = heatmap;
-      if (isFree && width > leftPx + rightPx) {
-        height = Math.round(nRows * (width - leftPx - rightPx) / nCols + topPx + botPx);
-        if (height !== chart.getHeight()) resizeSurface(chart, { width, height });
-      }
-      return {
-        context: {
-          ...context,
-          option: { ...option, grid: grids },
-          hints: { ...context.hints, heatmap }
-        },
-        ...height === void 0 ? {} : { height }
-      };
-    };
-    const valuesFit = (model, data, x, y) => {
-      const font = model.getModel("label").getFont();
-      const patterns = new Set(
-        data.map((cell) => String(cell.label?.formatter ?? "").replace(/\d/g, "0"))
-      );
-      const { height } = echarts.format.getTextRect("0", font);
-      const fits = (text) => echarts.format.getTextRect(text, font).width + LEVEL_SPACE <= x;
-      return height <= y && [...patterns].every(fits);
-    };
-    const place = () => {
-      const [x, y] = [axisOf("x").getBandWidth(), axisOf("y").getBandWidth()];
-      const { interval, rotate } = placeLabels(columns, x, angle);
-      if (rotate > 0 && !turned) {
-        turned = true;
-        return true;
-      }
-      setLabel("xAxis", { interval });
-      setLabel("yAxis", { interval: y >= rows.height ? 0 : "auto" });
-      const series = list2(option.series);
-      const drawn = series.find((s) => s.type === "heatmap");
-      if (drawn.label?.show && !drawn.rtemisCellNotes) {
-        const model = cells();
-        const show = valuesFit(model, drawn.data, x, y);
-        if (model.get(["label", "show"]) !== show) {
-          chart.setOption({ series: series.map((s) => s === drawn ? { label: { show } } : {}) });
-        }
-      }
-      return false;
-    };
-    return { size, place };
-  }
-
   // src/layout/legend.ts
   var LEGEND_TITLE_ID = "rtemis-legend-title";
   function measureLegendTitle(echarts, chart, model, text, maxWidth = Number.POSITIVE_INFINITY) {
@@ -13572,7 +13495,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const left = position.endsWith("left");
     const width = chart.getWidth();
     const height = chart.getHeight();
-    const gap = 12;
+    const gap = HEADER_GAP;
+    const offset = context.offset ?? 0;
     const source = context.option;
     let models = [];
     chart.getModel().eachComponent("legend", (model) => {
@@ -13587,11 +13511,15 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     };
     const px = (value, extent3, fallback) => typeof value === "number" ? value : typeof value === "string" && value.endsWith("%") ? Number.parseFloat(value) * extent3 / 100 : fallback;
     let header = gap;
+    const above = [];
+    let titleLine = null;
     for (const type of ["title", "toolbox"]) {
       chart.getModel().eachComponent(type, (model) => {
-        const box = bounds(model);
-        if (box.width && box.height && box.y < height / 2) {
+        const box = paintedExtent(chart.getViewOfComponentModel(model).group);
+        if (box && box.y < height / 2) {
+          above.push(box);
           header = Math.max(header, box.y + box.height + gap);
+          if (type === "title") titleLine ?? (titleLine = box.y + box.height / 2);
         }
       });
     }
@@ -13648,7 +13576,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     });
     chart.setOption({ legend: legends });
     models = models.map((model) => chart.getModel().getComponent("legend", model.componentIndex));
-    const boxes = models.map(bounds);
+    const boxes = models.map((model) => {
+      const box = bounds(model);
+      return { ...box, height: box.height, width: Math.min(box.width, itemsWidth) };
+    });
     const rows = [];
     boxes.forEach((box, index) => {
       let row = rows[rows.length - 1];
@@ -13666,7 +13597,20 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       indent + Math.max(...rows.map((row) => row.width)),
       title && !inline ? title.width + 2 * title.padLeft : 0
     );
-    const extra = vertical ? legendWidth + gap : legendHeight + gap;
+    const extra = vertical ? legendWidth + gap : legendHeight + gap + (lower ? offset : 0);
+    const rowX = (w, grid2) => vertical ? inside ? right ? grid2.x + grid2.width - w - gap : grid2.x + gap : right ? width - gap - w : gap : right ? grid2.x + grid2.width - w - (inside ? gap : 0) : left ? grid2.x + (inside ? gap : 0) : grid2.x + (grid2.width - w) / 2;
+    const pad = [].concat(models[0].get("padding") ?? 5)[0];
+    const upperTop = () => {
+      const x = rowX(legendWidth, area());
+      const met = above.filter((b) => b.x < x + legendWidth + gap && x < b.x + b.width + gap);
+      if (met.length > 0) return Math.max(...met.map((b) => b.y + b.height)) + gap - pad + offset;
+      if (titleLine === null) return HEADER_TOP + offset;
+      const text = models[0].getModel("textStyle").getTextRect("Mg").height;
+      const line = Math.max(models[0].get("itemHeight"), text);
+      return Math.max(0, titleLine - lead - pad - line / 2 + offset);
+    };
+    const upper = !vertical && !lower && !inside ? upperTop() : 0;
+    const underLegend = Math.max(header, upper + legendHeight - pad + gap);
     if (!inside) {
       grids = grids.map((g) => {
         const next = { ...g };
@@ -13674,9 +13618,9 @@ ${rate(r.balancedAccuracy)}`, summary2) }
           const side = right ? "right" : "left";
           next[side] = px(g[side], width, 36) + extra;
         } else if (lower) {
-          next.bottom = px(g.bottom, height, 36) + extra;
-        } else {
-          next.top = Math.max(px(g.top, height, 36), header + extra);
+          next.bottom = px(g.bottom, height, 36) + extra + (context.under ?? 0);
+        } else if (!hasAutoTop(g)) {
+          next.top = Math.max(px(g.top, height, 36), underLegend);
         }
         return next;
       });
@@ -13689,7 +13633,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
           return {
             left: gap + (vertical && left ? extra : 0),
             right: gap + (vertical && right ? extra : 0),
-            top: header + (!vertical && !lower ? extra : 0),
+            top: !vertical && !lower ? underLegend : header,
             bottom: gap + (!vertical && lower ? extra : 0)
           };
         });
@@ -13706,9 +13650,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     }
     if (aspect) fitAspectAxes(chart, aspect);
     const grid = area();
-    let top = inside ? lower ? grid.y + grid.height - legendHeight - gap : vertical ? grid.y + (grid.height - legendHeight) / 2 : grid.y + gap : vertical ? grid.y + (grid.height - legendHeight) / 2 : lower ? height - (context.foot ?? 0) - gap - legendHeight : header;
-    const rowX = (w) => vertical ? inside ? right ? grid.x + grid.width - w - gap : grid.x + gap : right ? width - gap - w : gap : right ? grid.x + grid.width - w - (inside ? gap : 0) : left ? grid.x + (inside ? gap : 0) : grid.x + (grid.width - w) / 2;
-    const blockX = rowX(legendWidth);
+    let top = inside ? lower ? grid.y + grid.height - legendHeight - gap : vertical ? grid.y + (grid.height - legendHeight) / 2 : grid.y + gap : vertical ? grid.y + (grid.height - legendHeight) / 2 : lower ? height - (context.foot ?? 0) - gap - legendHeight - offset : upper;
+    const blockX = rowX(legendWidth, grid);
     if (title) {
       drawLegendTitle(
         chart,
@@ -13720,7 +13663,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     top += lead;
     const updates = [];
     for (const row of rows) {
-      const x = title ? blockX + indent : rowX(row.width);
+      const x = title ? blockX + indent : rowX(row.width, grid);
       for (const item of row.items) {
         updates.push({
           id: models[item.index].id,
@@ -13735,6 +13678,522 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     chart.setOption({ legend: updates });
   }
 
+  // src/layout/title.ts
+  var list2 = (value) => [value ?? []].flat();
+  var BESIDE = ["legend", "visualMap", "radar"];
+  var KEYS = [SIZE_KEY_ID, COLOR_KEY_TITLE_ID, LEGEND_TITLE_ID];
+  function hasPlotEdges(chart, type) {
+    return type !== "a3" && Boolean(chart.getModel?.().getComponent("grid"));
+  }
+  function drawnBoxes(chart, byPlot) {
+    const model = chart.getModel();
+    const boxes = [];
+    const measure = (type, of) => model.eachComponent(type, (component) => {
+      const view = chart.getViewOfComponentModel(component);
+      if (view && component.get("show") !== false) boxes.push(paintedExtent(view.group, of));
+    });
+    for (const type of BESIDE) measure(type, "all");
+    model.eachComponent("graphic", (graphic) => {
+      const elements = chart.getViewOfComponentModel(graphic)?._elMap;
+      for (const id of KEYS) {
+        const element = elements?.get(id);
+        if (element) boxes.push(paintedExtent(element));
+      }
+    });
+    if (byPlot) {
+      model.eachComponent("grid", (grid) => {
+        boxes.push(grid.coordinateSystem?.getRect() ?? null);
+      });
+      measure("yAxis", "text");
+    } else {
+      boxes.push(...seriesBoxes(chart));
+    }
+    return boxes.filter((box) => box !== null && box.width > 0);
+  }
+  function leftToGo(el, axis) {
+    for (const animator of [...el.animators ?? []].reverse()) {
+      const end = animator.getTrack?.(axis)?.keyframes?.at(-1)?.value;
+      if (typeof end === "number") return end - el[axis];
+    }
+    return 0;
+  }
+  function seriesBoxes(chart) {
+    const boxes = [];
+    chart.getModel().eachSeries((series) => {
+      const view = chart.getViewOfSeriesModel(series);
+      if (!view) return;
+      boxes.push(circleOf(series) ?? paintedExtent(view.group));
+      view.group.traverse((el) => {
+        const label = el.getTextContent?.();
+        const box = label && !label.ignore ? paintedExtent(label) : null;
+        if (box)
+          boxes.push({ ...box, x: box.x + leftToGo(label, "x"), y: box.y + leftToGo(label, "y") });
+      });
+    });
+    return boxes;
+  }
+  function contentTop(chart) {
+    const boxes = seriesBoxes(chart);
+    chart.getModel().eachComponent("radar", (radar) => {
+      boxes.push(paintedExtent(chart.getViewOfComponentModel(radar).group));
+    });
+    chart.getModel().eachSeries((series) => {
+      if (series.layoutInfo?.height > 0) boxes.push(series.layoutInfo);
+    });
+    return Math.min(...boxes.filter((box) => box !== null).map((box) => box.y));
+  }
+  function circleOf(series) {
+    const data = series.getData();
+    let circle = null;
+    for (let i = 0; i < data.count(); i++) {
+      const { cx, cy, r } = data.getItemLayout(i) ?? {};
+      if (![cx, cy, r].every(Number.isFinite) || 2 * r <= (circle?.width ?? 0)) continue;
+      circle = { x: cx - r, y: cy - r, width: 2 * r, height: 2 * r };
+    }
+    return circle;
+  }
+  function plotSpan(chart) {
+    const span = { from: Infinity, to: -Infinity };
+    chart.getModel().eachComponent("grid", (grid) => {
+      const rect = grid.coordinateSystem?.getRect();
+      if (!rect) return;
+      span.from = Math.min(span.from, rect.x);
+      span.to = Math.max(span.to, rect.x + rect.width);
+    });
+    return span.to > span.from ? span : null;
+  }
+  function fitTitle(echarts, chart, { option, byPlot }) {
+    const titles = list2(option.title);
+    if (titles.length === 0 || typeof chart.getViewOfComponentModel !== "function") return;
+    const model = chart.getModel();
+    const themed = model.getTheme?.().get(["title", "left"]);
+    const sideOf = (title) => {
+      const side = title.right == null && title.textAlign == null ? title.left ?? themed : null;
+      const isAligned = title.id !== CAPTION_ID && Boolean(title.text || title.subtext);
+      return isAligned && ["left", "center", "right"].includes(side) ? side : null;
+    };
+    if (!titles.some(sideOf)) return;
+    const surface = { x: CAPTION_MARGIN, width: chart.getWidth() - 2 * CAPTION_MARGIN };
+    const drawn = option.grid3D ? [] : drawnBoxes(chart, byPlot);
+    const boxes = drawn.length > 0 ? drawn : [surface];
+    const names = byPlot ? riskNamesEdge(echarts, chart, option) : null;
+    const west = Math.max(0, Math.min(...boxes.map((box) => box.x), names ?? Infinity));
+    const east = Math.min(chart.getWidth(), Math.max(...boxes.map((box) => box.x + box.width)));
+    const [first, last] = [CAPTION_MARGIN, chart.getWidth() - CAPTION_MARGIN];
+    const plot = byPlot ? plotSpan(chart) : null;
+    const placeOf = (side, width, toPlot) => {
+      const isWithin = plot !== null && toPlot && width <= plot.to - plot.from;
+      if (side === "left")
+        return isWithin ? plot.from : Math.min(west, Math.max(first, last - width));
+      if (side === "right") return isWithin ? plot.to : Math.max(east, first + width);
+      const middle = toPlot && plot ? (plot.from + plot.to) / 2 : chart.getWidth() / 2;
+      return width > last - first ? chart.getWidth() / 2 : Math.min(last - width / 2, Math.max(first + width / 2, middle));
+    };
+    let isMoved = false;
+    const update = titles.map((title, i) => {
+      const same = title.id === void 0 ? {} : { id: title.id };
+      const side = sideOf(title);
+      const own = model.getComponent("title", i);
+      if (!side || !own) return same;
+      const width = paintedExtent(chart.getViewOfComponentModel(own).group)?.width ?? 0;
+      const padding = own.get("padding");
+      const inset = Array.isArray(padding) ? padding[3] ?? padding[1] ?? padding[0] : padding;
+      const place = placeOf(side, width, own.get("rtemisAlignTo") !== "chart");
+      const left = place - (inset ?? 0);
+      if (Math.abs(own.get("left") - left) < 0.01 && own.get("textAlign") === side) return same;
+      isMoved = true;
+      return { ...same, left, textAlign: side };
+    });
+    if (isMoved) chart.setOption({ title: update });
+  }
+  function clearTitle(chart, { option }) {
+    const top = list2(option.legend)[0]?.top;
+    const model = chart.getModel?.();
+    const legend = model?.getComponent("legend");
+    if (typeof top !== "number" || !legend || legend.get("show") === false) return;
+    const extentOf = (component) => {
+      const view = component && chart.getViewOfComponentModel(component);
+      return view ? paintedExtent(view.group) : null;
+    };
+    const row = extentOf(legend);
+    if (!row) return;
+    const title = list2(option.title)[0]?.text ? extentOf(model.getComponent("title")) : null;
+    const y = row.y + top - legend.get("top");
+    const below = title ? title.y + title.height + HEADER_GAP : 0;
+    const isMet = title !== null && title.x < row.x + row.width + HEADER_GAP && row.x < title.x + title.width + HEADER_GAP && title.y < y + row.height && y < below;
+    const place = isMet ? top + below - y : top;
+    if (Math.abs(legend.get("top") - place) >= 0.01) chart.setOption({ legend: { top: place } });
+  }
+
+  // src/layout/header.ts
+  var LEGEND_SHARE = 1 / 3;
+  var TITLE_PADDING = 5;
+  var TOLERANCE = 0.5;
+  var list3 = (value) => [value ?? []].flat();
+  var bottomOf = (box) => box.y + box.height;
+  function wrapLegend(chart, { option, members }) {
+    const [authored] = list3(option.legend);
+    if (!authored || members && authored.type !== "scroll") return;
+    const plot = chart.getModel().getComponent("grid")?.coordinateSystem?.getRect();
+    const model = chart.getModel().getComponent("legend");
+    if (!plot || !model || model.get("show") === false) return;
+    const isVertical = authored.orient === "vertical";
+    const most = Math.floor(chart.getHeight() * LEGEND_SHARE);
+    const textStyle = model.getModel("textStyle");
+    const gap = model.get("itemGap");
+    const line = Math.max(model.get("itemHeight"), textStyle.getTextRect("Mg").height);
+    const formatter = model.get("formatter");
+    const widths = model.getData().map((item) => {
+      const name = String(item.get("name"));
+      const text = typeof formatter === "function" ? formatter(name) : name;
+      return model.get("itemWidth") + 5 + textStyle.getTextRect(text).width;
+    });
+    let rows = isVertical ? widths.length : 1;
+    if (!isVertical) {
+      let x = 0;
+      for (const width of widths) {
+        if (x > 0 && x + width > plot.width) {
+          rows += 1;
+          x = 0;
+        }
+        x += width + gap;
+      }
+    }
+    const isPaged = authored.type === "scroll" && rows * (line + gap) - gap > most;
+    const type = isPaged ? "scroll" : "plain";
+    const size = members ? {} : isVertical ? { height: type === "scroll" ? most : null } : { width: Math.round(plot.width) };
+    const isDrawn = (model.get("type") ?? "plain") === type && Object.entries(size).every(([key, value]) => (model.get(key) ?? null) === value);
+    if (isDrawn) return;
+    const { top, bottom, left, right } = model.option;
+    const selected = model.get("selected");
+    chart.setOption({ legend: { ...authored, top, bottom, left, right, selected, type, ...size } });
+  }
+  function titleTop(chart, option) {
+    const model = chart.getModel();
+    const top = list3(option.title)[0]?.top ?? model.getTheme?.().get(["title", "top"]) ?? model.getComponent("title")?.getDefaultOption?.().top;
+    return typeof top === "number" ? top : null;
+  }
+  function boxHeader(chart, { option, members }) {
+    const top = titleTop(chart, option);
+    const [authored] = list3(option.legend);
+    const isPlaced = members?.position != null;
+    const isAbove = isPlaced ? members?.placement === "outside" && String(members.position).startsWith("top") : typeof authored?.top === "number";
+    const component = (type) => chart.getModel().getComponent(type);
+    const boxOf = (type) => {
+      const model = component(type);
+      return model ? paintedExtent(chart.getViewOfComponentModel(model).group) : null;
+    };
+    const move = (title, legend) => {
+      const isMoved = (type, top2) => top2 !== null && component(type) && component(type).get("top") !== top2;
+      const update = {};
+      if (isMoved("title", title)) update.title = [{ top: title }];
+      if (isMoved("legend", legend)) update.legend = [{ top: legend }];
+      if (Object.keys(update).length > 0) chart.setOption(update);
+    };
+    return {
+      reset: () => move(top, isAbove && !isPlaced ? authored?.top : null),
+      drop: () => {
+        const legend = isAbove ? boxOf("legend") : null;
+        const boxes = [top === null ? null : boxOf("title"), legend].filter((box) => box !== null);
+        if (boxes.length === 0) return;
+        const by = contentTop(chart) - HEADER_GAP - Math.max(...boxes.map(bottomOf));
+        if (!(by > TOLERANCE) || !Number.isFinite(by)) return;
+        const above = legend ? component("legend").get("top") : null;
+        move((top ?? 0) + by, typeof above === "number" ? above + by : null);
+      }
+    };
+  }
+  function fitHeader(chart, context) {
+    const { option, members } = context;
+    const hint = context.hints?.header;
+    const grids = list3(option.grid);
+    const [first] = grids;
+    if (!first || !(members || hint)) return null;
+    const isAuto = hint != null || grids.some(hasAutoTop);
+    const gap = hint?.gap ?? HEADER_GAP;
+    const model = () => chart.getModel();
+    const position = members?.position ?? "";
+    const isOutside = members?.placement === "outside";
+    const [authored] = list3(option.legend);
+    const hasKeysAbove = hasKeys(option) && members?.target !== "visualMap" && (context.placement ? context.placement.side === "top" && !context.placement.inside : isOutside && position.startsWith("top") && drawnLegends().length === 0);
+    const isAbove = members ? isOutside && position.startsWith("top") && members.target !== "visualMap" : typeof authored?.top === "number";
+    const hasSlider = list3(option.dataZoom).some((zoom) => zoom.type === "slider");
+    const isBelow = !hasSlider && (members ? isOutside && position.startsWith("bottom") && members.target !== "visualMap" && (hint ? hint.bottom !== void 0 : hasDefaultMargins(first)) : typeof authored?.bottom === "number" && hint?.bottom !== void 0);
+    const centered = context.hints?.aspect || context.hints?.heatmap?.squareCells;
+    const px = (value, fallback) => typeof value === "number" ? value : typeof value === "string" && value.endsWith("%") ? Number.parseFloat(value) * chart.getHeight() / 100 : fallback;
+    const topOf = (grid) => context.hints?.aspect?.topPx ?? px(grid.top, DEFAULT_MARGIN);
+    const leastTop = (all) => Math.min(...all.filter((g) => g.top != null || hasAutoTop(g)).map(topOf));
+    let builtTop = leastTop(grids);
+    const shift = { top: 0, bottom: 0 };
+    function drawnLegends() {
+      const legends = [];
+      chart.getModel().eachComponent("legend", (legend) => {
+        if (legend.get("show") !== false && legend.getData().length > 0) legends.push(legend);
+      });
+      return legends;
+    }
+    const boxOf = (component) => {
+      const view = component && chart.getViewOfComponentModel(component);
+      return view ? paintedExtent(view.group) : null;
+    };
+    const isTitled = list3(option.title)[0]?.id !== CAPTION_ID;
+    const titleModel = () => isTitled ? model().getComponent("title") : null;
+    const graphicBox = (id) => {
+      const graphic = model().getComponent("graphic");
+      const element = graphic && chart.getViewOfComponentModel(graphic)?._elMap?.get(id);
+      return element ? paintedExtent(element) : null;
+    };
+    const legendTitle = () => graphicBox(LEGEND_TITLE_ID);
+    const keyBoxes = () => [
+      boxOf(model().getComponent("visualMap")),
+      graphicBox(COLOR_KEY_TITLE_ID),
+      graphicBox(SIZE_KEY_ID)
+    ];
+    const plot = () => {
+      const rects = [];
+      model().eachComponent("grid", (grid) => {
+        const rect = grid.coordinateSystem?.getRect();
+        if (rect?.width > 0) rects.push(rect);
+      });
+      const [top, bottom] = [
+        Math.min(...rects.map((r) => r.y)),
+        Math.max(...rects.map((r) => r.y + r.height))
+      ];
+      const texts = [];
+      for (const type of ["xAxis", "yAxis"]) {
+        model().eachComponent(type, (axis) => {
+          const view = chart.getViewOfComponentModel(axis);
+          if (view && axis.get("show") !== false) texts.push(...paintedExtents(view.group, "text"));
+        });
+      }
+      const above = texts.filter((box) => bottomOf(box) <= top + 1).map((box) => box.y);
+      const below = texts.filter((box) => box.y >= bottom - 1).map(bottomOf);
+      model().eachComponent({ mainType: "dataZoom", subType: "slider" }, (zoom) => {
+        const box = zoom.get("show") !== false && zoom.get("orient") !== "vertical" && boxOf(zoom);
+        if (box) below.push(bottomOf(box));
+      });
+      return { edge: top, top: Math.min(top, ...above), bottom: Math.max(bottom, ...below) };
+    };
+    const headerBoxes = () => [
+      boxOf(titleModel()),
+      ...isAbove ? [...drawnLegends().map(boxOf), legendTitle()] : [],
+      ...hasKeysAbove ? keyBoxes() : []
+    ].filter((box) => box !== null);
+    const alignTools = () => {
+      const tools = model().getComponent("toolbox");
+      const icons = boxOf(tools);
+      const top = tools?.get("top");
+      if (!icons || typeof top !== "number" || bottomOf(icons) > chart.getHeight() / 2) return;
+      const text = boxOf(titleModel());
+      const line = text ? text.y + text.height / 2 : HEADER_TOP + TITLE_PADDING + icons.height / 2;
+      const by = line - icons.y - icons.height / 2;
+      if (Math.abs(by) > TOLERANCE) chart.setOption({ toolbox: { top: top + by } });
+    };
+    const own = titleModel();
+    const authoredTop = titleTop(chart, option);
+    if (own && authoredTop !== null && own.get("top") !== authoredTop) {
+      chart.setOption({ title: [{ top: authoredTop }] });
+    }
+    if (hint && isAbove && model().getComponent("legend")?.get("top") !== authored?.top) {
+      chart.setOption({ legend: { top: authored?.top } });
+    }
+    alignTools();
+    const titled = boxOf(titleModel());
+    if (isAuto && titled) shift.top = bottomOf(titled) + gap + (hint?.top ?? 0) - builtTop;
+    const apply = (current) => {
+      const rows = list3(current.option.grid);
+      builtTop = leastTop(rows);
+      if (shift.top === 0 && shift.bottom === 0 && !hint) return current;
+      const isShared = rows.length > 1 && rows.every((g) => String(g.height).endsWith("%"));
+      const start = topOf(rows[0]);
+      const end = Math.max(...rows.map((g) => topOf(g) + px(g.height, 0)));
+      const scale = isShared ? (end - start - shift.top) / (end - start) : 1;
+      const grid = rows.map((g) => ({
+        ...withAutoTop({ ...g }, isAuto && g.top != null),
+        ...g.top != null || hasAutoTop(g) ? { top: isShared ? start + shift.top + (topOf(g) - start) * scale : topOf(g) + shift.top } : {},
+        ...isShared ? { height: px(g.height, 0) * scale } : {},
+        ...!members && typeof g.bottom === "number" && g.height == null ? { bottom: g.bottom + shift.bottom } : {}
+      }));
+      const drawn = [];
+      model().eachComponent("grid", (own2) => drawn.push(own2));
+      const isSet = grid.every(
+        (g, i) => ["top", "bottom", "height"].every((key) => g[key] == null || drawn[i]?.get(key) === g[key])
+      );
+      if (!isSet) chart.setOption({ grid });
+      const deep = (box) => box && {
+        ...box,
+        topPx: (box.topPx ?? 0) + shift.top,
+        botPx: (box.botPx ?? 0) + (members ? 0 : shift.bottom)
+      };
+      const { heatmap, aspect } = current.hints ?? {};
+      return {
+        ...current,
+        option: { ...current.option, grid: Array.isArray(current.option.grid) ? grid : grid[0] },
+        hints: {
+          ...current.hints,
+          ...heatmap ? { heatmap: deep(heatmap) } : {},
+          ...aspect ? { aspect: deep(aspect) } : {}
+        }
+      };
+    };
+    let titleLeft = titled?.x ?? 0;
+    const settle = () => {
+      if (members?.target === "visualMap") return true;
+      const left = boxOf(titleModel())?.x ?? 0;
+      const isMoved = isAbove && Math.abs(left - titleLeft) > TOLERANCE;
+      titleLeft = left;
+      const boxes = headerBoxes();
+      const drawn = plot();
+      let by = 0;
+      if (!isAuto || hasKeysAbove && centered) {
+      } else if (boxes.length > 0) {
+        const wanted = Math.max(...boxes.map(bottomOf)) + gap + (hint?.top ?? 0);
+        const top = centered ? builtTop + shift.top - (drawn.edge - drawn.top) : drawn.top;
+        by = wanted - top;
+      } else if (shift.top !== 0) by = -shift.top;
+      const legends = isBelow ? [...drawnLegends().map(boxOf), legendTitle()].filter((box) => box !== null) : [];
+      const under = legends.length > 0 ? drawn.bottom + gap + (hint?.bottom ?? 0) - Math.min(...legends.map((box) => box.y)) : 0;
+      if (Math.abs(by) <= TOLERANCE && Math.abs(under) <= TOLERANCE) return !isMoved;
+      shift.top += by;
+      shift.bottom += under;
+      return false;
+    };
+    const drop = () => {
+      if (members?.target === "visualMap" && position.startsWith("top")) return;
+      const keys = hasKeysAbove ? keyBoxes().filter((box) => box !== null) : [];
+      const boxes = keys.length > 0 ? [boxOf(titleModel())].filter((b) => b !== null) : headerBoxes();
+      if (boxes.length === 0) return;
+      const under = keys.length > 0 ? Math.min(...keys.map((box) => box.y)) : plot().top;
+      const by = under - gap - Math.max(...boxes.map(bottomOf));
+      if (!(by > TOLERANCE)) return;
+      const update = {};
+      const title = titleModel();
+      if (boxOf(title) && authoredTop !== null) update.title = [{ top: authoredTop + by }];
+      const tools = model().getComponent("toolbox");
+      const icons = boxOf(tools);
+      if (icons && typeof tools.get("top") === "number" && bottomOf(icons) < chart.getHeight() / 2) {
+        update.toolbox = { top: tools.get("top") + by };
+      }
+      if (isAbove) {
+        update.legend = drawnLegends().map((legend) => ({
+          id: legend.id,
+          top: legend.get("top") + by
+        }));
+        const heading = legendTitle();
+        if (heading) {
+          update.graphic = { elements: [{ id: LEGEND_TITLE_ID, top: heading.y + by }] };
+        }
+      }
+      chart.setOption(update);
+    };
+    return { shift, apply, settle, drop };
+  }
+
+  // src/layout/heatmap.ts
+  var LABEL_PAD = 12;
+  var LABEL_ROOM = 200;
+  var LABEL_SHARE = 0.5;
+  var list4 = (value) => [value ?? []].flat();
+  function heatmapLabels(echarts, chart, context) {
+    const hints = context.hints?.heatmap;
+    const { labelPx } = hints ?? {};
+    if (!hints || !labelPx) return null;
+    const option = context.option;
+    const cells = () => {
+      let model;
+      chart.getModel().eachSeriesByType("heatmap", (series) => {
+        model ?? (model = series);
+      });
+      return model;
+    };
+    const axisOf = (dim) => cells().coordinateSystem.getAxis(dim);
+    const rows = measureLabels(echarts, axisOf("y").model);
+    const columns = measureLabels(echarts, axisOf("x").model);
+    const columnAxis = list4(option.xAxis).at(-1);
+    const angle = columnAxis.rtemisLabelAngle ?? CATEGORY_LABEL_ANGLE;
+    const [sin, cos] = [Math.sin(angle * Math.PI / 180), Math.cos(angle * Math.PI / 180)];
+    const side = columnAxis.position === "top" ? "top" : "bottom";
+    let turned = false;
+    const setLabel = (kind, label) => {
+      const model = axisOf(kind === "xAxis" ? "x" : "y").model;
+      if (Object.keys(label).every((key) => model.get(["axisLabel", key]) === label[key])) return;
+      const before = list4(option[kind]).slice(1).map(() => ({}));
+      chart.setOption({ [kind]: [...before, { axisLabel: label }] });
+    };
+    const size = (extra = 0) => {
+      const width = chart.getWidth();
+      const isFree = context.bounded === false && hints.squareCells === true;
+      const room = (extent3) => Math.min(LABEL_ROOM, extent3 * LABEL_SHARE);
+      const rowRoom = room(width);
+      const columnRoom = room(isFree ? width : chart.getHeight());
+      const depth = turned ? Math.min(columns.widest * sin + columns.height * cos, columnRoom) : columns.height;
+      const grown = (fixed, label) => fixed === null ? 0 : Math.ceil(label) + LABEL_PAD - fixed;
+      const left = grown(labelPx.left, Math.min(rows.widest, rowRoom));
+      const deep = grown(labelPx.bottom, depth);
+      const grids = list4(option.grid).map((grid) => ({
+        ...grid,
+        ...grid.width == null ? { left: grid.left + left } : {},
+        ...grid.height == null ? { [side]: grid[side] + deep } : {}
+      }));
+      const key = side === "top" ? "topPx" : "botPx";
+      const heatmap = {
+        ...hints,
+        leftPx: (hints.leftPx ?? 0) + left,
+        [key]: (hints[key] ?? 0) + deep
+      };
+      if (labelPx.left !== null) setLabel("yAxis", { width: rowRoom, overflow: "truncate" });
+      setLabel("xAxis", {
+        rotate: turned ? angle : 0,
+        ...labelPx.bottom === null || !turned ? { width: null, overflow: null } : { width: (columnRoom - columns.height * cos) / sin, overflow: "truncate" }
+      });
+      chart.setOption({ grid: grids });
+      let height;
+      const { leftPx = 0, rightPx = 0, topPx = 0, botPx = 0, nRows = 1, nCols = 1 } = heatmap;
+      if (isFree && width > leftPx + rightPx) {
+        height = Math.round(nRows * (width - leftPx - rightPx) / nCols + topPx + botPx + extra);
+        if (height !== chart.getHeight()) resizeSurface(chart, { width, height });
+      }
+      return {
+        context: {
+          ...context,
+          option: { ...option, grid: grids },
+          hints: { ...context.hints, heatmap }
+        },
+        ...height === void 0 ? {} : { height }
+      };
+    };
+    const valuesFit = (model, data, x, y) => {
+      const font = model.getModel("label").getFont();
+      const patterns = new Set(
+        data.map((cell) => String(cell.label?.formatter ?? "").replace(/\d/g, "0"))
+      );
+      const { height } = echarts.format.getTextRect("0", font);
+      const fits = (text) => echarts.format.getTextRect(text, font).width + LEVEL_SPACE <= x;
+      return height <= y && [...patterns].every(fits);
+    };
+    const place = () => {
+      const [x, y] = [axisOf("x").getBandWidth(), axisOf("y").getBandWidth()];
+      const { interval, rotate } = placeLabels(columns, x, angle);
+      if (rotate > 0 && !turned) {
+        turned = true;
+        return true;
+      }
+      setLabel("xAxis", { interval });
+      setLabel("yAxis", { interval: y >= rows.height ? 0 : "auto" });
+      const series = list4(option.series);
+      const drawn = series.find((s) => s.type === "heatmap");
+      if (drawn.label?.show && !drawn.rtemisCellNotes) {
+        const model = cells();
+        const show = valuesFit(model, drawn.data, x, y);
+        if (model.get(["label", "show"]) !== show) {
+          chart.setOption({ series: series.map((s) => s === drawn ? { label: { show } } : {}) });
+        }
+      }
+      return false;
+    };
+    return { size, place };
+  }
+
   // src/layout/margins.ts
   function fitMargins(chart, option) {
     const grids = [option.grid ?? []].flat();
@@ -13744,7 +14203,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const margins = {
       left: side,
       right: side,
-      top: hasHeader(option) ? Math.max(DEFAULT_MARGIN, titleBottom(chart)) : end,
+      top: hasHeader(option) ? DEFAULT_MARGIN : end,
       bottom: end
     };
     const fitted = Object.fromEntries(
@@ -13760,24 +14219,14 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const titles = [option.title ?? []].flat();
     return option.toolbox != null || titles.some((title) => title?.id !== CAPTION_ID && (title?.text || title?.subtext));
   }
-  function titleBottom(chart) {
-    let bottom = 0;
-    chart.getModel().eachComponent("title", (model) => {
-      const { group } = chart.getViewOfComponentModel(model);
-      const box = group.getBoundingRect().clone();
-      box.applyTransform(group.getComputedTransform());
-      if (box.y < chart.getHeight() / 2) bottom = Math.max(bottom, Math.ceil(box.y + box.height));
-    });
-    return bottom;
-  }
   function narrowedAspect(aspect, option, width) {
     const [grid] = [option.grid ?? []].flat();
     if (!(grid && hasDefaultMargins(grid))) return aspect;
     const margin = (set) => set === DEFAULT_MARGIN || set === grid.staticKeys?.right ? sideMargin(width) : set;
-    const top = typeof grid.top === "number" ? grid.top : 0;
     return {
       ...aspect,
-      topPx: Math.max(aspect.topPx, top),
+      // The top of a grid with a height is that of its box, centered between the margins.
+      topPx: typeof grid.top === "number" && grid.height == null ? grid.top : aspect.topPx,
       leftPx: margin(aspect.leftPx),
       rightPx: margin(aspect.rightPx)
     };
@@ -13932,7 +14381,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
 
   // src/layout/steps.ts
-  var TOLERANCE = 0.25;
+  var TOLERANCE2 = 0.25;
   function drawSteps(sink, points, from, to, isStart) {
     const direction = to < from ? -1 : 1;
     let penX = points[2 * from];
@@ -13943,7 +14392,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       i += direction;
       const x = points[2 * i];
       const y = points[2 * i + 1];
-      const isNear = Math.abs(x - penX) <= TOLERANCE && Math.abs(y - penY) <= TOLERANCE;
+      const isNear = Math.abs(x - penX) <= TOLERANCE2 && Math.abs(y - penY) <= TOLERANCE2;
       if (isNear && i !== to || x === penX && y === penY) continue;
       if (x !== penX && y !== penY) {
         const isHorizontal = points[2 * (i - direction) + 1] === y;
@@ -13995,115 +14444,6 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     }
   }
 
-  // src/layout/title.ts
-  var list3 = (value) => [value ?? []].flat();
-  var BESIDE = ["legend", "visualMap", "radar"];
-  var KEYS = [SIZE_KEY_ID, COLOR_KEY_TITLE_ID, LEGEND_TITLE_ID];
-  function hasPlotEdges(chart, type) {
-    return type !== "a3" && Boolean(chart.getModel?.().getComponent("grid"));
-  }
-  function drawnBoxes(chart, byPlot) {
-    const model = chart.getModel();
-    const boxes = [];
-    const measure = (type, of) => model.eachComponent(type, (component) => {
-      const view = chart.getViewOfComponentModel(component);
-      if (view && component.get("show") !== false) boxes.push(paintedExtent(view.group, of));
-    });
-    for (const type of BESIDE) measure(type, "all");
-    model.eachComponent("graphic", (graphic) => {
-      const elements = chart.getViewOfComponentModel(graphic)?._elMap;
-      for (const id of KEYS) {
-        const element = elements?.get(id);
-        if (element) boxes.push(paintedExtent(element));
-      }
-    });
-    if (byPlot) {
-      model.eachComponent("grid", (grid) => {
-        boxes.push(grid.coordinateSystem?.getRect() ?? null);
-      });
-      measure("yAxis", "text");
-    } else {
-      model.eachSeries((series) => {
-        const view = chart.getViewOfSeriesModel(series);
-        if (view) boxes.push(paintedExtent(view.group));
-      });
-    }
-    return boxes.filter((box) => box !== null && box.width > 0);
-  }
-  function plotSpan(chart) {
-    const span = { from: Infinity, to: -Infinity };
-    chart.getModel().eachComponent("grid", (grid) => {
-      const rect = grid.coordinateSystem?.getRect();
-      if (!rect) return;
-      span.from = Math.min(span.from, rect.x);
-      span.to = Math.max(span.to, rect.x + rect.width);
-    });
-    return span.to > span.from ? span : null;
-  }
-  function fitTitle(echarts, chart, { option, byPlot }) {
-    const titles = list3(option.title);
-    if (titles.length === 0 || typeof chart.getViewOfComponentModel !== "function") return;
-    const model = chart.getModel();
-    const themed = model.getTheme?.().get(["title", "left"]);
-    const sideOf = (title) => {
-      const side = title.right == null && title.textAlign == null ? title.left ?? themed : null;
-      const isAligned = title.id !== CAPTION_ID && Boolean(title.text || title.subtext);
-      return isAligned && ["left", "center", "right"].includes(side) ? side : null;
-    };
-    if (!titles.some(sideOf)) return;
-    const surface = { x: CAPTION_MARGIN, width: chart.getWidth() - 2 * CAPTION_MARGIN };
-    const drawn = option.grid3D ? [] : drawnBoxes(chart, byPlot);
-    const boxes = drawn.length > 0 ? drawn : [surface];
-    const names = byPlot ? riskNamesEdge(echarts, chart, option) : null;
-    const west = Math.max(0, Math.min(...boxes.map((box) => box.x), names ?? Infinity));
-    const east = Math.min(chart.getWidth(), Math.max(...boxes.map((box) => box.x + box.width)));
-    const [first, last] = [CAPTION_MARGIN, chart.getWidth() - CAPTION_MARGIN];
-    const plot = byPlot ? plotSpan(chart) : null;
-    const placeOf = (side, width, toPlot) => {
-      const isWithin = plot !== null && toPlot && width <= plot.to - plot.from;
-      if (side === "left")
-        return isWithin ? plot.from : Math.min(west, Math.max(first, last - width));
-      if (side === "right") return isWithin ? plot.to : Math.max(east, first + width);
-      const middle = toPlot && plot ? (plot.from + plot.to) / 2 : chart.getWidth() / 2;
-      return width > last - first ? chart.getWidth() / 2 : Math.min(last - width / 2, Math.max(first + width / 2, middle));
-    };
-    let isMoved = false;
-    const update = titles.map((title, i) => {
-      const same = title.id === void 0 ? {} : { id: title.id };
-      const side = sideOf(title);
-      const own = model.getComponent("title", i);
-      if (!side || !own) return same;
-      const width = paintedExtent(chart.getViewOfComponentModel(own).group)?.width ?? 0;
-      const padding = own.get("padding");
-      const inset = Array.isArray(padding) ? padding[3] ?? padding[1] ?? padding[0] : padding;
-      const place = placeOf(side, width, own.get("rtemisAlignTo") !== "chart");
-      const left = place - (inset ?? 0);
-      if (Math.abs(own.get("left") - left) < 0.01 && own.get("textAlign") === side) return same;
-      isMoved = true;
-      return { ...same, left, textAlign: side };
-    });
-    if (isMoved) chart.setOption({ title: update });
-  }
-  var LEGEND_SPACE = 10;
-  function clearTitle(chart, { option }) {
-    const top = list3(option.legend)[0]?.top;
-    const model = chart.getModel?.();
-    const legend = model?.getComponent("legend");
-    if (typeof top !== "number" || !legend || legend.get("show") === false) return;
-    const extentOf = (component) => {
-      const view = component && chart.getViewOfComponentModel(component);
-      return view ? paintedExtent(view.group) : null;
-    };
-    const row = extentOf(legend);
-    if (!row) return;
-    const title = list3(option.title)[0]?.text ? extentOf(model.getComponent("title")) : null;
-    const y = row.y + top - legend.get("top");
-    const below = title ? title.y + title.height + LEGEND_SPACE : 0;
-    const isMet = title !== null && title.x < row.x + row.width + LEGEND_SPACE && row.x < title.x + title.width + LEGEND_SPACE && title.y < y + row.height && y < below;
-    const place = isMet ? top + below - y : top;
-    if (Math.abs(legend.get("top") - place) >= 0.01) chart.setOption({ legend: { top: place } });
-  }
-
   // src/layout/fit.ts
   var FIT_EVENTS = Object.freeze([
     "legendselectchanged",
@@ -14112,22 +14452,39 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     "restore"
   ]);
   var OWN_LAYOUT = /* @__PURE__ */ new Set(["a3"]);
+  var OWN_HEADER = /* @__PURE__ */ new Set(["gantt"]);
   function fit(echarts, chart, context) {
+    const isBox = !hasPlotEdges(chart, context.type) && !OWN_LAYOUT.has(context.type ?? "") && !context.option.grid3D && typeof chart.getViewOfSeriesModel === "function";
+    const header = isBox ? boxHeader(chart, context) : null;
+    header?.reset();
     const { height } = holdSeries(chart, () => layOut(echarts, chart, context));
-    if (!hasPlotEdges(chart, context.type)) titleAndLegend(echarts, chart, context, false);
+    if (!hasPlotEdges(chart, context.type)) {
+      titleAndLegend(echarts, chart, context, false);
+      if (isTitleMet(chart, context)) {
+        holdSeries(chart, () => layOut(echarts, chart, context));
+        titleAndLegend(echarts, chart, context, false);
+      }
+      header?.drop();
+    }
     fitSteps(chart);
     return { state: fitState(chart), ...height === void 0 ? {} : { height } };
   }
-  var MAX_PASSES = 3;
+  var MAX_PASSES = 5;
   function layOut(echarts, chart, context) {
     const instance = chart;
     const { members, option } = context;
     const heatmap = heatmapLabels(echarts, instance, context);
+    const isPlaced = hasPlotEdges(instance, context.type) && !OWN_HEADER.has(context.type ?? "");
+    const header = isPlaced ? fitHeader(instance, context) : null;
     let height;
     for (let pass = 0; pass < MAX_PASSES; pass++) {
-      const sized = heatmap?.size() ?? { context };
-      if (members) height = fitWithMembers(echarts, chart, sized.context, members);
-      else fitWithoutMembers(echarts, chart, sized.context);
+      const sized = heatmap?.size(
+        header ? header.shift.top + header.shift.bottom : 0
+      ) ?? { context };
+      const current = header?.apply(sized.context) ?? sized.context;
+      if (members) {
+        height = fitWithMembers(echarts, chart, current, members, header?.shift.bottom ?? 0);
+      } else fitWithoutMembers(echarts, chart, current);
       height = sized.height ?? height;
       const placed = plotArea(instance);
       fitTimeTicks(instance, { option });
@@ -14135,12 +14492,26 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       fitBinTicks(instance, { option });
       if (members) fitValueTicks(instance, { option });
       const isAgain = heatmap?.place() ?? false;
-      if (!isAgain && plotArea(instance) === placed) break;
+      if (header) titleAndLegend(echarts, instance, context, true);
+      const isSettled = header?.settle() ?? true;
+      if (!isAgain && isSettled && plotArea(instance) === placed) break;
     }
     if (members) fitEndpointLabels(instance, { option });
     fitSurvivalLabels(echarts, instance, { option });
     if (hasPlotEdges(instance, context.type)) titleAndLegend(echarts, instance, context, true);
+    header?.drop();
     return { height };
+  }
+  function isTitleMet(chart, { members }) {
+    const instance = chart;
+    if (!members?.position || typeof instance.getViewOfComponentModel !== "function") return false;
+    const [title, legend] = ["title", "legend"].map((type) => {
+      const model = instance.getModel().getComponent(type);
+      return model ? paintedExtent(instance.getViewOfComponentModel(model).group) : null;
+    });
+    return Boolean(
+      title && legend && title.x < legend.x + legend.width + HEADER_GAP && legend.x < title.x + title.width + HEADER_GAP && title.y < legend.y + legend.height && legend.y < title.y + title.height
+    );
   }
   function titleAndLegend(echarts, chart, { option, type, members }, byPlot) {
     fitTitle(echarts, chart, { option, byPlot });
@@ -14170,11 +14541,12 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       } else {
         placeColorScale(chart, { option });
       }
+      if (context.hints?.header) wrapLegend(instance, { option });
       fitLegend(chart, { option });
       if (type === "pairs") fitPairs(echarts, chart, { option });
     }
   }
-  function fitWithMembers(echarts, chart, context, members) {
+  function fitWithMembers(echarts, chart, context, members, under) {
     const instance = chart;
     const { type } = context;
     const named = fitRiskNames(
@@ -14203,6 +14575,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     if (hints.heatmap?.squareCells) fitSquareCells(instance, option, hints.heatmap);
     fitSankey(echarts, instance, { option });
     fitEndpointLabels(instance, { option });
+    wrapLegend(instance, { option, members });
     layoutLegend(echarts, instance, {
       // The first grid of a pairs chart is its plotting area; fitPairs() places
       // the cells in what the legend leaves of it.
@@ -14213,7 +14586,9 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       titleAbove: members.titleAbove ?? false,
       target: members.target ?? null,
       aspect: aspect ?? null,
-      foot
+      foot,
+      offset: context.hints?.header?.offset ?? 0,
+      under
     });
     if (type === "pairs") fitPairs(echarts, instance, { option });
     fitPieLabels(echarts, instance, { option });
@@ -14224,7 +14599,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       });
       fitSymbolsAndKeys(echarts, chart, {
         option: aspect ? { ...option, grid: aspectGrid(option, aspect) } : option,
-        placement: keyPlacement(members.position, members.placement, hasLegend),
+        placement: context.placement ?? keyPlacement(members.position, members.placement, hasLegend),
         foot,
         ...aspect ? { afterReserve: () => fitAspectAxes(instance, aspect) } : {}
       });

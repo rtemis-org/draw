@@ -11,8 +11,10 @@
  * (coord/cartesian/GridModel.ts).
  */
 import type { AspectHint } from "../charts/line/config.ts";
+import { HEADER_GAP, HEADER_TOP, hasAutoTop } from "../shared/layout.ts";
 import { aspectGrid, fitAspectAxes } from "./aspect.ts";
 import type { EChartsInstance, EChartsModule, LooseOption, OptionRecord } from "./instance.ts";
+import { paintedExtent } from "./measure.ts";
 import { wrapWords } from "./wrap.ts";
 
 /** The id of the legend title's graphic element. */
@@ -129,6 +131,10 @@ export interface LegendFitContext {
   readonly aspect?: AspectHint | null;
   /** Pixels at the bottom of the surface that the caption takes. Default 0. */
   readonly foot?: number;
+  /** Pixels that a legend above or below the plot stands farther from the edge of the chart. Default 0. */
+  readonly offset?: number;
+  /** Pixels that the margin of a plot above the legend takes beyond the legend. Default 0. */
+  readonly under?: number;
 }
 
 interface Box {
@@ -153,7 +159,8 @@ export function layoutLegend(
   const left = position.endsWith("left");
   const width = chart.getWidth();
   const height = chart.getHeight();
-  const gap = 12;
+  const gap = HEADER_GAP;
+  const offset = context.offset ?? 0;
   const source = context.option as LooseOption;
   let models: EChartsInstance[] = [];
   chart.getModel().eachComponent("legend", (model: EChartsInstance) => {
@@ -173,11 +180,16 @@ export function layoutLegend(
         ? (Number.parseFloat(value) * extent) / 100
         : fallback;
   let header = gap;
+  // The title and the toolbox, which share their line with a legend that has room beside them.
+  const above: Box[] = [];
+  let titleLine: number | null = null;
   for (const type of ["title", "toolbox"]) {
     chart.getModel().eachComponent(type, (model: EChartsInstance) => {
-      const box = bounds(model);
-      if (box.width && box.height && box.y < height / 2) {
+      const box = paintedExtent(chart.getViewOfComponentModel(model).group);
+      if (box && box.y < height / 2) {
+        above.push(box);
         header = Math.max(header, box.y + box.height + gap);
+        if (type === "title") titleLine ??= box.y + box.height / 2;
       }
     });
   }
@@ -248,7 +260,11 @@ export function layoutLegend(
   });
   chart.setOption({ legend: legends });
   models = models.map((model) => chart.getModel().getComponent("legend", model.componentIndex));
-  const boxes = models.map(bounds);
+  // The bounds of a legend that turns pages hold the entries of every page.
+  const boxes = models.map((model) => {
+    const box = bounds(model);
+    return { ...box, height: box.height, width: Math.min(box.width, itemsWidth) };
+  });
   // Annotation families stay together, and whole components pack into
   // horizontal rows rather than each taking a full-width band.
   const rows: { items: { index: number; offset: number }[]; width: number; height: number }[] = [];
@@ -268,7 +284,38 @@ export function layoutLegend(
     indent + Math.max(...rows.map((row) => row.width)),
     title && !inline ? title.width + 2 * title.padLeft : 0,
   );
-  const extra = vertical ? legendWidth + gap : legendHeight + gap;
+  const extra = vertical ? legendWidth + gap : legendHeight + gap + (lower ? offset : 0);
+  /** The left edge of a row `w` pixels wide against the plotting area `grid`. */
+  const rowX = (w: number, grid: Box) =>
+    vertical
+      ? inside
+        ? right
+          ? grid.x + grid.width - w - gap
+          : grid.x + gap
+        : right
+          ? width - gap - w
+          : gap
+      : right
+        ? grid.x + grid.width - w - (inside ? gap : 0)
+        : left
+          ? grid.x + (inside ? gap : 0)
+          : grid.x + (grid.width - w) / 2;
+  // A legend's box holds the padding around its items.
+  const pad = ([] as number[]).concat(models[0].get("padding") ?? 5)[0] as number;
+  /** The top of the legend's rows above the plot: on the title's line, or below what they meet. */
+  const upperTop = () => {
+    const x = rowX(legendWidth, area());
+    const met = above.filter((b) => b.x < x + legendWidth + gap && x < b.x + b.width + gap);
+    if (met.length > 0) return Math.max(...met.map((b) => b.y + b.height)) + gap - pad + offset;
+    if (titleLine === null) return HEADER_TOP + offset;
+    // The first row of the entries is centered on the title.
+    const text = models[0].getModel("textStyle").getTextRect("Mg").height;
+    const line = Math.max(models[0].get("itemHeight"), text);
+    return Math.max(0, titleLine - lead - pad - line / 2 + offset);
+  };
+  const upper = !vertical && !lower && !inside ? upperTop() : 0;
+  /** The least top margin of a plot under that legend. */
+  const underLegend = Math.max(header, upper + legendHeight - pad + gap);
   if (!inside) {
     grids = grids.map((g) => {
       const next = { ...g };
@@ -276,9 +323,9 @@ export function layoutLegend(
         const side = right ? "right" : "left";
         next[side] = px(g[side], width, 36) + extra;
       } else if (lower) {
-        next.bottom = px(g.bottom, height, 36) + extra;
-      } else {
-        next.top = Math.max(px(g.top, height, 36), header + extra);
+        next.bottom = px(g.bottom, height, 36) + extra + (context.under ?? 0);
+      } else if (!hasAutoTop(g)) {
+        next.top = Math.max(px(g.top, height, 36), underLegend);
       }
       return next;
     });
@@ -292,7 +339,7 @@ export function layoutLegend(
         return {
           left: gap + (vertical && left ? extra : 0),
           right: gap + (vertical && right ? extra : 0),
-          top: header + (!vertical && !lower ? extra : 0),
+          top: !vertical && !lower ? underLegend : header,
           bottom: gap + (!vertical && lower ? extra : 0),
         };
       });
@@ -323,24 +370,10 @@ export function layoutLegend(
     : vertical
       ? grid.y + (grid.height - legendHeight) / 2
       : lower
-        ? height - (context.foot ?? 0) - gap - legendHeight
-        : header;
-  const rowX = (w: number) =>
-    vertical
-      ? inside
-        ? right
-          ? grid.x + grid.width - w - gap
-          : grid.x + gap
-        : right
-          ? width - gap - w
-          : gap
-      : right
-        ? grid.x + grid.width - w - (inside ? gap : 0)
-        : left
-          ? grid.x + (inside ? gap : 0)
-          : grid.x + (grid.width - w) / 2;
+        ? height - (context.foot ?? 0) - gap - legendHeight - offset
+        : upper;
   // With a title, rows align to the left edge of the whole legend block.
-  const blockX = rowX(legendWidth);
+  const blockX = rowX(legendWidth, grid);
   if (title) {
     drawLegendTitle(
       chart,
@@ -352,7 +385,7 @@ export function layoutLegend(
   top += lead;
   const updates: LooseOption[] = [];
   for (const row of rows) {
-    const x = title ? blockX + indent : rowX(row.width);
+    const x = title ? blockX + indent : rowX(row.width, grid);
     for (const item of row.items) {
       updates.push({
         id: models[item.index].id,

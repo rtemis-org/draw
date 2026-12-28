@@ -212,6 +212,30 @@ test_that("unset margins take the builder's default on every side", {
   expect_identical(opt[["grid"]][["right"]], 36L)
 })
 
+test_that("draw_*() leave the margins unset, so the layout measures the header", {
+  margin_values <- function(widget) {
+    config <- widget[["x"]][["build"]][["config"]]
+    unlist(config[grep("^margin_", names(config))])
+  }
+  widgets <- list(
+    draw_scatter(1:5, 1:5),
+    draw_line(1:5, 1:5),
+    draw_bar(c("a", "b"), 1:2),
+    draw_boxplot(list(a = 1:9)),
+    draw_histogram(1:9),
+    draw_density(1:9),
+    draw_pairs(iris[1:3])
+  )
+  for (widget in widgets) {
+    values <- margin_values(widget)
+    expect_length(values, 4L)
+    expect_true(all(is.na(values)))
+  }
+  values <- margin_values(draw_scatter(1:5, 1:5, margins = c(top = 50)))
+  expect_identical(values[["margin_top"]], 50L)
+  expect_true(is.na(values[["margin_left"]]))
+})
+
 
 # %% draw ----
 

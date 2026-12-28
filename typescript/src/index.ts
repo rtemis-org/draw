@@ -379,6 +379,7 @@ export type {
   FitResult,
 } from "./layout/fit.ts";
 export { FIT_EVENTS, fit, fitSquareCells, fitState } from "./layout/fit.ts";
+export type { HeaderHint } from "./layout/header.ts";
 export type { KeyContext, KeyPlacement, KeyReserve, SizeKeySpec } from "./layout/keys.ts";
 export {
   fitKeys,

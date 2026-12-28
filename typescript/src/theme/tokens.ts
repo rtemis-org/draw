@@ -5,6 +5,7 @@
  */
 
 import { CAPTION_MARGIN } from "../shared/caption.ts";
+import { HEADER_TOP } from "../shared/layout.ts";
 
 /** Light or dark: which set of neutral control colors the projection uses. */
 export type ColorScheme = "light" | "dark";
@@ -466,6 +467,7 @@ export function themeOption(tokens: ThemeTokens): Json {
     textStyle,
     title: {
       left: tokens.title_position ?? "left",
+      top: HEADER_TOP,
       // `fitTitle()` reads it.
       rtemisAlignTo: tokens.title_align_to ?? "plot_area",
       // The text is as far from the edge as that of a caption.

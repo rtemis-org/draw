@@ -99,7 +99,7 @@ describe("buildBarOption", () => {
 
   it("fixes only the margins set, and reserves a slider band for zoom", () => {
     const option = buildBarOption(source, { x: "g", y: "u", margin_left: 80, zoom: true });
-    expect(option.grid).toEqual({
+    expect(JSON.parse(JSON.stringify(option.grid))).toEqual({
       left: 80,
       bottom: 80 + 7 + 30 + 8,
       outerBoundsMode: "same",

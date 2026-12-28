@@ -450,7 +450,7 @@ method(compile, BoxplotConfig) <- function(
     title = config@title,
     caption = config@caption,
     category_label_angle = config@category_label_angle,
-    margins = config_margins(config) %||% DEFAULT_MARGINS,
+    margins = config_margins(config),
     zoom = config@zoom,
     group_layout = config@group_layout,
     color_by_group = config@color_by_group,

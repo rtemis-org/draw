@@ -57,8 +57,13 @@ describe.skipIf(!echarts)("fitTitle", () => {
       ) as LayoutRect;
     const series = () =>
       model.getSeries().flatMap((s: unknown) => {
-        const box = paintedExtent(chart.getViewOfSeriesModel(s).group);
-        return box ? [box] : [];
+        const { group } = chart.getViewOfSeriesModel(s);
+        const boxes = [paintedExtent(group)];
+        // biome-ignore lint/suspicious/noExplicitAny: zrender's elements carry no types here.
+        group.traverse((el: any) => {
+          if (el.getTextContent?.()) boxes.push(paintedExtent(el.getTextContent()));
+        });
+        return boxes.filter((box) => box !== null);
       }) as LayoutRect[];
     const plot = () => model.getComponent("grid").coordinateSystem.getRect() as LayoutRect;
     return { chart, refit, boxOf, series, plot };

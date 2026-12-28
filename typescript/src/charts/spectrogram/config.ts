@@ -2,7 +2,7 @@ import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { colorRamp, divergingRamp } from "../../shared/color.ts";
 import { COLORMAPS, type ColormapName } from "../../shared/colormaps.ts";
 import { ddSci, escapeHtml, tickLabel } from "../../shared/format.ts";
-import type { MarginMembers } from "../../shared/layout.ts";
+import { type MarginMembers, withAutoTop } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { niceAxis } from "../../shared/limits.ts";
 import { progressive } from "../../shared/progressive.ts";
@@ -372,7 +372,7 @@ export function buildSpectrogramOption(
   const anyMargin = (["top", "right", "bottom", "left"] as const).some(
     (side) => typeof set(side) === "number",
   );
-  const grid = anyMargin
+  const margins = anyMargin
     ? Object.fromEntries(
         (["top", "right", "bottom", "left"] as const).flatMap((side) => {
           const v = set(side);
@@ -380,6 +380,7 @@ export function buildSpectrogramOption(
         }),
       )
     : { top: config.title ? 50 : 36, right: 90, bottom: 36, left: 36 };
+  const grid = withAutoTop(margins, typeof set("top") !== "number");
   const axis = (name: string, labels: string[], ticks: ReadonlyMap<number, string>) => ({
     type: "category",
     data: labels,

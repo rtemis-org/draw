@@ -1,5 +1,6 @@
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { ddSci } from "../../shared/format.ts";
+import { withAutoTop } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { progressive } from "../../shared/progressive.ts";
 import { asArray, type ColumnNames } from "../../shared/source.ts";
@@ -245,14 +246,14 @@ export function buildCalibrationOption(
       itemStyle: { opacity: 1 },
       data: labels,
     },
-    grid: {
+    grid: withAutoTop({
       left: 70,
       right: 24,
       top: config.title ? 50 : 25,
       bottom: 65,
       containLabel: false,
       outerBoundsMode: "none",
-    },
+    }),
     xAxis: {
       type: "value",
       name: config.xlab ?? "Mean predicted probability",
