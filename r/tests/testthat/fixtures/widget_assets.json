@@ -340,6 +340,14 @@
       "theme_watch.js"
     ],
     "md5": [
+      "cb88e7763d4869f0a911fc2efd43215f"
+    ]
+  },
+  "rtemis-theme-watch-1.1.0": {
+    "scripts": [
+      "theme_watch.js"
+    ],
+    "md5": [
       "b8614d9cc768586f7603e4562d61bbf5"
     ]
   },
