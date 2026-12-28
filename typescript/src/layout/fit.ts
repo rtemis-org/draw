@@ -20,6 +20,7 @@ import { HEADER_GAP } from "../shared/layout.ts";
 import { aspectGrid, fitAspectAxes } from "./aspect.ts";
 import { fitCategoryLabels, fitEndpointLabels, fitTimeTicks, fitValueTicks } from "./axes.ts";
 import { fitCaption } from "./caption.ts";
+import { clearHeader, resetPlaces } from "./clear.ts";
 import { boxHeader, fitHeader, type HeaderHint, wrapLegend } from "./header.ts";
 import { heatmapLabels } from "./heatmap.ts";
 import { holdSeries } from "./hold.ts";
@@ -156,6 +157,7 @@ export function fit(echarts: FitECharts, chart: FitChart, given: FitContext): Fi
   const isRadar = isBox && context.type === "radar";
   if (isRadar) resetRadar(chart, context);
   header?.reset();
+  if (header) resetPlaces(chart, context);
   const { height } = holdSeries(chart, () => layOut(echarts, chart, context));
   if (!hasPlotEdges(chart, context.type)) {
     const placeHeader = () => {
@@ -167,6 +169,8 @@ export function fit(echarts: FitECharts, chart: FitChart, given: FitContext): Fi
       }
     };
     placeHeader();
+    // The title begins at the marks, which move with the room that it leaves them.
+    if (header && clearHeader(chart, header.room().top)) placeHeader();
     // The title begins at the names of a radar, which move with its radius.
     for (let pass = 0; isRadar && header && pass < MAX_PASSES; pass++) {
       if (!fitRadar(chart, header.room())) break;

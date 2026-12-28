@@ -132,6 +132,14 @@ function seriesBoxes(chart: EChartsInstance): (LayoutRect | null)[] {
   return boxes;
 }
 
+/** The box in pixels that a series fills, its labels left out, at the end of a running animation. */
+export function seriesBox(chart: EChartsInstance, series: EChartsInstance): LayoutRect | null {
+  // The tiles of a treemap grow to its box while the chart first draws.
+  if (series.layoutInfo?.height > 0) return series.layoutInfo;
+  const view = chart.getViewOfSeriesModel(series);
+  return circleOf(series) ?? (view ? endExtent(series, view.group) : null);
+}
+
 /** The upper edge of what a chart without a plotting area draws: its series, or the axes of a radar. */
 export function contentTop(chart: EChartsInstance): number {
   const boxes = seriesBoxes(chart);

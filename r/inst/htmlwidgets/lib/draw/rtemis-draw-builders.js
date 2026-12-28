@@ -14467,6 +14467,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     });
     return boxes;
   }
+  function seriesBox(chart, series) {
+    if (series.layoutInfo?.height > 0) return series.layoutInfo;
+    const view = chart.getViewOfSeriesModel(series);
+    return circleOf(series) ?? (view ? endExtent(series, view.group) : null);
+  }
   function contentTop(chart) {
     const boxes = seriesBoxes(chart);
     chart.getModel().eachComponent("radar", (radar) => {
@@ -14590,6 +14595,48 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const isMet = title !== null && title.x < row.x + row.width + HEADER_GAP && row.x < title.x + title.width + HEADER_GAP && title.y < y + row.height && y < below;
     const place = isMet ? top + below - y : top;
     if (Math.abs(legend.get("top") - place) >= 0.01) chart.setOption({ legend: { top: place } });
+  }
+
+  // src/layout/clear.ts
+  var PLACED2 = {
+    funnel: ["top"],
+    treemap: ["top"],
+    sunburst: ["center", "radius"]
+  };
+  var MOST = 0.75;
+  function resetPlaces(chart, { option }) {
+    const built = [option.series ?? []].flat();
+    let isMoved = false;
+    const series = built.map((authored, i) => {
+      const model = chart.getModel().getSeriesByIndex(i);
+      const members = model?.subType === authored.type ? PLACED2[authored.type] ?? [] : [];
+      const place = members.map((name) => [name, authored[name] ?? model.getDefaultOption()[name]]);
+      isMoved || (isMoved = place.some(([name, value]) => String(model.get(name)) !== String(value)));
+      return Object.fromEntries(place);
+    });
+    if (isMoved) chart.setOption({ series });
+  }
+  function clearHeader(chart, top) {
+    if (contentTop(chart) > top - 0.5) return false;
+    const half = Math.min(chart.getWidth(), chart.getHeight()) / 2;
+    const pixels = (radius) => typeof radius === "string" && radius.endsWith("%") ? Number.parseFloat(radius) * half / 100 : Number(radius);
+    const series = [];
+    chart.getModel().eachSeries((model) => {
+      const members = PLACED2[model.subType];
+      const box = members ? seriesBox(chart, model) : null;
+      if (!members || !box) return series.push({});
+      const from = Math.max(box.y, Math.min(top, box.y + MOST * box.height));
+      if (members.includes("top")) return series.push({ top: from });
+      const radius = (box.y + box.height - from) / 2;
+      const scale = 2 * radius / box.height;
+      series.push({
+        center: [box.x + box.width / 2, from + radius],
+        radius: model.get("radius").map((value) => pixels(value) * scale)
+      });
+    });
+    if (series.every((place) => Object.keys(place).length === 0)) return false;
+    chart.setOption({ series });
+    return true;
   }
 
   // src/layout/header.ts
@@ -15294,6 +15341,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const isRadar = isBox && context.type === "radar";
     if (isRadar) resetRadar(chart, context);
     header?.reset();
+    if (header) resetPlaces(chart, context);
     const { height } = holdSeries(chart, () => layOut(echarts, chart, context));
     if (!hasPlotEdges(chart, context.type)) {
       const placeHeader = () => {
@@ -15304,6 +15352,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         }
       };
       placeHeader();
+      if (header && clearHeader(chart, header.room().top)) placeHeader();
       for (let pass = 0; isRadar && header && pass < MAX_PASSES; pass++) {
         if (!fitRadar(chart, header.room())) break;
         placeHeader();

@@ -4,6 +4,10 @@
 
 * Limits out of order, or of another length than two, in every chart: `ylim` of a bar chart, a boxplot, a line, a scatter, and a significance chart, `value_limits` of a heatmap and a spectrogram, and `freq_range` and `time_range` of a spectrogram. The error names the member and the values, such as `ylim must hold two increasing finite numbers, not [10, 0].` The axis was reversed, or the limits were left out.
 
+## Exports that leave
+
+* `ZOOM_SLIDER_ID`. `ZOOM_SLIDER_IDS` holds the ids of the zoom slider by its axis, `x` and `y`.
+
 ## New options
 
 * One end of `xlim`, `ylim`, and `zlim` may be `null` and follows the data: `ylim: [0, null]` starts the axis at 0. A stated end beyond the data stops with an error that names both, such as `` `ylim` must start below 7.1, where the data set the end of the axis, not at 10. `` Two empty ends stop as well: leave the member unset. The option of each of these members states `contains`, what at least one of its ends is. `value_limits`, `freq_range`, and `time_range` take two numbers.
@@ -20,7 +24,9 @@
 
 * A heatmap with missing cells is drawn right in a chart that a host updates with `replaceMerge`, also where the new option adds or removes a dendrogram. ECharts stopped with `xAxis "1" not found` and took no further option, or colored the values by the scale of the missing cells. The series of the missing cells has the name `"rtemis-missing-cells"` in place of that `id`.
 
-* The zoom slider moves to the other axis with a bar chart or a boxplot that a host turns with `replaceMerge`. It stayed on the first axis, since the sliders of both axes had one id. `ZOOM_SLIDER_IDS` holds the ids by axis, in place of `ZOOM_SLIDER_ID`.
+* A funnel, a treemap, and a sunburst begin below their title and a legend above them, also where a host places the title lower or the theme gives it a larger type. The title ran into the chart.
+
+* The zoom slider moves to the other axis with a bar chart or a boxplot that a host turns with `replaceMerge`. It stayed on the first axis, since the sliders of both axes had one id.
 
 * The title of an A3 diagram stands at one place in every fit. It moved by up to 6 pixels between the first fit and the next one, since the borders of the residues were measured before they had their scale, or while the residues moved.
 

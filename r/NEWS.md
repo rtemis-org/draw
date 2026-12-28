@@ -12,6 +12,8 @@
 
 * **An argument of a fit outside its bounds stops with an error that names it:** `degree` below 1, `span` of 0 or less, or `k` below 3, which `mgcv` raised to 3 with a warning.
 
+* **A treemap begins below its title in large type.** The title ran into the tiles from a `title_font_size` of about 30.
+
 # rtemis.draw 0.6.0
 
 ## Calls that now stop
