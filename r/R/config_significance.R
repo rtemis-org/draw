@@ -209,6 +209,7 @@ SignificanceConfig <- new_class(
         prop_number(),
         nullable = TRUE,
         min_items = 2L,
+        max_items = 2L,
         description = paste(
           "X axis limits of the volcano view, two increasing numbers. Unset",
           "derives them from the data."
@@ -218,6 +219,7 @@ SignificanceConfig <- new_class(
         prop_number(),
         nullable = TRUE,
         min_items = 2L,
+        max_items = 2L,
         description = paste(
           "Y axis limits, two increasing numbers. Unset derives them from the",
           "data."
@@ -262,47 +264,44 @@ SignificanceConfig <- new_class(
     )
   ),
   validator = config_validator(
-    c(
-      CONFIG_LIMIT_RULES,
+    list(
       list(
-        list(
-          schema = list(
-            `if` = list(
-              required = list("palette"),
-              properties = list(
-                palette = list(not = list(type = "null"))
-              )
-            ),
-            then = list(
-              properties = list(group = list(not = list(type = "null")))
+        schema = list(
+          `if` = list(
+            required = list("palette"),
+            properties = list(
+              palette = list(not = list(type = "null"))
             )
           ),
-          message = "Supply a group binding with palette, or use the significance color settings."
+          then = list(
+            properties = list(group = list(not = list(type = "null")))
+          )
         ),
-        list(
-          schema = list(
-            `if` = list(
-              required = list("view"),
-              properties = list(view = list(const = "manhattan"))
-            ),
-            then = list(properties = list(xlim = list(type = "null")))
+        message = "Supply a group binding with palette, or use the significance color settings."
+      ),
+      list(
+        schema = list(
+          `if` = list(
+            required = list("view"),
+            properties = list(view = list(const = "manhattan"))
           ),
-          message = "Use xlim only for the volcano view."
+          then = list(properties = list(xlim = list(type = "null")))
         ),
-        list(
-          schema = list(
-            `if` = list(
-              required = list("p_transform"),
-              properties = list(
-                p_transform = list(not = list(const = "neg_log10"))
-              )
-            ),
-            then = list(
-              properties = list(zero_cap = list(type = "null"))
+        message = "Use xlim only for the volcano view."
+      ),
+      list(
+        schema = list(
+          `if` = list(
+            required = list("p_transform"),
+            properties = list(
+              p_transform = list(not = list(const = "neg_log10"))
             )
           ),
-          message = "Use zero_cap only with neg_log10."
-        )
+          then = list(
+            properties = list(zero_cap = list(type = "null"))
+          )
+        ),
+        message = "Use zero_cap only with neg_log10."
       )
     ),
     extra = config_ordered_limits

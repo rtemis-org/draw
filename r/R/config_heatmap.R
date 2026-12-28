@@ -205,6 +205,7 @@ HeatmapConfig <- new_class(
         prop_number(),
         nullable = TRUE,
         min_items = 2L,
+        max_items = 2L,
         description = "Limits of the color scale. Unset spans the values drawn."
       ),
       show_notes = prop_boolean(
@@ -292,7 +293,8 @@ HeatmapConfig <- new_class(
         )
       )
     )
-  )
+  ),
+  validator = config_validator(list(), extra = config_ordered_limits)
 ) # /rtemis.draw::HeatmapConfig
 
 

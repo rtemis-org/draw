@@ -24,7 +24,7 @@ test_that("a line chart refuses limits and aspects its x has no scale for", {
   refused(draw_line(names3, 1:3, xlim = c(1, 2)), "`x` must hold", "text")
   refused(draw_line(names3, 1:3, equal_axes = TRUE), "`equal_axes = TRUE`")
   refused(draw_line(days, 1:3, equal_axes = TRUE), "dates or times")
-  refused(draw_line(names3, 1:3, square = TRUE), "`square = TRUE`")
+  expect_s3_class(draw_line(names3, 1:3, square = TRUE), "htmlwidget")
   expect_s3_class(draw_line(days, 1:3, square = TRUE), "htmlwidget")
   expect_s3_class(draw_line(days, 1:3, xlim = days[c(1, 3)]), "htmlwidget")
 })

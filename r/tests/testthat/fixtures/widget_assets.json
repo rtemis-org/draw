@@ -663,12 +663,12 @@
       "9ada2b0177b048d6b68ebef199dba6a1"
     ]
   },
-  "rtemis-draw-builders-0.16.1": {
+  "rtemis-draw-builders-0.17.0": {
     "scripts": [
       "rtemis-draw-builders.js"
     ],
     "md5": [
-      "f16a6716a1af31466d72f2251f5b0ef6"
+      "257d366d2b16e90a13366d20719d9601"
     ]
   },
   "rtemis-draw-binding-0.6.0": {

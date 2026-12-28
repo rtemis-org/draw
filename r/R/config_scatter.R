@@ -252,12 +252,14 @@ ScatterConfig <- new_class(
         prop_number(),
         nullable = TRUE,
         min_items = 2L,
+        max_items = 2L,
         description = "X axis limits. Unset derives them from the data."
       ),
       ylim = prop_array(
         prop_number(),
         nullable = TRUE,
         min_items = 2L,
+        max_items = 2L,
         description = "Y axis limits. Unset derives them from the data."
       ),
       xlab = prop_string(
@@ -317,10 +319,7 @@ ScatterConfig <- new_class(
     )
   ),
   validator = config_validator(
-    c(
-      CONFIG_LIMIT_RULES,
-      list(FIT_PARAMS_RULE, COLOR_GROUP_RULE, COLOR_Y_RULE)
-    ),
+    list(FIT_PARAMS_RULE, COLOR_GROUP_RULE, COLOR_Y_RULE),
     extra = config_ordered_limits
   )
 ) # /rtemis.draw::ScatterConfig

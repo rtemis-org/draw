@@ -1,3 +1,11 @@
+# rtemis.draw (development version)
+
+* **Limits out of order stop in every chart.** `ylim` of a bar chart and of a boxplot, `value_limits` of a heatmap and a spectrogram, and `freq_range` and `time_range` of a `SpectrogramConfig` must increase, as `xlim` and `ylim` of the other charts must. The error names the two values. The axis was reversed, or the limits were left out.
+
+* **`square = TRUE` takes categories as `x` of `draw_line()`.**
+
+* **An argument of a fit outside its bounds stops with an error that names it:** `degree` below 1, `span` of 0 or less, or `k` below 3, which `mgcv` raised to 3 with a warning.
+
 # rtemis.draw 0.6.0
 
 ## Calls that now stop

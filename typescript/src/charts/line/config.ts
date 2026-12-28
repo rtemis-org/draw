@@ -24,6 +24,7 @@ import {
   calcLimits,
   calcLimitsFromZero,
   equalAxisLimits,
+  memberLimits,
 } from "../../shared/limits.ts";
 import {
   asArray,
@@ -241,8 +242,8 @@ export function buildLineOption(
   const limits = equalAxisLimits(
     xNum,
     yValues,
-    config.xlim ?? null,
-    config.ylim ?? null,
+    memberLimits(config.xlim, "xlim"),
+    memberLimits(config.ylim, "ylim"),
     pad,
     config.square ?? LINE_DEFAULTS.square,
     equalAxes,
@@ -612,8 +613,9 @@ export interface AspectHint {
 /**
  * The plotting box a host fits for a line chart with `square` or `equal_axes`,
  * read from its built option, or `null` without either. `square` asks for a
- * ratio of 1; `equal_axes` for the y span over the x span, so one data unit
- * has the same length on both axes. The host solves the box from its width.
+ * ratio of 1, on axes of any type; `equal_axes` for the y span over the x span,
+ * so one data unit has the same length on both axes, which must be numeric. The
+ * host solves the box from its width.
  */
 export function lineAspect(
   option: Record<string, unknown>,
@@ -622,18 +624,20 @@ export function lineAspect(
   const square = config.square ?? LINE_DEFAULTS.square;
   const equal = config.equal_axes ?? LINE_DEFAULTS.equal_axes;
   if (!square && !equal) return null;
-  const request = square ? "square" : "equal_axes";
   const span = (axis: unknown, which: string): AxisLimits => {
     const a = (axis ?? {}) as { type?: string; min?: unknown; max?: unknown };
     if (typeof a.min !== "number" || typeof a.max !== "number") {
       throw new Error(
-        `\`${request}\` needs a numeric ${which} axis with known limits, and this chart's is ${a.type === "category" ? "categorical" : "unbounded"}. Plot numeric values, or set \`${which}lim\`.`,
+        `\`equal_axes\` needs a numeric ${which} axis with known limits, and this chart's is ${a.type === "category" ? "categorical" : "unbounded"}. Plot numeric values, or set \`${which}lim\`.`,
       );
     }
     return [a.min, a.max];
   };
-  const x = span(option.xAxis, "x");
-  const y = span(option.yAxis, "y");
+  const ratio = () => {
+    const x = span(option.xAxis, "x");
+    const y = span(option.yAxis, "y");
+    return (y[1] - y[0]) / (x[1] - x[0]);
+  };
   const grid = (option.grid ?? {}) as Record<string, unknown>;
   const px = (side: string): number => {
     const value = grid[side];
@@ -645,7 +649,7 @@ export function lineAspect(
     return value;
   };
   return {
-    ratio: equal ? (y[1] - y[0]) / (x[1] - x[0]) : 1,
+    ratio: equal ? ratio() : 1,
     leftPx: px("left"),
     rightPx: px("right"),
     topPx: px("top"),

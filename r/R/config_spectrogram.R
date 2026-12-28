@@ -89,6 +89,7 @@ SpectrogramConfig <- new_class(
         prop_number(),
         nullable = TRUE,
         min_items = 2L,
+        max_items = 2L,
         description = paste(
           "Frequencies to draw, lowest and highest, in Hz. Unset draws every",
           "one."
@@ -98,6 +99,7 @@ SpectrogramConfig <- new_class(
         prop_number(),
         nullable = TRUE,
         min_items = 2L,
+        max_items = 2L,
         description = "Times to draw, first and last, in seconds. Unset draws every one."
       ),
       # -- appearance --------------------------------------------------------
@@ -129,6 +131,7 @@ SpectrogramConfig <- new_class(
         prop_number(),
         nullable = TRUE,
         min_items = 2L,
+        max_items = 2L,
         description = "Limits of the color scale. Unset spans the values drawn."
       ),
       show_colorbar = prop_boolean(TRUE, description = "Draw the color bar."),
@@ -187,7 +190,8 @@ SpectrogramConfig <- new_class(
         )
       )
     )
-  )
+  ),
+  validator = config_validator(list(), extra = config_ordered_limits)
 ) # /rtemis.draw::SpectrogramConfig
 
 

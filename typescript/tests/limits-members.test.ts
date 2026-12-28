@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
+import { buildBarOption } from "../src/charts/bar/config.ts";
+import { buildBoxplotOption } from "../src/charts/boxplot/config.ts";
 import { buildDensityOption } from "../src/charts/density/config.ts";
+import { buildHeatmapOption } from "../src/charts/heatmap/config.ts";
 import { buildHistogramOption } from "../src/charts/histogram/config.ts";
+import { buildLineOption, lineAspect } from "../src/charts/line/config.ts";
+import { buildScatterOption } from "../src/charts/scatter/config.ts";
 import { buildScatter3DOption } from "../src/charts/scatter3d/config.ts";
+import { buildSpectrogramOption } from "../src/charts/spectrogram/config.ts";
 import { buildSurvivalOption } from "../src/charts/survival/config.ts";
 import { buildTimeSeriesOption } from "../src/charts/timeseries/config.ts";
 import { memberLimits } from "../src/shared/limits.ts";
@@ -31,6 +37,33 @@ describe("limit members", () => {
     expect(memberLimits([1, 2], "xlim")).toEqual([1, 2]);
     for (const wrong of [[1], [2, 1], [1, 1], [0, Number.POSITIVE_INFINITY], [1, 2, 3]]) {
       expect(() => memberLimits(wrong, "ylim")).toThrow(/`ylim` must hold two increasing/);
+    }
+  });
+
+  it("stop every chart whose limits are out of order", () => {
+    const wrong: [number, number] = [5, 0];
+    const boxes = {
+      variables: ["u"],
+      cells: [{ variable: "u", stats: [0, 1, 2, 3, 4] as const, n: 9, range: [0, 4] as const }],
+    };
+    const xy = { x: "x", y: "y" };
+    const values = [
+      [1, 2],
+      [3, 4],
+    ];
+    const grid = { frequency: [1, 2], time: [0, 1], values };
+    const builds: [string, () => unknown][] = [
+      ["ylim", () => buildBarOption({ columns }, { ...xy, ylim: wrong })],
+      ["ylim", () => buildBoxplotOption(boxes, { x: "u", ylim: wrong })],
+      ["xlim", () => buildLineOption({ columns }, { ...xy, xlim: wrong })],
+      ["ylim", () => buildScatterOption({ columns }, { ...xy, ylim: wrong })],
+      ["value_limits", () => buildHeatmapOption({ values }, { value_limits: wrong })],
+      ["value_limits", () => buildSpectrogramOption(grid, { value_limits: wrong })],
+      ["freq_range", () => buildSpectrogramOption(grid, { freq_range: wrong })],
+      ["time_range", () => buildSpectrogramOption(grid, { time_range: wrong })],
+    ];
+    for (const [member, build] of builds) {
+      expect(build).toThrow(`\`${member}\` must hold two increasing finite numbers, not [5, 0].`);
     }
   });
 
@@ -97,6 +130,16 @@ describe("limit members", () => {
     const label = option.xAxis3D?.axisLabel.formatter as (v: number) => string;
     expect(label(1.3)).toBe("");
     expect(label(2)).not.toBe("");
+  });
+});
+
+describe("a square plot", () => {
+  it("takes an axis of categories, which has no unit for equal axes", () => {
+    const data = { columns: { x: ["a", "b"], y: [1, 2] } };
+    const config = { x: "x", y: "y", square: true };
+    const option = buildLineOption(data, config);
+    expect(lineAspect(option, config)?.ratio).toBe(1);
+    expect(() => lineAspect(option, { equal_axes: true })).toThrow(/numeric x axis/);
   });
 });
 

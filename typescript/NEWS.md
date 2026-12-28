@@ -1,4 +1,18 @@
-# @rtemis/draw 0.16.1
+# @rtemis/draw 0.17.0
+
+## Calls that now stop
+
+* Limits out of order, or of another length than two, in every chart: `ylim` of a bar chart, a boxplot, a line, a scatter, and a significance chart, `value_limits` of a heatmap and a spectrogram, and `freq_range` and `time_range` of a spectrogram. The error names the member and the values, such as `ylim must hold two increasing finite numbers, not [10, 0].` The axis was reversed, or the limits were left out.
+
+## New options
+
+* `FIT_OPTIONS` of `@rtemis/draw/options`: the arguments of `fit_params` by the `fit` that takes them, `degree` of a polynomial, `span` of loess, and `k` and `engine` of a GAM, each with its type, bounds, default, and description.
+
+* The option of each pair of limits states `maxItems: 2` beside `minItems: 2`.
+
+* `square` takes an axis of categories or times. `lineAspect()` stopped without a numeric x axis; `equal_axes` still needs one.
+
+## Corrections
 
 * A heatmap with missing cells is drawn right in a chart that a host updates with `replaceMerge`, also where the new option adds or removes a dendrogram. ECharts stopped with `xAxis "1" not found` and took no further option, or colored the values by the scale of the missing cells. The series of the missing cells has the name `"rtemis-missing-cells"` in place of that `id`.
 

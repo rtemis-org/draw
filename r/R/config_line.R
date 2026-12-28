@@ -192,6 +192,7 @@ LineConfig <- new_class(
         prop_number(),
         nullable = TRUE,
         min_items = 2L,
+        max_items = 2L,
         description = paste(
           "X axis limits. Unset derives them from the data.",
           "On a time axis, epoch milliseconds."
@@ -201,6 +202,7 @@ LineConfig <- new_class(
         prop_number(),
         nullable = TRUE,
         min_items = 2L,
+        max_items = 2L,
         description = "Y axis limits. Unset derives them from the data."
       ),
       xlab = prop_string(
@@ -260,66 +262,63 @@ LineConfig <- new_class(
     )
   ),
   validator = config_validator(
-    c(
-      CONFIG_LIMIT_RULES,
+    list(
       list(
-        list(
-          schema = list(
-            `if` = list(
-              required = list("group"),
-              properties = list(group = list(not = list(type = "null")))
-            ),
-            then = list(
-              properties = list(blocks = list(type = "null"))
-            )
+        schema = list(
+          `if` = list(
+            required = list("group"),
+            properties = list(group = list(not = list(type = "null")))
           ),
-          message = "Bind group or blocks, not both."
-        ),
-        list(
-          schema = list(
-            `if` = list(
-              required = list("stack"),
-              properties = list(stack = list(const = TRUE))
-            ),
-            then = list(
-              properties = list(equal_axes = list(const = FALSE))
-            )
-          ),
-          message = "A stacked y axis shows sums: set stack or equal_axes, not both."
-        ),
-        list(
-          schema = list(
-            `if` = list(
-              required = list("stack"),
-              properties = list(stack = list(const = TRUE))
-            ),
-            then = list(
-              properties = list(area = list(const = TRUE))
-            )
-          ),
-          message = paste(
-            "stack draws each line on the sum of those below it, which only",
-            "filled bands show: set area too."
+          then = list(
+            properties = list(blocks = list(type = "null"))
           )
         ),
-        FIT_PARAMS_RULE,
-        list(
-          schema = list(
-            `if` = list(
-              required = list("fit"),
-              properties = list(fit = list(not = list(type = "null")))
-            ),
-            then = list(
-              properties = list(
-                aggregate = list(const = "none"),
-                area = list(const = FALSE)
-              )
-            )
+        message = "Bind group or blocks, not both."
+      ),
+      list(
+        schema = list(
+          `if` = list(
+            required = list("stack"),
+            properties = list(stack = list(const = TRUE))
           ),
-          message = paste(
-            "A fit models observations drawn as lines: set aggregate to none",
-            "and area to FALSE, or unset fit."
+          then = list(
+            properties = list(equal_axes = list(const = FALSE))
           )
+        ),
+        message = "A stacked y axis shows sums: set stack or equal_axes, not both."
+      ),
+      list(
+        schema = list(
+          `if` = list(
+            required = list("stack"),
+            properties = list(stack = list(const = TRUE))
+          ),
+          then = list(
+            properties = list(area = list(const = TRUE))
+          )
+        ),
+        message = paste(
+          "stack draws each line on the sum of those below it, which only",
+          "filled bands show: set area too."
+        )
+      ),
+      FIT_PARAMS_RULE,
+      list(
+        schema = list(
+          `if` = list(
+            required = list("fit"),
+            properties = list(fit = list(not = list(type = "null")))
+          ),
+          then = list(
+            properties = list(
+              aggregate = list(const = "none"),
+              area = list(const = FALSE)
+            )
+          )
+        ),
+        message = paste(
+          "A fit models observations drawn as lines: set aggregate to none",
+          "and area to FALSE, or unset fit."
         )
       )
     ),

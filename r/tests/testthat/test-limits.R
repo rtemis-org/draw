@@ -18,10 +18,18 @@ test_that("axis limits hold two increasing numbers", {
     expect_identical(setup(xlim = c(0, 2))@xlim, c(0, 2))
     expect_error(setup(xlim = c(2, 1)), "xlim")
     expect_error(setup(ylim = 1))
-    expect_error(setup(ylim = c(1, 2, 3)), "axis limits")
+    expect_error(setup(ylim = c(1, 2, 3)), "at most 2")
   }
   expect_error(setup_Scatter3DConfig(zlim = c(2, 1)), "zlim")
-  expect_error(setup_Scatter3DConfig(zlim = c(1, 2, 3)), "axis limits")
+  wrong <- c(10, 0)
+  refused <- "two increasing finite numbers, not \\[10, 0\\]"
+  expect_error(setup_BarConfig(ylim = wrong), refused)
+  expect_error(setup_BoxplotConfig(ylim = wrong), refused)
+  expect_error(setup_HeatmapConfig(value_limits = wrong), refused)
+  expect_error(setup_SpectrogramConfig(value_limits = wrong), refused)
+  expect_error(setup_SpectrogramConfig(freq_range = wrong), refused)
+  expect_error(setup_SpectrogramConfig(time_range = wrong), refused)
+  expect_error(setup_Scatter3DConfig(zlim = c(1, 2, 3)), "at most 2")
 })
 
 test_that("draw functions set the limits of their axes", {

@@ -251,10 +251,10 @@ describe("lineAspect", () => {
     expect(lineAspect(option, both)?.ratio).toBe(1);
   });
 
-  it("requires numeric limits on both axes", () => {
-    const config = { x: "q", y: "y", square: true };
-    const option = buildLineOption({ columns: { q: ["a", "b"], y: [0, 1] } }, config);
-    expect(() => lineAspect(option, config)).toThrow("categorical");
+  it("requires numeric limits on both axes for equal axes", () => {
+    const config = { x: "q", y: "y", equal_axes: true };
+    const data = { columns: { q: ["a", "b"], y: [0, 1] } };
+    expect(() => buildLineOption(data, config)).toThrow("categorical");
   });
 });
 

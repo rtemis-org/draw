@@ -219,6 +219,7 @@ BoxplotConfig <- new_class(
         prop_number(),
         nullable = TRUE,
         min_items = 2L,
+        max_items = 2L,
         description = "Value axis limits. Unset fits the drawn marks."
       ),
       xlab = prop_string(
@@ -278,7 +279,8 @@ BoxplotConfig <- new_class(
         )
       )
     )
-  )
+  ),
+  validator = config_validator(list(), extra = config_ordered_limits)
 ) # /rtemis.draw::BoxplotConfig
 
 

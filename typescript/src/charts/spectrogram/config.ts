@@ -6,7 +6,7 @@ import { schemeColors } from "../../shared/colormaps.ts";
 import { ddSci, escapeHtml, tickLabel } from "../../shared/format.ts";
 import { type MarginMembers, withAutoTop } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
-import { niceAxis } from "../../shared/limits.ts";
+import { memberLimits, niceAxis } from "../../shared/limits.ts";
 import { progressive } from "../../shared/progressive.ts";
 import { darkThemeTokens, lightThemeTokens, SIGN_COLORS } from "../../theme/tokens.ts";
 
@@ -145,13 +145,10 @@ function approx(
   });
 }
 
-const range2 = (r: readonly number[] | null | undefined): [number, number] | null =>
-  r && r.length >= 2 ? [r[0] as number, r[1] as number] : null;
-
 /**
  * The bins of an increasing category axis that carry a label, each with its
- * text: per nice value, the bin nearest it, when within half a bin's width.
- * A linear axis takes the nice values of `niceAxis()`, written at its
+ * text: per tick value, the bin nearest it, when within half a bin's width.
+ * The tick values of a linear axis are those of `niceAxis()`, written at its
  * interval's decimals; a log axis takes 1, 2, and 5 times the powers of ten.
  */
 export function niceBinTicks(values: readonly number[], log: boolean): Map<number, string> {
@@ -246,7 +243,7 @@ export function buildSpectrogramOption(
     if (!keep.some(Boolean)) throw new Error("A log frequency scale needs a frequency above 0 Hz.");
     keepRows(keep);
   }
-  const fr = range2(config.freq_range);
+  const fr = memberLimits(config.freq_range, "freq_range");
   if (fr) {
     const keep = freq.map((f) => f >= fr[0] && f <= fr[1]);
     if (!keep.some(Boolean)) {
@@ -254,7 +251,7 @@ export function buildSpectrogramOption(
     }
     keepRows(keep);
   }
-  const tr = range2(config.time_range);
+  const tr = memberLimits(config.time_range, "time_range");
   if (tr) {
     const keep = time.map((t) => t >= tr[0] && t <= tr[1]);
     if (!keep.some(Boolean)) {
@@ -285,7 +282,7 @@ export function buildSpectrogramOption(
   const freqUnit = config.freq_unit ?? SPECTROGRAM_DEFAULTS.freq_unit;
   const timeShown = time.map((t) => (timeUnit === "ms" ? t * 1000 : t));
   const freqShown = freq.map((f) => (freqUnit === "kHz" ? f / 1000 : f));
-  let limits = range2(config.value_limits);
+  let limits = memberLimits(config.value_limits, "value_limits");
   if (!limits) {
     let lo = Number.POSITIVE_INFINITY;
     let hi = Number.NEGATIVE_INFINITY;
@@ -316,7 +313,7 @@ export function buildSpectrogramOption(
   const timeDigits = timeUnit === "ms" ? 1 : 3;
   const freqDigits = freqUnit === "kHz" ? 3 : 1;
   // dB values take one decimal; other values one more than the decimals of a
-  // nice interval of the color scale.
+  // tick interval of the color scale.
   const valueDigits = db ? 1 : niceAxis(limits[0], limits[1]).decimals + 1;
   const xlab = config.xlab ?? `Time (${timeUnit})`;
   const ylab = config.ylab ?? `Frequency (${freqUnit})`;

@@ -85,7 +85,8 @@ equal_axis_limits <- function(x, y, xlim, ylim, pad, square, equal_axes) {
 #'
 #' The ratio is the whole point. `equal_axes` wants one data unit to occupy the
 #' same number of pixels on both axes, which makes the grid's height-to-width
-#' ratio the y range over the x range. `square` wants a ratio of 1. Asked for
+#' ratio the y range over the x range. `square` wants a ratio of 1, on axes of
+#' any type. Asked for
 #' together, `equal_axis_limits()` has already made the two spans equal, so the
 #' `equal_axes` formula yields 1 and the two agree by construction.
 #'
@@ -102,13 +103,18 @@ aspect_meta <- function(option, square = FALSE, equal_axes = FALSE) {
   if (!square && !equal_axes) {
     return(list())
   }
-  x_lim <- axis_span(option@x_axis, "x", square, equal_axes)
-  y_lim <- axis_span(option@y_axis, "y", square, equal_axes)
   # `widthPx` is deliberately absent: with no preferred width the box fills the
   # container, and `width` on draw() is the one place to constrain it.
   list(
     aspect = c(
-      list(ratio = if (equal_axes) diff(y_lim) / diff(x_lim) else 1),
+      list(
+        ratio = if (equal_axes) {
+          diff(axis_span(option@y_axis, "y")) /
+            diff(axis_span(option@x_axis, "x"))
+        } else {
+          1
+        }
+      ),
       grid_px(option@grid)
     )
   )
@@ -120,21 +126,17 @@ aspect_meta <- function(option, square = FALSE, equal_axes = FALSE) {
 #'
 #' @param axis [Axis]: The axis.
 #' @param which Character: `"x"` or `"y"`, for the error message.
-#' @param square,equal_axes Logical: Which request is being served, so the error
-#'   names the argument the caller passed.
 #'
 #' @return Numeric: Length-2 `c(min, max)`.
 #'
 #' @author EDG
 #' @keywords internal
 #' @noRd
-axis_span <- function(axis, which, square, equal_axes) {
+axis_span <- function(axis, which) {
   span <- c(axis@min, axis@max)
   if (!is.numeric(span) || length(span) != 2L || !all(is.finite(span))) {
     abort(
-      "`",
-      if (square) "square" else "equal_axes",
-      "` needs a numeric ",
+      "`equal_axes` needs a numeric ",
       which,
       " axis with known limits, and this chart's is ",
       if (identical(axis@type, "category")) {

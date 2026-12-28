@@ -155,18 +155,14 @@ method(config_validator, class_list) <- function(rules, extra = NULL) {
   validator
 }
 
-# Axis-limit cardinality is structural; ordering remains a runtime comparison.
-CONFIG_LIMIT_RULES <- list(list(
-  schema = list(
-    properties = list(xlim = list(maxItems = 2L), ylim = list(maxItems = 2L))
-  ),
-  message = "Supply exactly two increasing finite axis limits."
-))
-
-# The same for the third axis of a chart.
-CONFIG_ZLIM_RULE <- list(
-  schema = list(properties = list(zlim = list(maxItems = 2L))),
-  message = "Supply exactly two increasing finite axis limits."
+# The members that hold a pair of limits, the lower one first.
+LIMIT_MEMBERS <- c(
+  "xlim",
+  "ylim",
+  "zlim",
+  "value_limits",
+  "freq_range",
+  "time_range"
 )
 
 # Learner arguments mean nothing without a learner to pass them to.
@@ -223,21 +219,26 @@ COLOR_Y_RULE <- list(
   message = "Bind one y column with color: a point's color shows its color value."
 )
 
-#' Check ordered axis limits after property validation
-#' @param config ChartConfig: Configuration containing xlim and ylim, and zlim
-#'   where the chart has a third axis.
+#' Check the order of the limits after property validation
+#' @param config ChartConfig: Configuration with any of `LIMIT_MEMBERS`.
 #' @return Optional Character: Corrective validation messages.
 #' @keywords internal
 #' @noRd
 config_ordered_limits <- new_generic("config_ordered_limits", "config")
 method(config_ordered_limits, class_any) <- function(config) {
   errors <- character()
-  for (name in intersect(c("xlim", "ylim", "zlim"), S7::prop_names(config))) {
+  for (name in intersect(LIMIT_MEMBERS, S7::prop_names(config))) {
     value <- prop(config, name)
     if (!is.null(value) && length(value) == 2L && value[[1L]] >= value[[2L]]) {
       errors <- c(
         errors,
-        paste0("@", name, " must contain two increasing finite limits")
+        paste0(
+          "@",
+          name,
+          " must hold two increasing finite numbers, not [",
+          paste(value, collapse = ", "),
+          "]."
+        )
       )
     }
   }

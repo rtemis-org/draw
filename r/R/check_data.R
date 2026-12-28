@@ -284,11 +284,10 @@ check_one_row <- function(config, data) {
 
 
 # %% check_aspect ----
-#' Stop where an axis has no scale for the asked aspect
+#' Stop where an axis has no units to compare with those of the other
 #'
 #' `equal_axes` compares the units of the two axes, which a date and a category
-#' do not share with a number; `square` needs an axis with limits, which
-#' categories have not.
+#' do not share with a number. `square` takes axes of any type.
 #'
 #' @param config [LineConfig] or [ScatterConfig].
 #' @param x Optional Vector: The x column.
@@ -307,13 +306,6 @@ check_aspect <- function(config, x) {
       "`x` must hold numbers with `equal_axes = TRUE`. It held ",
       type_held(x),
       ". Leave `equal_axes` out."
-    )
-  }
-  if (config@square && !is_time_axis(x)) {
-    abort_data(
-      "`x` must hold numbers, dates, or times with `square = TRUE`. It held ",
-      type_held(x),
-      ". Leave `square` out, and set `width` and `height`."
     )
   }
   invisible()

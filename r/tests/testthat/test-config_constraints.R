@@ -164,7 +164,8 @@ test_that("schema constraints follow S7 inheritance", {
       "allOf"
     ]]
   )
-  expect_error(Child(xlim = c(1, 2, 3)), "two")
+  expect_error(Child(xlim = c(1, 2, 3)), "at most 2")
+  expect_error(Child(xlim = c(3, 1)), "increasing")
 })
 
 

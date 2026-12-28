@@ -8,7 +8,7 @@ import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
 import { type AxisNames, axisName } from "../../shared/labels.ts";
 import { axisZoom, cartesianGrid, type MarginMembers } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
-import { type AxisLimits, calcLimits, finiteRange } from "../../shared/limits.ts";
+import { type AxisLimits, calcLimits, finiteRange, memberLimits } from "../../shared/limits.ts";
 import { progressive } from "../../shared/progressive.ts";
 import { asArray, type ColumnNames } from "../../shared/source.ts";
 import { RTEMIS_PALETTE, SIGN_COLORS } from "../../theme/tokens.ts";
@@ -479,7 +479,8 @@ export function buildBoxplotOption(
     geometry !== "box" ||
     paired ||
     comparisons.length > 0;
-  const valueLimits = config.ylim ?? (padded ? calcLimits(limits, 0.05) : null);
+  const valueLimits =
+    memberLimits(config.ylim, "ylim") ?? (padded ? calcLimits(limits, 0.05) : null);
   const axisLimits = valueLimits ?? limits;
 
   const categoryAxis: Record<string, unknown> = {

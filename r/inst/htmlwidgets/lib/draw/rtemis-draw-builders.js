@@ -2715,6 +2715,115 @@ var RtemisDraw = (() => {
     }
   }
 
+  // src/shared/limits.ts
+  function memberLimits(limits, member) {
+    if (!limits || limits.length === 0) return null;
+    const [min, max] = limits;
+    if (limits.length !== 2 || !(min < max) || !Number.isFinite(max - min)) {
+      throw new Error(
+        `\`${member}\` must hold two increasing finite numbers, not [${limits.join(", ")}].`
+      );
+    }
+    return [min, max];
+  }
+  function limitRange(limits, member) {
+    const own = memberLimits(limits, member);
+    return own ? { min: own[0], max: own[1] } : {};
+  }
+  var DEFAULT_PAD = SCATTER_DEFAULTS.pad;
+  function finiteRange(values) {
+    let min = Number.POSITIVE_INFINITY;
+    let max = Number.NEGATIVE_INFINITY;
+    for (const v of values) {
+      if (typeof v !== "number" || !Number.isFinite(v)) continue;
+      if (v < min) min = v;
+      if (v > max) max = v;
+    }
+    return min > max ? null : [min, max];
+  }
+  function calcLimits(values, pad = DEFAULT_PAD) {
+    const range2 = finiteRange(values);
+    if (!range2) return null;
+    const [min, max] = range2;
+    if (min === max) {
+      const room = (pad || DEFAULT_PAD) * (Math.abs(min) * 0.1 || 1);
+      return [min - room, max + room];
+    }
+    const span = max - min;
+    return [min - pad * span, max + pad * span];
+  }
+  function calcLimitsFromZero(values, pad = DEFAULT_PAD) {
+    const range2 = finiteRange(values);
+    if (!range2) return null;
+    const min = Math.min(range2[0], 0);
+    const max = Math.max(range2[1], 0);
+    const span = max - min;
+    if (span === 0) return [0, 1];
+    return [min === 0 ? 0 : min - pad * span, max === 0 ? 0 : max + pad * span];
+  }
+  function equalAxisLimits(x, y, xlim, ylim, pad, square, equalAxes) {
+    if (!square || !equalAxes) return { xlim, ylim };
+    if (xlim && ylim) {
+      const same = xlim.every(
+        (v, i) => Math.abs(v - ylim[i]) <= 15e-9 * Math.max(1, Math.abs(v))
+      );
+      if (!same) {
+        throw new Error(
+          `\`square\` and \`equal_axes\` together require both axes to span the same interval, but \`xlim\` is [${xlim.join(", ")}] and \`ylim\` is [${ylim.join(", ")}]. Give them the same limits, or unset one of the two.`
+        );
+      }
+      return { xlim, ylim };
+    }
+    const common = xlim ?? ylim ?? calcLimits([...x ?? [], ...y], pad);
+    return common ? { xlim: common, ylim: common } : { xlim, ylim };
+  }
+  function extent(values, low = Number.POSITIVE_INFINITY, high = Number.NEGATIVE_INFINITY) {
+    let min = low;
+    let max = high;
+    for (const v of values) {
+      if (v < min) min = v;
+      if (v > max) max = v;
+    }
+    return [min, max];
+  }
+  function niceAxis(min, max, fewest = 3, most = 6) {
+    let lo = min;
+    let hi = max;
+    if (lo === hi) {
+      const r = Math.max(1, Math.abs(lo) * 0.05);
+      lo -= r;
+      hi += r;
+    }
+    const decimalsOf = (interval2) => {
+      const text = Number(interval2.toPrecision(12)).toString();
+      const [, frac = ""] = text.split(".");
+      return text.includes("e-") ? Number(text.split("e-")[1]) + frac.length : frac.length;
+    };
+    let best = null;
+    let bestSpan = Number.POSITIVE_INFINITY;
+    const top = Math.floor(Math.log10((hi - lo) / fewest)) + 1;
+    for (let e = top; e >= top - 2; e--) {
+      for (const m of [1, 2, 2.5, 5]) {
+        const interval2 = m * 10 ** e;
+        const decimals = Math.max(0, decimalsOf(interval2));
+        const clean = (v) => Number(v.toFixed(Math.min(20, decimals + 2)));
+        const a = clean(Math.floor(lo / interval2 + 1e-9) * interval2);
+        const b = clean(Math.ceil(hi / interval2 - 1e-9) * interval2);
+        const n = Math.round((b - a) / interval2);
+        if (n < fewest || n > most) continue;
+        const span = b - a;
+        const better = best === null || span < bestSpan - 1e-9 * span || Math.abs(span - bestSpan) <= 1e-9 * span && (decimals < best.decimals || decimals === best.decimals && Math.abs(n - 4) < Math.abs(Math.round((best.max - best.min) / best.interval) - 4));
+        if (better) {
+          best = { min: a, max: b, interval: clean(interval2), decimals };
+          bestSpan = span;
+        }
+      }
+    }
+    if (best) return best;
+    const interval = (hi - lo) / 4;
+    return { min: lo, max: hi, interval, decimals: Math.max(0, decimalsOf(interval)) };
+  }
+
   // src/charts/bar/config.ts
   var BAR_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(BAR_DEFAULTS);
   function barAxisNames(config) {
@@ -2806,7 +2915,7 @@ var RtemisDraw = (() => {
     };
     const value = {
       type: "value",
-      ...config.ylim ? { min: config.ylim[0], max: config.ylim[1] } : {}
+      ...limitRange(config.ylim, "ylim")
     };
     const xAxis = horizontal ? value : category;
     const yAxis = horizontal ? category : value;
@@ -2846,115 +2955,6 @@ var RtemisDraw = (() => {
       }
       seen.add(key);
     });
-  }
-
-  // src/shared/limits.ts
-  function memberLimits(limits, member) {
-    if (!limits || limits.length === 0) return null;
-    const [min, max] = limits;
-    if (limits.length !== 2 || !(min < max) || !Number.isFinite(max - min)) {
-      throw new Error(
-        `\`${member}\` must hold two increasing finite numbers, not [${limits.join(", ")}].`
-      );
-    }
-    return [min, max];
-  }
-  function limitRange(limits, member) {
-    const own = memberLimits(limits, member);
-    return own ? { min: own[0], max: own[1] } : {};
-  }
-  var DEFAULT_PAD = SCATTER_DEFAULTS.pad;
-  function finiteRange(values) {
-    let min = Number.POSITIVE_INFINITY;
-    let max = Number.NEGATIVE_INFINITY;
-    for (const v of values) {
-      if (typeof v !== "number" || !Number.isFinite(v)) continue;
-      if (v < min) min = v;
-      if (v > max) max = v;
-    }
-    return min > max ? null : [min, max];
-  }
-  function calcLimits(values, pad = DEFAULT_PAD) {
-    const range3 = finiteRange(values);
-    if (!range3) return null;
-    const [min, max] = range3;
-    if (min === max) {
-      const room = (pad || DEFAULT_PAD) * (Math.abs(min) * 0.1 || 1);
-      return [min - room, max + room];
-    }
-    const span = max - min;
-    return [min - pad * span, max + pad * span];
-  }
-  function calcLimitsFromZero(values, pad = DEFAULT_PAD) {
-    const range3 = finiteRange(values);
-    if (!range3) return null;
-    const min = Math.min(range3[0], 0);
-    const max = Math.max(range3[1], 0);
-    const span = max - min;
-    if (span === 0) return [0, 1];
-    return [min === 0 ? 0 : min - pad * span, max === 0 ? 0 : max + pad * span];
-  }
-  function equalAxisLimits(x, y, xlim, ylim, pad, square, equalAxes) {
-    if (!square || !equalAxes) return { xlim, ylim };
-    if (xlim && ylim) {
-      const same = xlim.every(
-        (v, i) => Math.abs(v - ylim[i]) <= 15e-9 * Math.max(1, Math.abs(v))
-      );
-      if (!same) {
-        throw new Error(
-          `\`square\` and \`equal_axes\` together require both axes to span the same interval, but \`xlim\` is [${xlim.join(", ")}] and \`ylim\` is [${ylim.join(", ")}]. Give them the same limits, or unset one of the two.`
-        );
-      }
-      return { xlim, ylim };
-    }
-    const common = xlim ?? ylim ?? calcLimits([...x ?? [], ...y], pad);
-    return common ? { xlim: common, ylim: common } : { xlim, ylim };
-  }
-  function extent(values, low = Number.POSITIVE_INFINITY, high = Number.NEGATIVE_INFINITY) {
-    let min = low;
-    let max = high;
-    for (const v of values) {
-      if (v < min) min = v;
-      if (v > max) max = v;
-    }
-    return [min, max];
-  }
-  function niceAxis(min, max, fewest = 3, most = 6) {
-    let lo = min;
-    let hi = max;
-    if (lo === hi) {
-      const r = Math.max(1, Math.abs(lo) * 0.05);
-      lo -= r;
-      hi += r;
-    }
-    const decimalsOf = (interval2) => {
-      const text = Number(interval2.toPrecision(12)).toString();
-      const [, frac = ""] = text.split(".");
-      return text.includes("e-") ? Number(text.split("e-")[1]) + frac.length : frac.length;
-    };
-    let best = null;
-    let bestSpan = Number.POSITIVE_INFINITY;
-    const top = Math.floor(Math.log10((hi - lo) / fewest)) + 1;
-    for (let e = top; e >= top - 2; e--) {
-      for (const m of [1, 2, 2.5, 5]) {
-        const interval2 = m * 10 ** e;
-        const decimals = Math.max(0, decimalsOf(interval2));
-        const clean = (v) => Number(v.toFixed(Math.min(20, decimals + 2)));
-        const a = clean(Math.floor(lo / interval2 + 1e-9) * interval2);
-        const b = clean(Math.ceil(hi / interval2 - 1e-9) * interval2);
-        const n = Math.round((b - a) / interval2);
-        if (n < fewest || n > most) continue;
-        const span = b - a;
-        const better = best === null || span < bestSpan - 1e-9 * span || Math.abs(span - bestSpan) <= 1e-9 * span && (decimals < best.decimals || decimals === best.decimals && Math.abs(n - 4) < Math.abs(Math.round((best.max - best.min) / best.interval) - 4));
-        if (better) {
-          best = { min: a, max: b, interval: clean(interval2), decimals };
-          bestSpan = span;
-        }
-      }
-    }
-    if (best) return best;
-    const interval = (hi - lo) / 4;
-    return { min: lo, max: hi, interval, decimals: Math.max(0, decimalsOf(interval)) };
   }
 
   // src/shared/progressive.ts
@@ -3309,9 +3309,9 @@ var RtemisDraw = (() => {
             fillAlpha
           },
           data: s.cells.map((c, j) => {
-            const range3 = rangeOf(c);
+            const range2 = rangeOf(c);
             return {
-              value: [j, range3?.[0] ?? null, range3?.[1] ?? null],
+              value: [j, range2?.[0] ?? null, range2?.[1] ?? null],
               itemStyle: { color: colorOf(si, j) }
             };
           })
@@ -3391,7 +3391,7 @@ var RtemisDraw = (() => {
       });
     }
     const padded = overlays.some((o) => o.renderItem === BOXPLOT_POINTS) || geometry !== "box" || paired || comparisons.length > 0;
-    const valueLimits = config.ylim ?? (padded ? calcLimits(limits, 0.05) : null);
+    const valueLimits = memberLimits(config.ylim, "ylim") ?? (padded ? calcLimits(limits, 0.05) : null);
     const axisLimits = valueLimits ?? limits;
     const categoryAxis2 = {
       type: "category",
@@ -7414,7 +7414,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       }
     }
     if (lo > hi) throw new Error("A heatmap needs at least one finite value.");
-    const limits = config.value_limits && config.value_limits.length === 2 ? [config.value_limits[0], config.value_limits[1]] : [lo, hi];
+    const limits = memberLimits(config.value_limits, "value_limits") ?? [lo, hi];
     const digits = config.value_digits ?? (whole && limits.every(Number.isInteger) ? 0 : 2);
     const memberColors = colormapColors(config.colormap);
     const isReversed = config.reverse_colormap ?? HEATMAP_DEFAULTS.reverse_colormap;
@@ -7967,19 +7967,19 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   var MAX_CLASSES = 1e6;
   function classCount(summary2, breaks) {
     const { n } = summary2;
-    const range3 = summary2.max - summary2.min;
+    const range2 = summary2.max - summary2.min;
     switch (breaks) {
       case "Sturges":
         return Math.ceil(Math.log2(n) + 1);
       case "Scott": {
         const h = 3.5 * (summary2.sd ?? 0) * n ** (-1 / 3);
-        return h > 0 ? Math.max(1, Math.ceil(range3 / h)) : 1;
+        return h > 0 ? Math.max(1, Math.ceil(range2 / h)) : 1;
       }
       case "FD":
       case "Freedman-Diaconis": {
         const iqr = (summary2.q3 ?? 0) - (summary2.q1 ?? 0);
         const h = 2 * iqr * n ** (-1 / 3);
-        return h > 0 ? Math.max(1, Math.ceil(range3 / h)) : 1;
+        return h > 0 ? Math.max(1, Math.ceil(range2 / h)) : 1;
       }
     }
   }
@@ -8153,8 +8153,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const bounds = config.se ?? SCATTER_DEFAULTS.se ? curves.flatMap((c) => finiteRange([...c.lower ?? [], ...c.upper ?? []]) ?? []) : [];
     const widest = 2 * (points[1] - points[0]);
     for (const added of [[...fitted, ...bounds], fitted]) {
-      const range3 = finiteRange([...points, ...added]);
-      if (range3 && range3[1] - range3[0] <= widest) return range3;
+      const range2 = finiteRange([...points, ...added]);
+      if (range2 && range2[1] - range2[0] <= widest) return range2;
     }
     return points;
   }
@@ -8288,8 +8288,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const limits = equalAxisLimits(
       xNum,
       yValues,
-      config.xlim ?? null,
-      config.ylim ?? null,
+      memberLimits(config.xlim, "xlim"),
+      memberLimits(config.ylim, "ylim"),
       pad,
       config.square ?? LINE_DEFAULTS.square,
       equalAxes
@@ -8548,18 +8548,20 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const square = config.square ?? LINE_DEFAULTS.square;
     const equal = config.equal_axes ?? LINE_DEFAULTS.equal_axes;
     if (!square && !equal) return null;
-    const request = square ? "square" : "equal_axes";
     const span = (axis, which) => {
       const a = axis ?? {};
       if (typeof a.min !== "number" || typeof a.max !== "number") {
         throw new Error(
-          `\`${request}\` needs a numeric ${which} axis with known limits, and this chart's is ${a.type === "category" ? "categorical" : "unbounded"}. Plot numeric values, or set \`${which}lim\`.`
+          `\`equal_axes\` needs a numeric ${which} axis with known limits, and this chart's is ${a.type === "category" ? "categorical" : "unbounded"}. Plot numeric values, or set \`${which}lim\`.`
         );
       }
       return [a.min, a.max];
     };
-    const x = span(option.xAxis, "x");
-    const y = span(option.yAxis, "y");
+    const ratio2 = () => {
+      const x = span(option.xAxis, "x");
+      const y = span(option.yAxis, "y");
+      return (y[1] - y[0]) / (x[1] - x[0]);
+    };
     const grid = option.grid ?? {};
     const px = (side) => {
       const value = grid[side];
@@ -8571,7 +8573,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       return value;
     };
     return {
-      ratio: equal ? (y[1] - y[0]) / (x[1] - x[0]) : 1,
+      ratio: equal ? ratio2() : 1,
       leftPx: px("left"),
       rightPx: px("right"),
       topPx: px("top"),
@@ -9351,8 +9353,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const limits = equalAxisLimits(
       drawnX,
       drawnY,
-      config.xlim ?? null,
-      config.ylim ?? null,
+      memberLimits(config.xlim, "xlim"),
+      memberLimits(config.ylim, "ylim"),
       pad,
       config.square ?? SCATTER_DEFAULTS.square,
       config.equal_axes ?? SCATTER_DEFAULTS.equal_axes
@@ -11354,9 +11356,9 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     }
     const note = cap !== null && cappedShown.length > 0 ? `p = 0 shown at ${cap} (triangles)` : null;
     const kept = (v) => v.filter((_, i) => keep[i]);
-    const xRange = volcano ? config.xlim ?? calcLimits([...kept(data.estimate), ...reference ? [xThresh] : []], 0.12) : null;
+    const xRange = volcano ? memberLimits(config.xlim, "xlim") ?? calcLimits([...kept(data.estimate), ...reference ? [xThresh] : []], 0.12) : null;
     const yDerive = volcano ? calcLimits : calcLimitsFromZero;
-    const yRange = config.ylim ?? yDerive([0, ...kept(values), ...reference ? [threshold] : []], 0.12);
+    const yRange = memberLimits(config.ylim, "ylim") ?? yDerive([0, ...kept(values), ...reference ? [threshold] : []], 0.12);
     if (cap !== null && cappedShown.length > 0 && yRange && (cap < yRange[0] || cap > yRange[1])) {
       throw new Error("Expand ylim to include zero_cap, or change the display transform.");
     }
@@ -11460,7 +11462,6 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       return y0 + (y1 - y0) * (v - x0) / (x1 - x0);
     });
   }
-  var range2 = (r) => r && r.length >= 2 ? [r[0], r[1]] : null;
   function niceBinTicks(values, log) {
     const ticks = /* @__PURE__ */ new Map();
     const n = values.length;
@@ -11531,7 +11532,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       if (!keep.some(Boolean)) throw new Error("A log frequency scale needs a frequency above 0 Hz.");
       keepRows(keep);
     }
-    const fr = range2(config.freq_range);
+    const fr = memberLimits(config.freq_range, "freq_range");
     if (fr) {
       const keep = freq.map((f) => f >= fr[0] && f <= fr[1]);
       if (!keep.some(Boolean)) {
@@ -11539,7 +11540,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       }
       keepRows(keep);
     }
-    const tr = range2(config.time_range);
+    const tr = memberLimits(config.time_range, "time_range");
     if (tr) {
       const keep = time.map((t) => t >= tr[0] && t <= tr[1]);
       if (!keep.some(Boolean)) {
@@ -11570,7 +11571,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const freqUnit = config.freq_unit ?? SPECTROGRAM_DEFAULTS.freq_unit;
     const timeShown = time.map((t) => timeUnit === "ms" ? t * 1e3 : t);
     const freqShown = freq.map((f) => freqUnit === "kHz" ? f / 1e3 : f);
-    let limits = range2(config.value_limits);
+    let limits = memberLimits(config.value_limits, "value_limits");
     if (!limits) {
       let lo = Number.POSITIVE_INFINITY;
       let hi = Number.NEGATIVE_INFINITY;

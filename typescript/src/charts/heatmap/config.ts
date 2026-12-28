@@ -7,6 +7,7 @@ import { colormapColors } from "../../shared/colormaps.ts";
 import { ddSci, escapeHtml } from "../../shared/format.ts";
 import { type MarginMembers, withAutoTop } from "../../shared/layout.ts";
 import { type LegendMembers, legendOrientation } from "../../shared/legend.ts";
+import { memberLimits } from "../../shared/limits.ts";
 import { progressive } from "../../shared/progressive.ts";
 import { asArray, type ColumnNames } from "../../shared/source.ts";
 import { darkThemeTokens, lightThemeTokens, SIGN_COLORS } from "../../theme/tokens.ts";
@@ -546,10 +547,7 @@ export function buildHeatmapOption(
     }
   }
   if (lo > hi) throw new Error("A heatmap needs at least one finite value.");
-  const limits: [number, number] =
-    config.value_limits && config.value_limits.length === 2
-      ? [config.value_limits[0] as number, config.value_limits[1] as number]
-      : [lo, hi];
+  const limits = memberLimits(config.value_limits, "value_limits") ?? [lo, hi];
   const digits = config.value_digits ?? (whole && limits.every(Number.isInteger) ? 0 : 2);
   const memberColors = colormapColors(config.colormap);
   const isReversed = config.reverse_colormap ?? HEATMAP_DEFAULTS.reverse_colormap;

@@ -154,7 +154,7 @@ TimeSeriesConfig <- new_class(
     )
   ),
   validator = config_validator(
-    CONFIG_LIMIT_RULES,
+    list(),
     extra = config_ordered_limits
   )
 )

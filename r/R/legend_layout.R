@@ -76,8 +76,7 @@ gridline_properties <- function(axes = c("x", "y")) {
 
 #' Axis limit properties of a chart
 #'
-#' The validator of the class checks their order and their length
-#' (`CONFIG_LIMIT_RULES`, `config_ordered_limits()`).
+#' The validator of the class checks their order (`config_ordered_limits()`).
 #' @param axes Character: Names of the axes, of `"x"`, `"y"`, and `"z"`.
 #' @param is_time Logical: Whether the x axis can be a time axis.
 #' @return Named list with one validated S7 property for each axis and its
@@ -90,6 +89,7 @@ limit_properties <- function(axes = c("x", "y"), is_time = FALSE) {
       prop_number(),
       nullable = TRUE,
       min_items = 2L,
+      max_items = 2L,
       description = paste0(
         toupper(axis),
         " axis limits. Unset derives them from the data.",

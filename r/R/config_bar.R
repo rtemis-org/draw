@@ -137,6 +137,7 @@ BarConfig <- new_class(
         prop_number(),
         nullable = TRUE,
         min_items = 2L,
+        max_items = 2L,
         description = "Value axis limits, minimum and maximum. Unset fits the data."
       ),
       xlab = prop_string(
@@ -214,7 +215,8 @@ BarConfig <- new_class(
           "count rows."
         )
       )
-    )
+    ),
+    extra = config_ordered_limits
   )
 ) # /rtemis.draw::BarConfig
 
@@ -347,12 +349,6 @@ method(compile, BarConfig) <- function(config, data = NULL, theme = NULL, ...) {
     abort(
       "A BarConfig needs `x` set to draw.",
       class = c("rtemis_null_input", "rtemis_input_error")
-    )
-  }
-  if (length(config@ylim) > 0L && length(config@ylim) != 2L) {
-    abort(
-      "`ylim` takes two values, the minimum and the maximum.",
-      class = c("rtemis_value_error", "rtemis_input_error")
     )
   }
   columns <- unique(c(config@x, config@y, config@group))

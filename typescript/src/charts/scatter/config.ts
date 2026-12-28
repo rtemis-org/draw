@@ -22,7 +22,13 @@ import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
 import { type AxisNames, axisName, onlyColumn } from "../../shared/labels.ts";
 import { cartesianGrid, type MarginMembers, TIME_AXIS_LABEL, xyZoom } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
-import { type AxisLimits, calcLimits, equalAxisLimits, extent } from "../../shared/limits.ts";
+import {
+  type AxisLimits,
+  calcLimits,
+  equalAxisLimits,
+  extent,
+  memberLimits,
+} from "../../shared/limits.ts";
 import { progressive } from "../../shared/progressive.ts";
 import {
   asArray,
@@ -226,8 +232,8 @@ export function buildScatterOption(
   const limits = equalAxisLimits(
     drawnX,
     drawnY,
-    config.xlim ?? null,
-    config.ylim ?? null,
+    memberLimits(config.xlim, "xlim"),
+    memberLimits(config.ylim, "ylim"),
     pad,
     config.square ?? SCATTER_DEFAULTS.square,
     config.equal_axes ?? SCATTER_DEFAULTS.equal_axes,

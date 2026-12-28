@@ -5,7 +5,7 @@ import { formatNumber } from "../../shared/format.ts";
 import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
 import { axisZoom, withAutoTop, xyZoom } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
-import { calcLimits, calcLimitsFromZero } from "../../shared/limits.ts";
+import { calcLimits, calcLimitsFromZero, memberLimits } from "../../shared/limits.ts";
 import { progressive } from "../../shared/progressive.ts";
 import { asArray, type ColumnNames, distinct, rowsByValue } from "../../shared/source.ts";
 import { SIGN_COLORS } from "../../theme/tokens.ts";
@@ -363,14 +363,14 @@ export function buildSignificanceOption(
 
   const kept = (v: readonly (number | null)[]) => v.filter((_, i) => keep[i]);
   const xRange = volcano
-    ? ((config.xlim as [number, number] | null | undefined) ??
+    ? (memberLimits(config.xlim, "xlim") ??
       calcLimits([...kept(data.estimate), ...(reference ? [xThresh] : [])], 0.12))
     : null;
   // A bar is read by its height from zero, so the axis of the bars starts there,
   // and its labels stand below its line.
   const yDerive = volcano ? calcLimits : calcLimitsFromZero;
   const yRange =
-    (config.ylim as [number, number] | null | undefined) ??
+    memberLimits(config.ylim, "ylim") ??
     yDerive([0, ...kept(values), ...(reference ? [threshold] : [])], 0.12);
   if (cap !== null && cappedShown.length > 0 && yRange && (cap < yRange[0] || cap > yRange[1])) {
     throw new Error("Expand ylim to include zero_cap, or change the display transform.");

@@ -204,7 +204,7 @@ Scatter3DConfig <- new_class(
     )
   ),
   validator = config_validator(
-    c(CONFIG_LIMIT_RULES, list(CONFIG_ZLIM_RULE, FIT_PARAMS_RULE)),
+    list(FIT_PARAMS_RULE),
     extra = config_ordered_limits
   )
 )

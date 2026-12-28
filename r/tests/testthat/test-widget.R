@@ -1488,6 +1488,12 @@ test_that("draw_line takes the same two arguments", {
   expect_equal(built_option(roc, what = "aspect")[["ratio"]], 1)
 })
 
+test_that("square takes an axis of categories", {
+  skip_if_no_node()
+  w <- draw_line(c("a", "b", "c"), 1:3, square = TRUE)
+  expect_equal(built_option(w, what = "aspect")[["ratio"]], 1)
+})
+
 test_that("equal_axes needs a numeric x", {
   expect_error(
     draw_line(x = c("a", "b"), y = c(1, 2), equal_axes = TRUE),
@@ -1514,11 +1520,11 @@ test_that("Shiny output wrappers retain identifiers and dimensions", {
 
 test_that("axis spans require known numeric limits", {
   expect_error(
-    axis_span(Axis(type = "category"), "x", square = TRUE, equal_axes = FALSE),
-    "square.*categorical"
+    axis_span(Axis(type = "category"), "x"),
+    "equal_axes.*categorical"
   )
   expect_error(
-    axis_span(Axis(type = "value"), "y", square = FALSE, equal_axes = TRUE),
+    axis_span(Axis(type = "value"), "y"),
     "equal_axes.*unbounded"
   )
 })

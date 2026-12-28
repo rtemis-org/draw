@@ -7,6 +7,7 @@ import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
 import { type AxisNames, axisName, valueLabel } from "../../shared/labels.ts";
 import { axisZoom, cartesianGrid, type MarginMembers } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
+import { limitRange } from "../../shared/limits.ts";
 import {
   asArray,
   type ColumnNames,
@@ -211,7 +212,7 @@ export function buildBarOption(
   };
   const value: Record<string, unknown> = {
     type: "value",
-    ...(config.ylim ? { min: config.ylim[0], max: config.ylim[1] } : {}),
+    ...limitRange(config.ylim, "ylim"),
   };
   const xAxis = horizontal ? value : category;
   const yAxis = horizontal ? category : value;
