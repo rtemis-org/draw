@@ -98,6 +98,33 @@ test_that("draw_fit supplies true/predicted defaults and a clipped identity line
 })
 
 
+test_that("the axes of a fit take in the bands, and a stated limit holds", {
+  skip_if_no_node()
+  observed <- c(13, 15, 16, 19, 21, 26, 27, 30)
+  predicted <- c(16, 8, 14, 26, 23, 31, 29, 24)
+  o <- fit_option(draw_fit(observed, predicted))
+  band <- vapply(
+    o[["series"]][[2L]][["data"]],
+    function(point) point[[2L]],
+    numeric(1)
+  )
+  limits <- c(o[["yAxis"]][["min"]], o[["yAxis"]][["max"]])
+  expect_gt(max(band), max(observed, predicted))
+  expect_equal(limits, calc_limits(c(observed, predicted, band)))
+  expect_equal(limits, c(o[["xAxis"]][["min"]], o[["xAxis"]][["max"]]))
+  data <- data.frame(x = observed, y = predicted)
+  for (setup in list(setup_ScatterConfig, setup_LineConfig)) {
+    resolved <- resolve(setup(x = "x", y = "y", fit = "glm"), data)
+    expect_null(resolved@ylim)
+    resolved <- resolve(
+      setup(x = "x", y = "y", fit = "glm", ylim = c(0, 20)),
+      data
+    )
+    expect_equal(resolved@ylim, c(0, 20))
+  }
+})
+
+
 test_that("fit coefficients, uncertainty, and R-squared match independent OLS calculations", {
   x <- 1:6
   y <- c(1.1, 2.4, 2.8, 4.5, 4.7, 6.4)

@@ -493,7 +493,8 @@ setup_LineConfig <- function(
 
 # %% resolve.LineConfig ----
 # Limits only, and only for a numeric x or a time, since a categorical axis has
-# no range to pad. The builder names the axes.
+# no range to pad. The builder names the axes. With `fit`, unset limits stay
+# NULL, as in resolve.ScatterConfig.
 method(resolve, LineConfig) <- function(config, data = NULL, ...) {
   # Limits are those of the points drawn: the combined rows.
   data <- line_rows(config, data)
@@ -509,6 +510,9 @@ method(resolve, LineConfig) <- function(config, data = NULL, ...) {
   # are recorded in that unit, but it is not a scale to equalize with y.
   numeric_x <- if (!is.null(x) && is.numeric(x)) x
   time_x <- if (!is.null(x) && is_time_axis(x)) time_axis_ms(x)
+  if (!is.null(config@fit)) {
+    numeric_x <- time_x <- y_all <- NULL
+  }
   common <- equal_axis_limits(
     numeric_x,
     y_all,

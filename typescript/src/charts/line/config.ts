@@ -2,7 +2,7 @@ import { LINE_DEFAULTS } from "../../options/defaults.ts";
 import { membersOf } from "../../options/members.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { type CategoryLabelMember, categoryLabels } from "../../shared/category.ts";
-import { type FitCurve, type FitMembers, type FitTarget, fitSeries } from "../../shared/fit.ts";
+import { type FitCurve, type FitMembers, type FitTarget, fitSeries, valuesWithFits } from "../../shared/fit.ts";
 import { tooltipValue } from "../../shared/format.ts";
 import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
 import { type AxisNames, axisName, valueLabel } from "../../shared/labels.ts";
@@ -227,7 +227,11 @@ export function buildLineOption(
   }
 
   const pad = config.pad ?? LINE_DEFAULTS.pad;
-  const yValues = series.flatMap((s) => s.y);
+  const yValues = valuesWithFits(
+    series.flatMap((s) => s.y),
+    data.fits,
+    config,
+  );
   const limits = equalAxisLimits(
     xNum,
     yValues,

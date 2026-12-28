@@ -50,6 +50,10 @@ The builders read the new names alone.
 
 ## Layout
 
+* The derived y limits of a scatter and a line chart take in the fitted curves and their intervals. An interval that would take more than half of the axis beyond the points is cut.
+
+* The y axis of the Manhattan view of a significance chart starts at zero, so the labels of the outcomes stand at its line.
+
 * `fit()` measures the labels of a vertical Sankey diagram in the global text style, where they have no font of their own. No word breaks before its last letter.
 
 * A label of a vertical Sankey diagram, a class name of a confusion chart, and a line of a caption stay whole where they hold a letter outside ASCII, such as "ü" or an en dash, and on a page that measures fonts slowly.

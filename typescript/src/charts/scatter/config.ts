@@ -10,7 +10,7 @@ import { SCATTER_DEFAULTS } from "../../options/defaults.ts";
 import { membersOf } from "../../options/members.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { colormapColors } from "../../shared/colormaps.ts";
-import { type FitCurve, type FitMembers, type FitTarget, fitSeries } from "../../shared/fit.ts";
+import { type FitCurve, type FitMembers, type FitTarget, fitSeries, valuesWithFits } from "../../shared/fit.ts";
 import { escapeHtml, formatNumber } from "../../shared/format.ts";
 import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
 import { type AxisNames, axisName, onlyColumn } from "../../shared/labels.ts";
@@ -162,8 +162,8 @@ interface PointSeries extends FitTarget {
  * `chart/scatter/v1` config. One series per `y` column, or per `y` column and
  * group; a row is drawn when every bound column has a value. Fits are the
  * host's curves in `data.fits`, drawn in the color and under the legend entry
- * of their series. Unset axis limits extend the range of the points by `pad`
- * on each side.
+ * of their series. Unset axis limits extend the range of the points, and on y
+ * of the fits (`valuesWithFits()`), by `pad` on each side.
  */
 export function buildScatterOption(
   data: ScatterData,
@@ -212,7 +212,11 @@ export function buildScatterOption(
 
   const pad = config.pad ?? SCATTER_DEFAULTS.pad;
   const drawnX = series.flatMap((s) => s.rows.map((row) => xValues[row]));
-  const drawnY = series.flatMap((s) => s.rows.map((row) => ys.get(s.y)?.[row] ?? null));
+  const drawnY = valuesWithFits(
+    series.flatMap((s) => s.rows.map((row) => ys.get(s.y)?.[row] ?? null)),
+    data.fits,
+    config,
+  );
   const limits = equalAxisLimits(
     drawnX,
     drawnY,

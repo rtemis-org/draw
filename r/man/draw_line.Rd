@@ -115,8 +115,7 @@ style — one value per series, recycled to match the number of series.}
 
 \item{pad}{Numeric \verb{[0, Inf)}: Fraction of the data range to extend each
 axis by when \code{xlim} / \code{ylim} are not given. The default matches base R's
-\code{xaxs = "r"}, which extends the range by 4\% at each end.
-Defaults to the range of all \code{y} values across series (no padding).}
+\code{xaxs = "r"}, which extends the range by 4\% at each end.}
 
 \item{xlim}{Optional Numeric, Date, or POSIXct [length 2]: X-axis limits
 \code{c(min, max)}. Only supported when \code{x} is numeric or a time; passing
@@ -124,7 +123,9 @@ Defaults to the range of all \code{y} values across series (no padding).}
 class as \code{x} (or as epoch milliseconds). Defaults to the range of \code{x}
 extended by \code{pad}.}
 
-\item{ylim}{Optional Numeric [length 2]: Y-axis limits \code{c(min, max)}.}
+\item{ylim}{Optional Numeric [length 2]: Y-axis limits \code{c(min, max)}.
+Defaults to the range of all \code{y} values across series, and of the curves
+and bands of \code{fit} as in \code{\link[=draw_scatter]{draw_scatter()}}, extended by \code{pad}.}
 
 \item{square}{Logical: If TRUE, draw the plotting box square -- equal height
 and width in pixels, excluding axis labels and margins.}

@@ -99,7 +99,9 @@ overriding the theme palette for this chart.}
 Defaults to the range of \code{x} extended by \code{pad}.}
 
 \item{ylim}{Optional Numeric [length 2]: Y-axis limits \code{c(min, max)}.
-Defaults to the range of \code{y} extended by \code{pad}.}
+Defaults to the range of \code{y} extended by \code{pad}. With \code{fit}, the range
+takes in the curves and their bands. A band that would take more than half
+of the axis beyond the points is cut at the limits of the points and curves.}
 
 \item{pad}{Numeric \verb{[0, Inf)}: Fraction of the data range to extend each
 axis by when \code{xlim} / \code{ylim} are not given. The default matches base R's

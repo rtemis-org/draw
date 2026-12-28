@@ -123,6 +123,39 @@ describe("buildScatterOption", () => {
     expect((option.legend as { data: string[] }).data).toEqual(["a", "b", "Fit"]);
   });
 
+  it("derives the y limits from the points, the curves, and the bands", () => {
+    const columns = { x: [0, 5, 10], y: [0, 5, 10] };
+    const limits = (
+      fit: { fitted: number[]; lower?: number[]; upper?: number[] },
+      config: Record<string, unknown> = {},
+    ) => {
+      const option = buildScatterOption(
+        { columns, fits: [{ y: "y", x: [0, 10], ...fit }] },
+        { x: "x", y: "y", fit: "glm", pad: 0, ...config },
+      );
+      return [option.xAxis, option.yAxis].map((axis) => {
+        const { min, max } = axis as { min: number; max: number };
+        return [min, max];
+      });
+    };
+    const fit = { fitted: [-1, 11], lower: [-3, 7], upper: [1, 15] };
+    expect(limits(fit)).toEqual([
+      [0, 10],
+      [-3, 15],
+    ]);
+    expect(limits(fit, { se: false })[1]).toEqual([-1, 11]);
+    expect(limits(fit, { fit: null })[1]).toEqual([0, 10]);
+    expect(limits(fit, { ylim: [0, 12] })[1]).toEqual([0, 12]);
+    // One interval for both axes takes in the band as well.
+    expect(limits(fit, { square: true, equal_axes: true })).toEqual([
+      [-3, 15],
+      [-3, 15],
+    ]);
+    // The points keep half of the axis: a wider band is cut, then a wider curve.
+    expect(limits({ ...fit, upper: [1, 900] })[1]).toEqual([-1, 11]);
+    expect(limits({ fitted: [-1, 90] })[1]).toEqual([0, 10]);
+  });
+
   it("rejects a fit that matches no series", () => {
     expect(() =>
       buildScatterOption(
@@ -260,6 +293,11 @@ describe("fits on a line chart", () => {
     const fit = seriesOf(option).at(-1);
     expect(fit?.lineStyle).toEqual({ color: "#6CA3A0", type: "dashed" });
     expect(seriesOf(option)[0]?.itemStyle?.color).toBe("#6CA3A0");
+    const wide = { ...data, fits: [{ y: "y", x: [1, 3], fitted: [0, 4] }] };
+    expect(buildLineOption(wide, { x: "x", y: "y", fit: "glm", pad: 0 }).yAxis).toMatchObject({
+      min: 0,
+      max: 4,
+    });
     expect(() => buildLineOption(data, { x: "x", y: "y", fit: "glm", aggregate: "mean" })).toThrow(
       /aggregate/,
     );

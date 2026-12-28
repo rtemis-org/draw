@@ -8143,6 +8143,18 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       throw new Error(`${where}: \`lower\` and \`upper\` must have the length of \`x\`.`);
     }
   }
+  function valuesWithFits(values, curves, config) {
+    const points = finiteRange(values);
+    if (!config.fit || !curves?.length || !points) return values;
+    const fitted = curves.flatMap((c) => finiteRange(c.fitted) ?? []);
+    const bounds = config.se ?? SCATTER_DEFAULTS.se ? curves.flatMap((c) => finiteRange([...c.lower ?? [], ...c.upper ?? []]) ?? []) : [];
+    const widest = 2 * (points[1] - points[0]);
+    for (const added of [[...fitted, ...bounds], fitted]) {
+      const range3 = finiteRange([...points, ...added]);
+      if (range3 && range3[1] - range3[0] <= widest) return range3;
+    }
+    return points;
+  }
   function fitSeries(curves, targets, config, lineType = "solid") {
     const pooled = !(config.fit_per_group ?? SCATTER_DEFAULTS.fit_per_group);
     const names = /* @__PURE__ */ new Map();
@@ -8265,7 +8277,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       stackOnKnownSums(series, xKey);
     }
     const pad = config.pad ?? LINE_DEFAULTS.pad;
-    const yValues = series.flatMap((s) => s.y);
+    const yValues = valuesWithFits(
+      series.flatMap((s) => s.y),
+      data.fits,
+      config
+    );
     const limits = equalAxisLimits(
       xNum,
       yValues,
@@ -9324,7 +9340,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     }
     const pad = config.pad ?? SCATTER_DEFAULTS.pad;
     const drawnX = series.flatMap((s) => s.rows.map((row) => xValues2[row]));
-    const drawnY = series.flatMap((s) => s.rows.map((row) => ys.get(s.y)?.[row] ?? null));
+    const drawnY = valuesWithFits(
+      series.flatMap((s) => s.rows.map((row) => ys.get(s.y)?.[row] ?? null)),
+      data.fits,
+      config
+    );
     const limits = equalAxisLimits(
       drawnX,
       drawnY,
@@ -11328,7 +11348,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const note = cap !== null && cappedShown.length > 0 ? `p = 0 shown at ${cap} (triangles)` : null;
     const kept = (v) => v.filter((_, i) => keep[i]);
     const xRange = volcano ? config.xlim ?? calcLimits([...kept(data.estimate), ...reference ? [xThresh] : []], 0.12) : null;
-    const yRange = config.ylim ?? calcLimits([0, ...kept(values), ...reference ? [threshold] : []], 0.12);
+    const yDerive = volcano ? calcLimits : calcLimitsFromZero;
+    const yRange = config.ylim ?? yDerive([0, ...kept(values), ...reference ? [threshold] : []], 0.12);
     if (cap !== null && cappedShown.length > 0 && yRange && (cap < yRange[0] || cap > yRange[1])) {
       throw new Error("Expand ylim to include zero_cap, or change the display transform.");
     }

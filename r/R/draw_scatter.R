@@ -132,7 +132,9 @@
 #' @param xlim Optional Numeric \[length 2\]: X-axis limits `c(min, max)`.
 #'   Defaults to the range of `x` extended by `pad`.
 #' @param ylim Optional Numeric \[length 2\]: Y-axis limits `c(min, max)`.
-#'   Defaults to the range of `y` extended by `pad`.
+#'   Defaults to the range of `y` extended by `pad`. With `fit`, the range
+#'   takes in the curves and their bands. A band that would take more than half
+#'   of the axis beyond the points is cut at the limits of the points and curves.
 #' @param pad Numeric `[0, Inf)`: Fraction of the data range to extend each
 #'   axis by when `xlim` / `ylim` are not given. The default matches base R's
 #'   `xaxs = "r"`, which extends the range by 4% at each end.

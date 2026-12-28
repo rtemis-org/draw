@@ -60,6 +60,10 @@ Each old name still works in this release, with a warning that states the new on
 
 * `resolve()` leaves an unset `xlab`, `ylab`, or `y2lab` of a bar, line, scatter, time series, histogram, or density chart `NULL`, and a document of the config states no name. The chart draws the name that `resolve()` filled in. `y2lab = ""` draws no name of the right axis.
 
+* The y-axis of `draw_scatter()`, `draw_fit()`, and `draw_line()` with `fit` takes in the fitted curves and their bands, which were cut at the range of the points. A band that would take more than half of the axis beyond the points, such as that of a loess fit of few points, is still cut. `ylim` sets the axis as before. `resolve()` leaves unset limits of a scatter or line chart with `fit` `NULL`.
+
+* The labels of `draw_manhattan()` stand at the axis; they stood about 45 pixels below it.
+
 * The tooltip of a scatter chart whose `xlab` or `ylab` is `""` names the value by its column; it wrote no name.
 
 * The labels of the comparisons in `draw_boxplot()` and of the zeitgeber times in `draw_ts()` follow the text size of the theme.

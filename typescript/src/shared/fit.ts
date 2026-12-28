@@ -7,6 +7,7 @@
 
 import { SCATTER_DEFAULTS } from "../options/defaults.ts";
 import { ddSci } from "./format.ts";
+import { finiteRange } from "./limits.ts";
 import { categoryText } from "./source.ts";
 
 /**
@@ -137,6 +138,33 @@ function checkCurve(curve: FitCurve, at: number): void {
   if (lower && upper && (lower.length !== n || upper.length !== n)) {
     throw new Error(`${where}: \`lower\` and \`upper\` must have the length of \`x\`.`);
   }
+}
+
+/**
+ * The y values whose range sets a derived axis: `values`, with the ends of the
+ * fitted curves and their drawn intervals. The points span at least half of
+ * that range: where the intervals would widen it further, such as at the edge
+ * of a fit of few points, the curves alone are added and the axis cuts the
+ * intervals, and where the curves would as well, the points stand alone.
+ */
+export function valuesWithFits(
+  values: readonly unknown[],
+  curves: readonly FitCurve[] | undefined,
+  config: FitMembers,
+): readonly unknown[] {
+  const points = finiteRange(values);
+  if (!config.fit || !curves?.length || !points) return values;
+  const fitted = curves.flatMap((c) => finiteRange(c.fitted) ?? []);
+  const bounds =
+    (config.se ?? SCATTER_DEFAULTS.se)
+      ? curves.flatMap((c) => finiteRange([...(c.lower ?? []), ...(c.upper ?? [])]) ?? [])
+      : [];
+  const widest = 2 * (points[1] - points[0]);
+  for (const added of [[...fitted, ...bounds], fitted]) {
+    const range = finiteRange([...points, ...added]);
+    if (range && range[1] - range[0] <= widest) return range;
+  }
+  return points;
 }
 
 /**

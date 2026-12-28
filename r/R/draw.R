@@ -820,10 +820,11 @@ is_time_axis <- function(x) {
 #'   class as `x` (or as epoch milliseconds). Defaults to the range of `x`
 #'   extended by `pad`.
 #' @param ylim Optional Numeric \[length 2\]: Y-axis limits `c(min, max)`.
+#'   Defaults to the range of all `y` values across series, and of the curves
+#'   and bands of `fit` as in [draw_scatter()], extended by `pad`.
 #' @param pad Numeric `[0, Inf)`: Fraction of the data range to extend each
 #'   axis by when `xlim` / `ylim` are not given. The default matches base R's
 #'   `xaxs = "r"`, which extends the range by 4% at each end.
-#'   Defaults to the range of all `y` values across series (no padding).
 #' @param square Logical: If TRUE, draw the plotting box square -- equal height
 #'   and width in pixels, excluding axis labels and margins.
 #' @param equal_axes Logical: If TRUE, give one data unit the same size in

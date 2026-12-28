@@ -471,6 +471,8 @@ setup_ScatterConfig <- function(
 # Fills in what the data determines: axis limits from the rows drawn, and point
 # opacity from their number. A property the author set is kept. The builder
 # names the axes, and `palette` stays NULL, so each interface applies its own.
+# With `fit`, unset limits stay NULL: the curves and their bands count toward
+# them, and the builder, which holds the curves, derives them.
 method(resolve, ScatterConfig) <- function(config, data = NULL, ...) {
   data <- measure_columns(data, config@y)
   keep <- if (!is.null(data) && !is.null(config@x) && !is.null(config@y)) {
@@ -487,6 +489,9 @@ method(resolve, ScatterConfig) <- function(config, data = NULL, ...) {
   time_x <- if (!is.null(x) && is_time_axis(x)) time_axis_ms(x)
   # `square` with `equal_axes` sets both axes to one interval, recorded in the
   # document so that reading it back draws the same chart.
+  if (!is.null(config@fit)) {
+    numeric_x <- time_x <- ys <- NULL
+  }
   common <- equal_axis_limits(
     numeric_x,
     ys,

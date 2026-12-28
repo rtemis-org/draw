@@ -6,14 +6,14 @@
     "type": "value",
     "name": "True",
     "scale": true,
-    "min": 0.18523999999999996,
-    "max": 22.18376,
+    "min": -0.2620016911065115,
+    "max": 22.200961603504098,
     "splitLine": {
       "showMinLine": false,
       "showMaxLine": false
     },
     "axisLine": {
-      "show": false,
+      "show": true,
       "onZero": true
     }
   },
@@ -21,14 +21,14 @@
     "type": "value",
     "name": "Predicted",
     "scale": true,
-    "min": 0.18523999999999996,
-    "max": 22.18376,
+    "min": -0.2620016911065115,
+    "max": 22.200961603504098,
     "splitLine": {
       "showMinLine": false,
       "showMaxLine": false
     },
     "axisLine": {
-      "show": false,
+      "show": true,
       "onZero": true
     }
   },
@@ -522,12 +522,12 @@
       "symbol": "circle",
       "data": [
         [
-          0.18523999999999996,
-          0.18523999999999996
+          -0.2620016911065115,
+          -0.2620016911065115
         ],
         [
-          22.18376,
-          22.18376
+          22.200961603504098,
+          22.200961603504098
         ]
       ],
       "showSymbol": false,
