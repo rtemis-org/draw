@@ -58,13 +58,60 @@ function drawnBoxes(chart: EChartsInstance, byPlot: boolean): LayoutRect[] {
   return boxes.filter((box): box is LayoutRect => box !== null && box.width > 0);
 }
 
+/**
+ * The value that a running animation gives to a `member` of an element, or of
+ * its `shape`, at its end, or undefined where none moves it.
+ */
+function endOf(el: EChartsInstance, of: "" | "shape", member: string): unknown {
+  for (const animator of [...(el.animators ?? [])].reverse()) {
+    if ((animator.targetName ?? "") !== of) continue;
+    const end = animator.getTrack(member)?.keyframes.at(-1)?.value;
+    if (end !== undefined) return end;
+  }
+}
+
 /** The pixels that a running animation still moves an element along `axis`. */
 function leftToGo(el: EChartsInstance, axis: "x" | "y"): number {
-  for (const animator of [...(el.animators ?? [])].reverse()) {
-    const end = animator.getTrack?.(axis)?.keyframes?.at(-1)?.value;
-    if (typeof end === "number") return end - el[axis];
+  const end = endOf(el, "", axis);
+  return typeof end === "number" ? end - el[axis] : 0;
+}
+
+/** The members that place and size an element in its group. */
+const PLACED = ["x", "y", "scaleX", "scaleY"] as const;
+
+/** The box in pixels of what a series paints once its running animations have ended. */
+function endExtent(series: EChartsInstance, group: EChartsInstance): LayoutRect | null {
+  const moving: { el: EChartsInstance; now: LooseOption }[] = [];
+  // The symbols of a line follow its path, without an animation of their place.
+  const data = series.getData();
+  const points: ArrayLike<number> | undefined = data.getLayout("points");
+  for (let i = 0; points && i < data.count(); i++) {
+    const [el, x, y] = [data.getItemGraphicEl(i), points[2 * i], points[2 * i + 1]];
+    if (!el || (el.x === x && el.y === y)) continue;
+    moving.push({ el, now: { x: el.x, y: el.y } });
+    el.attr({ x, y });
   }
-  return 0;
+  group.traverse((el: EChartsInstance) => {
+    if (!el.animators?.length) return;
+    const now: LooseOption = {};
+    const end: LooseOption = {};
+    for (const member of PLACED) {
+      now[member] = el[member];
+      end[member] = endOf(el, "", member) ?? el[member];
+    }
+    if (el.shape) {
+      now.shape = { ...el.shape };
+      end.shape = { ...el.shape };
+      for (const member of Object.keys(el.shape)) {
+        end.shape[member] = endOf(el, "shape", member) ?? el.shape[member];
+      }
+    }
+    moving.push({ el, now });
+    el.attr(end);
+  });
+  const box = paintedExtent(group);
+  for (const { el, now } of moving.reverse()) el.attr(now);
+  return box;
 }
 
 /** The boxes in pixels of what each series draws, with its labels. */
@@ -74,7 +121,7 @@ function seriesBoxes(chart: EChartsInstance): (LayoutRect | null)[] {
     const view = chart.getViewOfSeriesModel(series);
     if (!view) return;
     // Sectors that grow or move are measured by the circle that they end at.
-    boxes.push(circleOf(series) ?? paintedExtent(view.group));
+    boxes.push(circleOf(series) ?? endExtent(series, view.group));
     view.group.traverse((el: EChartsInstance) => {
       const label = el.getTextContent?.();
       const box = label && !label.ignore ? paintedExtent(label) : null;

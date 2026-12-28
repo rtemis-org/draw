@@ -100,8 +100,11 @@ function extent(root: Element, keep: (el: Element) => boolean = () => true): Lay
   let y1 = Number.NEGATIVE_INFINITY;
   const add = (el: Element) => {
     if (el.isGroup || el.invisible || el.ignore || !paints(el) || !keep(el)) return;
+    // The box of a symbol holds its border at the scale of its transform, which
+    // an element has only once it is painted or its transform is computed.
+    const transform = el.getComputedTransform();
     const r = el.getBoundingRect().clone();
-    r.applyTransform(el.getComputedTransform());
+    r.applyTransform(transform);
     if (!(r.width > 0 || r.height > 0)) return;
     x0 = Math.min(x0, r.x);
     y0 = Math.min(y0, r.y);

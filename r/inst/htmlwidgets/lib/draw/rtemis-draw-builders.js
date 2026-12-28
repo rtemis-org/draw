@@ -8661,8 +8661,9 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     let y1 = Number.NEGATIVE_INFINITY;
     const add = (el) => {
       if (el.isGroup || el.invisible || el.ignore || !paints(el) || !keep(el)) return;
+      const transform = el.getComputedTransform();
       const r = el.getBoundingRect().clone();
-      r.applyTransform(el.getComputedTransform());
+      r.applyTransform(transform);
       if (!(r.width > 0 || r.height > 0)) return;
       x0 = Math.min(x0, r.x);
       y0 = Math.min(y0, r.y);
@@ -14403,19 +14404,56 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     }
     return boxes.filter((box) => box !== null && box.width > 0);
   }
-  function leftToGo(el, axis) {
+  function endOf(el, of, member) {
     for (const animator of [...el.animators ?? []].reverse()) {
-      const end = animator.getTrack?.(axis)?.keyframes?.at(-1)?.value;
-      if (typeof end === "number") return end - el[axis];
+      if ((animator.targetName ?? "") !== of) continue;
+      const end = animator.getTrack(member)?.keyframes.at(-1)?.value;
+      if (end !== void 0) return end;
     }
-    return 0;
+  }
+  function leftToGo(el, axis) {
+    const end = endOf(el, "", axis);
+    return typeof end === "number" ? end - el[axis] : 0;
+  }
+  var PLACED = ["x", "y", "scaleX", "scaleY"];
+  function endExtent(series, group) {
+    const moving = [];
+    const data = series.getData();
+    const points = data.getLayout("points");
+    for (let i = 0; points && i < data.count(); i++) {
+      const [el, x, y] = [data.getItemGraphicEl(i), points[2 * i], points[2 * i + 1]];
+      if (!el || el.x === x && el.y === y) continue;
+      moving.push({ el, now: { x: el.x, y: el.y } });
+      el.attr({ x, y });
+    }
+    group.traverse((el) => {
+      if (!el.animators?.length) return;
+      const now = {};
+      const end = {};
+      for (const member of PLACED) {
+        now[member] = el[member];
+        end[member] = endOf(el, "", member) ?? el[member];
+      }
+      if (el.shape) {
+        now.shape = { ...el.shape };
+        end.shape = { ...el.shape };
+        for (const member of Object.keys(el.shape)) {
+          end.shape[member] = endOf(el, "shape", member) ?? el.shape[member];
+        }
+      }
+      moving.push({ el, now });
+      el.attr(end);
+    });
+    const box = paintedExtent(group);
+    for (const { el, now } of moving.reverse()) el.attr(now);
+    return box;
   }
   function seriesBoxes(chart) {
     const boxes = [];
     chart.getModel().eachSeries((series) => {
       const view = chart.getViewOfSeriesModel(series);
       if (!view) return;
-      boxes.push(circleOf(series) ?? paintedExtent(view.group));
+      boxes.push(circleOf(series) ?? endExtent(series, view.group));
       view.group.traverse((el) => {
         const label = el.getTextContent?.();
         const box = label && !label.ignore ? paintedExtent(label) : null;

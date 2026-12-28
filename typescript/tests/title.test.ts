@@ -1,12 +1,16 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { A3 } from "@rtemis/a3";
 import { describe, expect, it } from "vitest";
+import { a3SurfaceHints, buildA3Option } from "../src/charts/a3/config.ts";
+import { buildFunnelOption } from "../src/charts/funnel/config.ts";
 import { buildHeatmapOption, heatmapHints } from "../src/charts/heatmap/config.ts";
 import { buildPieOption } from "../src/charts/pie/config.ts";
 import { buildScatterOption } from "../src/charts/scatter/config.ts";
 import { buildSurvivalOption } from "../src/charts/survival/config.ts";
 import { type FitContext, fit as fitChart } from "../src/layout/fit.ts";
 import { type LayoutRect, paintedExtent } from "../src/layout/measure.ts";
+import { fitTitle } from "../src/layout/title.ts";
 import { CAPTION_ID, CAPTION_MARGIN } from "../src/shared/caption.ts";
 import { registerRenderers } from "../src/shared/renderers.ts";
 import {
@@ -152,6 +156,85 @@ describe.skipIf(!echarts)("fitTitle", () => {
       }
       chart.dispose();
     }
+  });
+
+  it("begins at the marks of an A3 diagram with their borders at the first fit", () => {
+    const doc = new A3(
+      JSON.parse(readFileSync(new URL("./fixtures/mapt.a3.json", import.meta.url), "utf8")),
+    ).toData();
+    const config = { n_per_row: 21, title: "Tau" };
+    const option = buildA3Option(doc, config) as unknown as Record<string, unknown>;
+    const a3 = { ...a3SurfaceHints(doc, config), autoGrid: true, legendGap: 24 };
+    const theme = themeOption(lightThemeTokens({ title_position: "left" }));
+    const placeOf = (animation: boolean) => {
+      const chart = echarts.init(null, theme, {
+        renderer: "svg",
+        ssr: true,
+        width: 640,
+        height: 700,
+      });
+      const lefts = [0, 1].map(() => {
+        // The marks have their built size until the fit scales them to the surface.
+        chart.setOption({ ...option, animation });
+        fitChart(echarts, chart, { type: "a3", option, hints: { a3 } });
+        return chart.getModel().getComponent("title").get("left") as number;
+      });
+      chart.dispose();
+      return lefts;
+    };
+    const [first, second] = placeOf(false);
+    expect(second).toBe(first);
+    expect(placeOf(true)).toEqual([first, first]);
+  });
+
+  it("begins where the marks of a chart without a plotting area end their animation", () => {
+    const table = { columns: { name: ["a", "b"], value: [3, 1] } };
+    const option = buildFunnelOption(table, { labels: "name", values: "value", title: "Title" });
+    const { chart } = draw(option, "left", { type: "funnel" });
+    const left = () => chart.getModel().getComponent("title").get("left") as number;
+    const mark = new echarts.graphic.Circle({
+      shape: { cx: 0, cy: 0, r: 1 },
+      style: { fill: "#000" },
+      x: 60,
+      y: 200,
+      scaleX: 50,
+      scaleY: 50,
+    });
+    chart.getViewOfSeriesModel(chart.getModel().getSeries()[0]).group.add(mark);
+    mark.animateTo({ shape: { cx: -1 }, x: 40, scaleX: 10, scaleY: 10 }, { duration: 1000 });
+    fitTitle(echarts, chart, { option, byPlot: false });
+    const inset = chart.getModel().getComponent("title").get("padding")[1];
+    expect(left() + inset).toBeCloseTo(20, 0);
+    expect([mark.x, mark.scaleX, mark.shape.cx]).toEqual([60, 50, 0]);
+    chart.dispose();
+  });
+
+  it("begins at the symbols of a line where its path takes them", () => {
+    const line = {
+      title: { text: "Title" },
+      grid: { left: 100, show: false },
+      xAxis: { type: "value", min: 0, max: 1, show: false },
+      yAxis: { type: "value", min: 0, max: 1, show: false },
+      series: [
+        {
+          type: "line",
+          symbolSize: 20,
+          data: [
+            [0, 0.5],
+            [1, 0.5],
+          ],
+        },
+      ],
+    };
+    const { chart } = draw(line, "left", { type: "a3" });
+    const symbol = chart.getModel().getSeries()[0].getData().getItemGraphicEl(0);
+    const x = symbol.x;
+    symbol.attr({ x: x - 50 });
+    fitTitle(echarts, chart, { option: line, byPlot: false });
+    const title = chart.getModel().getComponent("title");
+    expect(title.get("left") + title.get("padding")[1]).toBeCloseTo(x - 10, 0);
+    expect(symbol.x).toBe(x - 50);
+    chart.dispose();
   });
 
   it("aligns again after a resize, and repeated fits leave it", () => {

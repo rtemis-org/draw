@@ -20,6 +20,8 @@
 
 * A heatmap with missing cells is drawn right in a chart that a host updates with `replaceMerge`, also where the new option adds or removes a dendrogram. ECharts stopped with `xAxis "1" not found` and took no further option, or colored the values by the scale of the missing cells. The series of the missing cells has the name `"rtemis-missing-cells"` in place of that `id`.
 
+* The title of an A3 diagram stands at one place in every fit. It moved by up to 6 pixels between the first fit and the next one, since the borders of the residues were measured before they had their scale, or while the residues moved.
+
 # @rtemis/draw 0.16.0
 
 ## Members with a new name
