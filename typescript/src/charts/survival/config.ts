@@ -4,7 +4,7 @@ import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { channelsOf } from "../../shared/color.ts";
 import { ddSci, formatNumber } from "../../shared/format.ts";
 import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
-import { withAutoTop } from "../../shared/layout.ts";
+import { type MarginMembers, withAutoTop } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { progressive } from "../../shared/progressive.ts";
 import { asArray, type ColumnNames } from "../../shared/source.ts";
@@ -28,9 +28,14 @@ import { type RiskPayload, SURVIVAL_RISK } from "./renderers.ts";
 /**
  * An instance of the `chart/survival/v1` schema, written by rtemis.draw's
  * `SurvivalConfig` class. Every member is optional. The members that bind
- * columns are applied by the host, which computes {@link SurvivalData}.
+ * columns are applied by the host, which computes {@link SurvivalData}. The rows
+ * of `risk_table` set the bottom margin in place of `margin_bottom`.
  */
-export interface SurvivalChartConfig extends CaptionMember, GridlineMembers, LegendMembers {
+export interface SurvivalChartConfig
+  extends CaptionMember,
+    MarginMembers,
+    GridlineMembers,
+    LegendMembers {
   readonly type?: "survival";
   readonly time?: string;
   readonly survival?: string;
@@ -432,13 +437,16 @@ export function buildSurvivalOption(
   if (riskTable && !risk) {
     throw new Error("Supply risk records to draw the number-at-risk table.");
   }
-  const grid = withAutoTop({
-    left: GRID_LEFT,
-    right: 30,
-    top: config.title ? 50 : 25,
-    bottom: 60,
-    containLabel: false,
-  });
+  const grid = withAutoTop(
+    {
+      left: config.margin_left ?? GRID_LEFT,
+      right: config.margin_right ?? 30,
+      top: config.margin_top ?? (config.title ? 50 : 25),
+      bottom: config.margin_bottom ?? 60,
+      containLabel: false,
+    },
+    config.margin_top == null,
+  );
   if (risk) {
     if (
       risk.counts.length !== curves.length ||

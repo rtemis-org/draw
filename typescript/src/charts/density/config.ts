@@ -5,7 +5,7 @@ import { tooltipValue } from "../../shared/format.ts";
 import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
 import { axisZoom, cartesianGrid, type MarginMembers } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
-import { extent } from "../../shared/limits.ts";
+import { extent, type LimitMembers, limitRange, memberLimits } from "../../shared/limits.ts";
 import { ridgeOption } from "../../shared/ridge.ts";
 import { asArray, type ColumnNames } from "../../shared/source.ts";
 import type { BandwidthRule, DensityKernel } from "./kde.ts";
@@ -17,7 +17,12 @@ import type { BandwidthRule, DensityKernel } from "./kde.ts";
  * `kernel`, `adjust`) are applied by the host, which computes
  * {@link DensityData}.
  */
-export interface DensityChartConfig extends CaptionMember, MarginMembers, GridlineMembers, LegendMembers {
+export interface DensityChartConfig
+  extends CaptionMember,
+    MarginMembers,
+    GridlineMembers,
+    LegendMembers,
+    LimitMembers {
   readonly type?: "density";
   /** Columns to estimate; each is a sample, split by `group`. */
   readonly x?: ColumnNames | null;
@@ -134,8 +139,9 @@ export function buildDensityOption(
       common,
       series,
       names,
-      x: extent(xs),
+      x: memberLimits(config.xlim, "xlim") ?? extent(xs),
       y: extent(ys, 0, 0),
+      ylim: memberLimits(config.ylim, "ylim"),
       xlab,
       zoom: config.zoom ?? DENSITY_DEFAULTS.zoom,
       gridlines: config,
@@ -146,11 +152,13 @@ export function buildDensityOption(
     type: "value",
     scale: true,
     ...(xlab ? { name: xlab } : {}),
+    ...limitRange(config.xlim, "xlim"),
   };
   const yAxis: Record<string, unknown> = {
     type: "value",
     min: 0,
     ...(ylab ? { name: ylab } : {}),
+    ...limitRange(config.ylim, "ylim"),
   };
   const grid = cartesianGrid(config, Boolean(xlab || ylab));
   const dataZoom =

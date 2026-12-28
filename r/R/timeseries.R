@@ -34,6 +34,10 @@
 #' @param zt,shade_bin Optional Character: Columns of zeitgeber labels and zero/one shading flags.
 #' @param show_zt_every Integer `[1, Inf)`: Zeitgeber label stride; phase zero remains visible.
 #' @param y2lab Optional Character: Secondary axis name.
+#' @param xlim,ylim Optional Numeric: Limits of the time axis and of the left
+#'   axis, length 2. What lies beyond them is cut off. `NULL` derives them from
+#'   the data. [setup_TimeSeriesConfig()] takes `xlim` as dates or date-times as
+#'   well; a config holds epoch milliseconds.
 #' @inheritParams LineConfig
 #' @return TimeSeriesConfig: Validated portable settings.
 #' @export
@@ -46,7 +50,12 @@ TimeSeriesConfig <- new_class(
   properties = c(
     legend_properties(),
     gridline_properties(),
+    limit_properties(is_time = TRUE),
     LineConfig@properties[c(
+      "margin_top",
+      "margin_right",
+      "margin_bottom",
+      "margin_left",
       "x",
       "y",
       "group",
@@ -78,6 +87,10 @@ TimeSeriesConfig <- new_class(
       raw_opacity = prop_number(.5, min = 0, max = 1),
       points = prop_boolean(TRUE)
     )
+  ),
+  validator = config_validator(
+    CONFIG_LIMIT_RULES,
+    extra = config_ordered_limits
   )
 )
 
@@ -120,9 +133,18 @@ setup_TimeSeriesConfig <- function(
   show_y_grid = NULL,
   zt = NULL,
   shade_bin = NULL,
-  show_zt_every = 1L
+  show_zt_every = 1L,
+  xlim = NULL,
+  ylim = NULL,
+  margin_top = NULL,
+  margin_right = NULL,
+  margin_bottom = NULL,
+  margin_left = NULL
 ) {
   clean_integer_args(TimeSeriesConfig)
+  if (is_time_axis(xlim)) {
+    xlim <- time_axis_ms(xlim)
+  }
   check_integer_scalar(window)
   check_integer_scalar(show_zt_every)
   if (!is.null(min_obs)) {
@@ -174,7 +196,13 @@ setup_TimeSeriesConfig <- function(
     legend_orientation = legend_orientation,
     legend_title = legend_title,
     show_x_grid = show_x_grid,
-    show_y_grid = show_y_grid
+    show_y_grid = show_y_grid,
+    xlim = xlim,
+    ylim = ylim,
+    margin_top = margin_top,
+    margin_right = margin_right,
+    margin_bottom = margin_bottom,
+    margin_left = margin_left
   )
 }
 

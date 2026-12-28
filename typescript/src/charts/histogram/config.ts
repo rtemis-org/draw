@@ -5,7 +5,7 @@ import { escapeHtml, formatNumber, tooltipValue } from "../../shared/format.ts";
 import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
 import { axisZoom, cartesianGrid, type MarginMembers } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
-import { extent } from "../../shared/limits.ts";
+import { extent, type LimitMembers, limitRange, memberLimits } from "../../shared/limits.ts";
 import { ridgeOption } from "../../shared/ridge.ts";
 import {
   asArray,
@@ -36,7 +36,12 @@ export type HistogramBinStat = "count" | "sum" | "mean" | "min" | "max";
  * `bandwidth`, `kernel`, `adjust`) are applied by the host, which computes
  * {@link HistogramData}.
  */
-export interface HistogramChartConfig extends CaptionMember, MarginMembers, GridlineMembers, LegendMembers {
+export interface HistogramChartConfig
+  extends CaptionMember,
+    MarginMembers,
+    GridlineMembers,
+    LegendMembers,
+    LimitMembers {
   readonly type?: "histogram";
   /** Columns to bin; each is a sample, split by `group`. */
   readonly x?: ColumnNames | null;
@@ -427,8 +432,9 @@ export function buildHistogramOption(
       common,
       series,
       names,
-      x: extent(curveX, edges[0], edges[edges.length - 1]),
+      x: memberLimits(config.xlim, "xlim") ?? extent(curveX, edges[0], edges[edges.length - 1]),
       y: [low, high],
+      ylim: memberLimits(config.ylim, "ylim"),
       xlab,
       ...(time ? { xAxis: timeAxis } : {}),
       zoom: config.zoom ?? HISTOGRAM_DEFAULTS.zoom,
@@ -439,12 +445,14 @@ export function buildHistogramOption(
   const xAxis: Record<string, unknown> = {
     ...(time ? timeAxis : { type: "value", scale: true }),
     ...(xlab ? { name: xlab } : {}),
+    ...limitRange(config.xlim, "xlim"),
   };
   const yAxis: Record<string, unknown> = {
     type: "value",
     min: low < 0 ? low * 1.05 : 0,
     ...(barMode === "stack" && high > 0 ? { max: high * 1.05 } : {}),
     ...(ylab ? { name: ylab } : {}),
+    ...limitRange(config.ylim, "ylim"),
   };
   const grid = cartesianGrid(config, Boolean(xlab || ylab));
   const dataZoom =

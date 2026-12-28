@@ -2,9 +2,14 @@ import { TIMESERIES_DEFAULTS } from "../../options/defaults.ts";
 import { membersOf } from "../../options/members.ts";
 import { escapeHtml, tooltipValue } from "../../shared/format.ts";
 import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
-import { axisZoom, cartesianGrid, TIME_AXIS_LABEL } from "../../shared/layout.ts";
+import {
+  axisZoom,
+  cartesianGrid,
+  type MarginMembers,
+  TIME_AXIS_LABEL,
+} from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
-import { extent } from "../../shared/limits.ts";
+import { extent, type LimitMembers, limitRange, memberLimits } from "../../shared/limits.ts";
 import {
   asArray,
   type ColumnNames,
@@ -31,9 +36,13 @@ export type RollFn = "none" | "mean" | "median" | "min" | "max" | "sum";
 /**
  * An instance of the `chart/timeseries/v1` schema, written by rtemis.draw's
  * `TimeSeriesConfig` class. Every member is optional. `x`, `y`, `group`,
- * `x2`, `y2`, `zt`, and `shade_bin` name columns.
+ * `x2`, `y2`, `zt`, and `shade_bin` name columns. `ylim` sets the left axis.
  */
-export interface TimeSeriesChartConfig extends GridlineMembers, LegendMembers {
+export interface TimeSeriesChartConfig
+  extends MarginMembers,
+    GridlineMembers,
+    LegendMembers,
+    LimitMembers {
   readonly type?: "timeseries";
   /** Time column: numbers, or a column the data declares `"time"`. */
   readonly x?: string | null;
@@ -349,6 +358,7 @@ export function buildTimeSeriesOption(
     scale: true,
     ...(time ? { axisLabel: { ...TIME_AXIS_LABEL } } : {}),
     ...(config.xlab ? { name: config.xlab } : {}),
+    ...limitRange(config.xlim, "xlim"),
   };
   if (config.zt || config.shade_bin) {
     if (config.x2) {
@@ -371,7 +381,15 @@ export function buildTimeSeriesOption(
         );
       }
     });
-    const keep = order.filter((row, k) => k % every === 0 || labels[row] === 0);
+    // The labels stand outside the plot, which does not cut them off.
+    const [from, to] = memberLimits(config.xlim, "xlim") ?? [
+      Number.NEGATIVE_INFINITY,
+      Number.POSITIVE_INFINITY,
+    ];
+    const isShown = (t: number) => t >= from && t <= to;
+    const keep = order.filter(
+      (row, k) => (k % every === 0 || labels[row] === 0) && isShown(xs[row] as number),
+    );
     xAxis.axisLabel = { show: false };
     series.push({
       type: "custom",
@@ -423,7 +441,12 @@ export function buildTimeSeriesOption(
   // The gridlines of the right axis would cross those of the left one.
   const yAxis: Record<string, unknown>[] = [
     withGridlines(
-      { type: "value", scale: true, ...(config.ylab ? { name: config.ylab } : {}) },
+      {
+        type: "value",
+        scale: true,
+        ...(config.ylab ? { name: config.ylab } : {}),
+        ...limitRange(config.ylim, "ylim"),
+      },
       config.show_y_grid,
     ),
   ];
@@ -436,7 +459,7 @@ export function buildTimeSeriesOption(
       splitLine: { show: false },
     });
   }
-  const grid = cartesianGrid({}, Boolean(config.xlab || config.ylab || config.y2lab));
+  const grid = cartesianGrid(config, Boolean(config.xlab || config.ylab || config.y2lab));
   const dataZoom = (config.zoom ?? TIMESERIES_DEFAULTS.zoom) ? axisZoom("x", grid) : undefined;
   const palette = asArray(config.palette);
   return {

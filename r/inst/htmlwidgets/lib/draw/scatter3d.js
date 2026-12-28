@@ -330,8 +330,11 @@
       // Interior ticks avoid duplicate endpoint labels at shared corners.
       const step=axis.interval>0 ? axis.interval : (axis.max-axis.min)/4;
       const label=typeof axis.axisLabel?.formatter==='function' ? axis.axisLabel.formatter : v=>Number(v.toPrecision(4));
-      for(let k=1;axis.min+step*k<axis.max-step*1e-6;k++) {
-        const value=axis.min+step*k,p=edge.start.slice();p[dim]=value;
+      // As in ECharts, the ticks are at the multiples of the interval.
+      const first=axis.interval>0 ? Math.ceil(axis.min/step-1e-6)*step : axis.min;
+      for(let k=0;first+step*k<axis.max-step*1e-6;k++) {
+        const value=first+step*k,p=edge.start.slice();p[dim]=value;
+        if(value<=axis.min+step*1e-6)continue;
         const xy=g.project(p);
         out+=`<text x="${f(xy[0]+normal[0]*9)}" y="${f(xy[1]+normal[1]*9+4)}" text-anchor="${anchor}">${esc(label(value))}</text>`;
       }

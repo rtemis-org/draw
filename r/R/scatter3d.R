@@ -26,9 +26,14 @@
 #' @param order Character `c("input", "x")`: Order within complete path runs.
 #'   Missing coordinates break paths; sorting never joins across those breaks.
 #' @param line_width Numeric `(0, 100]`: Path width in pixels.
+#' @param xlim,ylim,zlim Optional Numeric: Axis limits, length 2. Observations
+#'   beyond them are left out, a path ends at them, and a surface shows its part
+#'   within them. `NULL` derives them from the data. A fit uses every
+#'   observation.
 #' @param xlab,ylab,zlab Optional Character: Axis names.
 #' @param show_x_grid,show_y_grid,show_z_grid Optional Logical: Draw the
-#'   gridlines at the ticks of the axis. `NULL` draws them.
+#'   gridlines at the ticks of the axis. `NULL` draws them. An exported SVG
+#'   holds the edges of the box alone.
 #' @param palette Optional Character: Group colors.
 #' @param fit Optional Character: Model of z on x and y drawn as a surface per
 #'   group: `"glm"`, `"gam"`, or an rtemis supervised learning algorithm name
@@ -49,6 +54,7 @@ Scatter3DConfig <- new_class(
   package = "rtemis.draw",
   properties = c(
     gridline_properties(c("x", "y", "z")),
+    limit_properties(c("x", "y", "z")),
     list(
       type = prop_chart_type("scatter3d"),
       x = prop_string(NULL, nullable = TRUE),
@@ -133,7 +139,10 @@ Scatter3DConfig <- new_class(
       )
     )
   ),
-  validator = config_validator(list(FIT_PARAMS_RULE))
+  validator = config_validator(
+    c(CONFIG_LIMIT_RULES, list(CONFIG_ZLIM_RULE, FIT_PARAMS_RULE)),
+    extra = config_ordered_limits
+  )
 )
 
 #' Set Up a Three-Dimensional Scatter Configuration
@@ -172,7 +181,10 @@ setup_Scatter3DConfig <- function(
   distance = 250,
   show_x_grid = NULL,
   show_y_grid = NULL,
-  show_z_grid = NULL
+  show_z_grid = NULL,
+  xlim = NULL,
+  ylim = NULL,
+  zlim = NULL
 ) {
   clean_integer_args(Scatter3DConfig)
   origin <- origin %||%
@@ -201,6 +213,9 @@ setup_Scatter3DConfig <- function(
     show_x_grid = show_x_grid,
     show_y_grid = show_y_grid,
     show_z_grid = show_z_grid,
+    xlim = xlim,
+    ylim = ylim,
+    zlim = zlim,
     palette = palette,
     fit = fit,
     fit_params = fit_params,

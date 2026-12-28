@@ -3,7 +3,7 @@ import { membersOf } from "../../options/members.ts";
 import type { FitMembers } from "../../shared/fit.ts";
 import { escapeHtml, formatNumber, tickLabel } from "../../shared/format.ts";
 import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
-import { type NiceAxis, niceAxis } from "../../shared/limits.ts";
+import { type LimitMembers, memberLimits, type NiceAxis, niceAxis } from "../../shared/limits.ts";
 import {
   asArray,
   type ColumnNames,
@@ -22,7 +22,10 @@ import { autoAlpha } from "../scatter/config.ts";
  * name the surface the host fits; the builder draws the surfaces the data
  * carries.
  */
-export interface Scatter3DChartConfig extends Pick<FitMembers, "fit_params">, GridlineMembers {
+export interface Scatter3DChartConfig
+  extends Pick<FitMembers, "fit_params">,
+    GridlineMembers,
+    LimitMembers {
   readonly type?: "scatter3d";
   readonly x?: string | null;
   readonly y?: string | null;
@@ -55,6 +58,8 @@ export interface Scatter3DChartConfig extends Pick<FitMembers, "fit_params">, Gr
   readonly xlab?: string | null;
   readonly ylab?: string | null;
   readonly zlab?: string | null;
+  /** Z axis limits; unset derives them from the data. */
+  readonly zlim?: readonly number[] | null;
   /** Draw the gridlines at the ticks of the z axis; unset draws them. */
   readonly show_z_grid?: boolean | null;
   /** Group colors; unset uses the theme palette. */
@@ -179,12 +184,17 @@ function axisRange(values: readonly number[]): [number, number] {
 /**
  * The tick label formatter of an axis: {@link tickLabel} at the interval's
  * decimals. The z axis leaves its minimum unlabeled, since that tick sits at
- * the corner where the x axis's labels begin.
+ * the corner where the x axis's labels begin. ECharts also puts a tick at a
+ * limit between two multiples of the interval, which stays unlabeled.
  */
 function axisTicks(nice: NiceAxis, skipMin: boolean): (value: unknown) => string {
   const label = tickLabel(nice.decimals);
-  return (value) =>
-    skipMin && Math.abs(Number(value) - nice.min) <= nice.interval * 1e-6 ? "" : label(value);
+  const isAt = (value: number, tick: number) => Math.abs(value - tick) <= nice.interval * 1e-6;
+  return (value) => {
+    const v = Number(value);
+    if (skipMin && isAt(v, nice.min)) return "";
+    return isAt(v, Math.round(v / nice.interval) * nice.interval) ? label(value) : "";
+  };
 }
 
 /** An axis's limits and interval: {@link niceAxis} of about four intervals. */
@@ -193,12 +203,24 @@ function valueAxis(min: number, max: number): { min: number; max: number; interv
   return { min: nice.min, max: nice.max, interval: nice.interval };
 }
 
+/** The part of a surface within the limits of each axis, without the points beyond them. */
+function surfaceWithin(
+  surface: Surface3D,
+  isWithin: (value: number | null | undefined, dimension: number) => boolean,
+): Surface3D {
+  const { x, y, z } = surface;
+  const at = (v: number | null, i: number, j: number) =>
+    isWithin(x[i], 0) && isWithin(y[j], 1) && isWithin(v, 2) ? v : null;
+  return { ...surface, z: z.map((row, i) => row.map((v, j) => at(v, i, j))) };
+}
+
 /**
  * The ECharts-GL option of a 3D scatter chart: one `scatter3D` series of
  * points per group, one `line3D` path per run of consecutive complete
  * observations of a group, and one `surface` per surface of the data; axes
  * spanning the complete observations and the surfaces at nice limits
- * ({@link niceAxis}, about four intervals), each tick labeled at the
+ * ({@link niceAxis}, about four intervals) or at the limits the config sets,
+ * beyond which nothing is drawn; each tick labeled at the
  * interval's decimals; a 100-unit box under the configured camera; a tooltip
  * of the coordinates to three significant digits. Groups follow the
  * group column's level order, otherwise first appearance; rows missing a
@@ -222,14 +244,31 @@ export function buildScatter3DOption(
     const g = rawGroup[i];
     return isMissing(g) ? null : categoryText(g);
   });
-  const keep = xs.map(
+  const isComplete = xs.map(
     (x, i) => x !== null && ys[i] !== null && zs[i] !== null && group[i] !== null,
   );
-  const complete = keep.filter(Boolean).length;
+  const complete = isComplete.filter(Boolean).length;
   if (complete === 0)
     throw new Error("A 3D scatter chart needs at least one complete observation.");
+  // ECharts-GL draws what lies beyond the limits of an axis outside the box.
+  const limits = [
+    memberLimits(config.xlim, "xlim"),
+    memberLimits(config.ylim, "ylim"),
+    memberLimits(config.zlim, "zlim"),
+  ];
+  const isWithin = (value: number | null | undefined, d: number) => {
+    const own = limits[d];
+    return !own || (typeof value === "number" && value >= own[0] && value <= own[1]);
+  };
+  const isLimited = limits.some((own) => own !== null);
+  const keep = isLimited
+    ? isComplete.map((c, i) => c && [xs, ys, zs].every((col, d) => isWithin(col[i], d)))
+    : isComplete;
+  if (!keep.includes(true)) {
+    throw new Error("`xlim`, `ylim`, and `zlim` must leave at least one complete observation.");
+  }
   const groups = distinct(
-    group.filter((g, i): g is string => keep[i] === true && g !== null),
+    group.filter((g, i): g is string => isComplete[i] === true && g !== null),
     config.group ? levelsOf(data, config.group) : undefined,
   );
   const mode = config.mode ?? SCATTER3D_DEFAULTS.mode;
@@ -279,7 +318,10 @@ export function buildScatter3DOption(
   if (series.length === 0) {
     throw new Error("A 3D path needs at least two consecutive complete observations in a group.");
   }
-  const surfaces = (data.surfaces ?? []).map((s) => ({ ...s, name: categoryText(s.name) }));
+  const surfaces = (data.surfaces ?? []).map((s) => {
+    const surface = { ...s, name: categoryText(s.name) };
+    return isLimited ? surfaceWithin(surface, isWithin) : surface;
+  });
   // A surface named after a group shares its entry; any other adds one.
   const legendNames = [...new Set([...groups, ...surfaces.map((surface) => surface.name)])];
   for (const surface of surfaces)
@@ -294,11 +336,13 @@ export function buildScatter3DOption(
   const labels = [config.xlab ?? config.x, config.ylab ?? config.y, config.zlab ?? config.z];
   const gridlines = [config.show_x_grid, config.show_y_grid, config.show_z_grid];
   const axes = values.map((v, d) => {
-    const [min, max] = axisRange(v);
+    const own = limits[d];
+    const [min, max] = own ?? axisRange(v);
     return withGridlines(
       {
         type: "value",
         ...valueAxis(min, max),
+        ...(own ? { min, max } : {}),
         name: labels[d],
         nameGap: 25,
         axisLabel: { formatter: axisTicks(niceAxis(min, max), d === 2) },

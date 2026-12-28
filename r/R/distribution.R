@@ -188,7 +188,9 @@ method(density_option, class_any) <- function(
   legend_title = NULL,
   show_x_grid = NULL,
   show_y_grid = NULL,
-  caption = NULL
+  caption = NULL,
+  xlim = NULL,
+  ylim = NULL
 ) {
   check_zoom_flag(zoom)
   margin <- pixel_margins(margins)
@@ -207,6 +209,8 @@ method(density_option, class_any) <- function(
     ylab = ylab,
     title = title,
     caption = caption,
+    xlim = xlim,
+    ylim = ylim,
     zoom = zoom,
     margin_top = margin[["top"]],
     margin_right = margin[["right"]],
@@ -320,7 +324,9 @@ method(histogram_option, class_any) <- function(
   show_x_grid = NULL,
   show_y_grid = NULL,
   is_whole = holds_whole_numbers(x),
-  caption = NULL
+  caption = NULL,
+  xlim = NULL,
+  ylim = NULL
 ) {
   check_zoom_flag(zoom)
   margin <- pixel_margins(margins)
@@ -347,6 +353,8 @@ method(histogram_option, class_any) <- function(
     ylab = ylab,
     title = title,
     caption = caption,
+    xlim = xlim,
+    ylim = ylim,
     zoom = zoom,
     margin_top = margin[["top"]],
     margin_right = margin[["right"]],

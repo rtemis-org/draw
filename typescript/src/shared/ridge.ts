@@ -4,6 +4,7 @@
  */
 import { type GridlineMembers, withGridlines } from "./gridlines.ts";
 import { withAutoTop } from "./layout.ts";
+import type { AxisLimits } from "./limits.ts";
 
 /** What a ridge layout needs from a built distribution chart. */
 export interface RidgeInput {
@@ -17,6 +18,8 @@ export interface RidgeInput {
   readonly x: readonly [number, number];
   /** The lowest and highest height of every row. */
   readonly y: readonly [number, number];
+  /** The limits of every row's y axis; `null` derives them from `y`. */
+  readonly ylim: AxisLimits | null;
   /** Bottom axis name; `null` draws none. */
   readonly xlab: string | null;
   /** Members of the x axes beside their range: the type and the labels of a time axis. */
@@ -68,8 +71,8 @@ export function ridgeOption(input: RidgeInput): Record<string, unknown> {
       withGridlines(
         {
           type: "value",
-          min: low < 0 ? low * 1.05 : 0,
-          max: high > 0 ? high * 1.05 : 1,
+          min: input.ylim?.[0] ?? (low < 0 ? low * 1.05 : 0),
+          max: input.ylim?.[1] ?? (high > 0 ? high * 1.05 : 1),
           gridIndex: i,
           name,
           nameGap: 55,

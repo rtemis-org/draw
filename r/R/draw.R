@@ -1647,6 +1647,8 @@ draw_pie <- function(
 #'   computing densities.
 #' @param palette Optional Character: Series colors, overriding the theme
 #'   palette for this chart. `NULL` uses the theme's.
+#' @param xlim,ylim Optional Numeric \[length 2\]: Axis limits `c(min, max)`.
+#'   What lies beyond them is cut off. `NULL` derives them from the data.
 #' @param xlab Optional Character: X-axis title. `""` draws no title.
 #' @param ylab Optional Character: Y-axis title. `NULL` names it "Density",
 #'   and `""` draws no title.
@@ -1701,7 +1703,9 @@ draw_density <- function(
   mode = "overlap",
   order = "input",
   zoom = FALSE,
-  caption = NULL
+  caption = NULL,
+  xlim = NULL,
+  ylim = NULL
 ) {
   x <- as_doubles(x)
   opt <- density_option(
@@ -1715,6 +1719,8 @@ draw_density <- function(
     ylab = ylab,
     title = title,
     caption = caption,
+    xlim = xlim,
+    ylim = ylim,
     margins = margins,
     verbosity = verbosity,
     bandwidth = bandwidth,
@@ -1812,6 +1818,8 @@ draw_density <- function(
 #'   slider. Bins crossing the window edge stay whole, clipped by the plot.
 #' @param palette Optional Character: Series colors, overriding the theme
 #'   palette for this chart. `NULL` uses the theme's.
+#' @param xlim,ylim Optional Numeric \[length 2\]: Axis limits `c(min, max)`.
+#'   What lies beyond them is cut off. `NULL` derives them from the data.
 #' @param xlab Optional Character: X-axis title. `""` draws no title.
 #' @param ylab Optional Character: Y-axis title. `NULL` names it after a
 #'   bar's height: the normalization ("Count", "Percent", ...) or the bin
@@ -1871,7 +1879,9 @@ draw_histogram <- function(
   bin_stat = "count",
   bar_mode = "overlay",
   zoom = FALSE,
-  caption = NULL
+  caption = NULL,
+  xlim = NULL,
+  ylim = NULL
 ) {
   is_whole <- holds_whole_numbers(x)
   x <- as_doubles(x)
@@ -1884,6 +1894,8 @@ draw_histogram <- function(
     ylab = ylab,
     title = title,
     caption = caption,
+    xlim = xlim,
+    ylim = ylim,
     margins = margins,
     bins = bins,
     bin_edges = bin_edges,

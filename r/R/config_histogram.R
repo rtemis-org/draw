@@ -24,6 +24,9 @@
 #'   the x-axis. Ridge rows zoom together, without a slider.
 #' @param palette Optional Character: Series colors, overriding the theme
 #'   palette for this chart. `NULL` uses the theme's.
+#' @param xlim,ylim Optional Numeric: Axis limits, length 2. What lies beyond
+#'   them is cut off. `NULL` derives them from the data.
+#'   On a time axis `xlim` is in epoch milliseconds.
 #' @param xlab,ylab Optional Character: Axis labels. `NULL` derives them from
 #'   the data, and `""` draws no label.
 #' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer
@@ -46,6 +49,7 @@ HistogramConfig <- new_class(
     legend_properties(),
     gridline_properties(),
     caption_properties(),
+    limit_properties(is_time = TRUE),
     # Reuse the density declarations so shared controls have identical schemas.
     DensityConfig@properties[c(
       "mode",
@@ -183,7 +187,7 @@ HistogramConfig <- new_class(
     )
   ),
   validator = config_validator(
-    list(
+    c(CONFIG_LIMIT_RULES, list(
       list(
         schema = list(
           `if` = list(
@@ -230,16 +234,15 @@ HistogramConfig <- new_class(
         ),
         message = "Supply bins or bin_edges, not both."
       )
-    ),
+    )),
     extra = function(self) {
-      if (
+      edges <- if (
         !is.null(self@bin_edges) &&
           any(!is.finite(diff(self@bin_edges)) | diff(self@bin_edges) <= 0)
       ) {
         "Supply strictly increasing bin_edges."
-      } else {
-        NULL
       }
+      c(edges, config_ordered_limits(self))
     }
   )
 ) # /rtemis.draw::HistogramConfig
@@ -310,7 +313,9 @@ setup_HistogramConfig <- function(
   bin_stat = "count",
   bar_mode = "overlay",
   zoom = FALSE,
-  caption = NULL
+  caption = NULL,
+  xlim = NULL,
+  ylim = NULL
 ) {
   clean_integer_args(HistogramConfig)
   origin <- origin %||% chart_origin(match.call(), HISTOGRAM_ORIGIN_NAMES)
@@ -373,6 +378,8 @@ setup_HistogramConfig <- function(
     ylab = ylab,
     title = title,
     caption = caption,
+    xlim = xlim,
+    ylim = ylim,
     margin_top = margin_top,
     margin_right = margin_right,
     margin_bottom = margin_bottom,
@@ -484,6 +491,8 @@ method(compile, HistogramConfig) <- function(
     ylab = config@ylab %||% histogram_value_label(config),
     title = config@title,
     caption = config@caption,
+    xlim = config@xlim,
+    ylim = config@ylim,
     margins = config_margins(config),
     zoom = config@zoom,
     legend_position = config@legend_position,

@@ -24,6 +24,8 @@
 #'   the x-axis. Ridge rows zoom together, without a slider.
 #' @param palette Optional Character: Series colors, overriding the theme
 #'   palette for this chart. `NULL` uses the theme's.
+#' @param xlim,ylim Optional Numeric: Axis limits, length 2. What lies beyond
+#'   them is cut off. `NULL` derives them from the data.
 #' @param xlab,ylab Optional Character: Axis labels. `NULL` derives them from
 #'   the data, and `""` draws no label.
 #' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer
@@ -46,6 +48,7 @@ DensityConfig <- new_class(
     legend_properties(),
     gridline_properties(),
     caption_properties(),
+    limit_properties(),
     list(
       type = prop_chart_type("density"),
       # -- data binding ------------------------------------------------------
@@ -164,6 +167,10 @@ DensityConfig <- new_class(
         description = "Left margin in pixels."
       )
     )
+  ),
+  validator = config_validator(
+    CONFIG_LIMIT_RULES,
+    extra = config_ordered_limits
   )
 ) # /rtemis.draw::DensityConfig
 
@@ -225,7 +232,9 @@ setup_DensityConfig <- function(
   mode = "overlap",
   order = "input",
   zoom = FALSE,
-  caption = NULL
+  caption = NULL,
+  xlim = NULL,
+  ylim = NULL
 ) {
   clean_integer_args(DensityConfig)
   origin <- origin %||% chart_origin(match.call(), DENSITY_ORIGIN_NAMES)
@@ -261,6 +270,8 @@ setup_DensityConfig <- function(
     ylab = ylab,
     title = title,
     caption = caption,
+    xlim = xlim,
+    ylim = ylim,
     margin_top = margin_top,
     margin_right = margin_right,
     margin_bottom = margin_bottom,
@@ -336,6 +347,8 @@ method(compile, DensityConfig) <- function(
     ylab = config@ylab,
     title = config@title,
     caption = config@caption,
+    xlim = config@xlim,
+    ylim = config@ylim,
     margins = config_margins(config),
     zoom = config@zoom,
     legend_position = config@legend_position,
