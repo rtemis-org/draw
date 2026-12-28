@@ -7,7 +7,9 @@ window.backendQA={
   ready(){const r=this.renderer();return !!r && (this.isMap()?r.loaded() && !!r.getSource('regions'):r.getGraph().order>0);},
   scene(){const r=this.renderer(),rect=this.el().getBoundingClientRect();
     if(this.isMap())return {width:rect.width,height:rect.height,count:r.queryRenderedFeatures({layers:['regions-fill']}).length,zoom:r.getZoom(),center:r.getCenter(),errors:window.__qaErrors};
-    const nodes={};r.getGraph().forEachNode((id,a)=>{nodes[id]=r.graphToViewport(a);});
+    // The surface of a network begins below its title.
+    const above=r.getContainer().getBoundingClientRect().top-rect.top;
+    const nodes={};r.getGraph().forEachNode((id,a)=>{const {x,y}=r.graphToViewport(a);nodes[id]={x,y:y+above};});
     return {width:rect.width,height:rect.height,count:r.getGraph().order,nodes,errors:window.__qaErrors};
   },
   hoverPoint(){const r=this.renderer(),rect=(this.isMap()?this.el():r.getContainer()).getBoundingClientRect();let p;
