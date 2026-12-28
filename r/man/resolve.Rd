@@ -29,7 +29,7 @@ during rendering would have to be \emph{reconstructed} to write it down; a value
 derived here is part of the document that then gets rendered. Reading
 a complete config and rendering it become the same operation.
 
-Two kinds of value stay unresolved:
+Three kinds of value stay unresolved:
 \itemize{
 \item \strong{Anything describing the display surface} -- width, height, aspect ratio,
 container geometry. Those belong to the interface, are recomputed by each

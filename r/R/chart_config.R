@@ -397,7 +397,7 @@ config_margins <- function(config) {
 #' derived here is part of the document that then gets rendered. Reading
 #' a complete config and rendering it become the same operation.
 #'
-#' Two kinds of value stay unresolved:
+#' Three kinds of value stay unresolved:
 #'
 #' - **Anything describing the display surface** -- width, height, aspect ratio,
 #'   container geometry. Those belong to the interface, are recomputed by each

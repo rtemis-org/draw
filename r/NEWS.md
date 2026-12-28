@@ -154,7 +154,13 @@ Each old name still works in this release, with a warning that states the new on
 
 * Charts with a column named `toString`, `valueOf`, or another member of a JavaScript object stopped in the browser; they draw it as any other column.
 
-* A vertical Sankey diagram broke the words of a label over a node narrower than them, such as "Withdrew" over three lines; the gap between its nodes grows until the words fit, up to half of the diagram's width.
+* A vertical Sankey diagram broke the words of a label over a node narrower than them, such as "Withdrew" over three lines; the gap between its nodes grows until the words fit, up to half of the diagram's width. A label over a wide node broke before its last letter, as in "Screene" and "d", in the font of the theme.
+
+* The web of `draw_radar()` shrinks where the name of an indicator would run into the title or the legend, or over the edge of a small chart.
+
+* A chart over dates labels its first or last date where it falls on a tick, such as "May" at May 1; the label was missing.
+
+* The name of the z axis of `draw_scatter3d()` wraps in the room beside the cube, where its beginning was cut off.
 
 * A row with a missing category drew a bar, a Sankey node, or a radar series named "null", counted with the text "NA" where the data held it. Bar and radar charts leave such a row out, as line charts and scatterplots do. For bar, radar, line, and scatter charts, for `draw_scatter3d()`, and for `draw_fit()`, a message gives the number of rows and the column without a value.
 

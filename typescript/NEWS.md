@@ -43,3 +43,11 @@ The builders read the new names alone.
 * `colormap` of a heatmap and a scatter chart takes the name of a scheme in `COLORMAPS`, and both take `reverse_colormap`.
 
 * The theme tokens `title_coordinates` and `legend_coordinates` place the title and the legend anywhere on the chart, by two numbers from 0 to 1, from the left and from the bottom.
+
+## Layout
+
+* `fit()` measures the labels of a vertical Sankey diagram in the global text style, where they have no font of their own. No word breaks before its last letter.
+
+* `fit()` gives a radar chart the largest radius, up to the built one, at which the names of the indicators clear the title, the legend, and the edges of the surface.
+
+* An axis over dates labels its first or last date where it falls on a tick.
