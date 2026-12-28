@@ -198,7 +198,9 @@ test_that("a heatmap writes whole numbers without decimals", {
         function(p) p[["label"]][["formatter"]],
         ""
       ),
-      option[["visualMap"]][["precision"]]
+      # The scale of the values comes before the one of the missing cells.
+      (option[["visualMap"]][["precision"]] %||%
+        option[["visualMap"]][[1L]][["precision"]])
     )
   }
   counts <- matrix(c(12L, 0L, NA, 7L), 2L)
@@ -412,14 +414,16 @@ test_that("heatmap trees retain supplied column order and alternate dendrogram s
 test_that("a missing cell is gray, and one that `triangle` hides is blank", {
   # The `[column, row]` of each cell that the series of missing cells holds.
   gaps <- function(...) {
-    series <- raw_option(draw_heatmap(...))[["series"]]
+    option <- raw_option(draw_heatmap(...))
+    series <- option[["series"]]
     ids <- vapply(series, function(s) s[["id"]] %||% "", character(1L))
     missing <- series[ids == "rtemis-missing-cells"]
     if (length(missing) == 0L) {
       return(NULL)
     }
     list(
-      color = missing[[1L]][["itemStyle"]][["color"]],
+      # The scale of the missing cells follows the one of the values.
+      color = option[["visualMap"]][[2L]][["inRange"]][["color"]][[1L]],
       cells = lapply(missing[[1L]][["data"]], function(cell) {
         unlist(cell[["value"]])[1:2]
       })

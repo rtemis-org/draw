@@ -723,13 +723,13 @@ export function buildHeatmapOption(
     ...(dendro ? { xAxisIndex: hmIndex, yAxisIndex: hmIndex } : {}),
     ...(showNotes ? { rtemisCellNotes: true } : {}),
   });
+  const missingIndex = series.length;
   if (missing.length > 0) {
     series.push({
       id: MISSING_CELLS_ID,
       type: "heatmap",
       animation: false,
       emphasis: { disabled: true },
-      itemStyle: { color: missingColor(bg, appearance.neutral ?? SIGN_COLORS.neutral) },
       data: missing,
       ...(dendro ? { xAxisIndex: hmIndex, yAxisIndex: hmIndex } : {}),
     });
@@ -759,6 +759,23 @@ export function buildHeatmapOption(
   const colLabels = colAxis.data;
   const vertical = (config.colorbar_orient ?? "vertical") === "vertical";
   const single = grids.length === 1;
+  const scale = {
+    type: "continuous",
+    min: zlim[0],
+    max: zlim[1],
+    precision: digits,
+    calculable: true,
+    show: config.show_colorbar ?? true,
+    orient: vertical ? "vertical" : "horizontal",
+    inRange: { color: colormap },
+    // A vertical scale's labels sit right of its bar (`align` names the bar's
+    // side), away from the cells.
+    ...(vertical
+      ? { right: "right", top: "middle", align: "left" }
+      : { left: "center", bottom: "bottom" }),
+    seriesIndex: heatmapIndex,
+  };
+  const gray = missingColor(bg, appearance.neutral ?? SIGN_COLORS.neutral);
   return {
     ...titleAndCaption(config.title ? { text: config.title } : null, config),
     tooltip: {
@@ -780,22 +797,23 @@ export function buildHeatmapOption(
     grid: single ? grids[0] : grids,
     xAxis: single ? xAxes[0] : xAxes,
     yAxis: single ? yAxes[0] : yAxes,
-    visualMap: {
-      type: "continuous",
-      min: zlim[0],
-      max: zlim[1],
-      precision: digits,
-      calculable: true,
-      show: config.show_colorbar ?? true,
-      orient: vertical ? "vertical" : "horizontal",
-      inRange: { color: colormap },
-      // A vertical scale's labels sit right of its bar (`align` names the bar's
-      // side), away from the cells.
-      ...(vertical
-        ? { right: "right", top: "middle", align: "left" }
-        : { left: "center", bottom: "bottom" }),
-      seriesIndex: heatmapIndex,
-    },
+    // Every heatmap series takes its color from a `visualMap`: a development
+    // build of ECharts refuses one without it. The missing cells have a hidden
+    // scale of one color, after the scale of the values.
+    visualMap:
+      missing.length > 0
+        ? [
+            scale,
+            {
+              type: "continuous",
+              min: 0,
+              max: 1,
+              show: false,
+              inRange: { color: [gray, gray] },
+              seriesIndex: missingIndex,
+            },
+          ]
+        : scale,
     series,
     ...progressive(series),
   };

@@ -1,6 +1,6 @@
 {
   "name": "@rtemis/draw",
-  "version": "0.15.0",
+  "version": "0.15.1",
   "description": "ECharts option builders shared by rtemis.draw and rtemislive",
   "homepage": "https://rtemis.org",
   "keywords": [
@@ -50,6 +50,7 @@
     "@types/node": "^25.9.5",
     "@types/topojson-client": "^3.1.5",
     "d3-scale-chromatic": "3.1.0",
+    "echarts": "6.1.0",
     "esbuild": "^0.25.0",
     "graphology": "0.26.0",
     "graphology-communities-louvain": "2.0.2",

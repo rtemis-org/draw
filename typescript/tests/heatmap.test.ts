@@ -60,6 +60,8 @@ describe("buildHeatmapOption against rtemis.draw's heatmap_option()", () => {
         any
       >;
       for (const axis of [option.xAxis].flat()) delete axis.rtemisLabelAngle;
+      // The scale of the values comes before the one of the missing cells.
+      option.visualMap = [option.visualMap].flat()[0];
       const expected = structuredClone(c.option) as Record<string, any>;
       expect(sameColors(option.visualMap.inRange.color, expected.visualMap.inRange.color)).toBe(
         true,
@@ -402,12 +404,17 @@ describe("missing cells", () => {
   ];
 
   it("are gray in either scheme, apart from the page and from the color scale", () => {
-    const filled = (appearance = {}) => gaps(build({ values }, {}, appearance)).itemStyle.color;
+    const filled = (appearance = {}) =>
+      build({ values }, {}, appearance).visualMap[1].inRange.color[0];
     expect(filled().toUpperCase()).toBe("#B2B2B2");
     expect(filled({ dark: true }).toUpperCase()).toBe("#565656");
     expect(filled({ background: "#FFFFFF", neutral: "#000000" }).toUpperCase()).toBe("#656565");
     const option = build({ values });
-    expect(option.visualMap.seriesIndex).toBe(option.series.findIndex((s: any) => !s.id));
+    expect(option.visualMap.map((map: any) => option.series[map.seriesIndex].id)).toEqual([
+      undefined,
+      MISSING_CELLS_ID,
+    ]);
+    expect(option.visualMap.map((map: any) => map.show)).toEqual([true, false]);
     expect(gaps(build({ values: [[0, 1]] }))).toBeUndefined();
   });
 
@@ -466,7 +473,7 @@ describe("the decimals without value_digits", () => {
     return {
       cells: cells.map((cell) => cell.label.formatter),
       tooltip: option.tooltip.formatter({ value: cells[0].value }),
-      precision: option.visualMap.precision,
+      precision: [option.visualMap].flat()[0].precision,
     };
   };
 
