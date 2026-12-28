@@ -314,6 +314,41 @@ test_that("the theme places the title of an exported diagram", {
   expect_equal(right[["x"]], right[["width"]] - 8)
 })
 
+test_that("title_coordinates places the title of an exported diagram", {
+  skip_if_no_node()
+  title_of <- function(coordinates) {
+    path <- tempfile(fileext = ".svg")
+    on.exit(unlink(path), add = TRUE)
+    draw_mermaid(
+      c(flow, "  B --> C[Report]"),
+      title = "Workflow",
+      theme = theme_light(title_coordinates = coordinates),
+      filename = path
+    )
+    svg <- paste(readLines(path, warn = FALSE), collapse = "\n")
+    text <- regmatches(
+      svg,
+      regexpr("<text class=\"pele-title\"[^>]*><tspan[^>]*>", svg)
+    )
+    view <- regmatches(svg, regexpr("viewBox=\"[^\"]*", svg))
+    number <- \(pattern, x) as.numeric(sub(pattern, "\\1", x))
+    list(
+      x = number(".* x=\"([^\"]*)\".*", text),
+      y = number(".* y=\"([^\"]*)\".*", text),
+      anchor = sub(".*text-anchor=\"([^\"]*)\".*", "\\1", text),
+      width = number(".* ([0-9.]+) [0-9.]+$", view),
+      height = number(".* ([0-9.]+)$", view)
+    )
+  }
+  low <- title_of(c(0, 0))
+  expect_identical(low[c("x", "anchor")], list(x = 0, anchor = "start"))
+  expect_gt(low[["y"]], low[["height"]] - 10)
+  high <- title_of(c(1, 1))
+  expect_identical(high[["anchor"]], "end")
+  expect_equal(high[["x"]], high[["width"]])
+  expect_lt(high[["y"]], 20)
+})
+
 test_that("SVG export names the fonts of Pele's width table", {
   skip_if_no_node()
   old <- options(rtemis.font_family = NULL)

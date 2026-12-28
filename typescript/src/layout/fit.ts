@@ -34,6 +34,7 @@ import {
 import { layoutLegend } from "./legend.ts";
 import { fitMargins, narrowedAspect } from "./margins.ts";
 import { paintedExtent } from "./measure.ts";
+import { legendPlace } from "./place.ts";
 import { centerColorScales, layoutColorScale } from "./scales.ts";
 import { fitSteps, hasUnfittedSteps } from "./steps.ts";
 import { fitSymbolsAndKeys } from "./symbols.ts";
@@ -141,7 +142,8 @@ const OWN_HEADER = new Set(["gantt"]);
  * resize, outside ECharts' own render pass. Without members, an A3 diagram's
  * hints run the A3 fit and nothing else.
  */
-export function fit(echarts: FitECharts, chart: FitChart, context: FitContext): FitResult {
+export function fit(echarts: FitECharts, chart: FitChart, given: FitContext): FitResult {
+  const context = legendPlace(chart) ? withoutPosition(chart, given) : given;
   const isBox =
     !hasPlotEdges(chart, context.type) &&
     !OWN_LAYOUT.has(context.type ?? "") &&
@@ -162,6 +164,23 @@ export function fit(echarts: FitECharts, chart: FitChart, context: FitContext): 
   // The end of the layout draws the series, whose elements the steps change.
   fitSteps(chart);
   return { state: fitState(chart), ...(height === undefined ? {} : { height }) };
+}
+
+/**
+ * The context of a chart whose theme gives the legend a free place: no step
+ * takes room at a position, and a host that places the legend itself has the
+ * legend, or without one the color scale, placed.
+ */
+function withoutPosition(chart: FitChart, given: FitContext): FitContext {
+  // biome-ignore lint/suspicious/noExplicitAny: the steps read ECharts' untyped model API.
+  const model = (chart as any).getModel();
+  const hasScale = given.type !== "scatter" && !model.getComponent("legend");
+  const members = given.members ?? { target: hasScale ? "visualMap" : null };
+  return {
+    ...given,
+    placement: null,
+    members: { ...members, position: null, placement: "inside" },
+  };
 }
 
 /**
@@ -290,6 +309,7 @@ function fitWithMembers(
   // biome-ignore lint/suspicious/noExplicitAny: the steps read ECharts' untyped model API.
   const instance = chart as any;
   const { type } = context;
+  const place = legendPlace(instance);
   const named = fitRiskNames(
     echarts,
     instance,
@@ -302,7 +322,10 @@ function fitWithMembers(
     aspect: context.hints?.aspect && deepened(context.hints.aspect, shift),
   };
   const bounded = context.bounded ?? true;
-  fitGantt(echarts, instance, { option, legendPosition: members.position ?? null });
+  fitGantt(echarts, instance, {
+    option,
+    legendPosition: place ? "free" : (members.position ?? null),
+  });
   let height: number | undefined;
   if (hints.a3) {
     fitA3(instance, { option, hints: hints.a3, bounded });
@@ -328,6 +351,7 @@ function fitWithMembers(
     option: type === "pairs" ? { ...option, grid: [option.grid].flat().slice(0, 1) } : option,
     position: members.position ?? null,
     placement: members.placement ?? null,
+    place,
     orientation: members.orientation ?? null,
     title: members.title ?? null,
     titleAbove: members.titleAbove ?? false,
@@ -346,7 +370,14 @@ function fitWithMembers(
     });
     fitSymbolsAndKeys(echarts, chart, {
       option: aspect ? { ...option, grid: aspectGrid(option, aspect) } : option,
-      placement: context.placement ?? keyPlacement(members.position, members.placement, hasLegend),
+      placement:
+        context.placement ??
+        keyPlacement(
+          members.position,
+          members.placement,
+          hasLegend,
+          place ? { place, orientation: members.orientation ?? null } : null,
+        ),
       foot,
       ...(aspect ? { afterReserve: () => fitAspectAxes(instance, aspect) } : {}),
     });
@@ -355,6 +386,7 @@ function fitWithMembers(
       option,
       position: members.position ?? null,
       placement: members.placement ?? null,
+      place,
       orientation: members.orientation ?? null,
       title: members.title ?? null,
       heatmap: hints.heatmap ?? null,

@@ -288,7 +288,37 @@
     }
     return ordered;
   }
-  function svg(payload, width, height) {
+  // The title as the widget's: at the top, at the side that the theme gives it,
+  // or at its free place. `measure(text, font)` returns a width in pixels.
+  function title(text, theme, width, height, measure) {
+    const {fontSize=16,fontWeight=700,color}=theme?.textStyle||{};
+    const side=theme?.left||'left';
+    let x={left:12,center:width/2,right:width-12}[side]??12, y=20;
+    let anchor={center:'middle',right:'end'}[side]||'start';
+    if (theme?.rtemisPlace) {
+      const font=`${fontWeight} ${fontSize}px ${theme.textStyle?.fontFamily||'sans-serif'}`;
+      const at=globalThis.RtemisDraw.anchorOf(theme.rtemisPlace,
+        {width:measure(text,font),height:fontSize},{width,height});
+      x=at.x;y=at.y+0.85*fontSize;anchor=at.anchor;
+    }
+    return `<text x="${Number(x.toFixed(2))}" y="${Number(y.toFixed(2))}" text-anchor="${anchor}" font-size="${fontSize}" font-weight="${fontWeight}"${color?` fill="${esc(color)}"`:''}>${esc(text)}</text>`;
+  }
+  // The legend at a free place: a column of the series, one name each.
+  function legendColumn(series, place, width, height, measure) {
+    const colors=new Map();
+    for (const s of series) if (!colors.has(s.name)) {
+      colors.set(s.name,(s.type==='line3D'?s.lineStyle:s.itemStyle).color);
+    }
+    const names=[...colors.keys()], step=18;
+    const box={width:20+Math.max(...names.map(measure)),height:step*(names.length-1)+14};
+    const at=globalThis.RtemisDraw.placeOf(place,box,{width,height});
+    const x=Number(at.x.toFixed(2));
+    return names.map((name,i)=>{
+      const y=Number((at.y+11+step*i).toFixed(2));
+      return `<rect x="${x}" y="${y-9}" width="15" height="10" rx="2" fill="${esc(colors.get(name))}"/><text x="${x+20}" y="${y}">${esc(name)}</text>`;
+    }).join('');
+  }
+  function svg(payload, width, height, measure) {
     const option = payload.option, theme = payload.theme || {};
     prepare(option, theme, width, height);
     const g = geometry(option,width,height);
@@ -360,9 +390,13 @@
         }
       }
     }
-    if (option.title?.text) out += `<text x="12" y="20" font-size="16">${esc(option.title.text)}</text>`;
-    if (option.legend && option.legend.show !== false) {
-      let x=12,y=option.title?.text?42:20;
+    const place=theme.title?.rtemisPlace;
+    if (option.title?.text) out += title(option.title.text,theme.title,width,height,measure);
+    const corner=theme.legend?.rtemisPlace;
+    if (corner && option.legend && option.legend.show !== false) {
+      out += legendColumn(option.series,corner,width,height,name=>measure(name,`12px ${family}`));
+    } else if (option.legend && option.legend.show !== false) {
+      let x=12,y=option.title?.text&&!place?42:20;
       const seen=new Set();
       option.series.forEach(s=>{
         if(seen.has(s.name))return;seen.add(s.name);

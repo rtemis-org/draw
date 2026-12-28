@@ -96,6 +96,19 @@ export interface ThemeTokens {
    * `plot_area`.
    */
   readonly title_align_to?: TitleAlignTo | null;
+  /**
+   * The place of the title anywhere on the chart, from the left and from the
+   * bottom, each from 0 to 1: `[0, 0]` is the bottom left corner and `[1, 1]` the
+   * top right. The
+   * plot takes the room of the title. `title_position` then aligns the lines of a
+   * title alone. Unset places the title by `title_position`.
+   */
+  readonly title_coordinates?: readonly [number, number] | null;
+  /**
+   * The place of the legend, or of the color scale or the keys that stand for
+   * it, as `title_coordinates`. Unset places it by the members of the chart.
+   */
+  readonly legend_coordinates?: readonly [number, number] | null;
   /** Categorical palette. */
   readonly palette: readonly string[];
   readonly bg_color: string;
@@ -375,6 +388,8 @@ export function themeOption(tokens: ThemeTokens): Json {
       top: HEADER_TOP,
       // `fitTitle()` reads it.
       rtemisAlignTo: tokens.title_align_to ?? "plot_area",
+      // `titlePlace()` reads it.
+      ...present({ rtemisPlace: tokens.title_coordinates }),
       // The text is as far from the edge as that of a caption.
       padding: [5, CAPTION_MARGIN],
       textStyle: withText(
@@ -387,6 +402,8 @@ export function themeOption(tokens: ThemeTokens): Json {
       subtextStyle: withText(present({ color: tokens.subtitle_color, fontSize: sizes.subtitle })),
     },
     legend: present({
+      // `legendPlace()` reads it.
+      rtemisPlace: tokens.legend_coordinates,
       itemGap: em(tokens.legend_item_gap, sizes.legend),
       textStyle: withText({ color: tokens.legend_color ?? fg, fontSize: sizes.legend }),
     }),

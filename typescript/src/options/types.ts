@@ -20,6 +20,7 @@ export interface OptionFragment {
   /** What each element of an array is. */
   readonly items?: OptionFragment;
   readonly minItems?: number;
+  readonly maxItems?: number;
   readonly uniqueItems?: boolean;
   readonly minProperties?: number;
   readonly propertyNames?: Omit<OptionFragment, "type">;

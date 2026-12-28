@@ -63,7 +63,8 @@ of the map at 38 degrees north in Hawaii, and at half of it in Alaska, whose
 frame says "1/2 scale".}
 
 \item{legend_position, tooltip_position}{Character: Corner
-each overlay is anchored to.}
+each overlay is anchored to. \code{legend_coordinates} of the theme places the
+legend anywhere instead.}
 
 \item{value_label}{Optional Character: Label for the value in the legend and
 tooltip. \code{NULL} derives it from the bound column.}

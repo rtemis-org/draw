@@ -38,6 +38,17 @@ theme_size_property <- function(description) {
   prop_number(nullable = TRUE, exclusive_min = 0, description = description)
 }
 
+# A place on the whole chart: from the left and from the bottom, each from 0 to 1.
+theme_coordinates_property <- function(description) {
+  prop_array(
+    prop_number(min = 0, max = 1),
+    nullable = TRUE,
+    min_items = 2L,
+    max_items = 2L,
+    description = description
+  )
+}
+
 # The palettes A3 diagrams recycle in both schemes.
 A3_PALETTES <- list(
   region_palette = c(
@@ -263,6 +274,21 @@ a3_theme_tokens <- function(scheme, a3 = NULL) {
 #'   or of a legend beside it, and its center that of the whole width. A chart
 #'   without axes, such as a pie chart, takes `"chart"`. A title wider than the
 #'   plotting area begins or ends at the edge of the chart.
+#' @param title_coordinates Optional Numeric `[0, 1]`: Two numbers that place the
+#'   title anywhere on the chart, from the left and from the bottom: `c(0, 0)` is
+#'   the bottom left corner, `c(1, 1)` the top right, and `c(0.5, 0.5)` the center. The title stays
+#'   within the chart at every size, and the plot takes its room. `title_position`
+#'   then aligns the lines of the title with one another, and `title_align_to` has
+#'   no effect. A Mermaid diagram keeps the empty line above it. `NULL` places the
+#'   title by these two.
+#' @param legend_coordinates Optional Numeric `[0, 1]`: Two numbers that place the
+#'   legend anywhere on the chart, as `title_coordinates` does the title. It takes
+#'   the place of the chart's `legend_position` and `legend_placement`, and the
+#'   entries stand in a column unless `legend_orientation` is `"horizontal"`. The
+#'   plot keeps no room for the legend; the `margin_*` arguments of a chart make
+#'   room. A color scale without a legend moves in the same way. On a chart with a
+#'   legend and keys of size or color, the legend moves and the keys stay at the
+#'   right of the plot. `NULL` places the legend by the arguments of the chart.
 #' @param title_font_weight Optional Numeric `[1, 1000]`: Weight of titles.
 #'   `NULL` uses ECharts' default, 700.
 #' @param palette Character: Categorical palette.
@@ -374,6 +400,18 @@ Theme <- S7::new_class(
       enum = c("plot_area", "chart"),
       description = "What the title aligns with: the area that the axes bound, or everything that the chart draws."
     ),
+    title_coordinates = theme_coordinates_property(paste(
+      "Place of the title on the whole chart, from the left and from the",
+      "bottom: [0, 0] is the bottom left corner and [1, 1] the top right. The plot takes its room.",
+      "Unset places the title by its position."
+    )),
+    legend_coordinates = theme_coordinates_property(paste(
+      "Place of the legend on the whole chart, from the left and from the",
+      "bottom: [0, 0] is the bottom left corner and [1, 1] the top right. The plot keeps no room",
+      "for it. On a chart with a legend and keys of size or color, the legend",
+      "moves and the keys stay at the right of the plot. Unset places the legend",
+      "by its position."
+    )),
     palette = prop_array(
       prop_string(),
       default = quote(palette_colors(rtemis_colors)),
@@ -529,6 +567,8 @@ Theme <- S7::new_class(
     title_font_weight = NULL,
     title_position = "left",
     title_align_to = "plot_area",
+    title_coordinates = NULL,
+    legend_coordinates = NULL,
     palette = palette_colors(rtemis_colors),
     bg_color = "#ffffff",
     fg_color = "rgba(0, 0, 0, 0.7)",
@@ -631,6 +671,8 @@ Theme <- S7::new_class(
       title_font_weight = title_font_weight,
       title_position = title_position,
       title_align_to = title_align_to,
+      title_coordinates = title_coordinates,
+      legend_coordinates = legend_coordinates,
       palette = palette_colors(palette),
       bg_color = bg_color,
       fg_color = fg_color,
@@ -971,6 +1013,8 @@ theme_light <- function(
   title_font_weight = NULL,
   title_position = "left",
   title_align_to = "plot_area",
+  title_coordinates = NULL,
+  legend_coordinates = NULL,
   grid_opacity = NULL,
   grid_style = NULL,
   axis_label_gap = 2 / 3,
@@ -999,6 +1043,8 @@ theme_light <- function(
     title_font_weight = title_font_weight,
     title_position = title_position,
     title_align_to = title_align_to,
+    title_coordinates = title_coordinates,
+    legend_coordinates = legend_coordinates,
     palette = palette,
     bg_color = bg_color,
     fg_color = fg_color,
@@ -1067,6 +1113,8 @@ theme_dark <- function(
   title_font_weight = NULL,
   title_position = "left",
   title_align_to = "plot_area",
+  title_coordinates = NULL,
+  legend_coordinates = NULL,
   grid_opacity = NULL,
   grid_style = NULL,
   axis_label_gap = 2 / 3,
@@ -1095,6 +1143,8 @@ theme_dark <- function(
     title_font_weight = title_font_weight,
     title_position = title_position,
     title_align_to = title_align_to,
+    title_coordinates = title_coordinates,
+    legend_coordinates = legend_coordinates,
     palette = palette,
     bg_color = bg_color,
     fg_color = fg_color,

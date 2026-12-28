@@ -400,6 +400,8 @@ export {
 } from "./layout/legend.ts";
 export type { LayoutRect, MeasuredLayout } from "./layout/measure.ts";
 export { measureLayout } from "./layout/measure.ts";
+export type { Place } from "./layout/place.ts";
+export { anchorOf, placeOf } from "./layout/place.ts";
 export type { ColorScaleFitContext } from "./layout/scales.ts";
 export { centerColorScales, layoutColorScale } from "./layout/scales.ts";
 export type { CaptionMember } from "./shared/caption.ts";

@@ -52,7 +52,8 @@ draw_manhattan(
 \item{legend_position}{Character \{"top", "bottom", "left", "right",
 "top-left", "top-right", "bottom-left", "bottom-right"\}: Legend anchor.
 Corner anchors align the legend with a side of the plotting area, above or
-below the plot.}
+below the plot. \code{legend_coordinates} of the theme places the legend anywhere
+on the chart instead.}
 
 \item{legend_placement}{Character \{"outside", "inside"\}: Relation to the
 plotting area. Outside placement reserves space for the complete legend;

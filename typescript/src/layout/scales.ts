@@ -11,7 +11,8 @@ import { fitHeatmap, type HeatmapHints, RIGHT_MARGIN } from "../charts/heatmap/c
 import { isBeside, legendOrientation } from "../shared/legend.ts";
 import type { EChartsInstance, EChartsModule, LooseOption, OptionRecord } from "./instance.ts";
 import { KEY_GAP } from "./keys.ts";
-import { drawLegendTitle, LEGEND_SHARE, measureLegendTitle } from "./legend.ts";
+import { drawLegendTitle, LEGEND_SHARE, LEGEND_TITLE_ID, measureLegendTitle } from "./legend.ts";
+import { componentBox, drawAt, graphicBox, type Place, titlePlace, unionOf } from "./place.ts";
 
 /** What the color scale layout reads from its host. */
 export interface ColorScaleFitContext {
@@ -21,6 +22,8 @@ export interface ColorScaleFitContext {
   readonly position?: string | null;
   /** `outside` or `inside` the plotting area. */
   readonly placement?: string | null;
+  /** A free place over the whole chart, in place of the position. */
+  readonly place?: Place | null;
   /** `horizontal` or `vertical`; unset follows the position. */
   readonly orientation?: string | null;
   readonly title?: string | null;
@@ -47,17 +50,19 @@ export function layoutColorScale(
   chart: EChartsInstance,
   context: ColorScaleFitContext,
 ): void {
-  const position = context.position;
+  const place = context.place ?? null;
+  const position = context.position ?? "";
   const model = chart.getModel().getComponent("visualMap");
-  if (!position || !model?.get("show")) return;
+  if (!(position || place) || !model?.get("show")) return;
   const source = context.option as LooseOption;
   const hints = context.heatmap ?? {};
   const gap = 12;
   const width = chart.getWidth();
   const height = chart.getHeight();
-  const beside = isBeside(position);
-  const vertical = legendOrientation(position, context.orientation) === "vertical";
-  const inside = context.placement === "inside";
+  const beside = place === null && isBeside(position);
+  const vertical = legendOrientation(position, context.orientation, place !== null) === "vertical";
+  // A scale at a free place takes no room either.
+  const inside = place !== null || context.placement === "inside";
   const right = position.endsWith("right");
   const left = position.endsWith("left");
   const lower = position.startsWith("bottom");
@@ -82,7 +87,7 @@ export function layoutColorScale(
   }
   // The bar's length leaves the plot most of the direction it takes from it.
   const room = vertical
-    ? beside
+    ? beside || place
       ? height - 160
       : height * LEGEND_SHARE
     : beside
@@ -135,6 +140,7 @@ export function layoutColorScale(
   const side = beside ? (right ? "right" : "left") : lower ? "bottom" : "top";
   let header = gap;
   chart.getModel().eachComponent("title", (component: EChartsInstance) => {
+    if (titlePlace(chart)) return;
     const t = bounds(component);
     if (t.width && t.height && t.y < height / 2) header = Math.max(header, t.y + t.height + gap);
   });
@@ -208,21 +214,33 @@ export function layoutColorScale(
       : lower
         ? height - (context.foot ?? 0) - gap - box.height
         : header;
-  if (title) {
-    drawLegendTitle(
-      chart,
-      title,
-      x + title.padLeft,
-      y + (inline ? (native.height - title.height) / 2 : title.padTop),
-    );
-  }
   // Handles and end text extend beyond the layout box; with a title, the
   // measured box starts exactly at the place reserved below or after it.
   const shiftX = title ? indent - native.x : 0;
   const shiftY = title ? lead - native.y : 0;
-  chart.setOption({
-    visualMap: { left: x + shiftX, right: null, top: y + shiftY, bottom: null },
-  });
+  const drawBlock = (left: number, top: number) => {
+    if (title) {
+      drawLegendTitle(
+        chart,
+        title,
+        left + title.padLeft,
+        top + (inline ? (native.height - title.height) / 2 : title.padTop),
+      );
+    }
+    chart.setOption({
+      visualMap: { left: left + shiftX, right: null, top: top + shiftY, bottom: null },
+    });
+  };
+  if (!place) {
+    drawBlock(x, y);
+    return;
+  }
+  drawAt(chart, place, drawBlock, () =>
+    unionOf([
+      componentBox(chart, chart.getModel().getComponent("visualMap")),
+      title ? graphicBox(chart, LEGEND_TITLE_ID) : null,
+    ]),
+  );
 }
 
 /**

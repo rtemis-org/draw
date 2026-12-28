@@ -81,6 +81,7 @@ var RtemisDraw = (() => {
     TREEMAP_CHART_CONFIG_MEMBERS: () => TREEMAP_CHART_CONFIG_MEMBERS,
     ZOOM_SLIDER_ID: () => ZOOM_SLIDER_ID,
     a3SurfaceHints: () => a3SurfaceHints,
+    anchorOf: () => anchorOf,
     appendLayers: () => appendLayers,
     applyRepelLabels: () => applyRepelLabels,
     aspectHints: () => aspectHints,
@@ -195,6 +196,7 @@ var RtemisDraw = (() => {
     normalizeLocation: () => normalizeLocation,
     pieSlices: () => pieSlices,
     placeColorScale: () => placeColorScale,
+    placeOf: () => placeOf,
     placeZoomSlider: () => placeZoomSlider,
     pretty: () => pretty,
     radarSeries: () => radarSeries,
@@ -1005,6 +1007,8 @@ var RtemisDraw = (() => {
     title_font_weight: null,
     title_position: "left",
     title_align_to: "plot_area",
+    title_coordinates: null,
+    legend_coordinates: null,
     palette: Object.freeze([
       "#6CA3A0",
       "#F08904",
@@ -1085,6 +1089,8 @@ var RtemisDraw = (() => {
     title_font_weight: null,
     title_position: "left",
     title_align_to: "plot_area",
+    title_coordinates: null,
+    legend_coordinates: null,
     palette: Object.freeze([
       "#6CA3A0",
       "#F08904",
@@ -1470,6 +1476,8 @@ var RtemisDraw = (() => {
         top: HEADER_TOP,
         // `fitTitle()` reads it.
         rtemisAlignTo: tokens.title_align_to ?? "plot_area",
+        // `titlePlace()` reads it.
+        ...present({ rtemisPlace: tokens.title_coordinates }),
         // The text is as far from the edge as that of a caption.
         padding: [5, CAPTION_MARGIN],
         textStyle: withText(
@@ -1482,6 +1490,8 @@ var RtemisDraw = (() => {
         subtextStyle: withText(present({ color: tokens.subtitle_color, fontSize: sizes.subtitle }))
       },
       legend: present({
+        // `legendPlace()` reads it.
+        rtemisPlace: tokens.legend_coordinates,
         itemGap: em(tokens.legend_item_gap, sizes.legend),
         textStyle: withText({ color: tokens.legend_color ?? fg, fontSize: sizes.legend })
       }),
@@ -7003,9 +7013,9 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
 
   // src/shared/legend.ts
-  function legendOrientation(position, orientation) {
+  function legendOrientation(position, orientation, isFree = false) {
     if (orientation === "vertical" || orientation === "horizontal") return orientation;
-    return isBeside(position) ? "vertical" : "horizontal";
+    return isFree || isBeside(position) ? "vertical" : "horizontal";
   }
   function isBeside(position) {
     return position === "left" || position === "right";
@@ -8562,6 +8572,54 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     };
   }
 
+  // src/layout/place.ts
+  function placeOf([x, y], element, surface) {
+    return {
+      x: x * Math.max(0, surface.width - element.width),
+      y: (1 - y) * Math.max(0, surface.height - element.height)
+    };
+  }
+  function anchorOf(place, text, surface) {
+    const { x, y } = placeOf(place, text, surface);
+    if (place[0] < 0.25) return { x, y, anchor: "start" };
+    if (place[0] <= 0.75) return { x: x + text.width / 2, y, anchor: "middle" };
+    return { x: x + text.width, y, anchor: "end" };
+  }
+  function drawAt(chart, place, draw, measure) {
+    draw(0, 0);
+    const box = measure();
+    if (!box) return;
+    const at = placeOf(place, box, { width: chart.getWidth(), height: chart.getHeight() });
+    draw(at.x - box.x, at.y - box.y);
+  }
+  function unionOf(boxes) {
+    const drawn = boxes.filter((box) => box !== null);
+    if (drawn.length === 0) return null;
+    const x = Math.min(...drawn.map((box) => box.x));
+    const y = Math.min(...drawn.map((box) => box.y));
+    return {
+      x,
+      y,
+      width: Math.max(...drawn.map((box) => box.x + box.width)) - x,
+      height: Math.max(...drawn.map((box) => box.y + box.height)) - y
+    };
+  }
+  function componentBox(chart, model) {
+    const view = model && chart.getViewOfComponentModel(model);
+    return view ? paintedExtent(view.group) : null;
+  }
+  function graphicBox(chart, id) {
+    const graphic = chart.getModel().getComponent("graphic");
+    const element = graphic && chart.getViewOfComponentModel(graphic)?._elMap?.get(id);
+    return element ? paintedExtent(element) : null;
+  }
+  function legendPlace(chart) {
+    return chart.getModel?.().getTheme?.().get(["legend", "rtemisPlace"]) ?? null;
+  }
+  function titlePlace(chart) {
+    return chart.getModel?.().getTheme?.().get(["title", "rtemisPlace"]) ?? null;
+  }
+
   // src/layout/keys.ts
   var SIZE_KEY_ID = "rtemis-size-key";
   var KEY_GAP = 16;
@@ -8687,7 +8745,12 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     return [option.visualMap ?? []].flat().length > 0 || sizeKeyOf(option) !== void 0;
   }
   var reserved = /* @__PURE__ */ new WeakMap();
-  function keyPlacement(legendPosition, legendPlacement, hasLegend) {
+  function keyPlacement(legendPosition, legendPlacement, hasLegend, free) {
+    if (free) {
+      if (hasLegend) return { side: "right", inside: false };
+      const isStacked = legendOrientation(null, free.orientation, true) === "vertical";
+      return { side: isStacked ? "right" : "top", inside: true, place: free.place };
+    }
     const position = legendPosition ?? "right";
     const side = position.endsWith("right") ? "right" : position.endsWith("left") ? "left" : position === "bottom" ? "bottom" : "top";
     if (!hasLegend) return { side, inside: legendPlacement === "inside" };
@@ -8905,48 +8968,62 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       } else if (side === "top") {
         const model = chart.getModel().getComponent("title");
         const view = model && chart.getViewOfComponentModel(model);
-        const title = view ? paintedExtent(view.group) : null;
+        const title = view && !titlePlace(chart) ? paintedExtent(view.group) : null;
         if (title && title.y < height / 2) y = Math.max(y, title.y + title.height + HEADER_GAP);
       }
     }
     x = Math.max(0, Math.min(x, width - blockW - GAP / 2));
     y = Math.max(0, y);
-    let offset = 0;
-    const elements = [];
-    for (const part of parts) {
-      const left = stacked ? x : x + offset;
-      const top = stacked ? y + offset : y;
-      if (part.kind === "scale") {
-        chart.setOption({
-          visualMap: {
-            left: left + (columns?.scaleLeft ?? 0) - part.dx,
-            top: top + scaleLead - part.dy
-          }
-        });
-        elements.push({
-          id: COLOR_KEY_TITLE_ID,
-          type: "text",
-          left,
-          top,
-          silent: true,
-          z: 100,
-          invisible: !scaleTitle,
-          style: {
-            text: scaleTitle,
-            fontSize: text.titleSize,
-            fontFamily: text.fontFamily,
-            fontWeight: "bold",
-            fill: text.color
-          }
-        });
-      } else if (sizeSpec && sized) {
-        elements.push(
-          sizeKeyElement(sizeSpec, orient, { left, top }, text, sized.labels, columns ?? void 0)
-        );
+    const drawBlock = (blockX, blockY) => {
+      let offset = 0;
+      const elements = [];
+      for (const part of parts) {
+        const left = stacked ? blockX : blockX + offset;
+        const top = stacked ? blockY + offset : blockY;
+        if (part.kind === "scale") {
+          chart.setOption({
+            visualMap: {
+              left: left + (columns?.scaleLeft ?? 0) - part.dx,
+              top: top + scaleLead - part.dy
+            }
+          });
+          elements.push({
+            id: COLOR_KEY_TITLE_ID,
+            type: "text",
+            left,
+            top,
+            silent: true,
+            z: 100,
+            invisible: !scaleTitle,
+            style: {
+              text: scaleTitle,
+              fontSize: text.titleSize,
+              fontFamily: text.fontFamily,
+              fontWeight: "bold",
+              fill: text.color
+            }
+          });
+        } else if (sizeSpec && sized) {
+          elements.push(
+            sizeKeyElement(sizeSpec, orient, { left, top }, text, sized.labels, columns ?? void 0)
+          );
+        }
+        offset += (stacked ? part.h : part.w) + GAP;
       }
-      offset += (stacked ? part.h : part.w) + GAP;
-    }
-    if (elements.length > 0) chart.setOption({ graphic: { elements } });
+      if (elements.length > 0) chart.setOption({ graphic: { elements } });
+    };
+    if (placement.place) {
+      drawAt(
+        chart,
+        placement.place,
+        drawBlock,
+        () => unionOf([
+          hasScale ? componentBox(chart, chart.getModel().getComponent("visualMap")) : null,
+          hasScale ? graphicBox(chart, COLOR_KEY_TITLE_ID) : null,
+          sizeSpec ? graphicBox(chart, SIZE_KEY_ID) : null
+        ])
+      );
+    } else drawBlock(x, y);
     return { side, extra: reservedExtra };
   }
   function keyState(chart) {
@@ -13827,11 +13904,12 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     });
   }
   function layoutLegend(echarts, chart, context) {
-    const position = context.position;
-    if (!position || context.target === "visualMap") return;
-    const inside = (context.placement || "inside") === "inside";
-    const beside = isBeside(position);
-    const vertical = legendOrientation(position, context.orientation) === "vertical";
+    const place = context.place ?? null;
+    const position = context.position ?? "";
+    if (!(position || place) || context.target === "visualMap") return;
+    const inside = place !== null || (context.placement || "inside") === "inside";
+    const beside = place === null && isBeside(position);
+    const vertical = legendOrientation(position, context.orientation, place !== null) === "vertical";
     const lower = position.startsWith("bottom");
     const right = position.endsWith("right");
     const left = position.endsWith("left");
@@ -13855,7 +13933,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     let header = gap;
     const above = [];
     let titleLine = null;
-    for (const type of ["title", "toolbox"]) {
+    for (const type of titlePlace(chart) ? ["toolbox"] : ["title", "toolbox"]) {
       chart.getModel().eachComponent(type, (model) => {
         const box = paintedExtent(chart.getViewOfComponentModel(model).group);
         if (box && box.y < height / 2) {
@@ -13880,7 +13958,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       const model = chart.getModel().getComponent("grid");
       return model ? model.coordinateSystem.getRect() : { x: gap, y: header, width: width - 2 * gap, height: height - header - gap };
     };
-    const initial = area();
+    const initial = place ? { x: 0, y: 0, width, height } : area();
     const availableWidth = beside ? Math.max(60, Math.min(initial.width * 0.4, 240)) : Math.max(1, initial.width - (inside ? 2 * gap : 0));
     let title = measureLegendTitle(echarts, chart, models[0], context.title);
     const inline = !!title && !vertical && !context.titleAbove && title.width + 10 <= availableWidth / 2;
@@ -14000,32 +14078,48 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     }
     if (aspect) fitAspectAxes(chart, aspect);
     const grid = area();
-    let top = inside ? lower ? grid.y + grid.height - legendHeight - gap : beside ? grid.y + (grid.height - legendHeight) / 2 : grid.y + gap : beside ? grid.y + (grid.height - legendHeight) / 2 : lower ? height - (context.foot ?? 0) - gap - legendHeight - offset : upper;
-    const blockX = rowX(legendWidth, grid);
-    if (title) {
-      drawLegendTitle(
-        chart,
-        title,
-        blockX + title.padLeft,
-        top + title.padTop + (inline ? (title.line - title.height) / 2 : 0)
-      );
-    }
-    top += lead;
-    const updates = [];
-    for (const row of rows) {
-      const x = title ? blockX + indent : rowX(row.width, grid);
-      for (const item of row.items) {
-        updates.push({
-          id: models[item.index].id,
-          left: x + item.offset,
-          right: null,
-          top,
-          bottom: null
-        });
+    const anchorY = inside ? lower ? grid.y + grid.height - legendHeight - gap : beside ? grid.y + (grid.height - legendHeight) / 2 : grid.y + gap : beside ? grid.y + (grid.height - legendHeight) / 2 : lower ? height - (context.foot ?? 0) - gap - legendHeight - offset : upper;
+    const drawBlock = (x, y, startOf) => {
+      let top = y;
+      if (title) {
+        drawLegendTitle(
+          chart,
+          title,
+          x + title.padLeft,
+          top + title.padTop + (inline ? (title.line - title.height) / 2 : 0)
+        );
       }
-      top += row.height + 6;
+      top += lead;
+      const updates = [];
+      for (const row of rows) {
+        for (const item of row.items) {
+          updates.push({
+            id: models[item.index].id,
+            left: startOf(row.width) + item.offset,
+            right: null,
+            top,
+            bottom: null
+          });
+        }
+        top += row.height + 6;
+      }
+      chart.setOption({ legend: updates });
+    };
+    if (!place) {
+      const x = rowX(legendWidth, grid);
+      drawBlock(x, anchorY, (w) => title ? x + indent : rowX(w, grid));
+      return;
     }
-    chart.setOption({ legend: updates });
+    const drawn = () => {
+      const box = unionOf([
+        ...models.map(
+          (model) => componentBox(chart, chart.getModel().getComponent("legend", model.componentIndex))
+        ),
+        title ? graphicBox(chart, LEGEND_TITLE_ID) : null
+      ]);
+      return box && { ...box, height: Math.min(box.height, legendHeight) };
+    };
+    drawAt(chart, place, (x, y) => drawBlock(x, y, () => x + indent), drawn);
   }
 
   // src/layout/title.ts
@@ -14123,6 +14217,12 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       return isAligned && ["left", "center", "right"].includes(side) ? side : null;
     };
     if (!titles.some(sideOf)) return;
+    const place = titlePlace(chart);
+    if (place) {
+      const free = titles.findIndex((title) => sideOf(title) !== null);
+      placeTitle(chart, titles, free, place);
+      return;
+    }
     const surface = { x: CAPTION_MARGIN, width: chart.getWidth() - 2 * CAPTION_MARGIN };
     const drawn = option.grid3D ? [] : drawnBoxes(chart, byPlot);
     const boxes = drawn.length > 0 ? drawn : [surface];
@@ -14131,7 +14231,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const east = Math.min(chart.getWidth(), Math.max(...boxes.map((box) => box.x + box.width)));
     const [first, last] = [CAPTION_MARGIN, chart.getWidth() - CAPTION_MARGIN];
     const plot = byPlot ? plotSpan(chart) : null;
-    const placeOf = (side, width, toPlot) => {
+    const placeOf2 = (side, width, toPlot) => {
       const isWithin = plot !== null && toPlot && width <= plot.to - plot.from;
       if (side === "left")
         return isWithin ? plot.from : Math.min(west, Math.max(first, last - width));
@@ -14148,13 +14248,39 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       const width = paintedExtent(chart.getViewOfComponentModel(own).group)?.width ?? 0;
       const padding = own.get("padding");
       const inset = Array.isArray(padding) ? padding[3] ?? padding[1] ?? padding[0] : padding;
-      const place = placeOf(side, width, own.get("rtemisAlignTo") !== "chart");
-      const left = place - (inset ?? 0);
+      const edge = placeOf2(side, width, own.get("rtemisAlignTo") !== "chart");
+      const left = edge - (inset ?? 0);
       if (Math.abs(own.get("left") - left) < 0.01 && own.get("textAlign") === side) return same;
       isMoved = true;
       return { ...same, left, textAlign: side };
     });
     if (isMoved) chart.setOption({ title: update });
+  }
+  function placeTitle(chart, titles, index, place) {
+    const own = () => chart.getModel().getComponent("title", index);
+    const textAlign = chart.getModel().getTheme().get(["title", "left"]) ?? "left";
+    const move = (left, top) => {
+      const at2 = {
+        left,
+        top,
+        right: null,
+        bottom: null,
+        textAlign,
+        textVerticalAlign: "top"
+      };
+      const update = titles.map(({ id }, i) => ({
+        ...id === void 0 ? {} : { id },
+        ...i === index ? at2 : {}
+      }));
+      chart.setOption({ title: update });
+    };
+    if (!own()) return;
+    if (own().get("textAlign") !== textAlign || typeof own().get("left") !== "number") move(0, 0);
+    const box = paintedExtent(chart.getViewOfComponentModel(own()).group);
+    if (!box) return;
+    const at = placeOf(place, box, { width: chart.getWidth(), height: chart.getHeight() });
+    const [dx, dy] = [at.x - box.x, at.y - box.y];
+    if (Math.abs(dx) > 0.1 || Math.abs(dy) > 0.1) move(own().get("left") + dx, own().get("top") + dy);
   }
   function clearTitle(chart, { option }) {
     const top = list2(option.legend)[0]?.top;
@@ -14167,7 +14293,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     };
     const row = extentOf(legend);
     if (!row) return;
-    const title = list2(option.title)[0]?.text ? extentOf(model.getComponent("title")) : null;
+    const title = list2(option.title)[0]?.text && !titlePlace(chart) ? extentOf(model.getComponent("title")) : null;
     const y = row.y + top - legend.get("top");
     const below = title ? title.y + title.height + HEADER_GAP : 0;
     const isMet = title !== null && title.x < row.x + row.width + HEADER_GAP && row.x < title.x + title.width + HEADER_GAP && title.y < y + row.height && y < below;
@@ -14187,7 +14313,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const plot = chart.getModel().getComponent("grid")?.coordinateSystem?.getRect();
     const model = chart.getModel().getComponent("legend");
     if (!plot || !model || model.get("show") === false) return;
-    const isVertical = members ? !isBeside(members.position) && legendOrientation(members.position, members.orientation) === "vertical" : authored.orient === "vertical";
+    const isVertical = members ? !isBeside(members.position) && legendOrientation(members.position, members.orientation, legendPlace(chart) !== null) === "vertical" : authored.orient === "vertical";
     const most = Math.floor(chart.getHeight() * LEGEND_SHARE);
     const textStyle = model.getModel("textStyle");
     const gap = model.get("itemGap");
@@ -14223,6 +14349,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     return distances.every((d) => d > 2 * HEADER_GAP) || distances.every((d) => d < 0);
   }
   function titleTop(chart, option) {
+    if (titlePlace(chart)) return null;
     const model = chart.getModel();
     const top = list3(option.title)[0]?.top ?? model.getTheme?.().get(["title", "top"]) ?? model.getComponent("title")?.getDefaultOption?.().top;
     return typeof top === "number" ? top : null;
@@ -14253,7 +14380,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         const by = contentTop(chart) - HEADER_GAP - Math.max(...boxes.map(bottomOf));
         if (!(by > TOLERANCE) || !Number.isFinite(by)) return;
         const above = legend ? component("legend").get("top") : null;
-        move((top ?? 0) + by, typeof above === "number" ? above + by : null);
+        move(top === null ? null : top + by, typeof above === "number" ? above + by : null);
       }
     };
   }
@@ -14293,18 +14420,19 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       const view = component && chart.getViewOfComponentModel(component);
       return view ? paintedExtent(view.group) : null;
     };
-    const isTitled = list3(option.title)[0]?.id !== CAPTION_ID;
+    const isFree = titlePlace(chart) !== null;
+    const isTitled = !isFree && list3(option.title)[0]?.id !== CAPTION_ID;
     const titleModel = () => isTitled ? model().getComponent("title") : null;
-    const graphicBox = (id) => {
+    const graphicBox2 = (id) => {
       const graphic = model().getComponent("graphic");
       const element = graphic && chart.getViewOfComponentModel(graphic)?._elMap?.get(id);
       return element ? paintedExtent(element) : null;
     };
-    const legendTitle = () => graphicBox(LEGEND_TITLE_ID);
+    const legendTitle = () => graphicBox2(LEGEND_TITLE_ID);
     const keyBoxes = () => [
       boxOf(model().getComponent("visualMap")),
-      graphicBox(COLOR_KEY_TITLE_ID),
-      graphicBox(SIZE_KEY_ID)
+      graphicBox2(COLOR_KEY_TITLE_ID),
+      graphicBox2(SIZE_KEY_ID)
     ];
     const plot = () => {
       const rects = [];
@@ -14411,7 +14539,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         const wanted = Math.max(...boxes.map(bottomOf)) + gap + (hint?.top ?? 0);
         const top = centered ? builtTop + shift.top - (drawn.edge - drawn.top) : drawn.top;
         by = wanted - top;
-      } else if (shift.top !== 0) by = -shift.top;
+      } else {
+        const spare = isFree ? Math.min(0, endMargin(chart.getHeight()) - builtTop) : 0;
+        by = spare - shift.top;
+      }
       const legends = isBelow ? [...drawnLegends().map(boxOf), legendTitle()].filter((box) => box !== null) : [];
       const under = legends.length > 0 ? drawn.bottom + gap + (hint?.bottom ?? 0) - Math.min(...legends.map((box) => box.y)) : 0;
       if (Math.abs(by) <= TOLERANCE && Math.abs(under) <= TOLERANCE) {
@@ -14598,17 +14729,18 @@ ${rate(r.balancedAccuracy)}`, summary2) }
 
   // src/layout/scales.ts
   function layoutColorScale(echarts, chart, context) {
-    const position = context.position;
+    const place = context.place ?? null;
+    const position = context.position ?? "";
     const model = chart.getModel().getComponent("visualMap");
-    if (!position || !model?.get("show")) return;
+    if (!(position || place) || !model?.get("show")) return;
     const source = context.option;
     const hints = context.heatmap ?? {};
     const gap = 12;
     const width = chart.getWidth();
     const height = chart.getHeight();
-    const beside = isBeside(position);
-    const vertical = legendOrientation(position, context.orientation) === "vertical";
-    const inside = context.placement === "inside";
+    const beside = place === null && isBeside(position);
+    const vertical = legendOrientation(position, context.orientation, place !== null) === "vertical";
+    const inside = place !== null || context.placement === "inside";
     const right = position.endsWith("right");
     const left = position.endsWith("left");
     const lower = position.startsWith("bottom");
@@ -14626,7 +14758,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     for (const g of grids) {
       if (g.right != null) g.right = px(g.right, width) - reserved2;
     }
-    const room = vertical ? beside ? height - 160 : height * LEGEND_SHARE : beside ? width * 0.4 - 80 : width - 160;
+    const room = vertical ? beside || place ? height - 160 : height * LEGEND_SHARE : beside ? width * 0.4 - 80 : width - 160;
     chart.setOption({
       grid: grids,
       visualMap: {
@@ -14667,6 +14799,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const side = beside ? right ? "right" : "left" : lower ? "bottom" : "top";
     let header = gap;
     chart.getModel().eachComponent("title", (component) => {
+      if (titlePlace(chart)) return;
       const t = bounds(component);
       if (t.width && t.height && t.y < height / 2) header = Math.max(header, t.y + t.height + gap);
     });
@@ -14707,19 +14840,34 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const anchor = beside ? inside ? right ? grid.x + grid.width - box.width - gap : grid.x + gap : right ? plotRight + KEY_GAP - (barX - native.x) - (title ? 0 : native.x) : gap + dx : left ? grid.x + (inside ? gap : 0) : right ? grid.x + grid.width - box.width - (inside ? gap : 0) : grid.x + (grid.width - box.width) / 2;
     const x = beside ? anchor : Math.max(gap, Math.min(anchor, width - gap - box.width));
     const y = beside ? grid.y + (grid.height - box.height) / 2 : inside ? lower ? grid.y + grid.height - box.height - gap : grid.y + gap : lower ? height - (context.foot ?? 0) - gap - box.height : header;
-    if (title) {
-      drawLegendTitle(
-        chart,
-        title,
-        x + title.padLeft,
-        y + (inline ? (native.height - title.height) / 2 : title.padTop)
-      );
-    }
     const shiftX = title ? indent - native.x : 0;
     const shiftY = title ? lead - native.y : 0;
-    chart.setOption({
-      visualMap: { left: x + shiftX, right: null, top: y + shiftY, bottom: null }
-    });
+    const drawBlock = (left2, top) => {
+      if (title) {
+        drawLegendTitle(
+          chart,
+          title,
+          left2 + title.padLeft,
+          top + (inline ? (native.height - title.height) / 2 : title.padTop)
+        );
+      }
+      chart.setOption({
+        visualMap: { left: left2 + shiftX, right: null, top: top + shiftY, bottom: null }
+      });
+    };
+    if (!place) {
+      drawBlock(x, y);
+      return;
+    }
+    drawAt(
+      chart,
+      place,
+      drawBlock,
+      () => unionOf([
+        componentBox(chart, chart.getModel().getComponent("visualMap")),
+        title ? graphicBox(chart, LEGEND_TITLE_ID) : null
+      ])
+    );
   }
   function centerColorScales(chart, context) {
     const definitions = context.option.visualMap;
@@ -14820,7 +14968,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   ]);
   var OWN_LAYOUT = /* @__PURE__ */ new Set(["a3"]);
   var OWN_HEADER = /* @__PURE__ */ new Set(["gantt"]);
-  function fit(echarts, chart, context) {
+  function fit(echarts, chart, given) {
+    const context = legendPlace(chart) ? withoutPosition(chart, given) : given;
     const isBox = !hasPlotEdges(chart, context.type) && !OWN_LAYOUT.has(context.type ?? "") && !context.option.grid3D && typeof chart.getViewOfSeriesModel === "function";
     const header = isBox ? boxHeader(chart, context) : null;
     header?.reset();
@@ -14835,6 +14984,16 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     }
     fitSteps(chart);
     return { state: fitState(chart), ...height === void 0 ? {} : { height } };
+  }
+  function withoutPosition(chart, given) {
+    const model = chart.getModel();
+    const hasScale = given.type !== "scatter" && !model.getComponent("legend");
+    const members = given.members ?? { target: hasScale ? "visualMap" : null };
+    return {
+      ...given,
+      placement: null,
+      members: { ...members, position: null, placement: "inside" }
+    };
   }
   var MAX_PASSES = 5;
   function layOut(echarts, chart, context) {
@@ -14916,6 +15075,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   function fitWithMembers(echarts, chart, context, members, under) {
     const instance = chart;
     const { type } = context;
+    const place = legendPlace(instance);
     const named = fitRiskNames(
       echarts,
       instance,
@@ -14928,7 +15088,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       aspect: context.hints?.aspect && deepened(context.hints.aspect, shift)
     };
     const bounded = context.bounded ?? true;
-    fitGantt(echarts, instance, { option, legendPosition: members.position ?? null });
+    fitGantt(echarts, instance, {
+      option,
+      legendPosition: place ? "free" : members.position ?? null
+    });
     let height;
     if (hints.a3) {
       fitA3(instance, { option, hints: hints.a3, bounded });
@@ -14951,6 +15114,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       option: type === "pairs" ? { ...option, grid: [option.grid].flat().slice(0, 1) } : option,
       position: members.position ?? null,
       placement: members.placement ?? null,
+      place,
       orientation: members.orientation ?? null,
       title: members.title ?? null,
       titleAbove: members.titleAbove ?? false,
@@ -14969,7 +15133,12 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       });
       fitSymbolsAndKeys(echarts, chart, {
         option: aspect ? { ...option, grid: aspectGrid(option, aspect) } : option,
-        placement: context.placement ?? keyPlacement(members.position, members.placement, hasLegend),
+        placement: context.placement ?? keyPlacement(
+          members.position,
+          members.placement,
+          hasLegend,
+          place ? { place, orientation: members.orientation ?? null } : null
+        ),
         foot,
         ...aspect ? { afterReserve: () => fitAspectAxes(instance, aspect) } : {}
       });
@@ -14978,6 +15147,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         option,
         position: members.position ?? null,
         placement: members.placement ?? null,
+        place,
         orientation: members.orientation ?? null,
         title: members.title ?? null,
         heatmap: hints.heatmap ?? null,

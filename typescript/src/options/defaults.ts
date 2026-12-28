@@ -872,6 +872,8 @@ export const LIGHT_THEME_DEFAULTS = /* @__PURE__ */ Object.freeze({
   title_font_weight: null,
   title_position: "left",
   title_align_to: "plot_area",
+  title_coordinates: null,
+  legend_coordinates: null,
   palette: Object.freeze([
     "#6CA3A0",
     "#F08904",
@@ -954,6 +956,8 @@ export const DARK_THEME_DEFAULTS = /* @__PURE__ */ Object.freeze({
   title_font_weight: null,
   title_position: "left",
   title_align_to: "plot_area",
+  title_coordinates: null,
+  legend_coordinates: null,
   palette: Object.freeze([
     "#6CA3A0",
     "#F08904",

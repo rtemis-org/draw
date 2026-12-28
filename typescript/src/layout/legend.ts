@@ -18,6 +18,7 @@ import { aspectGrid, fitAspectAxes } from "./aspect.ts";
 import { hasGrids } from "./hold.ts";
 import type { EChartsInstance, EChartsModule, LooseOption, OptionRecord } from "./instance.ts";
 import { paintedExtent } from "./measure.ts";
+import { componentBox, drawAt, graphicBox, type Place, titlePlace, unionOf } from "./place.ts";
 import { wrapWords } from "./wrap.ts";
 
 /** The id of the legend title's graphic element. */
@@ -128,6 +129,8 @@ export interface LegendFitContext {
   readonly position?: string | null;
   /** `outside` or `inside` the plotting area; unset is `inside`. */
   readonly placement?: string | null;
+  /** A free place over the whole chart, in place of the position. */
+  readonly place?: Place | null;
   /** `horizontal` or `vertical`; unset follows the position. */
   readonly orientation?: string | null;
   readonly title?: string | null;
@@ -157,14 +160,16 @@ export function layoutLegend(
   chart: EChartsInstance,
   context: LegendFitContext,
 ): void {
-  const position = context.position;
-  if (!position || context.target === "visualMap") return;
-  // A position without a placement keeps the inside placement of a corner.
-  const inside = (context.placement || "inside") === "inside";
+  const place = context.place ?? null;
+  const position = context.position ?? "";
+  if (!(position || place) || context.target === "visualMap") return;
+  // A position without a placement keeps the inside placement of a corner. A
+  // legend at a free place takes no room either.
+  const inside = place !== null || (context.placement || "inside") === "inside";
   // The position decides which margin the legend takes, and the orientation
   // the arrangement of its entries.
-  const beside = isBeside(position);
-  const vertical = legendOrientation(position, context.orientation) === "vertical";
+  const beside = place === null && isBeside(position);
+  const vertical = legendOrientation(position, context.orientation, place !== null) === "vertical";
   const lower = position.startsWith("bottom");
   const right = position.endsWith("right");
   const left = position.endsWith("left");
@@ -194,7 +199,7 @@ export function layoutLegend(
   // The title and the toolbox, which share their line with a legend that has room beside them.
   const above: Box[] = [];
   let titleLine: number | null = null;
-  for (const type of ["title", "toolbox"]) {
+  for (const type of titlePlace(chart) ? ["toolbox"] : ["title", "toolbox"]) {
     chart.getModel().eachComponent(type, (model: EChartsInstance) => {
       const box = paintedExtent(chart.getViewOfComponentModel(model).group);
       if (box && box.y < height / 2) {
@@ -225,7 +230,8 @@ export function layoutLegend(
       ? model.coordinateSystem.getRect()
       : { x: gap, y: header, width: width - 2 * gap, height: height - header - gap };
   };
-  const initial = area();
+  // A legend at a free place wraps at the width of the chart.
+  const initial = place ? { x: 0, y: 0, width, height } : area();
   const availableWidth = beside
     ? Math.max(60, Math.min(initial.width * 0.4, 240))
     : Math.max(1, initial.width - (inside ? 2 * gap : 0));
@@ -381,7 +387,7 @@ export function layoutLegend(
   }
   if (aspect) fitAspectAxes(chart, aspect);
   const grid = area();
-  let top = inside
+  const anchorY = inside
     ? lower
       ? grid.y + grid.height - legendHeight - gap
       : beside
@@ -392,30 +398,48 @@ export function layoutLegend(
       : lower
         ? height - (context.foot ?? 0) - gap - legendHeight - offset
         : upper;
-  // With a title, rows align to the left edge of the whole legend block.
-  const blockX = rowX(legendWidth, grid);
-  if (title) {
-    drawLegendTitle(
-      chart,
-      title,
-      blockX + title.padLeft,
-      top + title.padTop + (inline ? (title.line - title.height) / 2 : 0),
-    );
-  }
-  top += lead;
-  const updates: LooseOption[] = [];
-  for (const row of rows) {
-    const x = title ? blockX + indent : rowX(row.width, grid);
-    for (const item of row.items) {
-      updates.push({
-        id: models[item.index].id,
-        left: x + item.offset,
-        right: null,
-        top,
-        bottom: null,
-      });
+  /** Draws the block with its corner at a point, and each row of it at `startOf` its width. */
+  const drawBlock = (x: number, y: number, startOf: (width: number) => number) => {
+    let top = y;
+    if (title) {
+      drawLegendTitle(
+        chart,
+        title,
+        x + title.padLeft,
+        top + title.padTop + (inline ? (title.line - title.height) / 2 : 0),
+      );
     }
-    top += row.height + 6;
+    top += lead;
+    const updates: LooseOption[] = [];
+    for (const row of rows) {
+      for (const item of row.items) {
+        updates.push({
+          id: models[item.index].id,
+          left: startOf(row.width) + item.offset,
+          right: null,
+          top,
+          bottom: null,
+        });
+      }
+      top += row.height + 6;
+    }
+    chart.setOption({ legend: updates });
+  };
+  // With a title, rows align to the left edge of the whole legend block.
+  if (!place) {
+    const x = rowX(legendWidth, grid);
+    drawBlock(x, anchorY, (w) => (title ? x + indent : rowX(w, grid)));
+    return;
   }
-  chart.setOption({ legend: updates });
+  const drawn = () => {
+    const box = unionOf([
+      ...models.map((model) =>
+        componentBox(chart, chart.getModel().getComponent("legend", model.componentIndex)),
+      ),
+      title ? graphicBox(chart, LEGEND_TITLE_ID) : null,
+    ]);
+    // A legend that turns pages paints those that it hides as well.
+    return box && { ...box, height: Math.min(box.height, legendHeight) };
+  };
+  drawAt(chart, place, (x, y) => drawBlock(x, y, () => x + indent), drawn);
 }

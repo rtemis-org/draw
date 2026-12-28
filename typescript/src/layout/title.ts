@@ -11,6 +11,7 @@ import type { EChartsInstance, EChartsModule, LooseOption, OptionRecord } from "
 import { COLOR_KEY_TITLE_ID, SIZE_KEY_ID } from "./keys.ts";
 import { LEGEND_TITLE_ID } from "./legend.ts";
 import { type LayoutRect, paintedExtent } from "./measure.ts";
+import { placeOf as cornerAt, titlePlace } from "./place.ts";
 
 const list = (value: unknown) => ([value ?? []] as unknown[]).flat() as LooseOption[];
 
@@ -133,8 +134,8 @@ type Side = "left" | "center" | "right";
  * to the edge of what the chart draws, and one that would leave the surface there
  * to its margin. The title of a 3D chart, whose contents the reader turns, stands
  * at the margins of the surface. A title at a place in pixels and the caption
- * stay. Every pass starts from the built option, so repeated fits do not
- * accumulate.
+ * stay. A theme with a free place puts the first title there, without a side.
+ * Every pass starts from the built option, so repeated fits do not accumulate.
  */
 export function fitTitle(
   echarts: EChartsModule,
@@ -151,6 +152,12 @@ export function fitTitle(
     return isAligned && ["left", "center", "right"].includes(side) ? side : null;
   };
   if (!titles.some(sideOf)) return;
+  const place = titlePlace(chart);
+  if (place) {
+    const free = titles.findIndex((title) => sideOf(title) !== null);
+    placeTitle(chart, titles, free, place);
+    return;
+  }
   const surface = { x: CAPTION_MARGIN, width: chart.getWidth() - 2 * CAPTION_MARGIN };
   const drawn = option.grid3D ? [] : drawnBoxes(chart, byPlot);
   const boxes = drawn.length > 0 ? drawn : [surface];
@@ -182,13 +189,48 @@ export function fitTitle(
     // ECharts adds the left padding to the place of a title.
     const padding = own.get("padding");
     const inset = Array.isArray(padding) ? (padding[3] ?? padding[1] ?? padding[0]) : padding;
-    const place = placeOf(side, width, own.get("rtemisAlignTo") !== "chart");
-    const left = place - (inset ?? 0);
+    const edge = placeOf(side, width, own.get("rtemisAlignTo") !== "chart");
+    const left = edge - (inset ?? 0);
     if (Math.abs(own.get("left") - left) < 0.01 && own.get("textAlign") === side) return same;
     isMoved = true;
     return { ...same, left, textAlign: side };
   });
   if (isMoved) chart.setOption({ title: update });
+}
+
+/** Puts the title `index` of `titles` at a free place, by what it paints. */
+function placeTitle(
+  chart: EChartsInstance,
+  titles: readonly LooseOption[],
+  index: number,
+  place: Parameters<typeof cornerAt>[0],
+): void {
+  const own = () => chart.getModel().getComponent("title", index);
+  // The position aligns the lines of the title with one another.
+  const textAlign = chart.getModel().getTheme().get(["title", "left"]) ?? "left";
+  const move = (left: number, top: number) => {
+    const at = {
+      left,
+      top,
+      right: null,
+      bottom: null,
+      textAlign,
+      textVerticalAlign: "top",
+    };
+    const update = titles.map(({ id }, i) => ({
+      ...(id === undefined ? {} : { id }),
+      ...(i === index ? at : {}),
+    }));
+    chart.setOption({ title: update });
+  };
+  if (!own()) return;
+  if (own().get("textAlign") !== textAlign || typeof own().get("left") !== "number") move(0, 0);
+  const box = paintedExtent(chart.getViewOfComponentModel(own()).group);
+  if (!box) return;
+  const at = cornerAt(place, box, { width: chart.getWidth(), height: chart.getHeight() });
+  const [dx, dy] = [at.x - box.x, at.y - box.y];
+  // Boxes are measured to a tenth of a pixel.
+  if (Math.abs(dx) > 0.1 || Math.abs(dy) > 0.1) move(own().get("left") + dx, own().get("top") + dy);
 }
 
 /**
@@ -209,7 +251,10 @@ export function clearTitle(
   };
   const row = extentOf(legend);
   if (!row) return;
-  const title = list(option.title)[0]?.text ? extentOf(model.getComponent("title")) : null;
+  const title =
+    list(option.title)[0]?.text && !titlePlace(chart)
+      ? extentOf(model.getComponent("title"))
+      : null;
   // Where the legend stands by its own `top`.
   const y = row.y + top - legend.get("top");
   const below = title ? title.y + title.height + HEADER_GAP : 0;

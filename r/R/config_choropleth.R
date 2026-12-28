@@ -38,7 +38,8 @@
 #'   of the map at 38 degrees north in Hawaii, and at half of it in Alaska, whose
 #'   frame says "1/2 scale".
 #' @param legend_position,tooltip_position Character: Corner
-#'   each overlay is anchored to.
+#'   each overlay is anchored to. `legend_coordinates` of the theme places the
+#'   legend anywhere instead.
 #' @param value_label Optional Character: Label for the value in the legend and
 #'   tooltip. `NULL` derives it from the bound column.
 #' @inheritParams ChartConfig

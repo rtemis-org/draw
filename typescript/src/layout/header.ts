@@ -9,6 +9,7 @@
 import { CAPTION_ID } from "../shared/caption.ts";
 import {
   DEFAULT_MARGIN,
+  endMargin,
   HEADER_GAP,
   HEADER_TOP,
   hasAutoTop,
@@ -21,6 +22,7 @@ import type { EChartsInstance, LooseOption } from "./instance.ts";
 import { COLOR_KEY_TITLE_ID, hasKeys, SIZE_KEY_ID } from "./keys.ts";
 import { LEGEND_SHARE, LEGEND_TITLE_ID } from "./legend.ts";
 import { type LayoutRect, paintedExtent, paintedExtents } from "./measure.ts";
+import { legendPlace, titlePlace } from "./place.ts";
 import { contentTop } from "./title.ts";
 
 /** What a host's user sets of the header, beside the title and the legend members. */
@@ -86,7 +88,8 @@ export function wrapLegend(
   // Beside the plot, `layoutLegend()` gives a column the plot's height.
   const isVertical = members
     ? !isBeside(members.position) &&
-      legendOrientation(members.position, members.orientation) === "vertical"
+      legendOrientation(members.position, members.orientation, legendPlace(chart) !== null) ===
+        "vertical"
     : authored.orient === "vertical";
   const most = Math.floor(chart.getHeight() * LEGEND_SHARE);
   const textStyle = model.getModel("textStyle");
@@ -135,8 +138,9 @@ function isSameLine(box: LayoutRect, width: number, before: number, after: numbe
   return distances.every((d) => d > 2 * HEADER_GAP) || distances.every((d) => d < 0);
 }
 
-/** The title's place by the option or the theme, which a fit can move down. */
+/** The title's place by the option or the theme, which a fit can move down; null for a title at a free place. */
 function titleTop(chart: EChartsInstance, option: LooseOption): number | null {
+  if (titlePlace(chart)) return null;
   const model = chart.getModel();
   const top =
     list(option.title)[0]?.top ??
@@ -184,7 +188,7 @@ export function boxHeader(
       const by = contentTop(chart) - HEADER_GAP - Math.max(...boxes.map(bottomOf));
       if (!(by > TOLERANCE) || !Number.isFinite(by)) return;
       const above = legend ? component("legend").get("top") : null;
-      move((top ?? 0) + by, typeof above === "number" ? above + by : null);
+      move(top === null ? null : top + by, typeof above === "number" ? above + by : null);
     },
   };
 }
@@ -254,7 +258,8 @@ export function fitHeader(chart: EChartsInstance, context: FitContext): HeaderFi
     const view = component && chart.getViewOfComponentModel(component);
     return view ? paintedExtent(view.group) : null;
   };
-  const isTitled = list(option.title)[0]?.id !== CAPTION_ID;
+  const isFree = titlePlace(chart) !== null;
+  const isTitled = !isFree && list(option.title)[0]?.id !== CAPTION_ID;
   const titleModel = () => (isTitled ? model().getComponent("title") : null);
   const graphicBox = (id: string) => {
     const graphic = model().getComponent("graphic");
@@ -394,7 +399,11 @@ export function fitHeader(chart: EChartsInstance, context: FitContext): HeaderFi
       // Centered cells begin below their margin by a share of the spare height.
       const top = centered ? builtTop + shift.top - (drawn.edge - drawn.top) : drawn.top;
       by = wanted - top;
-    } else if (shift.top !== 0) by = -shift.top;
+    } else {
+      // The builder's room for a title goes with a title at a free place.
+      const spare = isFree ? Math.min(0, endMargin(chart.getHeight()) - builtTop) : 0;
+      by = spare - shift.top;
+    }
     const legends = isBelow
       ? [...drawnLegends().map(boxOf), legendTitle()].filter((box) => box !== null)
       : [];

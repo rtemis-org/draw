@@ -57,7 +57,8 @@ the map opens.}
 
 \item{legend_position}{Character \{"top-left", "top-right", "bottom-left",
 "bottom-right"\}: Legend corner. Where the legend would cover a region
-there, it stands in a row above or below the map.}
+there, it stands in a row above or below the map. \code{legend_coordinates} of the
+theme places it anywhere instead.}
 
 \item{tooltip_position}{Character \{"top-left", "top-right", "bottom-left",
 "bottom-right"\}: Hover tooltip corner.}

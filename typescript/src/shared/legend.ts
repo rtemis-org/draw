@@ -30,14 +30,15 @@ export interface LegendMembers {
 
 /**
  * The orientation of a legend or a color scale: the one set, or else vertical
- * at the left or right of the plot and horizontal elsewhere.
+ * at the left or right of the plot and at a free place, and horizontal elsewhere.
  */
 export function legendOrientation(
   position: string | null | undefined,
   orientation: string | null | undefined,
+  isFree = false,
 ): LegendOrientation {
   if (orientation === "vertical" || orientation === "horizontal") return orientation;
-  return isBeside(position) ? "vertical" : "horizontal";
+  return isFree || isBeside(position) ? "vertical" : "horizontal";
 }
 
 /** Whether a legend position is the left or the right of the plot. */

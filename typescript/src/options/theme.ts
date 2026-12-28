@@ -68,6 +68,22 @@ export const THEME_TOKENS: Readonly<Record<ThemeToken, OptionFragment>> = {
     description:
       "What the title aligns with: the area that the axes bound, or everything that the chart draws.",
   },
+  title_coordinates: {
+    type: ["array", "null"],
+    items: { type: "number", minimum: 0, maximum: 1 },
+    minItems: 2,
+    maxItems: 2,
+    description:
+      "Place of the title on the whole chart, from the left and from the bottom: [0, 0] is the bottom left corner and [1, 1] the top right. The plot takes its room. Unset places the title by its position.",
+  },
+  legend_coordinates: {
+    type: ["array", "null"],
+    items: { type: "number", minimum: 0, maximum: 1 },
+    minItems: 2,
+    maxItems: 2,
+    description:
+      "Place of the legend on the whole chart, from the left and from the bottom: [0, 0] is the bottom left corner and [1, 1] the top right. The plot keeps no room for it. On a chart with a legend and keys of size or color, the legend moves and the keys stay at the right of the plot. Unset places the legend by its position.",
+  },
   palette: {
     type: "array",
     items: { type: "string", minLength: 1 },

@@ -194,6 +194,10 @@ Each old name still works in this release, with a warning that states the new on
 
 * The title of every chart stands at the top left, where it begins at the left edge of the plotting area, such as the y axis or the first cells of a heatmap. `title_position = "center"` or `"right"` of `theme_light()`, `theme_dark()`, and `Theme()` centers it on the plotting area or ends it at the right edge. `title_align_to = "chart"` aligns it with everything that the chart draws, from the name of the y axis to a legend beside the plot. A title wider than the plotting area moves outward to the edge of the chart. A title over a map, a network, a diagram, or a 3D scatter plot stands at the edge of the whole chart. Most charts centered their title, and that of a heatmap stood at the left edge of the cells.
 
+* `title_coordinates` and `legend_coordinates` of `theme_light()`, `theme_dark()`, and `Theme()` place the title and the legend anywhere on a chart. Each takes two numbers from 0 to 1, from the left and from the bottom: `theme_light(legend_coordinates = c(1, 0))` puts the legend in the bottom right corner. The title and the legend stay within the chart at every size and take no room from the plot. A color scale, or the keys of a scatter plot without a legend, moves in the same way.
+
+* The title of a 3D scatter plot in an exported SVG file follows `title_position` and the font settings of the theme, as the title in the browser does.
+
 * A color scale at the top or the bottom of a narrow chart stays within the chart, its title included. Its right end was cut off.
 
 * `draw_heatmap()` fills the cell of a missing value with gray and shows "NA" when the pointer is over it. The cell was blank, as a cell of 0 is on the default color scale. The cells that `triangle` leaves out stay blank.

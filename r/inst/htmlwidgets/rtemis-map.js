@@ -151,9 +151,14 @@ HTMLWidgets.widget({
         draw.choroplethView(resolution, container.clientWidth, container.clientHeight, s);
       if (!view) isMoved = false;
       renderLegend(s, valueLabel, scale, oc);
-      const place = () => placeLegend(s, oc, x.title, (box) => draw.coversRegion(
-        drawn, resolution, el.clientWidth, el.clientHeight, box, s
-      ));
+      // A title at a free place takes no height from the legend and the map.
+      const above = theme.titlePlace ? null : x.title;
+      const place = () => {
+        placeLegend(s, oc, theme.legendPlace, above, (box) => draw.coversRegion(
+          drawn, resolution, el.clientWidth, el.clientHeight, box, s
+        ));
+        placeTitle(theme);
+      };
       place();
       map = new maplibregl.Map({
         container: container,
@@ -219,10 +224,8 @@ HTMLWidgets.widget({
         if (x.title) {
           titleEl.textContent = x.title;
           titleEl.style.color = theme.fg;
-          titleEl.style.textAlign = theme.titlePosition;
-          titleEl.style.marginLeft = theme.titlePosition === "left" ? "0" : "auto";
-          titleEl.style.marginRight = theme.titlePosition === "right" ? "0" : "auto";
           titleEl.style.display = "block";
+          placeTitle(theme);
         }
       });
 
@@ -321,17 +324,40 @@ HTMLWidgets.widget({
       legendEl.style.display = "block";
     };
 
-    // Puts the legend in its corner or, where its box there covers a region, in
+    // Puts the title at the side or the free place that the theme gives it.
+    const placeTitle = (theme) => {
+      if (titleEl.style.display === "none") return;
+      if (theme.titlePlace) {
+        titleEl.style.textAlign = theme.titlePosition;
+        window.RtemisVectorTheme.placeElement(titleEl, el, theme.titlePlace);
+        return;
+      }
+      Object.assign(titleEl.style, {
+        inset: "10px 8px auto", width: "fit-content", textAlign: theme.titlePosition,
+        marginLeft: theme.titlePosition === "left" ? "0" : "auto",
+        marginRight: theme.titlePosition === "right" ? "0" : "auto",
+      });
+    };
+
+    // Puts the legend at its free place, in its corner, or, where its box there covers a region, in
     // a row above or below the map, which takes the height that remains between
     // the row and the title.
-    const placeLegend = (s, oc, title, covers) => {
+    const placeLegend = (s, oc, free, title, covers) => {
       container.style.inset = "0px";
       if (legendEl.style.display === "none") return;
+      if (free) {
+        Object.assign(legendEl.style, {
+          display: "block", padding: "6px 10px", backgroundColor: oc.bg,
+        });
+        legendEl.style.setProperty("--gap", "4px");
+        window.RtemisVectorTheme.placeElement(legendEl, el, free);
+        return;
+      }
       const [side, end] = (s.legend_position || "bottom-right").split("-");
       const under = title ? 30 : 0;
       const inset = side === "top" && title ? under + 4 : 12;
       Object.assign(legendEl.style, {
-        display: "block", inset: "auto", [side]: inset + "px", [end]: "12px",
+        display: "block", width: "auto", inset: "auto", [side]: inset + "px", [end]: "12px",
         padding: "6px 10px", backgroundColor: oc.bg,
       });
       legendEl.style.setProperty("--gap", "4px");

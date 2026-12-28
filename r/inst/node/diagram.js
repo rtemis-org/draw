@@ -51,6 +51,20 @@ function measurer(metrics) {
   };
 }
 
+// The width in pixels of a text in a CSS font, for the title: by the measured
+// widths of a bold or a regular face or, without metrics, by those of ECharts.
+function titleWidth(metrics) {
+  if (!metrics) {
+    const echarts = require('../htmlwidgets/lib/echarts/echarts.min.js');
+    return (text, font) => echarts.format.getTextRect(text, font).width;
+  }
+  const {width} = measurer(metrics);
+  return (text, font) => {
+    const [, weight, size] = /^(\S+) ([\d.]+)px/.exec(font);
+    return width(text, Number(size), weight === 'bold' || Number(weight) >= 600 ? 1 : 0);
+  };
+}
+
 // CSS name of the measured family, quoted.
 function familyName(family) {
   return "'" + String(family).replace(/['\\]/g, c => '\\' + c) + "'";
@@ -67,7 +81,7 @@ function diagramSVG(x) {
   const result = load().render(x.source, {...options, responsive: false});
   const style = x.style || {};
   const colored = diagramTheme.colorNodes(result.svg, style.nodeColor, style.fillAlpha);
-  const titled = diagramTheme.placeTitle(colored, x.theme?.title_position, style.padding);
+  const titled = diagramTheme.placeTitle(colored, x.theme, style.padding, titleWidth(metrics));
   let svg = diagramTheme.inline(titled, values);
   if (values.bg) {
     const fill = String(values.bg).replace(/[&<>"]/g, c =>

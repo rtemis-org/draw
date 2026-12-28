@@ -17,11 +17,25 @@ const number = n => {
 function textWidth(text, font) {
   return echarts.format.getTextRect(String(text), font).width;
 }
+// The corner of a box of a size at a free place on the drawing.
+const placeOn = (x, place, width, height) => builders.placeOf(place, {width, height}, x);
+// Pixels at the top that the title takes; one at a free place takes none.
+const titleRoom = (x, t) => x.title && !t.titlePlace ? 30 : 0;
+// The left edge or the anchor point of the title, its baseline, and its anchor.
+function titleAt(x, t) {
+  if (t.titlePlace && x.title) {
+    // As the widgets set it: 14px in a line of 1.4 times its size.
+    const width = textWidth(x.title, `600 14px ${t.fontFamily}`);
+    const at = builders.anchorOf(t.titlePlace, {width, height: 19.6}, x);
+    return [number(at.x), number(at.y + 14.7), at.anchor];
+  }
+  return {left: [8, 24, 'start'], center: [x.width / 2, 24, 'middle'],
+    right: [x.width - 8, 24, 'end']}[t.titlePosition];
+}
 function frame(x, content) {
   const t = themeUtils.resolve(x.theme);
-  const [titleX, anchor] = {left: [8, 'start'], center: [x.width / 2, 'middle'],
-    right: [x.width - 8, 'end']}[t.titlePosition];
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${x.width}" height="${x.height}" viewBox="0 0 ${x.width} ${x.height}"><rect width="100%" height="100%" fill="${esc(t.bg)}"/><g font-family="${esc(t.fontFamily)}" font-size="12" fill="${esc(t.fg)}">${content}${x.title ? `<text x="${titleX}" y="24" text-anchor="${anchor}" font-size="14" font-weight="600">${esc(x.title)}</text>` : ''}</g></svg>`;
+  const [titleX, titleY, anchor] = titleAt(x, t);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${x.width}" height="${x.height}" viewBox="0 0 ${x.width} ${x.height}"><rect width="100%" height="100%" fill="${esc(t.bg)}"/><g font-family="${esc(t.fontFamily)}" font-size="12" fill="${esc(t.fg)}">${content}${x.title ? `<text x="${titleX}" y="${titleY}" text-anchor="${anchor}" font-size="14" font-weight="600">${esc(x.title)}</text>` : ''}</g></svg>`;
 }
 // Reuse Sigma v4's normalization and camera matrix, including its graph aspect
 // correction and 30px stage padding. Screen-referenced sizes remain pixels.
@@ -71,7 +85,7 @@ function graphSVG(x) {
       const label=String(n.label), w=textWidth(label,`12px ${t.fontFamily}`);
       const preferred = n.labelPosition === "left" ? n.x-n.size-3-w : n.x+n.size+3;
       const left=Math.max(4, Math.min(x.width-w-4,preferred));
-      const top=Math.max(x.title ? 30 : 0, Math.min(x.height-14,n.y-6));
+      const top=Math.max(titleRoom(x,t), Math.min(x.height-14,n.y-6));
       const box={left,top,right:left+w,bottom:top+14};
       if (occupied.some(b=>box.left<b.right&&box.right>b.left&&box.top<b.bottom&&box.bottom>b.top)) continue;
       occupied.push(box);
@@ -104,11 +118,11 @@ function mapLegend(x, t, scale, covers) {
   const name=(left,top)=>`<text x="${number(left)}" y="${number(top+12)}" font-weight="500">${esc(label)}</text>`;
   const mark=(e,left,top)=>`<rect x="${number(left)}" y="${number(top+2)}" width="12" height="12" rx="2" fill="${esc(e.color)}"/><text x="${number(left+20)}" y="${number(top+12)}" opacity="0.7">${esc(e.label)}</text>`;
   const corner=s.legend_position || 'bottom-right', isTop=corner.startsWith('top');
-  const under=x.title?30:0, inset=isTop&&x.title?under+4:12;
+  const free=t.legendPlace, under=titleRoom(x,t), inset=isTop&&under?under+4:12;
   const width=Math.min(x.width-24,Math.max(labelWidth,...entries.map(e=>e.width))+20);
   const height=12+entries.length*line+(label?20.8:0)+4;
-  const box={x:corner.endsWith('left')?12:x.width-width-12,y:isTop?inset:x.height-height-inset,width,height};
-  if (!covers(box)) {
+  const box=free?placeOn(x,free,width,height):{x:corner.endsWith('left')?12:x.width-width-12,y:isTop?inset:x.height-height-inset,width,height};
+  if (free||!covers(box)) {
     let y=6, content=`<g transform="translate(${number(box.x)},${number(box.y)})"><rect width="${number(width)}" height="${number(height)}" rx="6" fill="${t.dark?'#282828':'#ffffff'}" opacity="0.85"/>`;
     if (label) {content+=name(10,y);y+=20.8;}
     entries.forEach((e,i)=>{if(i===entries.length-1)y+=4;content+=mark(e,10,y);y+=line;});
