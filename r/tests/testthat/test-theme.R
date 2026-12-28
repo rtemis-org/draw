@@ -439,7 +439,7 @@ test_that("legend_coordinates places the legend and leaves its room to the plot"
     svg <- paste(readLines(path, warn = FALSE), collapse = "")
     box <- regmatches(
       svg,
-      regexpr("translate\\([-0-9.,]+\\)\"><rect[^>]*rx", svg)
+      regexpr("<rect [^>]*rx=\"6\"", svg)
     )
     expect_length(box, 1L)
     as.numeric(regmatches(box, gregexpr("[0-9.]+", box))[[1L]][1:4])

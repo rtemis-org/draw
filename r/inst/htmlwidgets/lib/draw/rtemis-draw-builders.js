@@ -52,6 +52,7 @@ var RtemisDraw = (() => {
     LEGEND_TITLE_ID: () => LEGEND_TITLE_ID,
     LINE_CHART_CONFIG_MEMBERS: () => LINE_CHART_CONFIG_MEMBERS,
     MAP_INSET_STYLE: () => MAP_INSET_STYLE,
+    MAP_LEGEND_FONT_SIZE: () => MAP_LEGEND_FONT_SIZE,
     MAX_SYMBOL_SIZE: () => MAX_SYMBOL_SIZE,
     NETWORK_CHART_CONFIG_MEMBERS: () => NETWORK_CHART_CONFIG_MEMBERS,
     NEUTRAL_EDGE_COLOR: () => NEUTRAL_EDGE_COLOR,
@@ -179,6 +180,7 @@ var RtemisDraw = (() => {
     labeledSums: () => labeledSums,
     layoutColorScale: () => layoutColorScale,
     layoutLegend: () => layoutLegend,
+    layoutMapLegend: () => layoutMapLegend,
     layoutSurvivalRisk: () => layoutSurvivalRisk,
     legendOrientation: () => legendOrientation,
     lightThemeTokens: () => lightThemeTokens,
@@ -13728,6 +13730,87 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       ...scale.thresholds.flatMap((t, i) => [t, scale.colors[i + 1]])
     ];
     return ["case", ["!=", ["feature-state", "v"], null], matched, scale.missingColor];
+  }
+
+  // src/charts/choropleth/legend.ts
+  var MAP_LEGEND_FONT_SIZE = 12;
+  var INSET = 12;
+  var GAP3 = 4;
+  var LINE2 = 16.8;
+  var BASELINE = 12;
+  var SWATCH = 12;
+  var LABEL_AT = 20;
+  var ITEM_GAP = 16;
+  var PADDING = { x: 10, y: 6 };
+  var GROUND = { light: "#ffffff", dark: "#282828" };
+  function layoutMapLegend(input) {
+    const { scale, name, place, width, height, titleHeight: titleHeight2 = 0, isDark, measure } = input;
+    if (scale.legend.length === 0) return null;
+    const rows = [
+      ...name ? [{ text: name, color: null, width: measure(name, 500) }] : [],
+      ...[...scale.legend, { label: "No data", color: scale.missingColor }].map((row) => ({
+        text: row.label,
+        color: row.color,
+        width: LABEL_AT + measure(row.label, 400)
+      }))
+    ];
+    const itemAt = ({ text, color }, x, y) => ({
+      text,
+      x: color === null ? x : x + LABEL_AT,
+      y: y + BASELINE,
+      weight: color === null ? 500 : 400,
+      opacity: color === null ? 1 : 0.7,
+      swatch: color === null ? null : { x, y: y + 2, size: SWATCH, radius: 2, color }
+    });
+    const position = input.position ?? "bottom-right";
+    const isTop = position.startsWith("top");
+    const inset = isTop && titleHeight2 > 0 ? titleHeight2 + GAP3 : INSET;
+    const most = width - 2 * INSET;
+    const box = {
+      width: Math.min(most, Math.max(...rows.map((row) => row.width)) + 2 * PADDING.x),
+      // The name and the last row, of the regions without a value, stand apart.
+      height: 2 * PADDING.y + rows.length * LINE2 + (name ? 2 : 1) * GAP3
+    };
+    const corner = {
+      x: position.endsWith("left") ? INSET : width - box.width - INSET,
+      y: isTop ? inset : height - box.height - inset
+    };
+    const at = { ...box, ...place ? placeOf(place, box, { width, height }) : corner };
+    if (place || !input.covers(at)) {
+      let y = at.y + PADDING.y;
+      const items2 = rows.map((row, i) => {
+        if (i === rows.length - 1) y += GAP3;
+        const item = itemAt(row, at.x + PADDING.x, y);
+        y += LINE2 + (row.color === null ? GAP3 : 0);
+        return item;
+      });
+      const ground = { ...at, radius: 6, color: GROUND[isDark ? "dark" : "light"], opacity: 0.85 };
+      return { ground, items: items2, top: 0, bottom: 0 };
+    }
+    const lines = [];
+    for (const row of rows) {
+      const line = lines.at(-1);
+      const extended = (line?.width ?? 0) + ITEM_GAP + row.width;
+      if (line && extended <= most) {
+        line.rows.push(row);
+        line.width = extended;
+      } else lines.push({ width: row.width, rows: [row] });
+    }
+    const taken = inset + lines.length * LINE2;
+    const items = lines.flatMap((line, i) => {
+      let x = (width - line.width) / 2;
+      return line.rows.map((row) => {
+        const item = itemAt(row, x, (isTop ? inset : height - taken) + i * LINE2);
+        x += row.width + ITEM_GAP;
+        return item;
+      });
+    });
+    return {
+      ground: null,
+      items,
+      top: isTop ? taken + GAP3 : titleHeight2,
+      bottom: isTop ? 0 : taken + GAP3
+    };
   }
 
   // src/charts/network/config.ts

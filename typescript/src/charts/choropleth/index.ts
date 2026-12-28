@@ -35,5 +35,7 @@ export {
   mapInsetLayers,
   mapInsets,
 } from "./config.ts";
+export type { MapLegendInput, MapLegendItem, MapLegendLayout } from "./legend.ts";
+export { layoutMapLegend, MAP_LEGEND_FONT_SIZE } from "./legend.ts";
 export type { MapResolution } from "./locations.ts";
 export { normalizeLocation } from "./locations.ts";
