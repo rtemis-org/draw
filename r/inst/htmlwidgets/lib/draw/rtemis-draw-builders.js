@@ -10735,14 +10735,20 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         fontWeight: styleOf("fontWeight")
       };
       const sizeOf = (text, style = {}) => new echarts.graphic.Text({ style: { text, ...font, ...style } }).getBoundingRect();
+      const charFont = styles[0].getFont();
+      const lengthOf = (text) => {
+        let length = 0;
+        for (const char of text) length += echarts.format.getTextRect(char, charFont).width;
+        return Math.ceil(length);
+      };
       const all = source.data;
       const origins = new Set(source.links.map((edge) => edge.source));
       const targets = new Set(source.links.map((edge) => edge.target));
       const texts = all.map((node) => {
         const words = String(node.name).split(WORD_END);
         return {
-          whole: Math.ceil(sizeOf(String(node.name)).width),
-          word: Math.max(...words.map((word) => Math.ceil(sizeOf(word.trimEnd()).width)))
+          whole: lengthOf(String(node.name)),
+          word: Math.max(...words.map((word) => lengthOf(word.trimEnd())))
         };
       });
       const rowsOf = () => {

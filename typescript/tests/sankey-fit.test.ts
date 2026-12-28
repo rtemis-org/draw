@@ -140,7 +140,8 @@ describe.skipIf(!echarts)("fitSankey", () => {
     lib.setPlatformAPI({
       measureText: (text: string, font: string) => {
         const size = Number.parseFloat(font.match(/([\d.]+)px/)?.[1] ?? "12");
-        return { width: text.length * size * (font.includes("system-ui") ? 0.62 : 0.5) };
+        const kerning = 0.3 * (text.length - 1);
+        return { width: text.length * size * (font.includes("system-ui") ? 0.62 : 0.5) - kerning };
       },
     });
     const { chart } = draw(trial, 1400, {}, lib);
