@@ -8,9 +8,12 @@ import { THEME_TOKENS } from "./theme.ts";
 import type { ChartOption, OptionFragment, ThemeOptions, ThemeToken } from "./types.ts";
 
 export { CHART_OPTIONS } from "./charts.ts";
+export { FIT_OPTIONS } from "./fits.ts";
 export type {
   ChartOption,
   ChartOptions,
+  FitName,
+  FitOptions,
   OptionChart,
   OptionFragment,
   OptionsOf,

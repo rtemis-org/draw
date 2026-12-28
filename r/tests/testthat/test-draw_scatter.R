@@ -120,6 +120,25 @@ test_that("a GAM engine other than mgcv is an error naming rtemislive", {
   )
 })
 
+test_that("an argument of a fit outside its bounds is an error naming it", {
+  expect_identical(fit_argument("polynomial", "degree", NULL), 3L)
+  expect_identical(fit_argument("polynomial", "degree", list(degree = 2)), 2L)
+  expect_identical(fit_argument("loess", "span", list(span = 1.5)), 1.5)
+  wrong <- list(
+    list("polynomial", list(degree = 0)),
+    list("loess", list(span = 0)),
+    list("gam", list(k = 2)),
+    list("gam", list(engine = "splines"))
+  )
+  for (case in wrong) {
+    expect_error(
+      draw_scatter(1:10, (1:10)^2, fit = case[[1L]], fit_params = case[[2L]]),
+      paste0("^`", names(case[[2L]]), "` in `fit_params`"),
+      class = "rtemis_value_error"
+    )
+  }
+})
+
 test_that("draw_line draws a dashed fit in each line's color", {
   skip_if_no_node()
   w <- draw_line(

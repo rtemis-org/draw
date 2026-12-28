@@ -10,6 +10,8 @@
 #                the themes of the package read it.
 #   charts.ts    each member as its JSON Schema fragment with a `default` that
 #                refers to defaults.ts, for a host that builds controls.
+#   fits.ts      each argument of `fit_params` that the fits read, by the name
+#                of the fit, as its fragment and its default.
 #   theme.ts     each token of a theme as its fragment.
 #
 # The declaration of a class holds the name, the type, the allowed values, the
@@ -212,6 +214,39 @@ writeLines(
     "};"
   ),
   file.path(args[[1L]], "charts.ts")
+)
+fits <- lapply(FIT_ARGUMENTS, function(arguments) {
+  vapply(
+    names(arguments),
+    function(name) {
+      fragment <- without_r_type(prop_to_JSONSchema(
+        arguments[[name]],
+        chart_schema_defs(),
+        name = name
+      ))
+      fragment[["default"]] <- arguments[[name]][["default"]]
+      paste0(name, ": ", to_json(fragment))
+    },
+    character(1L)
+  )
+})
+writeLines(
+  c(
+    header,
+    "import type { FitOptions } from \"./types.ts\";",
+    "",
+    "/** The arguments of `fit_params` by the `fit` that takes them, with their defaults. */",
+    "export const FIT_OPTIONS: FitOptions = {",
+    paste0(
+      "  ",
+      names(fits),
+      ": { ",
+      vapply(fits, paste, character(1L), collapse = ", "),
+      " },"
+    ),
+    "};"
+  ),
+  file.path(args[[1L]], "fits.ts")
 )
 tokens <- theme_schema("theme")[["properties"]]
 tokens <- without_r_type(tokens[setdiff(THEME_TOKENS, "scheme")])

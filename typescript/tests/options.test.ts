@@ -4,6 +4,7 @@ import { CHART_DEFAULTS } from "../src/options/defaults.ts";
 import {
   CHART_OPTIONS,
   type ChartOption,
+  FIT_OPTIONS,
   type OptionChart,
   THEME_OPTIONS,
 } from "../src/options/index.ts";
@@ -36,6 +37,26 @@ function broken(option: Omit<ChartOption, "default">, value: unknown): string[] 
   }
   return out;
 }
+
+describe("the arguments of the fits", () => {
+  it("have a default that they allow", () => {
+    expect(Object.keys(FIT_OPTIONS)).toEqual(["glm", "polynomial", "loess", "gam"]);
+    for (const options of Object.values(FIT_OPTIONS)) {
+      for (const [name, option] of Object.entries(options)) {
+        expect(broken(option, option.default), name).toEqual([]);
+        expect(option.description, name).toBeTruthy();
+      }
+    }
+  });
+
+  it("state their bounds", () => {
+    const { polynomial, loess, gam } = FIT_OPTIONS;
+    expect(broken(polynomial.degree as ChartOption, 0)).toEqual(["minimum"]);
+    expect(broken(loess.span as ChartOption, 0)).toEqual(["exclusiveMinimum"]);
+    expect(broken(gam.k as ChartOption, 2)).toEqual(["minimum"]);
+    expect(broken(gam.engine as ChartOption, "splines")).toEqual(["enum"]);
+  });
+});
 
 describe("the options of the charts", () => {
   // A map and a network are drawn from a model, without an ECharts builder.

@@ -13,11 +13,12 @@ MOST_LOESS_BAND_ROWS <- 10000L
 #'
 #' The single fitting step behind `fit =` in scatter, line, fit, and 3D
 #' scatter drawings. `"glm"` uses [stats::glm()]; `"polynomial"` a GLM of a
-#' raw polynomial of the features, of degree `degree` (default 3); `"loess"`
-#' [stats::loess()] with span `span` (default 0.75); and `"gam"` [mgcv::gam()]
-#' with a cubic regression spline of basis dimension 10 per feature, whose
-#' smoothness REML selects. The names match in any case. Any other name is an
-#' rtemis supervised learning algorithm, trained by `rtemis::fit_predict()`.
+#' raw polynomial of the features, of degree `degree`; `"loess"`
+#' [stats::loess()] with span `span`; and `"gam"` [mgcv::gam()] with a cubic
+#' regression spline of basis dimension `k` per feature, whose smoothness REML
+#' selects. `FIT_ARGUMENTS` holds the defaults of these arguments. The names
+#' match in any case. Any other name is an rtemis supervised learning algorithm,
+#' trained by `rtemis::fit_predict()`.
 #'
 #' The interval is computed on the scale of the link and transformed to that of
 #' the outcome, so the band of a binomial fit lies within 0 and 1. Its default
@@ -89,8 +90,8 @@ fit_model_values <- function(
       class = c("rtemis_value_error", "rtemis_input_error")
     )
   }
-  engine <- params[["engine"]]
-  if (method == "gam" && !is.null(engine) && !identical(engine, "mgcv")) {
+  engine <- if (method == "gam") fit_argument("gam", "engine", params)
+  if (!is.null(engine) && engine != "mgcv") {
     abort(
       "fit_params engine = \"",
       engine,
@@ -122,7 +123,7 @@ fit_model_values <- function(
       gam = {
         check_dependencies("mgcv")
         # `k` and `bs` belong to each smooth term, not to gam() itself.
-        k <- clean_int(params[["k"]] %||% GAM_BASIS_DIMENSION)
+        k <- fit_argument("gam", "k", params)
         check_distinct(x, k)
         smooth <- sprintf(
           "s(%s, bs = %s, k = %d)",
@@ -143,7 +144,7 @@ fit_model_values <- function(
         )
       },
       polynomial = {
-        degree <- clean_int(params[["degree"]] %||% 3L)
+        degree <- fit_argument("polynomial", "degree", params)
         # Powers of centered and scaled features: those of a large value, such as
         # a calendar year, are collinear in double precision. The fitted curve is
         # the same polynomial.
@@ -178,7 +179,7 @@ fit_model_values <- function(
             list(
               stats::reformulate(terms, response = ".outcome"),
               data = data,
-              span = params[["span"]] %||% 0.75
+              span = fit_argument("loess", "span", params)
             ),
             params[setdiff(names(params), "span")]
           )
@@ -247,9 +248,93 @@ fit_model_values <- function(
 } # /rtemis.draw::fit_model_values
 
 
-# %% GAM_BASIS_DIMENSION ----
-# The basis dimension of each smooth term where `fit_params` holds no `k`.
-GAM_BASIS_DIMENSION <- 10L
+# %% FIT_ARGUMENTS ----
+# The arguments of `fit_params` that this package reads itself, by the name of
+# the fit, with the type, the bounds, and the default of each. The options of
+# `@rtemis/draw` (`FIT_OPTIONS`) are written from this list. The other members
+# of `fit_params` go to the learner as they are.
+FIT_ARGUMENTS <- list(
+  glm = list(),
+  polynomial = list(
+    degree = prop_integer(
+      3L,
+      min = 1L,
+      description = "Degree of the polynomial."
+    )
+  ),
+  loess = list(
+    span = prop_number(
+      0.75,
+      exclusive_min = 0,
+      description = paste(
+        "Share of the points in each local regression. Above 1, every point",
+        "takes part, with weights that differ less."
+      )
+    )
+  ),
+  gam = list(
+    k = prop_integer(
+      10L,
+      min = 3L,
+      description = paste(
+        "Basis dimension of each smooth term: the curve has at most k - 1",
+        "degrees of freedom, and x needs at least k distinct values."
+      )
+    ),
+    engine = prop_string(
+      "mgcv",
+      enum = c("mgcv", "pygam", "statsmodels"),
+      description = paste(
+        "Implementation of the additive model. rtemis.draw fits with mgcv."
+      )
+    )
+  )
+)
+
+
+# %% FIT_MODELS ----
+# The fit names rtemis.draw computes itself; any other is an rtemis learner.
+FIT_MODELS <- names(FIT_ARGUMENTS)
+
+
+# %% fit_argument ----
+#' Read one argument of a fit
+#'
+#' The value of `fit_params`, or the default of the argument in
+#' `FIT_ARGUMENTS` where `fit_params` does not hold it.
+#'
+#' @param fit Character: Name of the fit in `FIT_ARGUMENTS`.
+#' @param name Character: Name of the argument.
+#' @param params Optional Named list: `fit_params`.
+#'
+#' @return Integer, Numeric, or Character: The value, in the type of the
+#'   argument.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+fit_argument <- function(fit, name, params) {
+  argument <- FIT_ARGUMENTS[[fit]][[name]]
+  value <- params[[name]]
+  if (is.null(value)) {
+    return(argument[["default"]])
+  }
+  if (is.integer(argument[["default"]])) {
+    value <- clean_int(value)
+  }
+  problem <- argument[["validator"]](value)
+  if (!is.null(problem)) {
+    abort(
+      "`",
+      name,
+      "` in `fit_params` ",
+      problem[[1L]],
+      ".",
+      class = c("rtemis_value_error", "rtemis_input_error")
+    )
+  }
+  value
+} # /rtemis.draw::fit_argument
 
 
 # %% check_distinct ----
@@ -383,11 +468,6 @@ fit_bounds <- function(predictor, se, times, family = NULL) {
     upper = as.numeric(pmax(ends[[1L]], ends[[2L]]))
   )
 } # /rtemis.draw::fit_bounds
-
-
-# %% FIT_MODELS ----
-# The fit names rtemis.draw computes itself; any other is an rtemis learner.
-FIT_MODELS <- c("glm", "polynomial", "loess", "gam")
 
 
 #' Find rtemis's fitting bridge

@@ -48,6 +48,16 @@ export type OptionsOf<T extends OptionChart> = {
 /** The options of every chart, by its `type`. */
 export type ChartOptions = { readonly [T in OptionChart]: OptionsOf<T> };
 
+/** A `fit` that a host computes by itself; any other names an rtemis learner. */
+export type FitName = "glm" | "polynomial" | "loess" | "gam";
+
+/**
+ * The arguments of `fit_params` that are the same in every host, by the `fit`
+ * that takes them and by their name. A `glm` takes those of R's `glm()`, and
+ * an rtemis learner its hyperparameters, which this does not list.
+ */
+export type FitOptions = Readonly<Record<FitName, Readonly<Record<string, ChartOption>>>>;
+
 /** A token of a theme that an author sets; the scheme names the theme. */
 export type ThemeToken = Exclude<keyof typeof LIGHT_THEME_DEFAULTS, "scheme">;
 

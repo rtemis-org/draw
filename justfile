@@ -294,7 +294,7 @@ ts-options-check:
     @just _msg "─── Checking the options of @rtemis/draw against the config classes... ───"
     @dir=$(mktemp -d "{{options_dir}}-check.XXXXXX"); trap 'rm -rf "$dir"' EXIT; \
         just ts-options "$dir" >/dev/null && \
-        for f in defaults charts theme; do \
+        for f in defaults charts fits theme; do \
             cmp -s "$dir/$f.ts" "{{options_dir}}/$f.ts" || { \
                 echo "   Error: src/options/$f.ts differs from the R classes. Run 'just ts-options'."; \
                 exit 1; \
