@@ -47,20 +47,29 @@ shoot <- function(page, side) {
       if (!isTRUE(value(paste0(at, ".checkVisibility()")))) {
         return(NA_character_)
       }
-      value(sprintf(
-        "document.querySelector('#qa-widget')?.removeAttribute('id'); %s.id = 'qa-widget'; %s.scrollIntoView(); 0",
+      value(paste0(
         at,
-        at
+        ".scrollIntoView({ block: 'center', behavior: 'instant' }); 0"
       ))
       # The entrance of the marks ends within a second.
       Sys.sleep(1.3)
-      file <- sprintf("%s-%02d-%s.png", name, i, side)
-      b$screenshot(
-        file.path(out, file),
-        selector = "#qa-widget",
-        expand = 0,
-        show = FALSE
+      # The clip of a picture counts from the top of the page, and the box of an
+      # element from the top of the window.
+      box <- jsonlite::fromJSON(value(sprintf(
+        "(() => { const b = %s.getBoundingClientRect(); return JSON.stringify([b.x + scrollX, b.y + scrollY, b.width, b.height]); })()",
+        at
+      )))
+      picture <- b$Page$captureScreenshot(
+        clip = list(
+          x = box[[1L]],
+          y = box[[2L]],
+          width = box[[3L]],
+          height = box[[4L]],
+          scale = 1
+        )
       )
+      file <- sprintf("%s-%02d-%s.png", name, i, side)
+      writeBin(jsonlite::base64_dec(picture[["data"]]), file.path(out, file))
       file
     },
     character(1L)
