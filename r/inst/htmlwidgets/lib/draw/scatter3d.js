@@ -12,7 +12,53 @@
   const dottedGeometries = new WeakSet();
   const perspectiveFocalLength = 1 / Math.tan(25 * Math.PI / 180);
   const extent = (grid,width) => grid.rtemisViewSize * (width < 500 ? 2.2 : 1);
-  function prepare(option, theme, width, height) {
+  // The world coordinates of the cube in pixels on the surface, under the
+  // grid's camera. Cartesian3D maps data y to reversed world z, and data z to
+  // world y.
+  function camera(grid, width, height) {
+    const vc = grid.viewControl, left = 12;
+    const w = Math.max(1, width - left - 12), h = Math.max(1, height - 80);
+    const scale = Math.min(w,h) / extent(grid,width);
+    const a = vc.alpha * Math.PI / 180, b = vc.beta * Math.PI / 180;
+    const sa = Math.sin(a), ca = Math.cos(a), sb = Math.sin(b), cb = Math.cos(b);
+    return p => {
+      const X = p[0], Y = p[1], Z = p[2];
+      const x = cb*X-sb*Z, y = -sa*sb*X+ca*Y-sa*cb*Z;
+      const z = ca*sb*X+sa*Y+ca*cb*Z;
+      if (vc.projection === 'perspective') {
+        const distance = grid.rtemisDistance * (width < 500 ? 2.2 : 1) * Math.max(1, h / w);
+        const depth = distance-z;
+        // ClayGL uses a 50-degree vertical field of view. Reciprocal camera
+        // depth is affine across projected planes and increases toward the eye.
+        const magnification = h/2 * perspectiveFocalLength / depth;
+        return [left+w/2 + magnification*x, 60+h/2 - magnification*y, 10000/depth];
+      }
+      return [left+w/2 + scale*x, 60+h/2 - scale*y, z];
+    };
+  }
+  // The pixels at the left of the z axis for its name, which ECharts-GL ends
+  // `gap` units from the edge of the cube farthest to the left.
+  function zNameRoom(grid, width, height, gap) {
+    const project = camera(grid, width, height), ends = [];
+    for (const X of [-50,50]) for (const Z of [-50,50])
+      ends.push([project([X,0,Z])[0], Math.min(project([X+Math.sign(X)*gap,0,Z])[0],
+        project([X,0,Z+Math.sign(Z)*gap])[0])]);
+    return ends.sort((a,b) => a[0]-b[0])[0][1] - 12;
+  }
+  // The lines of `text`, with its words wrapped at `room` pixels.
+  function wrap(text, room, measure) {
+    const lines = [];
+    for (const word of String(text).split(/\s+/)) {
+      const next = lines.length ? `${lines.at(-1)} ${word}` : word;
+      if (lines.length && measure(next) <= room) lines[lines.length-1] = next;
+      else lines.push(word);
+    }
+    return lines;
+  }
+  // `measure(text, font)` returns a width in pixels. Without it, the name of
+  // the z axis keeps one line.
+  function prepare(option, theme, width, height,
+                   measure = (text, font) => globalThis.echarts?.format.getTextRect(text, font).width) {
     if (!option.grid3D) return;
     const grid = option.grid3D;
     // Match the same viewing volume at wide/narrow sizes. GL adds one to the
@@ -43,9 +89,19 @@
     for (const [i,key] of ['xAxis3D','yAxis3D','zAxis3D'].entries()) {
       const axis=option[key], dimension=['x','y','z'][i];
       axis.rtemisAxisName=axis.rtemisAxisName || axis.name;
-      axis.name=width<500?dimension:axis.rtemisAxisName;
+      const gap = width < 500 ? (key==='zAxis3D'?50:35) : 25;
+      let lines=[axis.rtemisAxisName], isShort=width<500;
+      // The name of the z axis stands beside the cube, level, in the room that
+      // its left side leaves; one with a word wider than that is a caption.
+      if (!isShort && key==='zAxis3D' && axis.rtemisAxisName) {
+        const font=`12px ${theme?.textStyle?.fontFamily || 'sans-serif'}`;
+        const widthOf=text=>measure(text,font) ?? 0, room=zNameRoom(grid,width,height,gap);
+        lines=wrap(axis.rtemisAxisName,room,widthOf);
+        isShort=lines.some(line=>widthOf(line)>room);
+      }
+      axis.name=isShort?dimension:lines.join('\n');
       captions.push({id:'rtemis3d-'+dimension+'-name',type:'text',left:12,bottom:46-i*16,
-        silent:true,invisible:width>=500,style:{text:dimension+': '+axis.rtemisAxisName,
+        silent:true,invisible:!isShort,style:{text:dimension+': '+axis.rtemisAxisName,
           fill:color,font:'11px '+(theme?.textStyle?.fontFamily || 'sans-serif')}});
       option[key].axisLabel = option[key].axisLabel || {};
       option[key].nameTextStyle = option[key].nameTextStyle || {};
@@ -57,7 +113,7 @@
       option[key].axisLabel.fontFamily = theme?.textStyle?.fontFamily || "sans-serif";
       option[key].nameTextStyle.fontFamily = theme?.textStyle?.fontFamily || "sans-serif";
       option[key].nameTextStyle.fontSize = width < 500 ? 11 : 12;
-      option[key].nameGap = width < 500 ? (key==='zAxis3D'?50:35) : 25;
+      option[key].nameGap = gap;
       // Narrow layouts label every other tick of the builder's interval.
       axis.rtemisInterval=axis.rtemisInterval || axis.interval || (axis.max-axis.min)/4;
       option[key].interval=axis.rtemisInterval*(width<500?2:1);
@@ -120,27 +176,8 @@
       throw new Error('3D SVG supports scatter3D, line3D and materialized surface grids.');
     if (!['perspective','orthographic'].includes(vc.projection))
       throw new Error('Set the 3D camera projection to perspective or orthographic.');
-    const left = 12;
-    const w = Math.max(1, width - left - 12), h = Math.max(1, height - 80);
-    const scale = Math.min(w,h) / extent(grid,width);
-    const a = vc.alpha * Math.PI / 180, b = vc.beta * Math.PI / 180;
-    const sa = Math.sin(a), ca = Math.cos(a), sb = Math.sin(b), cb = Math.cos(b);
     const axes = [option.xAxis3D, option.yAxis3D, option.zAxis3D];
-    // Cartesian3D maps data y to reversed world z, and data z to world y.
-    const projectWorld = p => {
-      const X = p[0], Y = p[1], Z = p[2];
-      const x = cb*X-sb*Z, y = -sa*sb*X+ca*Y-sa*cb*Z;
-      const z = ca*sb*X+sa*Y+ca*cb*Z;
-      if (vc.projection === 'perspective') {
-        const distance = grid.rtemisDistance * (width < 500 ? 2.2 : 1) * Math.max(1, h / w);
-        const depth = distance-z;
-        // ClayGL uses a 50-degree vertical field of view. Reciprocal camera
-        // depth is affine across projected planes and increases toward the eye.
-        const magnification = h/2 * perspectiveFocalLength / depth;
-        return [left+w/2 + magnification*x, 60+h/2 - magnification*y, 10000/depth];
-      }
-      return [left+w/2 + scale*x, 60+h/2 - scale*y, z];
-    };
+    const projectWorld = camera(grid, width, height);
     const project = values => {
       const scaled = values.map((v,i) => 100*((v-axes[i].min)/(axes[i].max-axes[i].min)-.5));
       return projectWorld([scaled[0],scaled[2],-scaled[1]]);
