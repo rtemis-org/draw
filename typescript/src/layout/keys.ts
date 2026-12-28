@@ -738,11 +738,16 @@ export function fitLegend(
       : authored.left === "center" || authored.left === undefined
         ? "center"
         : "left";
+  // ECharts adds the padding of a legend to its place.
+  const padding = model.get("padding");
+  const [end, start] = Array.isArray(padding)
+    ? [padding[1] ?? padding[0], padding[3] ?? padding[1] ?? padding[0]]
+    : [padding ?? 0, padding ?? 0];
   const position =
     anchor === "right"
-      ? { right: Math.max(0, width - (area.x + area.width)), left: null }
+      ? { right: Math.max(-end, width - (area.x + area.width) - end), left: null }
       : anchor === "left"
-        ? { left: area.x, right: null }
+        ? { left: area.x - start, right: null }
         : { left: Math.max(0, area.x + (area.width - legendWidth) / 2), right: null };
   chart.setOption({ legend: position });
 }

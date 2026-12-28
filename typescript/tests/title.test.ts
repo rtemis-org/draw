@@ -256,7 +256,7 @@ describe.skipIf(!echarts)("fitTitle", () => {
       chart.dispose();
       return past;
     };
-    expect(Math.abs(pastPlot({ top: 6 }, { top: 120, right: 60 }))).toBeLessThan(6);
+    expect(Math.abs(pastPlot({ top: 6 }, { top: 120, right: 60 }))).toBeLessThan(1);
     expect(pastPlot({ top: 150 }, { top: 40, right: 100 })).toBeGreaterThan(80);
   });
 

@@ -6334,7 +6334,9 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const width = chart.getWidth();
     const legendWidth = view.group.getBoundingRect().width;
     const anchor = authored.right !== void 0 && authored.right !== null && authored.left === void 0 ? "right" : authored.left === "center" || authored.left === void 0 ? "center" : "left";
-    const position = anchor === "right" ? { right: Math.max(0, width - (area.x + area.width)), left: null } : anchor === "left" ? { left: area.x, right: null } : { left: Math.max(0, area.x + (area.width - legendWidth) / 2), right: null };
+    const padding = model.get("padding");
+    const [end, start] = Array.isArray(padding) ? [padding[1] ?? padding[0], padding[3] ?? padding[1] ?? padding[0]] : [padding ?? 0, padding ?? 0];
+    const position = anchor === "right" ? { right: Math.max(-end, width - (area.x + area.width) - end), left: null } : anchor === "left" ? { left: area.x - start, right: null } : { left: Math.max(0, area.x + (area.width - legendWidth) / 2), right: null };
     chart.setOption({ legend: position });
   }
   function placeColorScale(chart, context = {}) {
