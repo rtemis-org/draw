@@ -18,7 +18,7 @@
 #' @param source Character: Column naming each link's source node.
 #' @param target Character: Column naming each link's target node.
 #' @param value Character: Column holding each link's magnitude.
-#' @param orient Character \{"horizontal", "vertical"\}: Layout direction.
+#' @param orientation Character \{"horizontal", "vertical"\}: Layout direction.
 #' @param node_align Optional Character \{"left", "right", "justify"\}: How nodes
 #'   are aligned along the flow.
 #' @param node_width Optional Numeric `[0, Inf)`: Node thickness in pixels.
@@ -65,7 +65,7 @@ SankeyConfig <- new_class(
       description = "Column holding each link's magnitude."
     ),
     # -- semantics ---------------------------------------------------------
-    orient = prop_string(
+    orientation = prop_string(
       "horizontal",
       enum = c("horizontal", "vertical"),
       description = "Layout direction."
@@ -176,7 +176,7 @@ setup_SankeyConfig <- function(
   source = "source",
   target = "target",
   value = "value",
-  orient = "horizontal",
+  orientation = "horizontal",
   node_align = NULL,
   node_width = NULL,
   node_gap = NULL,
@@ -199,7 +199,7 @@ setup_SankeyConfig <- function(
     source = source,
     target = target,
     value = value,
-    orient = orient,
+    orientation = orientation,
     node_align = node_align,
     node_width = node_width,
     node_gap = node_gap,

@@ -969,7 +969,7 @@
         "time_range": [0.1, 0.65],
         "title": "Signal",
         "colormap": "viridis",
-        "colormap_reverse": true,
+        "reverse_colormap": true,
         "zlim": [0, 500]
       },
       "data": {
@@ -1657,7 +1657,7 @@
     },
     {
       "name": "diverging",
-      "config": { "db": false, "colormap": "diverging", "n_colors": 21 },
+      "config": { "db": false, "colormap": "theme", "n_colors": 21 },
       "data": {
         "time": [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8],
         "frequency": [0, 200, 400, 600, 800, 1000, 1200, 1400, 1600, 1800, 2000, 2200],

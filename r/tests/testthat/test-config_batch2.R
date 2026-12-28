@@ -260,7 +260,7 @@ test_that("every config in the batch round-trips and draws the same", {
       data = mtcars
     ),
     list(
-      cfg = setup_SankeyConfig(orient = "vertical", node_width = 12),
+      cfg = setup_SankeyConfig(orientation = "vertical", node_width = 12),
       data = links_df()
     ),
     list(

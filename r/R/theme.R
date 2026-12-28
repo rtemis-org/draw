@@ -247,7 +247,7 @@ a3_theme_tokens <- function(scheme, a3 = NULL) {
 #' @param title_font_size,subtitle_font_size,axis_label_font_size,legend_font_size,tooltip_font_size
 #'   Optional Numeric `(0, Inf)`: Text sizes in pixels. `NULL` sets the title
 #'   to 1.2 times `base_font_size` and the others to `base_font_size`.
-#' @param color_scale_font_size Optional Numeric `(0, Inf)`: Text size in
+#' @param colorbar_font_size Optional Numeric `(0, Inf)`: Text size in
 #'   pixels of color scale labels. `NULL` uses `base_font_size`.
 #' @param font_weight Optional Numeric `[1, 1000]`: Weight of all text; 400 is
 #'   normal, 700 bold. `NULL` uses ECharts' default, 400.
@@ -292,7 +292,7 @@ a3_theme_tokens <- function(scheme, a3 = NULL) {
 #' @param a3 Optional [A3Theme]: The annotation colors of A3 diagrams. `NULL`
 #'   uses those of the theme's scheme; [theme_light()] and [theme_dark()] fill
 #'   each `NULL` member from their scheme.
-#' @param axis_line_show Optional Logical: Whether axis lines show. `NULL` uses
+#' @param show_axis_lines Optional Logical: Whether axis lines show. `NULL` uses
 #'   ECharts' default for each axis type.
 #' @param echarts Optional Named list: ECharts theme-object patch, merged over
 #'   the projection of the tokens: objects merge recursively, any other value
@@ -336,7 +336,7 @@ Theme <- S7::new_class(
     axis_label_font_size = theme_size_property("Axis label size in pixels."),
     legend_font_size = theme_size_property("Legend text size in pixels."),
     tooltip_font_size = theme_size_property("Tooltip text size in pixels."),
-    color_scale_font_size = theme_size_property(
+    colorbar_font_size = theme_size_property(
       "Color scale label size in pixels."
     ),
     font_weight = prop_number(
@@ -416,7 +416,7 @@ Theme <- S7::new_class(
       enum = c("start", "middle", "end"),
       description = "Where every axis name sits along its axis."
     ),
-    axis_line_show = prop_boolean(
+    show_axis_lines = prop_boolean(
       nullable = TRUE,
       description = "Whether axis lines show."
     ),
@@ -485,7 +485,7 @@ Theme <- S7::new_class(
     axis_label_font_size = NULL,
     legend_font_size = NULL,
     tooltip_font_size = NULL,
-    color_scale_font_size = NULL,
+    colorbar_font_size = NULL,
     font_weight = NULL,
     title_font_weight = NULL,
     title_position = "left",
@@ -509,7 +509,7 @@ Theme <- S7::new_class(
     axis_label_gap = NULL,
     axis_name_gap = NULL,
     axis_name_location = NULL,
-    axis_line_show = NULL,
+    show_axis_lines = NULL,
     legend_item_gap = NULL,
     a3 = NULL,
     echarts = NULL,
@@ -587,7 +587,7 @@ Theme <- S7::new_class(
       axis_label_font_size = axis_label_font_size,
       legend_font_size = legend_font_size,
       tooltip_font_size = tooltip_font_size,
-      color_scale_font_size = color_scale_font_size,
+      colorbar_font_size = colorbar_font_size,
       font_weight = font_weight,
       title_font_weight = title_font_weight,
       title_position = title_position,
@@ -611,7 +611,7 @@ Theme <- S7::new_class(
       axis_label_gap = axis_label_gap,
       axis_name_gap = axis_name_gap,
       axis_name_location = axis_name_location,
-      axis_line_show = axis_line_show,
+      show_axis_lines = show_axis_lines,
       legend_item_gap = legend_item_gap,
       a3 = a3,
       echarts = echarts,
@@ -628,8 +628,7 @@ THEME_TOKENS <- setdiff(names(Theme@properties), c("origin", "writer"))
 #'
 #' The tokens named in `call` are `"user"`, the rest `"default"`. The
 #' deprecated `Theme()` arguments map to the tokens they set: `color` to
-#' `palette`, `background_color` to `bg_color`, and the others to `echarts`;
-#' [theme_light()]'s `color` is its `palette`.
+#' `palette`, `background_color` to `bg_color`, and the others to `echarts`.
 #'
 #' @param call Call: The call of `Theme()`, [theme_light()], or [theme_dark()].
 #'
@@ -823,7 +822,7 @@ resolve_theme <- function(theme) {
     "axis_label_font_size",
     "legend_font_size",
     "tooltip_font_size",
-    "color_scale_font_size"
+    "colorbar_font_size"
   )
   colors <- c("title_color", "subtitle_color", "legend_color", "tooltip_color")
   derived <- c(
@@ -899,7 +898,6 @@ theme_record <- function(theme = NULL) {
 #'   font of every rtemis plot, e.g. `options(rtemis.font_family = "Geist")`. A
 #'   widget uses the font when the viewer's system has it installed or the page
 #'   loads it.
-#' @param color Character: Categorical palette.
 #' @return [Theme]: Theme object.
 #' @author EDG
 #' @export
@@ -914,7 +912,7 @@ theme_light <- function(
   legend_font_size = NULL,
   tooltip_font_size = NULL,
   font_family = getOption("rtemis.font_family"),
-  color = palette_colors(rtemis_colors),
+  palette = palette_colors(rtemis_colors),
   bg_color = "#ffffff",
   fg_color = "rgba(0, 0, 0, 0.7)",
   title_color = NULL,
@@ -937,8 +935,8 @@ theme_light <- function(
   axis_label_gap = 2 / 3,
   axis_name_gap = 0.625,
   axis_name_location = "middle",
-  axis_line_show = NULL,
-  color_scale_font_size = NULL,
+  show_axis_lines = NULL,
+  colorbar_font_size = NULL,
   legend_item_gap = NULL,
   a3 = NULL,
   echarts = NULL
@@ -956,7 +954,7 @@ theme_light <- function(
     title_font_weight = title_font_weight,
     title_position = title_position,
     title_align_to = title_align_to,
-    palette = color,
+    palette = palette,
     bg_color = bg_color,
     fg_color = fg_color,
     title_color = title_color,
@@ -975,8 +973,8 @@ theme_light <- function(
     axis_label_gap = axis_label_gap,
     axis_name_gap = axis_name_gap,
     axis_name_location = axis_name_location,
-    axis_line_show = axis_line_show,
-    color_scale_font_size = color_scale_font_size,
+    show_axis_lines = show_axis_lines,
+    colorbar_font_size = colorbar_font_size,
     legend_item_gap = legend_item_gap,
     a3 = a3_theme_tokens("light", a3),
     echarts = echarts,
@@ -1006,7 +1004,7 @@ theme_dark <- function(
   legend_font_size = NULL,
   tooltip_font_size = NULL,
   font_family = getOption("rtemis.font_family"),
-  color = palette_colors(rtemis_colors),
+  palette = palette_colors(rtemis_colors),
   bg_color = "#181818",
   fg_color = "rgba(255, 255, 255, 0.7)",
   title_color = "rgba(255, 255, 255, 0.9)",
@@ -1029,8 +1027,8 @@ theme_dark <- function(
   axis_label_gap = 2 / 3,
   axis_name_gap = 0.625,
   axis_name_location = "middle",
-  axis_line_show = NULL,
-  color_scale_font_size = NULL,
+  show_axis_lines = NULL,
+  colorbar_font_size = NULL,
   legend_item_gap = NULL,
   a3 = NULL,
   echarts = NULL
@@ -1048,7 +1046,7 @@ theme_dark <- function(
     title_font_weight = title_font_weight,
     title_position = title_position,
     title_align_to = title_align_to,
-    palette = color,
+    palette = palette,
     bg_color = bg_color,
     fg_color = fg_color,
     title_color = title_color,
@@ -1067,8 +1065,8 @@ theme_dark <- function(
     axis_label_gap = axis_label_gap,
     axis_name_gap = axis_name_gap,
     axis_name_location = axis_name_location,
-    axis_line_show = axis_line_show,
-    color_scale_font_size = color_scale_font_size,
+    show_axis_lines = show_axis_lines,
+    colorbar_font_size = colorbar_font_size,
     legend_item_gap = legend_item_gap,
     a3 = a3_theme_tokens("dark", a3),
     echarts = echarts,

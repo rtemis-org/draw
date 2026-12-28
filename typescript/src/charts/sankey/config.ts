@@ -25,7 +25,7 @@ export interface SankeyChartConfig extends MarginMembers {
   /** Column holding each link's magnitude. Default `"value"`. */
   readonly value?: string;
   /** Layout direction. Default `"horizontal"`. */
-  readonly orient?: "horizontal" | "vertical";
+  readonly orientation?: "horizontal" | "vertical";
   /** How nodes align along the flow; unset is ECharts' `"justify"`. */
   readonly node_align?: "left" | "right" | "justify" | null;
   /** Node thickness in pixels; unset is ECharts' 20. */
@@ -143,7 +143,7 @@ export function buildSankeyOption(
   const memberPalette = asArray(config.palette);
   const palette = memberPalette.length > 0 ? memberPalette : (appearance.palette ?? RTEMIS_PALETTE);
   const fontSize = config.label_font_size ?? SANKEY_DEFAULTS.label_font_size;
-  const vertical = (config.orient ?? SANKEY_DEFAULTS.orient) === "vertical";
+  const vertical = (config.orientation ?? SANKEY_DEFAULTS.orientation) === "vertical";
   // A theme's series item style outranks the option's color list, so each
   // node carries its own color.
   const nodes = names.map((name, i) => ({

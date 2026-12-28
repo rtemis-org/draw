@@ -135,7 +135,7 @@ describe("buildScatterOption", () => {
   it("sizes symbols by area and maps color on a scale", () => {
     const option = buildScatterOption(
       { columns: { x: [1, 2, 3], y: [1, 2, 3], n: [1, 4, 16], c: [-2, 0, 1] } },
-      { x: "x", y: "y", size: "n", color: "c", color_scale: "diverging" },
+      { x: "x", y: "y", size: "n", color: "c", color_scale_type: "diverging" },
     );
     const data = seriesOf(option)[0]?.data as number[][];
     const { symbolSize } = seriesOf(option)[0] as unknown as {

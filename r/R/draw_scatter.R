@@ -74,7 +74,7 @@
 #'   factor level order, or first appearance for other vectors.
 #' @param color Optional Numeric: Values, one per point, mapped to a continuous
 #'   color scale. Excludes `group`.
-#' @param color_scale Character \{"sequential", "diverging"\}: Color scale of
+#' @param color_scale_type Character \{"sequential", "diverging"\}: Color scale of
 #'   `color`: from the lowest to the highest value, or centered on zero.
 #' @param colormap Optional Character: Colors of the color scale, low to
 #'   high, at least two. `NULL` uses the theme's sign colors.
@@ -216,7 +216,7 @@ draw_scatter <- function(
   point_alpha = NULL,
   zoom = FALSE,
   color = NULL,
-  color_scale = "sequential",
+  color_scale_type = "sequential",
   colormap = NULL,
   fit_per_group = TRUE,
   point_size = 6,
@@ -230,7 +230,7 @@ draw_scatter <- function(
     size = size,
     group = group,
     color = color,
-    color_scale = color_scale,
+    color_scale_type = color_scale_type,
     colormap = colormap,
     color_title = color_title,
     size_title = size_title,
@@ -297,7 +297,7 @@ scatter_request <- function(
   size = NULL,
   group = NULL,
   color = NULL,
-  color_scale = "sequential",
+  color_scale_type = "sequential",
   colormap = NULL,
   color_title = NULL,
   size_title = NULL,
@@ -396,7 +396,7 @@ scatter_request <- function(
     size = if (!is.null(data[["size"]])) "size",
     group = if (!is.null(data[["group"]])) "group",
     color = if (!is.null(data[["color"]])) "color",
-    color_scale = color_scale,
+    color_scale_type = color_scale_type,
     colormap = colormap,
     color_title = color_title,
     size_title = size_title,

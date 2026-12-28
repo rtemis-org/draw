@@ -76,7 +76,7 @@ export interface ThemeTokens {
   readonly legend_font_size?: number | null;
   readonly tooltip_font_size?: number | null;
   /** Text size of color scale labels; unset is `base_font_size`. */
-  readonly color_scale_font_size?: number | null;
+  readonly colorbar_font_size?: number | null;
   /** Weight of every text; unset is ECharts' default, normal (400). */
   readonly font_weight?: FontWeight | null;
   /** Weight of titles; unset is ECharts' default, bold (700). */
@@ -131,7 +131,7 @@ export interface ThemeTokens {
   /** Where every axis name sits; unset leaves it to the chart and ECharts. */
   readonly axis_name_location?: AxisNameLocation | null;
   /** Whether axis lines show; unset is ECharts' default for each axis type. */
-  readonly axis_line_show?: boolean | null;
+  readonly show_axis_lines?: boolean | null;
   /**
    * Gap between legend items, in em of the legend font size; unset is
    * ECharts' default, 10 pixels.
@@ -330,8 +330,8 @@ export function themeOption(tokens: ThemeTokens): Json {
   const axisLineStyle = tokens.axis_color ? { lineStyle: { color: tokens.axis_color } } : {};
   const axisLine =
     Object.keys(axisLineStyle).length > 0 ||
-    (tokens.axis_line_show !== undefined && tokens.axis_line_show !== null)
-      ? present({ show: tokens.axis_line_show, ...axisLineStyle })
+    (tokens.show_axis_lines !== undefined && tokens.show_axis_lines !== null)
+      ? present({ show: tokens.show_axis_lines, ...axisLineStyle })
       : undefined;
   const axisTick = { show: false };
   const gridLine = present({
@@ -401,7 +401,7 @@ export function themeOption(tokens: ThemeTokens): Json {
       textStyle: withText({ color: tokens.tooltip_color ?? fg, fontSize: sizes.tooltip }),
     }),
     visualMap: {
-      textStyle: present({ ...textStyle, fontSize: tokens.color_scale_font_size ?? sizes.base }),
+      textStyle: present({ ...textStyle, fontSize: tokens.colorbar_font_size ?? sizes.base }),
     },
     // Neutral controls leave the palette to encode data; every accent-bearing
     // slider state is set so ECharts' blue defaults cannot show.
@@ -473,7 +473,7 @@ export function resolveTheme(doc: ThemeDocument): ThemeDocument {
     "axis_label_font_size",
     "legend_font_size",
     "tooltip_font_size",
-    "color_scale_font_size",
+    "colorbar_font_size",
   ]) {
     derive(name, base);
   }

@@ -120,7 +120,7 @@ describe("themeOption's weight, gridline, and axis spacing tokens", () => {
 
   it("projects axis line visibility and the color scale text size", () => {
     const hidden = themeOption(
-      darkThemeTokens({ axis_line_show: false, color_scale_font_size: 14 }),
+      darkThemeTokens({ show_axis_lines: false, colorbar_font_size: 14 }),
     ) as Record<string, Record<string, unknown>>;
     for (const key of ["categoryAxis", "valueAxis", "logAxis", "timeAxis", "radar"]) {
       expect(hidden[key]).toMatchObject({ axisLine: { show: false } });

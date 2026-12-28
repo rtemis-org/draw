@@ -27,7 +27,7 @@
 #' @param freq_unit,time_unit Character: Axis units, for the labels.
 #' @param colormap Character: Continuous color scheme, or two or more hex
 #'   colors defining one.
-#' @param colormap_reverse Logical: Reverse the color scheme.
+#' @param reverse_colormap Logical: Reverse the color scheme.
 #' @param n_colors Integer `[2, Inf)`: Number of discrete colors.
 #' @param zlim Optional Numeric: Color-scale limits, length 2.
 #' @param show_colorbar Logical: Draw the color bar.
@@ -115,7 +115,7 @@ SpectrogramConfig <- new_class(
           "Continuous color scheme, or two or more hex colors defining one."
         )
       ),
-      colormap_reverse = prop_boolean(
+      reverse_colormap = prop_boolean(
         FALSE,
         description = "Reverse the color scheme."
       ),
@@ -211,7 +211,7 @@ setup_SpectrogramConfig <- function(
   freq_unit = "Hz",
   time_unit = "s",
   colormap = "magma",
-  colormap_reverse = FALSE,
+  reverse_colormap = FALSE,
   n_colors = 256L,
   zlim = NULL,
   show_colorbar = TRUE,
@@ -247,7 +247,7 @@ setup_SpectrogramConfig <- function(
     freq_unit = freq_unit,
     time_unit = time_unit,
     colormap = colormap,
-    colormap_reverse = colormap_reverse,
+    reverse_colormap = reverse_colormap,
     n_colors = n_colors,
     zlim = zlim,
     show_colorbar = show_colorbar,

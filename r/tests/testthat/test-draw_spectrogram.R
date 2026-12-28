@@ -203,7 +203,7 @@ test_that("draw_spectrogram works with log freq_scale (drops DC)", {
 test_that("draw_spectrogram works with diverging palette", {
   # Simulate EEG-like signed amplitude matrix
   mat <- matrix(rnorm(64 * 40, sd = 50), nrow = 64, ncol = 40)
-  w <- draw_spectrogram(mat, db = FALSE, power = FALSE, colormap = "diverging")
+  w <- draw_spectrogram(mat, db = FALSE, power = FALSE, colormap = "theme")
   expect_s3_class(w, "htmlwidget")
 })
 
@@ -263,16 +263,16 @@ test_that("the diverging scale centers on the theme background and reverses", {
   forward <- draw_spectrogram(
     values,
     db = FALSE,
-    colormap = "diverging",
+    colormap = "theme",
     n_colors = 5L,
     theme = theme_light()
   )
   backward <- draw_spectrogram(
     values,
     db = FALSE,
-    colormap = "diverging",
+    colormap = "theme",
     n_colors = 5L,
-    colormap_reverse = TRUE,
+    reverse_colormap = TRUE,
     theme = theme_light()
   )
   expect_identical(colors(backward), rev(colors(forward)))
@@ -286,7 +286,7 @@ test_that("the diverging scale centers on the theme background and reverses", {
       db = FALSE,
       colormap = c("#000000", "#ffffff"),
       n_colors = 3L,
-      colormap_reverse = TRUE
+      reverse_colormap = TRUE
     ))[["visualMap"]][["inRange"]][["color"]]),
     c("#FFFFFF", "#7F7F7F", "#000000")
   )
@@ -307,7 +307,7 @@ test_that("spectrogram data validates scalar controls and matrix dimensions", {
       )
     }
   }
-  for (name in c("colormap_reverse", "show_colorbar")) {
+  for (name in c("reverse_colormap", "show_colorbar")) {
     expect_error(do.call(
       draw_spectrogram,
       c(list(x = values), setNames(list(1), name))

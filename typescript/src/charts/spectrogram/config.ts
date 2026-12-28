@@ -40,10 +40,11 @@ export interface SpectrogramChartConfig extends CaptionMember, MarginMembers, Le
   readonly time_unit?: string;
   /**
    * A color scheme (magma, inferno, plasma, viridis, cividis, rocket, mako,
-   * turbo, or diverging), or two or more colors defining one. Default `"magma"`.
+   * turbo), `"theme"` for a diverging scale in the theme's sign colors, or two or
+   * more colors defining one. Default `"magma"`.
    */
   readonly colormap?: string | readonly string[];
-  readonly colormap_reverse?: boolean;
+  readonly reverse_colormap?: boolean;
   /** Number of colors of the scale. Default 256. */
   readonly n_colors?: number;
   /** Color scale limits; unset is the range of the values. */
@@ -95,7 +96,7 @@ export function spectrogramColors(
   let colors: string[];
   const name = typeof colormap === "string" ? colormap : colormap.length === 1 ? colormap[0] : null;
   if (name !== null && name !== undefined) {
-    if (name === "diverging") {
+    if (name === "theme") {
       const sym: [number, number] =
         zlim[0] < 0 && zlim[1] > 0
           ? [
@@ -114,7 +115,7 @@ export function spectrogramColors(
       const table = COLORMAPS[name as ColormapName];
       if (!table) {
         throw new Error(
-          `Colormap '${name}' is not recognized; use one of ${Object.keys(COLORMAPS).join(", ")}, diverging, or two or more colors.`,
+          `Colormap '${name}' is not recognized; use one of ${Object.keys(COLORMAPS).join(", ")}, theme, or two or more colors.`,
         );
       }
       colors = n === table.length ? [...table] : colorRamp(table, n);
@@ -311,7 +312,7 @@ export function buildSpectrogramOption(
   const colors = spectrogramColors(
     config.colormap ?? SPECTROGRAM_DEFAULTS.colormap,
     config.n_colors ?? SPECTROGRAM_DEFAULTS.n_colors,
-    config.colormap_reverse ?? SPECTROGRAM_DEFAULTS.colormap_reverse,
+    config.reverse_colormap ?? SPECTROGRAM_DEFAULTS.reverse_colormap,
     zlim,
     appearance,
   );

@@ -2121,7 +2121,7 @@ draw_heatmap <- function(
 #'
 #' @param links data.frame: Directed links with columns `source` (Character),
 #'   `target` (Character), and `value` (Numeric, nonnegative).
-#' @param orient Optional Character \{"horizontal", "vertical"\}: Flow direction.
+#' @param orientation Optional Character \{"horizontal", "vertical"\}: Flow direction.
 #' @param node_width Optional Numeric `[0, Inf)`: Node rectangle width in pixels.
 #' @param node_gap Optional Numeric `[0, Inf)`: Gap between nodes in pixels.
 #'   `NULL` takes 8, and more in a vertical diagram whose nodes are narrower than
@@ -2160,7 +2160,7 @@ draw_heatmap <- function(
 #' @export
 draw_sankey <- function(
   links,
-  orient = "horizontal",
+  orientation = "horizontal",
   node_width = NULL,
   node_gap = NULL,
   node_align = NULL,
@@ -2180,7 +2180,7 @@ draw_sankey <- function(
   rtemis.core::check_tabular(links)
   margin <- pixel_margins(margins)
   config <- setup_SankeyConfig(
-    orient = orient,
+    orientation = orientation,
     node_align = node_align,
     node_width = node_width,
     node_gap = node_gap,

@@ -40,7 +40,7 @@ function loadECharts(): any {
 const echarts = loadECharts();
 
 describe.skipIf(!echarts)("fitSankey", () => {
-  const members = { source: "from", target: "to", value: "n", orient: "vertical" } as const;
+  const members = { source: "from", target: "to", value: "n", orientation: "vertical" } as const;
   const trial = {
     from: ["Screened", "Screened", "Eligible", "Eligible", "Eligible", "Eligible"],
     to: [

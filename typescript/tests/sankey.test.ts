@@ -73,7 +73,7 @@ describe("buildSankeyOption", () => {
 
   it("applies the members", () => {
     const option = buildSankeyOption(flows, {
-      orient: "vertical",
+      orientation: "vertical",
       node_align: "left",
       node_width: 12,
       node_gap: 4,

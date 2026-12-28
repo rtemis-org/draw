@@ -42,7 +42,7 @@
 }
 
 # Named color schemes of the spectrogram builder (@rtemis/draw's COLORMAPS),
-# and the diverging scale in the theme's sign colors.
+# and `"theme"`, the diverging scale in the theme's sign colors.
 SPECTROGRAM_COLORMAPS <- c(
   "magma",
   "inferno",
@@ -52,7 +52,7 @@ SPECTROGRAM_COLORMAPS <- c(
   "rocket",
   "mako",
   "turbo",
-  "diverging"
+  "theme"
 )
 
 # -- spectrogram_data ----------------------------------------------------------
@@ -536,11 +536,11 @@ spectrogram_request <- function(
 #' @param time_unit Character \{"s", "ms"\}: Unit for the time axis.
 #' @param colormap Character: Color palette. Accepts the name of a colormap of
 #'   \pkg{viridisLite} (`"magma"` (default), `"inferno"`, `"plasma"`,
-#'   `"viridis"`, `"cividis"`, `"mako"`, `"rocket"`, `"turbo"`), `"diverging"`
+#'   `"viridis"`, `"cividis"`, `"mako"`, `"rocket"`, `"turbo"`), `"theme"`
 #'   for a negative-background-positive scale in the theme's sign colors
 #'   (suitable for signed data such as EEG/MEG amplitudes), or a character vector of >= 2 hex colors for a
 #'   custom ramp.
-#' @param colormap_reverse Logical: Reverse the colormap direction.
+#' @param reverse_colormap Logical: Reverse the colormap direction.
 #' @param n_colors Integer `[2, Inf)`: Number of discrete colors in the
 #'   generated palette.
 #' @param zlim Optional Numeric\[2\]: Color-scale limits after all
@@ -592,7 +592,7 @@ draw_spectrogram <- function(
   time_range = NULL,
   time_unit = "s",
   colormap = "magma",
-  colormap_reverse = FALSE,
+  reverse_colormap = FALSE,
   n_colors = 256L,
   zlim = NULL,
   show_colorbar = TRUE,
@@ -651,7 +651,7 @@ draw_spectrogram <- function(
     freq_unit = freq_unit,
     time_unit = time_unit,
     colormap = colormap,
-    colormap_reverse = colormap_reverse,
+    reverse_colormap = reverse_colormap,
     n_colors = n_colors,
     zlim = zlim,
     show_colorbar = show_colorbar,

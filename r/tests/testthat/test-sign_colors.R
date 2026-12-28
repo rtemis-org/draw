@@ -218,7 +218,7 @@ test_that("heatmap and spectrogram scales fade to the theme's background", {
 
   if (node_tests_enabled()) {
     pal <- toupper(scale(
-      draw_spectrogram(m, db = FALSE, colormap = "diverging", n_colors = 11L),
+      draw_spectrogram(m, db = FALSE, colormap = "theme", n_colors = 11L),
       FALSE
     ))
     expect_identical(pal[[1L]], SIGN_COLORS[["negative"]])
@@ -226,7 +226,7 @@ test_that("heatmap and spectrogram scales fade to the theme's background", {
     w <- draw_spectrogram(
       m,
       db = FALSE,
-      colormap = "diverging",
+      colormap = "theme",
       n_colors = 11L,
       theme = custom_theme(bg_color = "#202830")
     )

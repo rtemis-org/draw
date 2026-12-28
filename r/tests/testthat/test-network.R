@@ -559,7 +559,7 @@ test_that("communities take the theme's palette where none is given", {
     target = c("b", "c", "a", "e", "f", "d")
   )
   colors <- c("#112233", "#445566")
-  theme <- theme_light(color = colors)
+  theme <- theme_light(palette = colors)
   config <- setup_NetworkConfig(color_by_group = TRUE)
   fills <- function(widget) {
     path <- tempfile(fileext = ".svg")

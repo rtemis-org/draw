@@ -60,7 +60,7 @@ export interface ScatterChartConfig
    * The color scale of `color`: `"sequential"` from the lowest to the highest
    * value, or `"diverging"` centered on zero. Default `"sequential"`.
    */
-  readonly color_scale?: "sequential" | "diverging";
+  readonly color_scale_type?: "sequential" | "diverging";
   /** Colors of the color scale, low to high; unset uses the theme's sign colors. */
   readonly colormap?: ColumnNames | null;
   /** Title of the color scale; unset uses the `color` column's name. */
@@ -473,7 +473,7 @@ function colorScale(
   top: number,
 ): Record<string, unknown> {
   const finite = values.filter((v): v is number => v !== null);
-  const diverging = (config.color_scale ?? SCATTER_DEFAULTS.color_scale) === "diverging";
+  const diverging = (config.color_scale_type ?? SCATTER_DEFAULTS.color_scale_type) === "diverging";
   let [min, max] = extent(finite);
   if (diverging) {
     const m = Math.max(Math.abs(min), Math.abs(max)) || 1;

@@ -33,7 +33,7 @@
 #' @param group Optional Character: Column to group and color points by.
 #' @param color Optional Character: Numeric column mapped to a continuous color
 #'   scale. Excludes `group`.
-#' @param color_scale Character: Color scale of `color`: `"sequential"`, from
+#' @param color_scale_type Character: Color scale of `color`: `"sequential"`, from
 #'   the lowest to the highest value, or `"diverging"`, centered on zero.
 #' @param colormap Optional Character: Colors of the color scale, low to
 #'   high, at least two. `NULL` uses the theme's sign colors.
@@ -168,7 +168,7 @@ ScatterConfig <- new_class(
         )
       ),
       # -- appearance --------------------------------------------------------
-      color_scale = prop_string(
+      color_scale_type = prop_string(
         "sequential",
         enum = c("sequential", "diverging"),
         description = paste(
@@ -338,7 +338,7 @@ setup_ScatterConfig <- function(
   size = NULL,
   group = NULL,
   color = NULL,
-  color_scale = "sequential",
+  color_scale_type = "sequential",
   colormap = NULL,
   color_title = NULL,
   size_title = NULL,
@@ -389,7 +389,7 @@ setup_ScatterConfig <- function(
     size = size,
     group = group,
     color = color,
-    color_scale = color_scale,
+    color_scale_type = color_scale_type,
     colormap = colormap,
     color_title = color_title,
     size_title = size_title,

@@ -56,13 +56,13 @@ test_that("to_list() writes the token document under the tokens' names", {
     axis_label_gap = 0.5,
     axis_name_gap = 0.625,
     axis_name_location = "middle",
-    axis_line_show = FALSE,
-    color_scale_font_size = 11,
+    show_axis_lines = FALSE,
+    colorbar_font_size = 11,
     echarts = list(title = list(textStyle = list(fontSize = 20)))
   )
   out <- to_list(th)
-  expect_false(out[["axis_line_show"]])
-  expect_identical(out[["color_scale_font_size"]], 11)
+  expect_false(out[["show_axis_lines"]])
+  expect_identical(out[["colorbar_font_size"]], 11)
   expect_identical(out[["font_family"]], "Geist")
   expect_identical(out[["font_weight"]], 500)
   expect_identical(out[["grid_style"]], "dashed")
@@ -80,8 +80,8 @@ test_that("Theme validates its tokens", {
   expect_error(Theme(grid_opacity = 1.5))
   expect_error(Theme(grid_style = "wavy"))
   expect_error(Theme(axis_name_location = "left"))
-  expect_error(Theme(axis_line_show = "no"))
-  expect_error(Theme(color_scale_font_size = 0))
+  expect_error(Theme(show_axis_lines = "no"))
+  expect_error(Theme(colorbar_font_size = 0))
   expect_error(Theme(palette = character()))
   expect_error(Theme(palette = 123))
   expect_error(Theme(font_family = ""))

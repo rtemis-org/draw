@@ -183,7 +183,7 @@ describe("buildSpectrogramOption", () => {
       "No frequency bins",
     );
     expect(() => buildSpectrogramOption(data, { time_range: [5, 6] })).toThrow("No time frames");
-    expect(() => buildSpectrogramOption(data, { colormap: "jet" })).toThrow("Colormap 'jet'");
+    expect(() => buildSpectrogramOption(data, { colormap: "jet" })).toThrow("not 'jet'");
     expect(() =>
       buildSpectrogramOption(
         {
@@ -248,7 +248,7 @@ describe("spectrogramColors", () => {
   });
 
   it("centers the diverging scale's midpoint on the background", () => {
-    const colors = spectrogramColors("diverging", 5, false, [-1, 3], { background: "#FFFFFF" });
+    const colors = spectrogramColors("theme", 5, false, [-1, 3], { background: "#FFFFFF" });
     expect(colors).toHaveLength(5);
     expect(colors[2]).toBe("#FFFFFF");
   });
