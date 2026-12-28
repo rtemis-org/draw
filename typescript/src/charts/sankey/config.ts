@@ -1,3 +1,5 @@
+import { SANKEY_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import { tooltipValue } from "../../shared/format.ts";
 import type { MarginMembers } from "../../shared/layout.ts";
 import {
@@ -23,7 +25,7 @@ export interface SankeyChartConfig extends MarginMembers {
   /** Column holding each link's magnitude. Default `"value"`. */
   readonly value?: string;
   /** Layout direction. Default `"horizontal"`. */
-  readonly orient?: "horizontal" | "vertical";
+  readonly orientation?: "horizontal" | "vertical";
   /** How nodes align along the flow; unset is ECharts' `"justify"`. */
   readonly node_align?: "left" | "right" | "justify" | null;
   /** Node thickness in pixels; unset is ECharts' 20. */
@@ -39,35 +41,13 @@ export interface SankeyChartConfig extends MarginMembers {
   readonly link_color?: string;
   /** Link opacity. Default 0.2. */
   readonly link_opacity?: number;
-  /** Node label font size in pixels. Default 12. */
+  /** Node label font size in pixels. Default 14. */
   readonly label_font_size?: number;
   readonly title?: string | null;
 }
 
 /** Every member of {@link SankeyChartConfig}, checked against `chart/sankey/v1`. */
-export const SANKEY_CHART_CONFIG_MEMBERS = Object.freeze([
-  "type",
-  "title",
-  "source",
-  "target",
-  "value",
-  "orient",
-  "node_align",
-  "node_width",
-  "node_gap",
-  "palette",
-  "link_color",
-  "link_opacity",
-  "label_font_size",
-  "margin_top",
-  "margin_right",
-  "margin_bottom",
-  "margin_left",
-] as const satisfies readonly (keyof SankeyChartConfig)[]);
-
-type Missing = Exclude<keyof SankeyChartConfig, (typeof SANKEY_CHART_CONFIG_MEMBERS)[number]>;
-const _everyMember: Missing extends never ? true : never = true;
-void _everyMember;
+export const SANKEY_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(SANKEY_DEFAULTS);
 
 /** Theme values the builder needs. */
 export interface SankeyAppearance {
@@ -89,10 +69,10 @@ export interface SankeyLink {
  * does a cycle, naming its nodes.
  */
 export function sankeyLinks(data: TabularData, config: SankeyChartConfig): SankeyLink[] {
-  const sourceName = config.source ?? "source";
-  const valueName = config.value ?? "value";
+  const sourceName = config.source ?? SANKEY_DEFAULTS.source;
+  const valueName = config.value ?? SANKEY_DEFAULTS.value;
   const sources = completeText(data, sourceName, "source", "a node");
-  const targets = completeText(data, config.target ?? "target", "target", "a node");
+  const targets = completeText(data, config.target ?? SANKEY_DEFAULTS.target, "target", "a node");
   const values = column(data.columns, valueName, "value");
   const sums = new Map<string, SankeyLink>();
   sources.forEach((source, i) => {
@@ -162,8 +142,8 @@ export function buildSankeyOption(
   const names = [...new Set([...links.map((l) => l.source), ...links.map((l) => l.target)])];
   const memberPalette = asArray(config.palette);
   const palette = memberPalette.length > 0 ? memberPalette : (appearance.palette ?? RTEMIS_PALETTE);
-  const fontSize = config.label_font_size ?? 12;
-  const vertical = config.orient === "vertical";
+  const fontSize = config.label_font_size ?? SANKEY_DEFAULTS.label_font_size;
+  const vertical = (config.orientation ?? SANKEY_DEFAULTS.orientation) === "vertical";
   // A theme's series item style outranks the option's color list, so each
   // node carries its own color.
   const nodes = names.map((name, i) => ({
@@ -201,8 +181,8 @@ export function buildSankeyOption(
         ...(typeof config.node_gap === "number" ? { nodeGap: config.node_gap } : {}),
         emphasis: { focus: "adjacency" },
         lineStyle: {
-          color: config.link_color ?? "gradient",
-          opacity: config.link_opacity ?? 0.2,
+          color: config.link_color ?? SANKEY_DEFAULTS.link_color,
+          opacity: config.link_opacity ?? SANKEY_DEFAULTS.link_opacity,
           curveness: 0.5,
         },
         label: { fontSize },

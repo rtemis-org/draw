@@ -48,7 +48,8 @@
 #' @param node_opacity,edge_opacity Numeric `[0, 1]`: Opacity of each.
 #' @param palette Optional Character: Community colors, overriding the theme
 #'   palette. `NULL` uses the theme's.
-#' @param node_color Character: Node color when not colored by group.
+#' @param node_color Optional Character: Node color when not colored by group.
+#'   `NULL` uses the first color of `palette`.
 #' @param positive_color,negative_color Optional Character: Edge colors by
 #'   sign. `NULL` uses the theme's sign colors.
 #' @inheritParams ChartConfig
@@ -75,7 +76,7 @@ NetworkConfig <- new_class(
     threshold = prop_number(
       NULL,
       nullable = TRUE,
-      description = "Drop edges weaker than this."
+      description = "Drop edges weaker than this. Unset keeps every edge."
     ),
     self_loops = prop_boolean(FALSE, description = "Keep self-edges."),
     layout = prop_string(
@@ -137,8 +138,9 @@ NetworkConfig <- new_class(
       description = "Community colors, overriding the theme palette. Unset uses the theme's."
     ),
     node_color = prop_string(
-      rtemis_colors[["teal"]],
-      description = "Node color when not colored by group."
+      NULL,
+      nullable = TRUE,
+      description = "Node color when not colored by group. Unset uses the first color of the palette."
     ),
     positive_color = prop_string(
       NULL,
@@ -202,7 +204,7 @@ setup_NetworkConfig <- function(
   node_opacity = 0.95,
   edge_opacity = 0.4,
   palette = NULL,
-  node_color = rtemis_colors[["teal"]],
+  node_color = NULL,
   positive_color = NULL,
   negative_color = NULL,
   title = NULL,

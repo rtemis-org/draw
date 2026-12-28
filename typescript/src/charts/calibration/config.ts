@@ -1,5 +1,8 @@
+import { CALIBRATION_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { ddSci } from "../../shared/format.ts";
+import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
 import { withAutoTop } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { progressive } from "../../shared/progressive.ts";
@@ -19,7 +22,7 @@ export interface CalibrationAppearance {
  * `probability`, `group`, `n_bins`, `bin_method`, and `na_rm` describe the
  * binning the host computes; the builder draws the bins.
  */
-export interface CalibrationChartConfig extends CaptionMember, LegendMembers {
+export interface CalibrationChartConfig extends CaptionMember, GridlineMembers, LegendMembers {
   readonly type?: "calibration";
   readonly observed?: string;
   readonly probability?: string;
@@ -61,42 +64,7 @@ export interface CalibrationChartConfig extends CaptionMember, LegendMembers {
 }
 
 /** Every member of {@link CalibrationChartConfig}, checked against `chart/calibration/v1`. */
-export const CALIBRATION_CHART_CONFIG_MEMBERS = Object.freeze([
-  "type",
-  "title",
-  "caption",
-  "observed",
-  "probability",
-  "group",
-  "n_bins",
-  "bin_method",
-  "na_rm",
-  "mode",
-  "show_brier",
-  "rug",
-  "rug_size",
-  "rug_opacity",
-  "point_size",
-  "line_width",
-  "digits",
-  "diagonal",
-  "diagonal_color",
-  "palette",
-  "legend",
-  "square",
-  "xlab",
-  "ylab",
-  "legend_position",
-  "legend_placement",
-  "legend_title",
-] as const satisfies readonly (keyof CalibrationChartConfig)[]);
-
-type Missing = Exclude<
-  keyof CalibrationChartConfig,
-  (typeof CALIBRATION_CHART_CONFIG_MEMBERS)[number]
->;
-const _everyMember: Missing extends never ? true : never = true;
-void _everyMember;
+export const CALIBRATION_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(CALIBRATION_DEFAULTS);
 
 /** The bins of one group: each bin's mean probability, observed proportion, size, and bounds. */
 export interface CalibrationBins {
@@ -144,16 +112,17 @@ export function buildCalibrationOption(
   config: CalibrationChartConfig,
   appearance: CalibrationAppearance = {},
 ): Record<string, unknown> {
-  const digits = config.digits ?? 3;
+  const digits = config.digits ?? CALIBRATION_DEFAULTS.digits;
   const fmt = (x: number) => ddSci(x, digits);
-  const mode = config.mode ?? "lines+markers";
+  const mode = config.mode ?? CALIBRATION_DEFAULTS.mode;
   const palette = asArray(config.palette);
   const color = (i: number) => (palette.length > 0 ? palette[i % palette.length] : undefined);
   const labels = data.groups.map(
-    (g) => `${g.name}${(config.show_brier ?? true) ? ` (Brier ${fmt(g.brier)})` : ""}`,
+    (g) =>
+      `${g.name}${(config.show_brier ?? CALIBRATION_DEFAULTS.show_brier) ? ` (Brier ${fmt(g.brier)})` : ""}`,
   );
   const series: Record<string, unknown>[] = [];
-  if (config.diagonal ?? true) {
+  if (config.diagonal ?? CALIBRATION_DEFAULTS.diagonal) {
     const diagonal = config.diagonal_color ?? appearance.neutral ?? SIGN_COLORS.neutral;
     series.push({
       data: [
@@ -193,10 +162,10 @@ export function buildCalibrationOption(
       clip: false,
       showSymbol: true,
       symbol: "circle",
-      symbolSize: config.point_size ?? 7,
+      symbolSize: config.point_size ?? CALIBRATION_DEFAULTS.point_size,
       lineStyle: {
         ...(c ? { color: c } : {}),
-        width: config.line_width ?? 2,
+        width: config.line_width ?? CALIBRATION_DEFAULTS.line_width,
         opacity: mode === "markers" ? 0 : 1,
       },
       itemStyle: {
@@ -214,9 +183,9 @@ export function buildCalibrationOption(
       ],
       encode: { x: 0, y: 1, tooltip: [3, 4, 2, 5, 6, 7, 8] },
     });
-    if (config.rug ?? true) {
-      const size = config.rug_size ?? 8;
-      const opacity = config.rug_opacity ?? 0.3;
+    if (config.rug ?? CALIBRATION_DEFAULTS.rug) {
+      const size = config.rug_size ?? CALIBRATION_DEFAULTS.rug_size;
+      const opacity = config.rug_opacity ?? CALIBRATION_DEFAULTS.rug_opacity;
       // Pixel offsets keep the ticks inside the lower edge at every size.
       series.push({
         name: labels[i],
@@ -240,7 +209,7 @@ export function buildCalibrationOption(
     ...progressive(series),
     ...titleAndCaption(config.title ? { text: config.title } : null, config),
     legend: {
-      show: config.legend ?? true,
+      show: config.legend ?? CALIBRATION_DEFAULTS.legend,
       orient: "horizontal",
       padding: 0,
       itemStyle: { opacity: 1 },
@@ -254,20 +223,26 @@ export function buildCalibrationOption(
       containLabel: false,
       outerBoundsMode: "none",
     }),
-    xAxis: {
-      type: "value",
-      name: config.xlab ?? "Mean predicted probability",
-      nameGap: 30,
-      min: 0,
-      max: 1,
-    },
-    yAxis: {
-      type: "value",
-      name: config.ylab ?? "Observed proportion",
-      nameGap: 45,
-      min: 0,
-      max: 1,
-    },
+    xAxis: withGridlines(
+      {
+        type: "value",
+        name: config.xlab ?? CALIBRATION_DEFAULTS.xlab,
+        nameGap: 30,
+        min: 0,
+        max: 1,
+      },
+      config.show_x_grid,
+    ),
+    yAxis: withGridlines(
+      {
+        type: "value",
+        name: config.ylab ?? CALIBRATION_DEFAULTS.ylab,
+        nameGap: 45,
+        min: 0,
+        max: 1,
+      },
+      config.show_y_grid,
+    ),
     tooltip: { trigger: "item", confine: true },
     series,
   };

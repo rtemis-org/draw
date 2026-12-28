@@ -7,17 +7,19 @@
 Theme(
   scheme = "light",
   font_family = NULL,
-  base_font_size = 12,
+  base_font_size = 14,
   title_font_size = NULL,
   subtitle_font_size = NULL,
   axis_label_font_size = NULL,
   legend_font_size = NULL,
   tooltip_font_size = NULL,
-  color_scale_font_size = NULL,
+  colorbar_font_size = NULL,
   font_weight = NULL,
   title_font_weight = NULL,
   title_position = "left",
   title_align_to = "plot_area",
+  title_coordinates = NULL,
+  legend_coordinates = NULL,
   palette = palette_colors(rtemis_colors),
   bg_color = "#ffffff",
   fg_color = "rgba(0, 0, 0, 0.7)",
@@ -37,7 +39,7 @@ Theme(
   axis_label_gap = NULL,
   axis_name_gap = NULL,
   axis_name_location = NULL,
-  axis_line_show = NULL,
+  show_axis_lines = NULL,
   legend_item_gap = NULL,
   a3 = NULL,
   echarts = NULL,
@@ -73,7 +75,7 @@ e.g. \code{"Geist"}. \code{NULL} uses the system UI font stack.}
 \item{title_font_size, subtitle_font_size, axis_label_font_size, legend_font_size, tooltip_font_size}{Optional Numeric \verb{(0, Inf)}: Text sizes in pixels. \code{NULL} sets the title
 to 1.2 times \code{base_font_size} and the others to \code{base_font_size}.}
 
-\item{color_scale_font_size}{Optional Numeric \verb{(0, Inf)}: Text size in
+\item{colorbar_font_size}{Optional Numeric \verb{(0, Inf)}: Text size in
 pixels of color scale labels. \code{NULL} uses \code{base_font_size}.}
 
 \item{font_weight}{Optional Numeric \verb{[1, 1000]}: Weight of all text; 400 is
@@ -95,6 +97,23 @@ usually the name or the labels of the y axis, its right edge that of the plot
 or of a legend beside it, and its center that of the whole width. A chart
 without axes, such as a pie chart, takes \code{"chart"}. A title wider than the
 plotting area begins or ends at the edge of the chart.}
+
+\item{title_coordinates}{Optional Numeric \verb{[0, 1]}: Two numbers that place the
+title anywhere on the chart, from the left and from the bottom: \code{c(0, 0)} is
+the bottom left corner, \code{c(1, 1)} the top right, and \code{c(0.5, 0.5)} the center. The title stays
+within the chart at every size, and the plot takes its room. \code{title_position}
+then aligns the lines of the title with one another, and \code{title_align_to} has
+no effect. A Mermaid diagram keeps the empty line above it. \code{NULL} places the
+title by these two.}
+
+\item{legend_coordinates}{Optional Numeric \verb{[0, 1]}: Two numbers that place the
+legend anywhere on the chart, as \code{title_coordinates} does the title. It takes
+the place of the chart's \code{legend_position} and \code{legend_placement}, and the
+entries stand in a column unless \code{legend_orientation} is \code{"horizontal"}. The
+plot keeps no room for the legend; the \verb{margin_*} arguments of a chart make
+room. A color scale without a legend moves in the same way. On a chart with a
+legend and keys of size or color, the legend moves and the keys stay at the
+right of the plot. \code{NULL} places the legend by the arguments of the chart.}
 
 \item{palette}{Character: Categorical palette.}
 
@@ -126,7 +145,7 @@ labels. \code{NULL} uses ECharts' default.}
 \item{axis_name_location}{Optional Character \{"start", "middle", "end"\}:
 Where every axis name sits along its axis. \code{NULL} leaves it to each chart.}
 
-\item{axis_line_show}{Optional Logical: Whether axis lines show. \code{NULL} uses
+\item{show_axis_lines}{Optional Logical: Whether axis lines show. \code{NULL} uses
 ECharts' default for each axis type.}
 
 \item{legend_item_gap}{Optional Numeric \verb{[0, Inf)}: Gap between legend
@@ -180,7 +199,7 @@ The arguments \code{color}, \code{background_color}, \code{text_style}, \code{ti
 set the matching key of \code{echarts}, with a warning.
 }
 \examples{
-Theme(palette = c("#16a085", "#e67e22"), base_font_size = 14)
+Theme(palette = c("#16a085", "#e67e22"), base_font_size = 16)
 }
 \author{
 EDG

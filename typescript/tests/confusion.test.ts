@@ -113,7 +113,7 @@ describe("buildConfusionOption", () => {
     expect(confusionLayout({ ncol: 1, show_metrics: false })).toEqual({
       metrics: false,
       ncol: 1,
-      fontSize: 12,
+      fontSize: 14,
     });
   });
 

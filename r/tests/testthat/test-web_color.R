@@ -30,9 +30,13 @@ test_that("a config, a layer, a theme, and an option refuse a wrong color", {
   expect_error(line(palette = c("red", "rde")), "@palette must hold .*'rde'")
   expect_error(line(palette = "Dark 3"), "hcl.colors\\(9, \"Dark 3\"\\)")
   expect_error(
-    setup_HeatmapConfig(colormap = "viridis"),
-    "two or more .* Write a scheme as `hcl.colors\\(9, \"viridis\"\\)`"
+    setup_HeatmapConfig(colormap = "Blues 3"),
+    "one of magma.* Write a scheme as `hcl.colors\\(9, \"Blues 3\"\\)`"
   )
+  for (name in COLORMAP_NAMES) {
+    expect_no_error(setup_HeatmapConfig(colormap = name))
+    expect_no_error(setup_ScatterConfig(colormap = name))
+  }
   expect_error(setup_ConfusionConfig(correct_color = "gren"), "must be a hex")
   expect_error(theme_light(bg_color = "whte"), "@bg_color must be a hex")
   expect_error(A3Theme(variant_color = "x1"), "@variant_color")
@@ -62,6 +66,17 @@ test_that("a chart draws every color name of R", {
   expect_identical(
     unlist(option[["visualMap"]][["inRange"]][["color"]]),
     c("#FFFFFF", "#CD4F39")
+  )
+  # A scheme's name stands for its 256 colors.
+  scheme <- built_option(draw_heatmap(x, colormap = "viridis"))
+  colors <- unlist(scheme[["visualMap"]][["inRange"]][["color"]])
+  expect_length(colors, 256L)
+  scheme <- built_option(
+    draw_heatmap(x, colormap = "viridis", reverse_colormap = TRUE)
+  )
+  expect_identical(
+    unlist(scheme[["visualMap"]][["inRange"]][["color"]]),
+    rev(colors)
   )
   # The scale of a heatmap mixes the theme's colors.
   theme <- theme_light(bg_color = "white", positive_color = "steelblue4")

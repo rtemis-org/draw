@@ -3,6 +3,8 @@
  * builders pass it to `fitCategoryLabels()`, which places them in the pixels
  * that the plot has.
  */
+import { BAR_DEFAULTS } from "../options/defaults.ts";
+
 /** The category label member of a config. */
 export interface CategoryLabelMember {
   /**
@@ -13,7 +15,7 @@ export interface CategoryLabelMember {
 }
 
 /** The default angle in degrees of labels that do not all fit level. */
-export const CATEGORY_LABEL_ANGLE = 90;
+export const CATEGORY_LABEL_ANGLE: number = BAR_DEFAULTS.category_label_angle;
 
 /** The member of a category axis that holds its angle, where it is not the default. */
 export function categoryLabels({ category_label_angle: angle }: CategoryLabelMember): {

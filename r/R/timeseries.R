@@ -33,7 +33,12 @@
 #' @param points Logical: Show raw points; FALSE draws raw lines.
 #' @param zt,shade_bin Optional Character: Columns of zeitgeber labels and zero/one shading flags.
 #' @param show_zt_every Integer `[1, Inf)`: Zeitgeber label stride; phase zero remains visible.
-#' @param y2lab Optional Character: Secondary axis name.
+#' @param y2lab Optional Character: Right axis label. `NULL` names it after the
+#'   `y2` column where there is one alone. `""` draws no label.
+#' @param xlim,ylim Optional Numeric: Limits of the time axis and of the left
+#'   axis, length 2. What lies beyond them is cut off. `NULL` derives them from
+#'   the data. [setup_TimeSeriesConfig()] takes `xlim` as dates or date-times as
+#'   well; a config holds epoch milliseconds.
 #' @inheritParams LineConfig
 #' @return TimeSeriesConfig: Validated portable settings.
 #' @export
@@ -45,7 +50,13 @@ TimeSeriesConfig <- new_class(
   package = "rtemis.draw",
   properties = c(
     legend_properties(),
+    gridline_properties(),
+    limit_properties(is_time = TRUE),
     LineConfig@properties[c(
+      "margin_top",
+      "margin_right",
+      "margin_bottom",
+      "margin_left",
       "x",
       "y",
       "group",
@@ -56,34 +67,102 @@ TimeSeriesConfig <- new_class(
     )],
     list(
       type = prop_chart_type("timeseries"),
-      x2 = prop_string(NULL, nullable = TRUE),
-      zt = prop_string(NULL, nullable = TRUE),
-      shade_bin = prop_string(NULL, nullable = TRUE),
-      show_zt_every = prop_integer(1L, min = 1L),
+      x2 = prop_string(
+        NULL,
+        nullable = TRUE,
+        description = "Time column of the right axis's series. Unset uses x."
+      ),
+      zt = prop_string(
+        NULL,
+        nullable = TRUE,
+        description = paste(
+          "Column of zeitgeber labels, which replace the labels of the time",
+          "axis."
+        )
+      ),
+      shade_bin = prop_string(
+        NULL,
+        nullable = TRUE,
+        description = "Column of zero/one flags. Runs of ones are shaded."
+      ),
+      show_zt_every = prop_integer(
+        1L,
+        min = 1L,
+        description = paste(
+          "Every how many times a zeitgeber label is written. Phase zero",
+          "always is."
+        )
+      ),
       y2 = prop_array(
         prop_string(),
-        nullable = TRUE
+        nullable = TRUE,
+        description = "Value columns on the right axis."
       ),
-      y2lab = prop_string(NULL, nullable = TRUE),
-      window = prop_integer(7L, min = 1L),
+      y2lab = prop_string(
+        NULL,
+        min_length = 0L,
+        nullable = TRUE,
+        description = paste(
+          "Name of the right axis. Unset uses the name of its column where it",
+          "has one alone, and an empty string draws no name."
+        )
+      ),
+      window = prop_integer(
+        7L,
+        min = 1L,
+        description = "Observations per rolling window."
+      ),
       roll_fn = prop_string(
-        "none",
-        enum = c("none", "mean", "median", "min", "max", "sum")
+        "mean",
+        enum = c("none", "mean", "median", "min", "max", "sum"),
+        description = "Rolling summary. none draws the observations alone."
       ),
-      align = prop_string("center", enum = c("center", "left", "right")),
-      min_obs = prop_integer(NULL, nullable = TRUE, min = 1L),
-      roll_width = prop_number(2, exclusive_min = 0),
-      roll_color = prop_string(NULL, nullable = TRUE),
-      raw_opacity = prop_number(.5, min = 0, max = 1),
-      points = prop_boolean(TRUE)
+      align = prop_string(
+        "center",
+        enum = c("center", "left", "right"),
+        description = "Position of a summary in its window."
+      ),
+      min_obs = prop_integer(
+        NULL,
+        nullable = TRUE,
+        min = 1L,
+        description = paste(
+          "Fewest values present that a window needs. Unset is a majority,",
+          "and the whole window for sum."
+        )
+      ),
+      roll_width = prop_number(
+        2,
+        exclusive_min = 0,
+        description = "Rolling line width in pixels."
+      ),
+      roll_color = prop_string(
+        NULL,
+        nullable = TRUE,
+        description = "Rolling line color. Unset uses the series' color."
+      ),
+      raw_opacity = prop_number(
+        .5,
+        min = 0,
+        max = 1,
+        description = "Opacity of the observations."
+      ),
+      points = prop_boolean(
+        TRUE,
+        description = "Draw the observations as points; false draws lines."
+      )
     )
+  ),
+  validator = config_validator(
+    CONFIG_LIMIT_RULES,
+    extra = config_ordered_limits
   )
 )
 
 #' Set Up a Time Series Configuration
 #' @inheritParams TimeSeriesConfig
 #' @inheritParams ChartConfig
-#' @inheritParams draw_line legend_position legend_placement legend_title
+#' @inheritParams draw_line legend_position legend_placement legend_orientation legend_title show_x_grid show_y_grid
 #' @return TimeSeriesConfig: Validated settings.
 #' @export
 #' @examples
@@ -95,7 +174,7 @@ setup_TimeSeriesConfig <- function(
   x2 = NULL,
   y2 = NULL,
   window = 7L,
-  roll_fn = "none",
+  roll_fn = "mean",
   align = "center",
   min_obs = NULL,
   roll_width = 2,
@@ -111,14 +190,26 @@ setup_TimeSeriesConfig <- function(
   dat_path = NULL,
   origin = NULL,
   writer = NULL,
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
+  show_x_grid = NULL,
+  show_y_grid = NULL,
   zt = NULL,
   shade_bin = NULL,
-  show_zt_every = 1L
+  show_zt_every = 1L,
+  xlim = NULL,
+  ylim = NULL,
+  margin_top = NULL,
+  margin_right = NULL,
+  margin_bottom = NULL,
+  margin_left = NULL
 ) {
   clean_integer_args(TimeSeriesConfig)
+  if (is_time_axis(xlim)) {
+    xlim <- time_axis_ms(xlim)
+  }
   check_integer_scalar(window)
   check_integer_scalar(show_zt_every)
   if (!is.null(min_obs)) {
@@ -167,7 +258,16 @@ setup_TimeSeriesConfig <- function(
     writer = writer,
     legend_position = legend_position,
     legend_placement = legend_placement,
-    legend_title = legend_title
+    legend_orientation = legend_orientation,
+    legend_title = legend_title,
+    show_x_grid = show_x_grid,
+    show_y_grid = show_y_grid,
+    xlim = xlim,
+    ylim = ylim,
+    margin_top = margin_top,
+    margin_right = margin_right,
+    margin_bottom = margin_bottom,
+    margin_left = margin_left
   )
 }
 
@@ -438,16 +538,8 @@ timeseries_request <- function(config, data) {
 } # /rtemis.draw::timeseries_request
 
 
-method(resolve, TimeSeriesConfig) <- function(config, data = NULL, ...) {
-  config_derive(
-    config,
-    list(
-      xlab = config@x,
-      ylab = if (length(config@y) == 1L) config@y else NULL,
-      y2lab = if (length(config@y2) == 1L) config@y2 else NULL
-    )
-  )
-}
+# The builder names the axes, so a time series chart has nothing to derive.
+method(resolve, TimeSeriesConfig) <- function(config, data = NULL, ...) config
 
 # The option is built in JavaScript by @rtemis/draw, so compiling a time
 # series config gives the request the widget and SVG export pass to
@@ -509,6 +601,7 @@ draw_ts <- function(
     meta = legend_meta(
       config@legend_position,
       config@legend_placement,
+      config@legend_orientation,
       config@legend_title
     )
   )
@@ -525,6 +618,8 @@ draw_ts <- function(
 #'   and last observation. A single observation has zero interval width.
 #' @param shade_interval List: Increasing intervals on the x scale, in epoch
 #'   milliseconds for Date/POSIXct axes. Applied using [draw_annotate()].
+#' @param roll_fn Character `{"none", "mean", "median", "min", "max", "sum"}`:
+#'   Rolling summary drawn over each series. `"none"` draws the records alone.
 #' @param ... Additional settings passed to [setup_TimeSeriesConfig()].
 #' @inheritParams draw_line theme width height element_id filename
 #' @return htmlwidget: Independent series sharing the time axis.
@@ -540,6 +635,7 @@ draw_xt <- function(
   shade_bin = NULL,
   zt = NULL,
   show_zt_every = 1L,
+  roll_fn = "none",
   ...,
   theme = NULL,
   width = NULL,
@@ -555,7 +651,11 @@ draw_xt <- function(
       class = c("rtemis_value_error", "rtemis_input_error")
     )
   }
-  config <- setup_TimeSeriesConfig(show_zt_every = show_zt_every, ...)
+  config <- setup_TimeSeriesConfig(
+    show_zt_every = show_zt_every,
+    roll_fn = roll_fn,
+    ...
+  )
   table <- timeseries_table(
     x,
     y,
@@ -576,6 +676,7 @@ draw_xt <- function(
     meta = legend_meta(
       config@legend_position,
       config@legend_placement,
+      config@legend_orientation,
       config@legend_title
     )
   )
@@ -597,6 +698,9 @@ draw_xt <- function(
 # %% bound_config ----
 #' A time series config with its column bindings set
 #'
+#' The columns are those `timeseries_table()` makes of vectors, whose names the
+#' builder would draw at the axes; an axis without a label takes none.
+#'
 #' @param config [TimeSeriesConfig]: The chart configuration.
 #' @param bindings Named list: Members naming columns.
 #'
@@ -608,6 +712,9 @@ draw_xt <- function(
 bound_config <- function(config, bindings) {
   for (name in names(bindings)) {
     prop(config, name) <- bindings[[name]]
+  }
+  for (name in c("xlab", "ylab", "y2lab")) {
+    prop(config, name) <- prop(config, name) %||% ""
   }
   config
 } # /rtemis.draw::bound_config

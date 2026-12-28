@@ -135,7 +135,7 @@ describe("buildScatterOption", () => {
   it("sizes symbols by area and maps color on a scale", () => {
     const option = buildScatterOption(
       { columns: { x: [1, 2, 3], y: [1, 2, 3], n: [1, 4, 16], c: [-2, 0, 1] } },
-      { x: "x", y: "y", size: "n", color: "c", color_scale: "diverging" },
+      { x: "x", y: "y", size: "n", color: "c", color_scale_type: "diverging" },
     );
     const data = seriesOf(option)[0]?.data as number[][];
     const { symbolSize } = seriesOf(option)[0] as unknown as {
@@ -191,7 +191,7 @@ describe("buildScatterOption", () => {
         { columns: { x: [1, 2], y: [1, 2], c: [1, 2] } },
         { x: "x", y: "y", color: "c", colormap: ["#000000"] },
       ),
-    ).toThrow(/at least two colors/);
+    ).toThrow(/two or more colors, not '#000000'/);
   });
 
   it("puts square, equally scaled axes on one interval with an identity line", () => {
@@ -379,6 +379,8 @@ describe("keys", () => {
     expect(keyPlacement("bottom-right", "inside", false)).toEqual({ side: "right", inside: true });
     expect(keyPlacement("right", "outside", true)).toEqual({ side: "left", inside: false });
     expect(keyPlacement("top", "outside", true)).toEqual({ side: "right", inside: false });
+    expect(keyPlacement("top-right", "outside", false)).toEqual({ side: "right", inside: false });
+    expect(keyPlacement("top-right", "outside", true)).toEqual({ side: "right", inside: false });
   });
 });
 

@@ -137,7 +137,8 @@ process.stdin.on("end", () => {
 	const creator = payload.creator || "rtemis.draw";
 	function renderPanel(panel, w, h) {
     const themeObj = themeObjectOf(panel);
-    if (panel.option?.grid3D) return require("../htmlwidgets/lib/draw/scatter3d.js").svg({...panel, theme: themeObj}, w, h);
+    if (panel.option?.grid3D) return require("../htmlwidgets/lib/draw/scatter3d.js").svg({...panel, theme: themeObj}, w, h,
+      (text, font) => echarts.format.getTextRect(text, font).width);
 		if (panel.confusion) builders.fitConfusion(echarts, panel, themeObj, w, h);
 		layout.prepareLabels(panel);
 		const option = panel.option;

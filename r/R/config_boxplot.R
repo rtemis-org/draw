@@ -35,10 +35,12 @@
 #' @param palette Optional Character: Box colors, overriding the theme palette
 #'   for this chart. `NULL` uses the theme palette.
 #' @param fill_alpha Numeric `[0, 1]`: Box fill opacity.
-#' @param xlab,ylab Optional Character: Axis labels. `""` draws no label.
+#' @param xlab,ylab Optional Character: Axis labels. `NULL` names the value axis
+#'   after the column of `x` where there is one alone and the group levels are
+#'   the categories, and draws no other label. `""` draws no label.
 #' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer
 #'   `[0, Inf)`: Plot margins in pixels.
-#' @inheritParams draw_line caption category_label_angle legend_position legend_placement legend_title
+#' @inheritParams draw_line caption category_label_angle legend_position legend_placement legend_orientation legend_title show_x_grid show_y_grid
 #' @inheritParams ChartConfig
 #'
 #' @return `BoxplotConfig` object.
@@ -54,6 +56,7 @@ BoxplotConfig <- new_class(
   package = "rtemis.draw",
   properties = c(
     legend_properties(),
+    gridline_properties(),
     caption_properties(),
     category_label_properties(),
     list(
@@ -93,7 +96,7 @@ BoxplotConfig <- new_class(
         NULL,
         nullable = TRUE,
         exclusive_min = 0,
-        description = "Gaussian density bandwidth; unset uses bw.nrd0."
+        description = "Gaussian density bandwidth. Unset uses Silverman's rule of thumb."
       ),
       adjust = prop_number(
         1,
@@ -222,37 +225,57 @@ BoxplotConfig <- new_class(
         NULL,
         min_length = 0L,
         nullable = TRUE,
-        description = "X axis label. An empty string draws no label."
+        description = paste(
+          "X axis label. Unset, a horizontal chart of one column whose group",
+          "levels are the categories names the axis after the column, and any",
+          "other chart draws no label. An empty string draws no label."
+        )
       ),
       ylab = prop_string(
         NULL,
         min_length = 0L,
         nullable = TRUE,
-        description = "Y axis label. An empty string draws no label."
+        description = paste(
+          "Y axis label. Unset, a vertical chart of one column whose group",
+          "levels are the categories names the axis after the column, and any",
+          "other chart draws no label. An empty string draws no label."
+        )
       ),
       margin_top = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Top margin in pixels."
+        description = paste(
+          "Top margin in pixels. Unset leaves room for the title, labels, and",
+          "legend at that side."
+        )
       ),
       margin_right = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Right margin in pixels."
+        description = paste(
+          "Right margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       ),
       margin_bottom = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Bottom margin in pixels."
+        description = paste(
+          "Bottom margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       ),
       margin_left = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Left margin in pixels."
+        description = paste(
+          "Left margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       )
     )
   )
@@ -320,9 +343,12 @@ setup_BoxplotConfig <- function(
   dat_path = NULL,
   origin = NULL,
   writer = NULL,
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
+  show_x_grid = NULL,
+  show_y_grid = NULL,
   geometry = "box",
   bandwidth = NULL,
   adjust = 1,
@@ -385,7 +411,10 @@ setup_BoxplotConfig <- function(
     dat_path = dat_path,
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title,
+    show_x_grid = show_x_grid,
+    show_y_grid = show_y_grid,
     origin = origin,
     writer = writer
   )
@@ -395,8 +424,7 @@ setup_BoxplotConfig <- function(
 # %% resolve.BoxplotConfig ----
 # The box labels are the bound column names, which the builder already derives
 # from the named list it is handed -- so nothing is resolved here beyond
-# recording that. Axis labels are not derived: a boxplot's category axis is the
-# box names and its value axis has no single bound column to name it.
+# recording that. The builder names the axes.
 method(resolve, BoxplotConfig) <- function(config, data = NULL, ...) {
   config
 }
@@ -457,7 +485,10 @@ method(compile, BoxplotConfig) <- function(
     ylim = config@ylim,
     legend_position = config@legend_position,
     legend_placement = config@legend_placement,
-    legend_title = config@legend_title
+    legend_orientation = config@legend_orientation,
+    legend_title = config@legend_title,
+    show_x_grid = config@show_x_grid,
+    show_y_grid = config@show_y_grid
   )
 }
 

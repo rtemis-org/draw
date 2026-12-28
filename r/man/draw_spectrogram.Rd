@@ -21,9 +21,9 @@ draw_spectrogram(
   time_range = NULL,
   time_unit = "s",
   colormap = "magma",
-  colormap_reverse = FALSE,
+  reverse_colormap = FALSE,
   n_colors = 256L,
-  zlim = NULL,
+  value_limits = NULL,
   show_colorbar = TRUE,
   colorbar_title = NULL,
   title = NULL,
@@ -38,8 +38,11 @@ draw_spectrogram(
   verbosity = 1L,
   legend_position = "right",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
-  caption = NULL
+  caption = NULL,
+  colormap_reverse = NULL,
+  zlim = NULL
 )
 }
 \arguments{
@@ -99,17 +102,18 @@ e.g. \code{c(20, 8000)}. Applied after STFT computation.}
 
 \item{colormap}{Character: Color palette. Accepts the name of a colormap of
 \pkg{viridisLite} (\code{"magma"} (default), \code{"inferno"}, \code{"plasma"},
-\code{"viridis"}, \code{"cividis"}, \code{"mako"}, \code{"rocket"}, \code{"turbo"}), \code{"diverging"}
+\code{"viridis"}, \code{"cividis"}, \code{"mako"}, \code{"rocket"}, \code{"turbo"}), \code{"theme"}
 for a negative-background-positive scale in the theme's sign colors
 (suitable for signed data such as EEG/MEG amplitudes), or a character vector of >= 2 hex colors for a
-custom ramp.}
+custom ramp. \code{"diverging"} is the deprecated name of \code{"theme"}, which the
+next release removes.}
 
-\item{colormap_reverse}{Logical: Reverse the colormap direction.}
+\item{reverse_colormap}{Logical: Reverse the colormap direction.}
 
 \item{n_colors}{Integer \verb{[2, Inf)}: Number of discrete colors in the
 generated palette.}
 
-\item{zlim}{Optional Numeric[2]: Color-scale limits after all
+\item{value_limits}{Optional Numeric[2]: Color-scale limits after all
 transformations (dB clipping, unit conversion). Defaults to the data range.}
 
 \item{show_colorbar}{Logical: Show the continuous visual-map colorbar.}
@@ -147,21 +151,36 @@ large-spectrogram performance advisory.}
 
 \item{legend_position}{Character \{"top", "bottom", "left", "right",
 "top-left", "top-right", "bottom-left", "bottom-right"\}: Legend anchor.
-Top/bottom anchors use horizontal rows; left/right anchors use a vertical
-column. Corner anchors align within the top or bottom row.}
+Corner anchors align the legend with a side of the plotting area, above or
+below the plot, and the color and size keys of \code{draw_scatter()} stand
+beside it there. \code{legend_coordinates} of the theme places the legend
+anywhere on the chart instead.}
 
 \item{legend_placement}{Character \{"outside", "inside"\}: Relation to the
 plotting area. Outside placement reserves space for the complete legend;
 inside placement overlays the data. Neither setting adds a missing legend.}
 
+\item{legend_orientation}{Optional Character \{"horizontal", "vertical"\}:
+Entries of the legend in rows (\code{"horizontal"}) or in one column
+(\code{"vertical"}), and the direction of a color scale's bar. \code{NULL} follows
+\code{legend_position}: vertical at the left or right, horizontal elsewhere.
+A column above or below the plot takes at most a third of the chart's
+height.}
+
 \item{legend_title}{Optional Character: Title drawn with the legend or
-colorbar: above left/right legends and vertical colorbars, before the
-first row of top/bottom legends and horizontal colorbars. \code{NULL} draws no
+colorbar: above vertical legends and colorbars, before the first row of
+horizontal legends and colorbars. \code{NULL} draws no
 title. A title does not add a missing legend.}
 
 \item{caption}{Optional Character: Text drawn below the plot, at the left, in
 the subtitle color and size of the theme. It wraps to the width of the
 chart, and the bottom margin grows by its height. \code{NULL} draws none.}
+
+\item{colormap_reverse}{Deprecated Logical: Old name of \code{reverse_colormap},
+which the next release removes.}
+
+\item{zlim}{Deprecated Numeric: Old name of \code{value_limits}, which the next
+release removes.}
 }
 \value{
 htmlwidget

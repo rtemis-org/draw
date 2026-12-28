@@ -14,14 +14,14 @@ SankeyConfig(
   source = "source",
   target = "target",
   value = "value",
-  orient = "horizontal",
+  orientation = "horizontal",
   node_align = NULL,
   node_width = NULL,
   node_gap = NULL,
   palette = NULL,
   link_color = "gradient",
   link_opacity = 0.2,
-  label_font_size = 12,
+  label_font_size = 14,
   margin_top = NULL,
   margin_right = NULL,
   margin_bottom = NULL,
@@ -55,7 +55,7 @@ theme. Absent on an authored config.}
 
 \item{value}{Character: Column holding each link's magnitude.}
 
-\item{orient}{Character \{"horizontal", "vertical"\}: Layout direction.}
+\item{orientation}{Character \{"horizontal", "vertical"\}: Layout direction.}
 
 \item{node_align}{Optional Character \{"left", "right", "justify"\}: How nodes
 are aligned along the flow.}

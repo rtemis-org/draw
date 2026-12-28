@@ -1,8 +1,12 @@
+import { DENSITY_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { tooltipValue } from "../../shared/format.ts";
+import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
+import { type AxisNames, axisName, onlyColumn } from "../../shared/labels.ts";
 import { axisZoom, cartesianGrid, type MarginMembers } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
-import { extent } from "../../shared/limits.ts";
+import { extent, type LimitMembers, limitRange, memberLimits } from "../../shared/limits.ts";
 import { ridgeOption } from "../../shared/ridge.ts";
 import { asArray, type ColumnNames } from "../../shared/source.ts";
 import type { BandwidthRule, DensityKernel } from "./kde.ts";
@@ -14,7 +18,12 @@ import type { BandwidthRule, DensityKernel } from "./kde.ts";
  * `kernel`, `adjust`) are applied by the host, which computes
  * {@link DensityData}.
  */
-export interface DensityChartConfig extends CaptionMember, MarginMembers, LegendMembers {
+export interface DensityChartConfig
+  extends CaptionMember,
+    MarginMembers,
+    GridlineMembers,
+    LegendMembers,
+    LimitMembers {
   readonly type?: "density";
   /** Columns to estimate; each is a sample, split by `group`. */
   readonly x?: ColumnNames | null;
@@ -42,49 +51,16 @@ export interface DensityChartConfig extends CaptionMember, MarginMembers, Legend
   readonly na_rm?: boolean;
   /** Series colors; unset uses the theme palette. */
   readonly palette?: ColumnNames | null;
-  /** Bottom axis name; unset or empty draws none. */
+  /** Bottom axis name; unset, from {@link densityAxisNames}; an empty string draws none. */
   readonly xlab?: string | null;
-  /** Left axis name; unset or empty draws none. */
+  /** Left axis name; unset, from {@link densityAxisNames}; an empty string draws none. */
   readonly ylab?: string | null;
   /** Chart title. */
   readonly title?: string | null;
 }
 
 /** Every member of {@link DensityChartConfig}, checked against `chart/density/v1`. */
-export const DENSITY_CHART_CONFIG_MEMBERS = Object.freeze([
-  "type",
-  "x",
-  "group",
-  "mode",
-  "order",
-  "zoom",
-  "n",
-  "bw",
-  "bandwidth",
-  "kernel",
-  "adjust",
-  "fill_alpha",
-  "na_rm",
-  "palette",
-  "xlab",
-  "ylab",
-  "title",
-  "caption",
-  "margin_top",
-  "margin_right",
-  "margin_bottom",
-  "margin_left",
-  "legend_position",
-  "legend_placement",
-  "legend_title",
-] as const satisfies readonly (keyof DensityChartConfig)[]);
-
-type MissingMember = Exclude<
-  keyof DensityChartConfig,
-  (typeof DENSITY_CHART_CONFIG_MEMBERS)[number]
->;
-const _everyMember: MissingMember extends never ? true : never = true;
-void _everyMember;
+export const DENSITY_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(DENSITY_DEFAULTS);
 
 /** The density curve of one sample: one `x` column, or one column within one group level. */
 export interface DensitySample {
@@ -115,8 +91,16 @@ export interface DensityAppearance {
   readonly animation?: boolean;
 }
 
-/** The value axis name a host derives for a density chart when the author sets none. */
-export const DENSITY_VALUE_LABEL = "Density";
+/**
+ * The axis names of a density chart. Unset, the x axis is named after the `x`
+ * column where there is one alone, and the value axis "Density".
+ */
+export function densityAxisNames(config: DensityChartConfig): AxisNames {
+  return {
+    x: axisName(config.xlab, onlyColumn(config.x)),
+    y: axisName(config.ylab, "Density"),
+  };
+}
 
 /**
  * Build the ECharts option of a density chart from host-computed curves and
@@ -143,15 +127,14 @@ export function buildDensityOption(
     symbol: "circle",
     name: names[i],
     showSymbol: false,
-    areaStyle: { opacity: config.fill_alpha ?? 0.25 },
+    areaStyle: { opacity: config.fill_alpha ?? DENSITY_DEFAULTS.fill_alpha },
     data: s.x.map((x, j) => [x, s.y[j]]),
   }));
   const xs = samples.flatMap((s) => s.x);
   const ys = samples.flatMap((s) => s.y);
   const palette = asArray(config.palette);
   const colors = palette.length > 0 ? palette : appearance.palette;
-  const xlab = config.xlab || null;
-  const ylab = config.ylab || null;
+  const { x: xlab, y: ylab } = densityAxisNames(config);
   const common = {
     ...titleAndCaption(config.title ? { text: config.title } : null, config),
     tooltip: { trigger: "axis", valueFormatter: tooltipValue },
@@ -159,15 +142,17 @@ export function buildDensityOption(
     ...(appearance.animation === undefined ? {} : { animation: appearance.animation }),
   };
 
-  if ((config.mode ?? "overlap") === "ridge" && samples.length > 1) {
+  if ((config.mode ?? DENSITY_DEFAULTS.mode) === "ridge" && samples.length > 1) {
     return ridgeOption({
       common,
       series,
       names,
-      x: extent(xs),
+      x: memberLimits(config.xlim, "xlim") ?? extent(xs),
       y: extent(ys, 0, 0),
+      ylim: memberLimits(config.ylim, "ylim"),
       xlab,
-      zoom: config.zoom ?? false,
+      zoom: config.zoom ?? DENSITY_DEFAULTS.zoom,
+      gridlines: config,
     });
   }
 
@@ -175,19 +160,24 @@ export function buildDensityOption(
     type: "value",
     scale: true,
     ...(xlab ? { name: xlab } : {}),
+    ...limitRange(config.xlim, "xlim"),
   };
   const yAxis: Record<string, unknown> = {
     type: "value",
     min: 0,
     ...(ylab ? { name: ylab } : {}),
+    ...limitRange(config.ylim, "ylim"),
   };
   const grid = cartesianGrid(config, Boolean(xlab || ylab));
-  const dataZoom = config.zoom ? axisZoom("x", grid, { filterMode: "none" }) : undefined;
+  const dataZoom =
+    (config.zoom ?? DENSITY_DEFAULTS.zoom)
+      ? axisZoom("x", grid, { filterMode: "none" })
+      : undefined;
   return {
     ...common,
     ...(samples.length > 1 ? { legend: { data: names } } : {}),
-    xAxis,
-    yAxis,
+    xAxis: withGridlines(xAxis, config.show_x_grid),
+    yAxis: withGridlines(yAxis, config.show_y_grid),
     grid,
     ...(dataZoom ? { dataZoom } : {}),
     series,

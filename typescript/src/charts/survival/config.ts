@@ -1,7 +1,10 @@
+import { SURVIVAL_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { channelsOf } from "../../shared/color.ts";
 import { ddSci, formatNumber } from "../../shared/format.ts";
-import { withAutoTop } from "../../shared/layout.ts";
+import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
+import { type MarginMembers, withAutoTop } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { progressive } from "../../shared/progressive.ts";
 import { asArray, type ColumnNames } from "../../shared/source.ts";
@@ -25,9 +28,14 @@ import { type RiskPayload, SURVIVAL_RISK } from "./renderers.ts";
 /**
  * An instance of the `chart/survival/v1` schema, written by rtemis.draw's
  * `SurvivalConfig` class. Every member is optional. The members that bind
- * columns are applied by the host, which computes {@link SurvivalData}.
+ * columns are applied by the host, which computes {@link SurvivalData}. The rows
+ * of `risk_table` set the bottom margin in place of `margin_bottom`.
  */
-export interface SurvivalChartConfig extends CaptionMember, LegendMembers {
+export interface SurvivalChartConfig
+  extends CaptionMember,
+    MarginMembers,
+    GridlineMembers,
+    LegendMembers {
   readonly type?: "survival";
   readonly time?: string;
   readonly survival?: string;
@@ -70,39 +78,7 @@ export interface SurvivalChartConfig extends CaptionMember, LegendMembers {
 }
 
 /** Every member of {@link SurvivalChartConfig}, checked against `chart/survival/v1`. */
-export const SURVIVAL_CHART_CONFIG_MEMBERS = Object.freeze([
-  "type",
-  "title",
-  "caption",
-  "legend_position",
-  "legend_placement",
-  "legend_title",
-  "time",
-  "survival",
-  "group",
-  "lower",
-  "upper",
-  "n_censor",
-  "n_risk",
-  "show_ci",
-  "show_censors",
-  "show_median",
-  "landmarks",
-  "risk_table",
-  "show_risk_names",
-  "ci_opacity",
-  "line_width",
-  "censor_size",
-  "digits",
-  "palette",
-  "legend",
-  "xlab",
-  "ylab",
-] as const satisfies readonly (keyof SurvivalChartConfig)[]);
-
-type Missing = Exclude<keyof SurvivalChartConfig, (typeof SURVIVAL_CHART_CONFIG_MEMBERS)[number]>;
-const _everyMember: Missing extends never ? true : never = true;
-void _everyMember;
+export const SURVIVAL_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(SURVIVAL_DEFAULTS);
 
 /**
  * One survival curve as the host recorded it, sorted by time with unique
@@ -227,7 +203,7 @@ export function buildSurvivalOption(
       throw new Error("A survival curve needs one survival value per time.");
     }
   }
-  const digits = config.digits ?? 3;
+  const digits = config.digits ?? SURVIVAL_DEFAULTS.digits;
   const fmt = (v: number | null | undefined) => ddSci(v, digits);
   // Counts as recorded: whole numbers, or weighted sums such as 2.5.
   const count = (v: number | null | undefined) =>
@@ -265,7 +241,7 @@ export function buildSurvivalOption(
   ];
   const encode = { x: 0, y: 1, tooltip: [0, 2, 3, 4, 5, 6] };
   const series: Record<string, unknown>[] = [];
-  const showMedian = config.show_median ?? true;
+  const showMedian = config.show_median ?? SURVIVAL_DEFAULTS.show_median;
   const landmarks = [...new Set(asArray(config.landmarks))].sort((a, b) => a - b);
 
   curves.forEach((c, i) => {
@@ -290,7 +266,7 @@ export function buildSurvivalOption(
       symbol: "circle",
       symbolSize: 6,
       clip: false,
-      lineStyle: { ...styled(color), width: config.line_width ?? 2 },
+      lineStyle: { ...styled(color), width: config.line_width ?? SURVIVAL_DEFAULTS.line_width },
       // Transparent symbols are the hover targets of each step.
       itemStyle: { ...styled(color), opacity: c.time.length === 1 ? 1 : 0 },
       emphasis: { itemStyle: { opacity: 1 } },
@@ -298,7 +274,7 @@ export function buildSurvivalOption(
       encode,
       z: 3,
     });
-    if ((config.show_ci ?? true) && c.lower && c.upper) {
+    if ((config.show_ci ?? SURVIVAL_DEFAULTS.show_ci) && c.lower && c.upper) {
       const lower = c.lower;
       const upper = c.upper;
       const known = c.time.map((_, j) => lower[j] != null && upper[j] != null);
@@ -328,13 +304,13 @@ export function buildSurvivalOption(
           lineStyle: { opacity: 0 },
           areaStyle: {
             ...styled(color),
-            opacity: band === "lower" ? 0 : (config.ci_opacity ?? 0.15),
+            opacity: band === "lower" ? 0 : (config.ci_opacity ?? SURVIVAL_DEFAULTS.ci_opacity),
           },
           z: 1,
         });
       }
     }
-    if ((config.show_censors ?? true) && c.n_censor) {
+    if ((config.show_censors ?? SURVIVAL_DEFAULTS.show_censors) && c.n_censor) {
       const censored = values.filter((_, j) => ((c.n_censor?.[j] as number) ?? 0) > 0);
       if (censored.length > 0) {
         series.push({
@@ -342,7 +318,7 @@ export function buildSurvivalOption(
           name,
           data: censored,
           symbol: "rect",
-          symbolSize: [1.5, config.censor_size ?? 8],
+          symbolSize: [1.5, config.censor_size ?? SURVIVAL_DEFAULTS.censor_size],
           clip: false,
           itemStyle: styled(color),
           dimensions,
@@ -456,17 +432,21 @@ export function buildSurvivalOption(
     });
   }
 
-  const risk = config.risk_table ? data.risk : null;
-  if (config.risk_table && !risk) {
+  const riskTable = config.risk_table ?? SURVIVAL_DEFAULTS.risk_table;
+  const risk = riskTable ? data.risk : null;
+  if (riskTable && !risk) {
     throw new Error("Supply risk records to draw the number-at-risk table.");
   }
-  const grid = withAutoTop({
-    left: GRID_LEFT,
-    right: 30,
-    top: config.title ? 50 : 25,
-    bottom: 60,
-    containLabel: false,
-  });
+  const grid = withAutoTop(
+    {
+      left: config.margin_left ?? GRID_LEFT,
+      right: config.margin_right ?? 30,
+      top: config.margin_top ?? (config.title ? 50 : 25),
+      bottom: config.margin_bottom ?? 60,
+      containLabel: false,
+    },
+    config.margin_top == null,
+  );
   if (risk) {
     if (
       risk.counts.length !== curves.length ||
@@ -492,7 +472,8 @@ export function buildSurvivalOption(
     // One row per curve, under the curve's name, so its legend entry hides
     // the row with the curve and the row takes the curve's color.
     const isNamed =
-      config.show_risk_names === true && (curves.length > 1 || curves[0]?.name != null);
+      (config.show_risk_names ?? SURVIVAL_DEFAULTS.show_risk_names) &&
+      (curves.length > 1 || curves[0]?.name != null);
     curves.forEach((_, i) => {
       const payload: RiskPayload = {
         ...base,
@@ -525,30 +506,38 @@ export function buildSurvivalOption(
     });
   }
 
-  const legendShown = (config.legend ?? true) && !(curves.length === 1 && curves[0]?.name == null);
+  const legendShown =
+    (config.legend ?? SURVIVAL_DEFAULTS.legend) &&
+    !(curves.length === 1 && curves[0]?.name == null);
   const riskTimes = risk ? [...risk.time] : null;
   return layoutSurvivalRisk({
     ...titleAndCaption(config.title ? { text: config.title } : null, config),
     grid,
-    xAxis: {
-      type: "value",
-      min: domain[0],
-      max: domain[1],
-      name: config.xlab ?? "Time",
-      nameGap: 30,
-      // With the strip, the axis labels exactly the risk times.
-      ...(riskTimes
-        ? { axisLabel: { customValues: riskTimes }, axisTick: { customValues: riskTimes } }
-        : {}),
-    },
-    yAxis: {
-      type: "value",
-      min: 0,
-      max: 1,
-      name: config.ylab ?? "Survival probability",
-      nameGap: Y_NAME_GAP,
-      axisLabel: { formatter: probabilityLabel },
-    },
+    xAxis: withGridlines(
+      {
+        type: "value",
+        min: domain[0],
+        max: domain[1],
+        name: config.xlab ?? SURVIVAL_DEFAULTS.xlab,
+        nameGap: 30,
+        // With the strip, the axis labels exactly the risk times.
+        ...(riskTimes
+          ? { axisLabel: { customValues: riskTimes }, axisTick: { customValues: riskTimes } }
+          : {}),
+      },
+      config.show_x_grid,
+    ),
+    yAxis: withGridlines(
+      {
+        type: "value",
+        min: 0,
+        max: 1,
+        name: config.ylab ?? SURVIVAL_DEFAULTS.ylab,
+        nameGap: Y_NAME_GAP,
+        axisLabel: { formatter: probabilityLabel },
+      },
+      config.show_y_grid,
+    ),
     legend: {
       show: legendShown,
       data: names,

@@ -57,6 +57,9 @@
 #'   width. It has no effect with `risk_table = FALSE`.
 #' @param ci_opacity Numeric `[0, 1]`: Confidence band opacity.
 #' @param censor_size Numeric `(0, Inf)`: Censor tick height in pixels.
+#' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer
+#'   `[0, Inf)`: Plot margins in pixels. With `risk_table`, the rows of the
+#'   table set the bottom margin.
 #' @inheritParams ROCConfig
 #' @inheritParams ChartConfig
 #' @return A `SurvivalConfig` object.
@@ -70,7 +73,14 @@ SurvivalConfig <- new_class(
   package = "rtemis.draw",
   properties = c(
     legend_properties(),
+    gridline_properties(),
     caption_properties(),
+    ScatterConfig@properties[c(
+      "margin_top",
+      "margin_right",
+      "margin_bottom",
+      "margin_left"
+    )],
     list(
       type = prop_chart_type("survival"),
       time = prop_string(
@@ -229,14 +239,21 @@ setup_SurvivalConfig <- function(
   legend = TRUE,
   xlab = "Time",
   ylab = "Survival probability",
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
+  show_x_grid = NULL,
+  show_y_grid = NULL,
   title = NULL,
   dat_path = NULL,
   origin = NULL,
   writer = NULL,
-  caption = NULL
+  caption = NULL,
+  margin_top = NULL,
+  margin_right = NULL,
+  margin_bottom = NULL,
+  margin_left = NULL
 ) {
   clean_integer_args(SurvivalConfig)
   origin <- origin %||% chart_origin(match.call(), SURVIVAL_ORIGIN_NAMES)
@@ -264,9 +281,16 @@ setup_SurvivalConfig <- function(
     ylab = ylab,
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title,
+    show_x_grid = show_x_grid,
+    show_y_grid = show_y_grid,
     title = title,
     caption = caption,
+    margin_top = margin_top,
+    margin_right = margin_right,
+    margin_bottom = margin_bottom,
+    margin_left = margin_left,
     dat_path = dat_path,
     origin = origin,
     writer = writer

@@ -1,6 +1,10 @@
+import { BAR_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { type CategoryLabelMember, categoryLabels } from "../../shared/category.ts";
 import { tooltipValue } from "../../shared/format.ts";
+import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
+import { type AxisNames, axisName, valueLabel } from "../../shared/labels.ts";
 import { axisZoom, cartesianGrid, type MarginMembers } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import {
@@ -23,6 +27,7 @@ export interface BarChartConfig
   extends CaptionMember,
     CategoryLabelMember,
     MarginMembers,
+    GridlineMembers,
     LegendMembers {
   readonly type?: "bar";
   /** Column holding the categories. */
@@ -55,9 +60,9 @@ export interface BarChartConfig
   readonly palette?: ColumnNames | null;
   /** Value axis limits, `[min, max]`; unset fits the data. */
   readonly ylim?: readonly [number, number] | null;
-  /** Bottom axis name; unset draws none. */
+  /** Bottom axis name; unset, from {@link barAxisNames}; an empty string draws none. */
   readonly xlab?: string | null;
-  /** Left axis name; unset draws none. */
+  /** Left axis name; unset, from {@link barAxisNames}; an empty string draws none. */
   readonly ylab?: string | null;
   /** Chart title. */
   readonly title?: string | null;
@@ -70,36 +75,20 @@ export interface BarAppearance {
 }
 
 /** Every member of {@link BarChartConfig}, checked against `chart/bar/v1`. */
-export const BAR_CHART_CONFIG_MEMBERS = Object.freeze([
-  "type",
-  "x",
-  "y",
-  "group",
-  "aggregate",
-  "order",
-  "stack",
-  "horizontal",
-  "zoom",
-  "bar_width",
-  "palette",
-  "ylim",
-  "xlab",
-  "ylab",
-  "title",
-  "caption",
-  "category_label_angle",
-  "margin_top",
-  "margin_right",
-  "margin_bottom",
-  "margin_left",
-  "legend_position",
-  "legend_placement",
-  "legend_title",
-] as const satisfies readonly (keyof BarChartConfig)[]);
+export const BAR_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(BAR_DEFAULTS);
 
-type MissingMember = Exclude<keyof BarChartConfig, (typeof BAR_CHART_CONFIG_MEMBERS)[number]>;
-const _everyMember: MissingMember extends never ? true : never = true;
-void _everyMember;
+/**
+ * The axis names of a bar chart. Unset, the category axis is named after the
+ * `x` column and the value axis after its measure, {@link valueLabel}.
+ */
+export function barAxisNames(config: BarChartConfig): AxisNames {
+  const measure = valueLabel(config);
+  const horizontal = config.horizontal ?? BAR_DEFAULTS.horizontal;
+  return {
+    x: axisName(config.xlab, horizontal ? measure : config.x),
+    y: axisName(config.ylab, horizontal ? config.x : measure),
+  };
+}
 
 interface BarSeries {
   readonly name: string;
@@ -133,7 +122,7 @@ export function buildBarOption(
   );
   const kept = <T>(values: readonly unknown[]) => rows.map((row) => values[row] as T);
   const xs = kept<string>(allX);
-  const aggregate = config.aggregate ?? "none";
+  const aggregate = config.aggregate ?? BAR_DEFAULTS.aggregate;
   const counting = yColumns.length === 0;
   if (counting && aggregate !== "none") {
     throw new Error(
@@ -186,12 +175,12 @@ export function buildBarOption(
     series = measures.map((y) => ({ name: y as string, data: valuesOf(y) }));
   }
 
-  const permutation = order(categories, series, config.order ?? "input");
+  const permutation = order(categories, series, config.order ?? BAR_DEFAULTS.order);
   categories = permutation.map((i) => categories[i] as string);
   series = series.map((s) => ({ ...s, data: permutation.map((i) => s.data[i] ?? null) }));
 
   const palette = asArray(config.palette);
-  const stack = config.stack ? "total" : undefined;
+  const stack = (config.stack ?? BAR_DEFAULTS.stack) ? "total" : undefined;
   const barWidth = typeof config.bar_width === "number" ? config.bar_width : undefined;
   const builtSeries = series.map((s, i) => {
     const single = series.length === 1;
@@ -212,7 +201,7 @@ export function buildBarOption(
     };
   });
 
-  const horizontal = config.horizontal ?? false;
+  const horizontal = config.horizontal ?? BAR_DEFAULTS.horizontal;
   // A horizontal chart lists its categories top to bottom, in reading order.
   const category: Record<string, unknown> = {
     type: "category",
@@ -226,18 +215,20 @@ export function buildBarOption(
   };
   const xAxis = horizontal ? value : category;
   const yAxis = horizontal ? category : value;
-  if (config.xlab) Object.assign(xAxis, { name: config.xlab });
-  if (config.ylab) Object.assign(yAxis, { name: config.ylab });
+  const names = barAxisNames(config);
+  if (names.x) Object.assign(xAxis, { name: names.x });
+  if (names.y) Object.assign(yAxis, { name: names.y });
 
-  const grid = cartesianGrid(config, Boolean(config.xlab || config.ylab));
-  const dataZoom = config.zoom ? axisZoom(horizontal ? "y" : "x", grid) : undefined;
+  const grid = cartesianGrid(config, Boolean(names.x || names.y));
+  const dataZoom =
+    (config.zoom ?? BAR_DEFAULTS.zoom) ? axisZoom(horizontal ? "y" : "x", grid) : undefined;
 
   return {
     ...titleAndCaption(config.title ? { text: config.title } : null, config),
     tooltip: { trigger: "axis", valueFormatter: tooltipValue },
     ...(series.length > 1 ? { legend: { data: series.map((s) => s.name) } } : {}),
-    xAxis,
-    yAxis,
+    xAxis: withGridlines(xAxis, config.show_x_grid),
+    yAxis: withGridlines(yAxis, config.show_y_grid),
     grid,
     ...(dataZoom ? { dataZoom } : {}),
     series: builtSeries,

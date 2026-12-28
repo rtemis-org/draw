@@ -219,6 +219,7 @@ save_drawing <- function(widget, filename, width = NULL, height = NULL) {
     aspect = payload[["aspect"]],
     legend_position = payload[["legendPosition"]],
     legend_placement = payload[["legendPlacement"]],
+    legend_orientation = payload[["legendOrientation"]],
     confusion = payload[["confusion"]],
     meta = payload[intersect(
       names(payload),
@@ -473,6 +474,7 @@ method(strip_js, class_any) <- function(
 #' @param aspect Optional List: Fixed-ratio render metadata for a single chart.
 #' @param legend_position Optional Character: Legend edge or corner.
 #' @param legend_placement Optional Character: Outside or inside placement.
+#' @param legend_orientation Optional Character: Entries in rows or in a column.
 #' @param confusion Optional List: Theme and square-cell constraints for confusion plots.
 #' @param meta Optional List: Declarative heatmap geometry and palette hints shared
 #'   with the browser renderer.
@@ -492,6 +494,7 @@ save_svg_ssr <- function(
   aspect = NULL,
   legend_position = NULL,
   legend_placement = NULL,
+  legend_orientation = NULL,
   confusion = NULL,
   meta = NULL,
   backend = NULL,
@@ -519,6 +522,7 @@ save_svg_ssr <- function(
       aspect = aspect,
       legendPosition = legend_position,
       legendPlacement = legend_placement,
+      legendOrientation = legend_orientation,
       confusion = confusion,
       theme = theme,
       width = width,

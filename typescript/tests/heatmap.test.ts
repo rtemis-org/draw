@@ -485,12 +485,12 @@ describe("the decimals without value_digits", () => {
     ];
     expect(written(values)).toEqual(counts);
     expect(written(values, { value_digits: null })).toEqual(counts);
-    expect(written(values, { zlim: [0, 20] })).toEqual(counts);
+    expect(written(values, { value_limits: [0, 20] })).toEqual(counts);
   });
 
   it("are two with a fraction in a value or a limit, and the number that the config sets", () => {
     expect(written([[12, 0.5]]).cells).toEqual(["12.00", "0.50"]);
-    expect(written([[12, 0]], { zlim: [-0.5, 12] })).toMatchObject({
+    expect(written([[12, 0]], { value_limits: [-0.5, 12] })).toMatchObject({
       cells: ["12.00", "0.00"],
       precision: 2,
     });
@@ -514,7 +514,7 @@ describe("the labels and values of a heatmap at the size of its surface", () => 
     config: HeatmapChartConfig = {},
     { bounded = true, source = data } = {},
   ) => {
-    const members = { show_values: true, zlim: [-1, 1], ...config };
+    const members = { show_values: true, value_limits: [-1, 1], ...config };
     const option = { ...buildHeatmapOption(source, members), animation: false };
     const chart = echarts.init(null, null, {
       renderer: "svg",
@@ -565,7 +565,7 @@ describe("the labels and values of a heatmap at the size of its surface", () => 
   });
 
   it("keeps a horizontal color scale and its title on a narrow surface", () => {
-    const config = { zlim: [-1, 1] as [number, number], square_cells: true };
+    const config = { value_limits: [-1, 1] as [number, number], square_cells: true };
     const option = { ...buildHeatmapOption(data, config), animation: false };
     for (const width of [240, 560]) {
       for (const position of ["top", "top-right", "bottom-left"]) {

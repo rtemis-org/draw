@@ -1,7 +1,10 @@
+import { PAIRS_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import { escapeHtml, formatNumber } from "../../shared/format.ts";
+import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
 import { DEFAULT_MARGIN, type MarginMembers, withAutoTop } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
-import { type AxisLimits, calcLimits, DEFAULT_PAD } from "../../shared/limits.ts";
+import { type AxisLimits, calcLimits } from "../../shared/limits.ts";
 import { progressive } from "../../shared/progressive.ts";
 import {
   asArray,
@@ -23,7 +26,7 @@ import { autoAlpha } from "../scatter/config.ts";
  * `PairsConfig` class. Every member is optional. `cor_method` is applied by
  * the host, which computes {@link PairsData}.
  */
-export interface PairsChartConfig extends MarginMembers, LegendMembers {
+export interface PairsChartConfig extends MarginMembers, GridlineMembers, LegendMembers {
   readonly type?: "pairs";
   /** Columns to draw, one row and one column of cells each, in order. */
   readonly variables?: ColumnNames | null;
@@ -46,29 +49,7 @@ export interface PairsChartConfig extends MarginMembers, LegendMembers {
 }
 
 /** Every member of {@link PairsChartConfig}, checked against `chart/pairs/v1`. */
-export const PAIRS_CHART_CONFIG_MEMBERS = Object.freeze([
-  "type",
-  "variables",
-  "group",
-  "upper_panel",
-  "cor_method",
-  "point_size",
-  "point_alpha",
-  "palette",
-  "pad",
-  "title",
-  "margin_top",
-  "margin_right",
-  "margin_bottom",
-  "margin_left",
-  "legend_position",
-  "legend_placement",
-  "legend_title",
-] as const satisfies readonly (keyof PairsChartConfig)[]);
-
-type MissingMember = Exclude<keyof PairsChartConfig, (typeof PAIRS_CHART_CONFIG_MEMBERS)[number]>;
-const _everyMember: MissingMember extends never ? true : never = true;
-void _everyMember;
+export const PAIRS_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(PAIRS_DEFAULTS);
 
 /** A correlation coefficient. */
 export type CorrelationMethod = "pearson" | "spearman" | "kendall";
@@ -143,7 +124,7 @@ export interface PairsAppearance {
 }
 
 /** Default symbol diameter in pixels. */
-export const DEFAULT_PAIRS_POINT_SIZE = 3;
+export const DEFAULT_PAIRS_POINT_SIZE: number = PAIRS_DEFAULTS.point_size;
 
 /** Pixels between neighboring cells. */
 export const PAIRS_CELL_GAP = 10;
@@ -214,7 +195,7 @@ export function buildPairsOption(
   if (k < 2) {
     throw new Error("A pairs chart needs `variables` set to two or more columns.");
   }
-  const mirror = config.upper_panel === "mirror";
+  const mirror = (config.upper_panel ?? PAIRS_DEFAULTS.upper_panel) === "mirror";
   const columns = variables.map((name) => column(data.columns, name, "variables"));
   const levels = variables.map((name) => levelsOf(data, name) ?? null);
   // A categorical variable's values are the indices of its categories.
@@ -246,8 +227,8 @@ export function buildPairsOption(
   );
   const drawn = rowsOf.reduce((sum, rows) => sum + rows.length, 0);
   const alpha = config.point_alpha ?? autoAlpha(drawn);
-  const size = config.point_size ?? DEFAULT_PAIRS_POINT_SIZE;
-  const pad = config.pad ?? DEFAULT_PAD;
+  const size = config.point_size ?? PAIRS_DEFAULTS.point_size;
+  const pad = config.pad ?? PAIRS_DEFAULTS.pad;
   // Boxplots hold the rows without a group too.
   const everyRow = levels.some((l) => l !== null);
   const limits = values.map((v, i) =>
@@ -286,9 +267,12 @@ export function buildPairsOption(
     position: "bottom" | "left" | "right",
   ) => {
     const categories = levels[i];
-    return categories
-      ? categoryAxis(index, categories, outer, position)
-      : valueAxis(index, limits[i] ?? null, outer, position);
+    return withGridlines(
+      categories
+        ? categoryAxis(index, categories, outer, position)
+        : valueAxis(index, limits[i] ?? null, outer, position),
+      position === "bottom" ? config.show_x_grid : config.show_y_grid,
+    );
   };
 
   const numeric = levels.filter((l) => l === null).length;

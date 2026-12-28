@@ -198,7 +198,7 @@ test_that("heatmap and spectrogram scales fade to the theme's background", {
       m,
       cluster_rows = FALSE,
       cluster_cols = FALSE,
-      zlim = c(-1, 1)
+      value_limits = c(-1, 1)
     )
     expect_identical(midpoint(scale(w, FALSE)), "#FFFFFF")
     expect_identical(midpoint(scale(w, TRUE)), "#181818")
@@ -209,7 +209,7 @@ test_that("heatmap and spectrogram scales fade to the theme's background", {
       m,
       cluster_rows = FALSE,
       cluster_cols = FALSE,
-      zlim = c(-1, 1),
+      value_limits = c(-1, 1),
       theme = Theme(bg_color = "#202830")
     )
     expect_identical(midpoint(scale(w, FALSE)), "#202830")
@@ -218,7 +218,7 @@ test_that("heatmap and spectrogram scales fade to the theme's background", {
 
   if (node_tests_enabled()) {
     pal <- toupper(scale(
-      draw_spectrogram(m, db = FALSE, colormap = "diverging", n_colors = 11L),
+      draw_spectrogram(m, db = FALSE, colormap = "theme", n_colors = 11L),
       FALSE
     ))
     expect_identical(pal[[1L]], SIGN_COLORS[["negative"]])
@@ -226,7 +226,7 @@ test_that("heatmap and spectrogram scales fade to the theme's background", {
     w <- draw_spectrogram(
       m,
       db = FALSE,
-      colormap = "diverging",
+      colormap = "theme",
       n_colors = 11L,
       theme = custom_theme(bg_color = "#202830")
     )

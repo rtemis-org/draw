@@ -32,9 +32,45 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * **A missing `label` or `group` in `draw_gantt()`, or a missing `source` or `target` in `draw_sankey()`.** Leave the row out, or name the category: `tasks$group[is.na(tasks$group)] <- "Unknown"`.
 
-* **A value that is no color,** such as `palette = "Dark 3"` or `colormap = "viridis"`. Write the colors of a scheme: `colormap = hcl.colors(9, "viridis")`. A browser has no color for such a value. `draw_spectrogram()` takes the name of its schemes.
+* **A value that is no color,** such as `palette = "Dark 3"` or `colormap = "Blues 3"`. Write the colors of a scheme: `colormap = hcl.colors(9, "Blues 3")`. A browser has no color for such a value. A `colormap` takes the names of eight schemes, such as `"viridis"`.
+
+## Arguments with a new name
+
+Each old name still works in this release, with a warning that states the new one. The next release removes the old names.
+
+* `draw_heatmap()` and `setup_HeatmapConfig()` take `legend_orientation` for `colorbar_orient`. For `colorbar_orient = "horizontal"`, give `legend_orientation = "horizontal"` and `legend_position = "bottom"`, which draws the color scale below the cells.
+
+* `draw_spectrogram()` and `setup_SpectrogramConfig()` take `reverse_colormap` for `colormap_reverse`, and `colormap = "theme"` for `colormap = "diverging"`.
+
+* `draw_heatmap()`, `setup_HeatmapConfig()`, `draw_spectrogram()`, and `setup_SpectrogramConfig()` take `value_limits` for `zlim`, the limits of the color scale. `zlim` of `draw_scatter3d()` stays: it sets the limits of the z axis.
+
+* `draw_sankey()` and `setup_SankeyConfig()` take `orientation` for `orient`.
+
+* `theme_light()` and `theme_dark()` take `palette` for `color`.
 
 ## Changes
+
+* The text of a chart is 14 pixels by default, and the title 17; it was 12 and 14. `theme_light(base_font_size = 12)` draws the earlier sizes. The labels of `draw_sankey()` and the cells of `draw_confusion()` are 14 pixels as well, by `label_font_size` and `font_size`.
+
+* `legend_position` is `"top-right"` by default, so that a title at the left and the legend share one line; it was `"top"`, centered. The color and size keys of `draw_scatter()` stand at the right of the plot. A map's legend stays at the bottom right, and the color scale of a heatmap or a spectrogram at the right.
+
+* `node_color` of `draw_graph()` and `draw_network()` is `NULL` by default, which takes the first color of `palette` or of the theme. A network without communities ignored a `palette` and drew its nodes in teal.
+
+* `setup_TimeSeriesConfig()` draws the rolling mean by default, as `draw_ts()` does; `roll_fn = "none"` draws the observations alone. `draw_xt()` has the argument `roll_fn`, `"none"` by default, and draws what it drew.
+
+* `resolve()` leaves an unset `xlab`, `ylab`, or `y2lab` of a bar, line, scatter, time series, histogram, or density chart `NULL`, and a document of the config states no name. The chart draws the name that `resolve()` filled in. `y2lab = ""` draws no name of the right axis.
+
+* The tooltip of a scatter chart whose `xlab` or `ylab` is `""` names the value by its column; it wrote no name.
+
+* The labels of the comparisons in `draw_boxplot()` and of the zeitgeber times in `draw_ts()` follow the text size of the theme.
+
+* Every chart with `legend_position` gains `legend_orientation`: `"vertical"` stacks the entries of a legend in one column, also above or below the plot, and `"horizontal"` sets them in rows, also beside it. It sets the direction of a heatmap's or a spectrogram's color scale as well.
+
+* Every chart with axes but the heatmaps gains `show_x_grid` and `show_y_grid`, and `draw_scatter3d()` `show_z_grid` as well, which draw or hide the gridlines at the ticks of one axis. `NULL` follows the type of the axis: drawn for numbers, and not for categories or times.
+
+* `draw_density()`, `draw_histogram()`, `draw_ts()`, `draw_xt()`, and `draw_scatter3d()` take `xlim` and `ylim`, and `draw_scatter3d()` `zlim`. The time series functions and `draw_survival()` take the margins `margin_top`, `margin_right`, `margin_bottom`, and `margin_left`.
+
+* `colormap` of `draw_heatmap()` and of `draw_scatter()` takes the name of a scheme, as in `draw_spectrogram()`: `"magma"`, `"inferno"`, `"plasma"`, `"viridis"`, `"cividis"`, `"rocket"`, `"mako"`, or `"turbo"`. Both gain `reverse_colormap`.
 
 * The labels of the categories under bars, boxes, or a line are turned by 90 degrees where they do not all fit side by side, so every one is drawn down to 14 pixels a category; below that, labels are left out at even steps. `category_label_angle = 45` turns them by 45 degrees, down to 20 pixels. A bar or a line chart left out labels, and those of a box plot ran over each other. See "Category labels" in `?draw_bar`.
 
@@ -120,7 +156,17 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * Charts with a column named `toString`, `valueOf`, or another member of a JavaScript object stopped in the browser; they draw it as any other column.
 
-* A vertical Sankey diagram broke the words of a label over a node narrower than them, such as "Withdrew" over three lines; the gap between its nodes grows until the words fit, up to half of the diagram's width.
+* A vertical Sankey diagram broke the words of a label over a node narrower than them, such as "Withdrew" over three lines; the gap between its nodes grows until the words fit, up to half of the diagram's width. A label over a wide node broke before its last letter, as in "Screene" and "d", in the font of the theme.
+
+* A class name of a confusion matrix, or a label of a vertical Sankey diagram, broke within a word where it held a letter outside ASCII, such as "ü", or where the browser measured fonts slowly.
+
+* The title of `draw_network()` and `draw_graph()` crossed the nodes at the top of the network. The network starts below its title, also in an exported SVG file.
+
+* The web of `draw_radar()` shrinks where the name of an indicator would run into the title or the legend, or over the edge of a small chart.
+
+* A chart over dates labels its first or last date where it falls on a tick, such as "May" at May 1; the label was missing.
+
+* The name of the z axis of `draw_scatter3d()` wraps in the room beside the cube, where its beginning was cut off.
 
 * A row with a missing category drew a bar, a Sankey node, or a radar series named "null", counted with the text "NA" where the data held it. Bar and radar charts leave such a row out, as line charts and scatterplots do. For bar, radar, line, and scatter charts, for `draw_scatter3d()`, and for `draw_fit()`, a message gives the number of rows and the column without a value.
 
@@ -174,6 +220,10 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * The title of every chart stands at the top left, where it begins at the left edge of the plotting area, such as the y axis or the first cells of a heatmap. `title_position = "center"` or `"right"` of `theme_light()`, `theme_dark()`, and `Theme()` centers it on the plotting area or ends it at the right edge. `title_align_to = "chart"` aligns it with everything that the chart draws, from the name of the y axis to a legend beside the plot. A title wider than the plotting area moves outward to the edge of the chart. A title over a map, a network, a diagram, or a 3D scatter plot stands at the edge of the whole chart. Most charts centered their title, and that of a heatmap stood at the left edge of the cells.
 
+* `title_coordinates` and `legend_coordinates` of `theme_light()`, `theme_dark()`, and `Theme()` place the title and the legend anywhere on a chart. Each takes two numbers from 0 to 1, from the left and from the bottom: `theme_light(legend_coordinates = c(1, 0))` puts the legend in the bottom right corner. The title and the legend stay within the chart at every size and take no room from the plot. A color scale, or the keys of a scatter plot without a legend, moves in the same way.
+
+* The title of a 3D scatter plot in an exported SVG file follows `title_position` and the font settings of the theme, as the title in the browser does.
+
 * A color scale at the top or the bottom of a narrow chart stays within the chart, its title included. Its right end was cut off.
 
 * `draw_heatmap()` fills the cell of a missing value with gray and shows "NA" when the pointer is over it. The cell was blank, as a cell of 0 is on the default color scale. The cells that `triangle` leaves out stay blank.
@@ -212,7 +262,7 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * `theme_light()` and `theme_dark()` set `axis_label_gap` to 2/3 em, `axis_name_gap` to 0.625 em, and `axis_name_location` to `"middle"`: tick labels stay 8 pixels from the plot at the default 12-pixel text, and axis names sit 7.5 pixels clear of the tick labels.
 
-* `Theme` holds the tokens of a theme, which every backend reads: `scheme`, `font_family`, the text sizes, `font_weight`, `title_font_weight`, `palette`, `bg_color`, `fg_color`, the component colors, `grid_opacity`, `grid_style`, the sign colors, `axis_label_gap`, `axis_name_gap`, `axis_name_location`, `axis_line_show`, and `color_scale_font_size`, plus `echarts`, an ECharts theme patch. The `Theme()` arguments `color`, `background_color`, `text_style`, `title`, `legend`, `tooltip`, `data_zoom`, `line`, `radar`, `bar`, `pie`, `scatter`, and the four axis types are deprecated: `color` sets `palette`, `background_color` sets `bg_color`, and the others set keys of `echarts`, with a warning. Reading a removed property, such as `theme@background_color`, is an error; `theme@bg_color` holds the background. A list `theme` is deprecated. `to_list()` on a `Theme` returns the token document. `theme_light()` and `theme_dark()` keep their arguments and gain the new tokens and `echarts`.
+* `Theme` holds the tokens of a theme, which every backend reads: `scheme`, `font_family`, the text sizes, `font_weight`, `title_font_weight`, `palette`, `bg_color`, `fg_color`, the component colors, `grid_opacity`, `grid_style`, the sign colors, `axis_label_gap`, `axis_name_gap`, `axis_name_location`, `show_axis_lines`, and `colorbar_font_size`, plus `echarts`, an ECharts theme patch. The `Theme()` arguments `color`, `background_color`, `text_style`, `title`, `legend`, `tooltip`, `data_zoom`, `line`, `radar`, `bar`, `pie`, `scatter`, and the four axis types are deprecated: `color` sets `palette`, `background_color` sets `bg_color`, and the others set keys of `echarts`, with a warning. Reading a removed property, such as `theme@background_color`, is an error; `theme@bg_color` holds the background. A list `theme` is deprecated. `to_list()` on a `Theme` returns the token document. `theme_light()` and `theme_dark()` gain the new tokens and `echarts`.
 
 * `draw_pairs()` and `PairsConfig` draw every pair of the numeric and categorical columns of a data frame or matrix in one grid: scatterplots, boxplots, and count tables below the diagonal; densities and frequency bars on it; and associations above it (correlations by `cor_method`, the correlation ratio η, and Cramér's V), or the lower cells mirrored (`upper_panel = "mirror"`). An optional `group` colors the points, densities, and per-group correlations.
 
@@ -224,7 +274,7 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * `draw_line()` and `LineConfig` take the fit arguments of `draw_scatter()` and draw each fit dashed in its line's color, with `aggregate = "none"` and `area = FALSE`.
 
-* `draw_scatter()` gains `color`, `color_scale`, `colormap`, and `color_title`, a continuous color scale for one `y` column, and `point_size`; `size` sets each symbol's area in proportion to its value, the largest at five times `point_size` across, and adds a size key titled by `size_title`. The color scale and the size key sit beside the plot on the side `legend_position` names, or opposite a categorical legend; with a color scale, fits are gray. `ScatterConfig` `y` takes several columns.
+* `draw_scatter()` gains `color`, `color_scale_type`, `colormap`, and `color_title`, a continuous color scale for one `y` column, and `point_size`; `size` sets each symbol's area in proportion to its value, the largest at five times `point_size` across, and adds a size key titled by `size_title`. The color scale and the size key sit beside the plot on the side `legend_position` names, or opposite a categorical legend; with a color scale, fits are gray. `ScatterConfig` `y` takes several columns.
 
 * Fit legend entries write R-squared as `R²`.
 

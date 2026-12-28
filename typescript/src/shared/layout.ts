@@ -72,15 +72,12 @@ export function endMargin(height: number): number {
 }
 
 /**
- * The tick labels of a date axis: its ends, which are data limits rather than
- * ticks, stay unlabeled, and a label that would overlap another is left out.
+ * The tick labels of a date axis: a label that would overlap another is left
+ * out. ECharts labels an end of the axis, which is a limit of the data, only
+ * where it falls on a tick, such as the first day of a month.
  * `fitTimeTicks()` first gives the axis the ticks that its width holds.
  */
-export const TIME_AXIS_LABEL = Object.freeze({
-  showMinLabel: false,
-  showMaxLabel: false,
-  hideOverlap: true,
-});
+export const TIME_AXIS_LABEL = Object.freeze({ hideOverlap: true });
 
 /**
  * The glyphs of a horizontal axis's tick labels start this many em inside

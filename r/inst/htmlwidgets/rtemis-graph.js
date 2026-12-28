@@ -55,6 +55,25 @@ HTMLWidgets.widget({
       "font-weight:600;font-size:14px;display:none;";
     el.appendChild(titleEl);
 
+    // Puts the title at the side or the free place that the theme gives it. The
+    // network starts below a title at a side: 30px from the top, or lower where
+    // the title is taller, as in a narrow chart that breaks it into lines. One
+    // at a free place takes no room, as in the exported SVG.
+    let titleTheme = null;
+    const placeTitle = () => {
+      surface.style.top = "0";
+      if (titleEl.style.display === "none") return;
+      if (titleTheme.titlePlace) {
+        titleEl.style.textAlign = titleTheme.titlePosition;
+        window.RtemisVectorTheme.placeElement(titleEl, el, titleTheme.titlePlace);
+        return;
+      }
+      Object.assign(titleEl.style, {
+        inset: "10px 8px auto", width: "auto", lineHeight: "", textAlign: titleTheme.titlePosition,
+      });
+      surface.style.top = Math.max(30, titleEl.offsetTop + titleEl.offsetHeight) + "px";
+    };
+
     // `camera` restores the viewer's pan and zoom when re-rendering the same
     // graph in a new theme; a new payload starts from the default view.
     const renderGraph = (x, camera = null) => {
@@ -81,11 +100,12 @@ HTMLWidgets.widget({
       if (x.title) {
         titleEl.textContent = x.title;
         titleEl.style.color = theme.fg;
-        titleEl.style.textAlign = theme.titlePosition;
         titleEl.style.display = "block";
+        titleTheme = theme;
       } else {
         titleEl.style.display = "none";
       }
+      placeTitle();
 
       if (nodes.length === 0) {
         surface.innerHTML =
@@ -167,6 +187,7 @@ HTMLWidgets.widget({
       // so schedule a render explicitly after each resize.
       if (resizeObserver) resizeObserver.disconnect();
       resizeObserver = new ResizeObserver(() => {
+        placeTitle();
         if (sigma) {
           sigma.resize();
           sigma.scheduleRender();

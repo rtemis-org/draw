@@ -209,7 +209,7 @@ test_that("a heatmap writes whole numbers without decimals", {
   expect_equal(written(counts, value_digits = 2L)[[1L]][[1L]], "12.00")
   # One value or one limit with a fraction gives every number two decimals.
   expect_equal(written(replace(counts, 1L, 12.5))[[1L]][[4L]], "7.00")
-  expect_equal(written(counts, zlim = c(0, 12.5))[[2L]], 2)
+  expect_equal(written(counts, value_limits = c(0, 12.5))[[2L]], 2)
 })
 
 test_that("xlab and ylab name the axes of a heatmap", {
@@ -272,7 +272,7 @@ test_that("vertical heatmap colorbars stay centered on the plotted data", {
       cluster_cols = TRUE,
       dendro_col_side = "bottom"
     ),
-    draw_heatmap(m, show_values = TRUE, colorbar_orient = "horizontal"),
+    draw_heatmap(m, show_values = TRUE, legend_position = "bottom"),
     draw_heatmap(m, show_values = TRUE, show_colorbar = FALSE)
   )
   path <- tempfile(fileext = ".json")

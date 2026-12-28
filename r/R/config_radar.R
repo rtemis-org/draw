@@ -23,7 +23,7 @@
 #' @param line_width Numeric `[0, Inf)`: Polygon line width in pixels.
 #' @param palette Optional Character: Series colors, overriding the theme
 #'   palette. `NULL` uses the theme's.
-#' @inheritParams draw_line legend_position legend_placement legend_title
+#' @inheritParams draw_line legend_position legend_placement legend_orientation legend_title
 #' @inheritParams ChartConfig
 #'
 #' @return `RadarConfig` object.
@@ -122,8 +122,9 @@ setup_RadarConfig <- function(
   dat_path = NULL,
   origin = NULL,
   writer = NULL,
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL
 ) {
   clean_integer_args(RadarConfig)
@@ -139,6 +140,7 @@ setup_RadarConfig <- function(
     dat_path = dat_path,
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title,
     origin = origin,
     writer = writer
@@ -196,7 +198,7 @@ method(compile, RadarConfig) <- function(
 #'   content.
 #' @param palette Optional Character: Stage colors, in stage order, overriding
 #'   the theme palette. `NULL` uses the theme's.
-#' @inheritParams draw_line legend_position legend_placement legend_title
+#' @inheritParams draw_line legend_position legend_placement legend_orientation legend_title
 #' @inheritParams ChartConfig
 #'
 #' @return `FunnelConfig` object.
@@ -287,8 +289,9 @@ setup_FunnelConfig <- function(
   dat_path = NULL,
   origin = NULL,
   writer = NULL,
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL
 ) {
   clean_integer_args(FunnelConfig)
@@ -304,6 +307,7 @@ setup_FunnelConfig <- function(
     dat_path = dat_path,
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title,
     origin = origin,
     writer = writer

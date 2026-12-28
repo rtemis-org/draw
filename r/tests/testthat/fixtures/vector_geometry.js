@@ -22,6 +22,15 @@ for (const layout of ['force','circular','circlepack','random']) {
   assert.equal(n.labelPosition,a.nodes[0].labelPosition); assert.equal(n.size,a.nodes[0].size); assert.equal(n.color,a.nodes[0].color);
   assert(!/<image|NaN|Infinity/.test(v.graphSVG(x)));
 }
+// The network starts below a title at a side, and fills the page under one at a free place.
+const spread = x => { const y=v.graphGeometry(x).nodes.map(n=>n.y); return [Math.min(...y),Math.max(...y)]; };
+const page = {model,config:{layout:'circular'},width:800,height:600};
+const [bareTop,bareBottom] = spread(page), [top,bottom] = spread({...page,title:'T'});
+assert(Math.abs(bareTop-30)<1e-3 && Math.abs(top-60)<1e-3);
+assert(Math.abs(bottom-bareBottom)<1e-3);
+const free = {...page,title:'T',theme:{title_coordinates:[0,1],palette:['#123456']}};
+assert.deepEqual(theme.resolve(free.theme).titlePlace,[0,1]);
+assert.deepEqual(spread(free),[bareTop,bareBottom]);
 const loop = v.graphSVG({model:{nodes:[{id:'A'}],edges:[{source:'A',target:'A'}]},config:{},width:800,height:600});
 assert.match(loop, /d="M[^"]+C/);
 for (const [raw,res,id] of [['CA','state','06'],['California','state','06'],[1001,'county','01001'],['US','country','USA']]) assert.equal(builders.normalizeLocation(raw,res),id);

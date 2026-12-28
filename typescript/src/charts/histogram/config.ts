@@ -1,8 +1,12 @@
+import { HISTOGRAM_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { escapeHtml, formatNumber, tooltipValue } from "../../shared/format.ts";
+import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
+import { type AxisNames, axisName, onlyColumn } from "../../shared/labels.ts";
 import { axisZoom, cartesianGrid, type MarginMembers } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
-import { extent } from "../../shared/limits.ts";
+import { extent, type LimitMembers, limitRange, memberLimits } from "../../shared/limits.ts";
 import { ridgeOption } from "../../shared/ridge.ts";
 import {
   asArray,
@@ -33,7 +37,12 @@ export type HistogramBinStat = "count" | "sum" | "mean" | "min" | "max";
  * `bandwidth`, `kernel`, `adjust`) are applied by the host, which computes
  * {@link HistogramData}.
  */
-export interface HistogramChartConfig extends CaptionMember, MarginMembers, LegendMembers {
+export interface HistogramChartConfig
+  extends CaptionMember,
+    MarginMembers,
+    GridlineMembers,
+    LegendMembers,
+    LimitMembers {
   readonly type?: "histogram";
   /** Columns to bin; each is a sample, split by `group`. */
   readonly x?: ColumnNames | null;
@@ -87,57 +96,16 @@ export interface HistogramChartConfig extends CaptionMember, MarginMembers, Lege
   readonly zoom?: boolean;
   /** Series colors; unset uses the theme palette. */
   readonly palette?: ColumnNames | null;
-  /** Bottom axis name; unset or empty draws none. */
+  /** Bottom axis name; unset, from {@link histogramAxisNames}; an empty string draws none. */
   readonly xlab?: string | null;
-  /** Left axis name; unset or empty draws none. */
+  /** Left axis name; unset, from {@link histogramAxisNames}; an empty string draws none. */
   readonly ylab?: string | null;
   /** Chart title. */
   readonly title?: string | null;
 }
 
 /** Every member of {@link HistogramChartConfig}, checked against `chart/histogram/v1`. */
-export const HISTOGRAM_CHART_CONFIG_MEMBERS = Object.freeze([
-  "type",
-  "x",
-  "group",
-  "breaks",
-  "bins",
-  "bin_edges",
-  "normalization",
-  "bin_stat",
-  "bar_mode",
-  "mode",
-  "order",
-  "density",
-  "n",
-  "bw",
-  "bandwidth",
-  "kernel",
-  "adjust",
-  "na_rm",
-  "fill_alpha",
-  "border_alpha",
-  "zoom",
-  "palette",
-  "xlab",
-  "ylab",
-  "title",
-  "caption",
-  "margin_top",
-  "margin_right",
-  "margin_bottom",
-  "margin_left",
-  "legend_position",
-  "legend_placement",
-  "legend_title",
-] as const satisfies readonly (keyof HistogramChartConfig)[]);
-
-type MissingMember = Exclude<
-  keyof HistogramChartConfig,
-  (typeof HISTOGRAM_CHART_CONFIG_MEMBERS)[number]
->;
-const _everyMember: MissingMember extends never ? true : never = true;
-void _everyMember;
+export const HISTOGRAM_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(HISTOGRAM_DEFAULTS);
 
 /** The bins of one sample: one `x` column, or one column within one group level. */
 export interface HistogramSample {
@@ -176,9 +144,9 @@ export interface HistogramAppearance {
 
 /** The name of a bin's height in the tooltip, by normalization and statistic. */
 function heightName(config: HistogramChartConfig): string {
-  const stat = config.bin_stat ?? "count";
+  const stat = config.bin_stat ?? HISTOGRAM_DEFAULTS.bin_stat;
   if (stat !== "count") return stat;
-  switch (config.normalization ?? "count") {
+  switch (config.normalization ?? HISTOGRAM_DEFAULTS.normalization) {
     case "count":
       return "Height";
     case "probability":
@@ -193,20 +161,14 @@ function heightName(config: HistogramChartConfig): string {
 }
 
 /**
- * The value axis name a host derives for a histogram when the author sets
- * none, which says what a bar's height is: the normalization ("Count",
- * "Probability", "Percent", "Density", "Count density"), or the statistic of
- * the x values in a bin, with the column when `x` is one column ("Sum of X",
- * "Mean X", "Minimum X", "Maximum X"). `name` maps a column name to its
- * display text. rtemis.draw's `resolve()` derives the same text.
+ * The name of a histogram's value axis, which says what a bar's height is: the
+ * normalization ("Count", "Probability", "Percent", "Density", "Count
+ * density"), or the statistic of the x values in a bin, with the column when
+ * `x` is one column ("Sum of X", "Mean X", "Minimum X", "Maximum X").
  */
-export function histogramValueLabel(
-  config: HistogramChartConfig,
-  name: (column: string) => string = (column) => column,
-): string {
-  const xs = asArray(config.x);
-  const only = xs.length === 1 ? name(xs[0] as string) : null;
-  switch (config.bin_stat ?? "count") {
+export function histogramValueLabel(config: HistogramChartConfig): string {
+  const only = onlyColumn(config.x);
+  switch (config.bin_stat ?? HISTOGRAM_DEFAULTS.bin_stat) {
     case "sum":
       return only === null ? "Sum" : `Sum of ${only}`;
     case "mean":
@@ -223,6 +185,18 @@ export function histogramValueLabel(
 }
 
 /**
+ * The axis names of a histogram. Unset, the x axis is named after the `x`
+ * column where there is one alone, and the value axis after a bar's height,
+ * {@link histogramValueLabel}.
+ */
+export function histogramAxisNames(config: HistogramChartConfig): AxisNames {
+  return {
+    x: axisName(config.xlab, onlyColumn(config.x)),
+    y: axisName(config.ylab, histogramValueLabel(config)),
+  };
+}
+
+/**
  * Whether the columns of `x` are times, which every one of them or none must
  * be. Bins of the calendar differ in width, as months do, so a bar's height is
  * a count or its share of the sample; a density would be per millisecond.
@@ -236,7 +210,7 @@ function isTimeColumn(data: HistogramData, config: HistogramChartConfig): boolea
       "The columns of `x` must all be times or all be numbers, not both. Draw them in two charts.",
     );
   }
-  if (config.density) {
+  if (config.density ?? HISTOGRAM_DEFAULTS.density) {
     throw new Error("`density` must be false for a time column, not true. Leave it out.");
   }
   const { normalization = "count", bin_stat: stat = "count" } = config;
@@ -316,11 +290,11 @@ export function buildHistogramOption(
     }
   }
   const time = isTimeColumn(data, config);
-  const normalization = config.normalization ?? "count";
-  const binStat = config.bin_stat ?? "count";
-  const barMode = config.bar_mode ?? "overlay";
-  const ridge = (config.mode ?? "overlap") === "ridge";
-  const density = config.density ?? false;
+  const normalization = config.normalization ?? HISTOGRAM_DEFAULTS.normalization;
+  const binStat = config.bin_stat ?? HISTOGRAM_DEFAULTS.bin_stat;
+  const barMode = config.bar_mode ?? HISTOGRAM_DEFAULTS.bar_mode;
+  const ridge = (config.mode ?? HISTOGRAM_DEFAULTS.mode) === "ridge";
+  const density = config.density ?? HISTOGRAM_DEFAULTS.density;
   if (binStat !== "count" && (normalization !== "count" || density)) {
     throw new Error(
       'A `bin_stat` other than count takes `normalization = "count"` and no `density`.',
@@ -346,7 +320,7 @@ export function buildHistogramOption(
   const nonempty = samples.filter((s) => s.n > 0).length;
   const fillAlpha =
     config.fill_alpha ?? (barMode === "overlay" && !ridge && nonempty > 1 ? 0.5 : 0.75);
-  const borderAlpha = config.border_alpha ?? 1;
+  const borderAlpha = config.border_alpha ?? HISTOGRAM_DEFAULTS.border_alpha;
   const height = heightName(config);
   const dimensions = ["Lower", "Upper", height, "Count"];
   const shown = normalization === "count" && binStat === "count" ? [0, 1, 3] : [0, 1, 2, 3];
@@ -429,8 +403,7 @@ export function buildHistogramOption(
 
   const palette = asArray(config.palette);
   const colors = palette.length > 0 ? palette : appearance.palette;
-  const xlab = config.xlab || null;
-  const ylab = config.ylab || null;
+  const { x: xlab, y: ylab } = histogramAxisNames(config);
   const common = {
     ...titleAndCaption(config.title ? { text: config.title } : null, config),
     tooltip: {
@@ -465,31 +438,38 @@ export function buildHistogramOption(
       common,
       series,
       names,
-      x: extent(curveX, edges[0], edges[edges.length - 1]),
+      x: memberLimits(config.xlim, "xlim") ?? extent(curveX, edges[0], edges[edges.length - 1]),
       y: [low, high],
+      ylim: memberLimits(config.ylim, "ylim"),
       xlab,
       ...(time ? { xAxis: timeAxis } : {}),
-      zoom: config.zoom ?? false,
+      zoom: config.zoom ?? HISTOGRAM_DEFAULTS.zoom,
+      gridlines: config,
     });
   }
 
   const xAxis: Record<string, unknown> = {
     ...(time ? timeAxis : { type: "value", scale: true }),
     ...(xlab ? { name: xlab } : {}),
+    ...limitRange(config.xlim, "xlim"),
   };
   const yAxis: Record<string, unknown> = {
     type: "value",
     min: low < 0 ? low * 1.05 : 0,
     ...(barMode === "stack" && high > 0 ? { max: high * 1.05 } : {}),
     ...(ylab ? { name: ylab } : {}),
+    ...limitRange(config.ylim, "ylim"),
   };
   const grid = cartesianGrid(config, Boolean(xlab || ylab));
-  const dataZoom = config.zoom ? axisZoom("x", grid, { filterMode: "none" }) : undefined;
+  const dataZoom =
+    (config.zoom ?? HISTOGRAM_DEFAULTS.zoom)
+      ? axisZoom("x", grid, { filterMode: "none" })
+      : undefined;
   return {
     ...common,
     ...(samples.length > 1 ? { legend: { data: names, itemStyle: { opacity: 1 } } } : {}),
-    xAxis,
-    yAxis,
+    xAxis: withGridlines(xAxis, config.show_x_grid),
+    yAxis: withGridlines(yAxis, config.show_y_grid),
     grid,
     ...(dataZoom ? { dataZoom } : {}),
     series,

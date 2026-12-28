@@ -18,7 +18,7 @@
 #' @param source Character: Column naming each link's source node.
 #' @param target Character: Column naming each link's target node.
 #' @param value Character: Column holding each link's magnitude.
-#' @param orient Character \{"horizontal", "vertical"\}: Layout direction.
+#' @param orientation Character \{"horizontal", "vertical"\}: Layout direction.
 #' @param node_align Optional Character \{"left", "right", "justify"\}: How nodes
 #'   are aligned along the flow.
 #' @param node_width Optional Numeric `[0, Inf)`: Node thickness in pixels.
@@ -65,7 +65,7 @@ SankeyConfig <- new_class(
       description = "Column holding each link's magnitude."
     ),
     # -- semantics ---------------------------------------------------------
-    orient = prop_string(
+    orientation = prop_string(
       "horizontal",
       enum = c("horizontal", "vertical"),
       description = "Layout direction."
@@ -74,20 +74,23 @@ SankeyConfig <- new_class(
       NULL,
       enum = c("left", "right", "justify"),
       nullable = TRUE,
-      description = "How nodes are aligned along the flow."
+      description = paste(
+        "How nodes are aligned along the flow. Unset stretches the flow over",
+        "the whole extent."
+      )
     ),
     # -- appearance --------------------------------------------------------
     node_width = prop_number(
       NULL,
       min = 0,
       nullable = TRUE,
-      description = "Node thickness in pixels."
+      description = "Node thickness in pixels. Unset is 20."
     ),
     node_gap = prop_number(
       NULL,
       min = 0,
       nullable = TRUE,
-      description = "Gap between nodes in pixels."
+      description = "Gap between nodes in pixels. Unset is 8."
     ),
     palette = prop_array(
       prop_string(),
@@ -108,7 +111,7 @@ SankeyConfig <- new_class(
       description = "Link opacity."
     ),
     label_font_size = prop_number(
-      12,
+      14,
       exclusive_min = 0,
       description = "Node label font size in pixels."
     ),
@@ -116,25 +119,37 @@ SankeyConfig <- new_class(
       NULL,
       min = 0L,
       nullable = TRUE,
-      description = "Top margin in pixels."
+      description = paste(
+        "Top margin in pixels. Unset leaves room for the title, labels, and",
+        "legend at that side."
+      )
     ),
     margin_right = prop_integer(
       NULL,
       min = 0L,
       nullable = TRUE,
-      description = "Right margin in pixels."
+      description = paste(
+        "Right margin in pixels. Unset leaves room for the title, labels, and",
+        "legend at that side."
+      )
     ),
     margin_bottom = prop_integer(
       NULL,
       min = 0L,
       nullable = TRUE,
-      description = "Bottom margin in pixels."
+      description = paste(
+        "Bottom margin in pixels. Unset leaves room for the title, labels,",
+        "and legend at that side."
+      )
     ),
     margin_left = prop_integer(
       NULL,
       min = 0L,
       nullable = TRUE,
-      description = "Left margin in pixels."
+      description = paste(
+        "Left margin in pixels. Unset leaves room for the title, labels, and",
+        "legend at that side."
+      )
     )
   )
 ) # /rtemis.draw::SankeyConfig
@@ -159,6 +174,8 @@ SANKEY_ORIGIN_NAMES <- setdiff(
 #'   computed from which arguments were supplied; pass it only when restoring a
 #'   config that already carries provenance.
 #' @param writer Optional Named character: Which interface wrote the config.
+#' @param orient Deprecated Character: Old name of `orientation`, which the next
+#'   release removes.
 #'
 #' @return [SankeyConfig] object.
 #'
@@ -176,14 +193,14 @@ setup_SankeyConfig <- function(
   source = "source",
   target = "target",
   value = "value",
-  orient = "horizontal",
+  orientation = "horizontal",
   node_align = NULL,
   node_width = NULL,
   node_gap = NULL,
   palette = NULL,
   link_color = "gradient",
   link_opacity = 0.2,
-  label_font_size = 12,
+  label_font_size = 14,
   margin_top = NULL,
   margin_right = NULL,
   margin_bottom = NULL,
@@ -191,15 +208,24 @@ setup_SankeyConfig <- function(
   title = NULL,
   dat_path = NULL,
   origin = NULL,
-  writer = NULL
+  writer = NULL,
+  orient = NULL
 ) {
   clean_integer_args(SankeyConfig)
+  if (!is.null(orient)) {
+    orientation <- renamed_argument(
+      orient,
+      "orient",
+      "orientation",
+      !missing(orientation)
+    )
+  }
   origin <- origin %||% chart_origin(match.call(), SANKEY_ORIGIN_NAMES)
   SankeyConfig(
     source = source,
     target = target,
     value = value,
-    orient = orient,
+    orientation = orientation,
     node_align = node_align,
     node_width = node_width,
     node_gap = node_gap,

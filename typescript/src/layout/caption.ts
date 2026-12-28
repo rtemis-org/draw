@@ -6,7 +6,7 @@
 import { CAPTION_ID, CAPTION_MARGIN } from "../shared/caption.ts";
 import { DEFAULT_MARGIN, hasDefaultMargins } from "../shared/layout.ts";
 import type { EChartsInstance, EChartsModule, LooseOption, OptionRecord } from "./instance.ts";
-import { wrapWords } from "./wrap.ts";
+import { breakLines } from "./wrap.ts";
 
 /** ECharts' bottom margin of a grid that sets none (`GridModel.ts`). */
 const ECHARTS_BOTTOM = 80;
@@ -61,13 +61,10 @@ export function fitCaption(
   const { subtext: caption } = titles.find((title) => title.id === CAPTION_ID) as LooseOption;
   const subtext = String(caption)
     .split("\n")
-    .flatMap((line) => wrapWords(line, measure, width))
+    .flatMap((line) => breakLines(line, measure, width))
     .join("\n");
-  if (model.get("subtext") !== subtext || model.get(["subtextStyle", "width"]) !== width) {
-    // `break` divides a word that is wider than the chart.
-    chart.setOption({
-      title: [{ id: CAPTION_ID, subtext, subtextStyle: { width, overflow: "break" } }],
-    });
+  if (model.get("subtext") !== subtext) {
+    chart.setOption({ title: [{ id: CAPTION_ID, subtext }] });
   }
   // The group's bounds hold the padding under the text.
   const text = chart.getViewOfComponentModel(model).group.getBoundingRect().height;

@@ -136,7 +136,7 @@ const EXAMPLES: Readonly<Record<Exclude<ChartType, "scatter3d">, readonly Exampl
   heatmap: [
     ...shared("heatmap"),
     [gaps],
-    [gaps, { triangle: "upper", show_values: true, colorbar_orient: "horizontal" }],
+    [gaps, { triangle: "upper", show_values: true, legend_position: "bottom" }],
     [{ ...gaps, row_tree: { merge: [[-1, -2]], height: [1], order: [2, 1] } }, { row_cut: 2 }],
   ],
   histogram: [

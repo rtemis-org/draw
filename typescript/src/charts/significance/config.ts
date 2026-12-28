@@ -1,5 +1,8 @@
+import { SIGNIFICANCE_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { formatNumber } from "../../shared/format.ts";
+import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
 import { axisZoom, withAutoTop, xyZoom } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { calcLimits } from "../../shared/limits.ts";
@@ -24,7 +27,7 @@ export type PAdjustMethod =
  * columns, `p_adjust_method` and `n_tests` are applied by the host, which
  * adjusts the p-values over the whole family ({@link SignificanceData}).
  */
-export interface SignificanceChartConfig extends CaptionMember, LegendMembers {
+export interface SignificanceChartConfig extends CaptionMember, GridlineMembers, LegendMembers {
   readonly type?: "significance";
   /** A volcano scatter or categorical Manhattan bars. Default `"volcano"`. */
   readonly view?: "volcano" | "manhattan";
@@ -72,50 +75,7 @@ export interface SignificanceChartConfig extends CaptionMember, LegendMembers {
 }
 
 /** Every member of {@link SignificanceChartConfig}, checked against `chart/significance/v1`. */
-export const SIGNIFICANCE_CHART_CONFIG_MEMBERS = Object.freeze([
-  "type",
-  "title",
-  "caption",
-  "legend_position",
-  "legend_placement",
-  "legend_title",
-  "view",
-  "estimate",
-  "p_value",
-  "label",
-  "group",
-  "palette",
-  "p_adjust_method",
-  "n_tests",
-  "p_transform",
-  "p_thresh",
-  "x_thresh",
-  "zero_cap",
-  "annotate_n",
-  "reference",
-  "legend",
-  "zoom",
-  "negative_color",
-  "neutral_color",
-  "positive_color",
-  "alpha",
-  "point_size",
-  "xlab",
-  "ylab",
-  "xlim",
-  "ylim",
-  "margin_top",
-  "margin_right",
-  "margin_bottom",
-  "margin_left",
-] as const satisfies readonly (keyof SignificanceChartConfig)[]);
-
-type Missing = Exclude<
-  keyof SignificanceChartConfig,
-  (typeof SIGNIFICANCE_CHART_CONFIG_MEMBERS)[number]
->;
-const _everyMember: Missing extends never ? true : never = true;
-void _everyMember;
+export const SIGNIFICANCE_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(SIGNIFICANCE_DEFAULTS);
 
 /**
  * One family of hypotheses, in input order, as the host adjusted it: per
@@ -163,11 +123,14 @@ const METHOD_LABELS: Record<PAdjustMethod, string> = {
 export function significanceAxisNames(
   config: Pick<SignificanceChartConfig, "view" | "p_adjust_method" | "p_transform">,
 ): { readonly x: string; readonly y: string } {
-  const method = METHOD_LABELS[config.p_adjust_method ?? "holm"];
+  const method = METHOD_LABELS[config.p_adjust_method ?? SIGNIFICANCE_DEFAULTS.p_adjust_method];
   const p = method ? `${method}-adjusted p` : "p";
-  const transform = config.p_transform ?? "neg_log10";
+  const transform = config.p_transform ?? SIGNIFICANCE_DEFAULTS.p_transform;
   const y = transform === "neg_log10" ? `-log10(${p})` : transform === "one_minus" ? `1 - ${p}` : p;
-  return { x: (config.view ?? "volcano") === "volcano" ? "Coefficient" : "Outcome", y };
+  return {
+    x: (config.view ?? SIGNIFICANCE_DEFAULTS.view) === "volcano" ? "Coefficient" : "Outcome",
+    y,
+  };
 }
 
 /**
@@ -228,15 +191,15 @@ export function buildSignificanceOption(
   if (grouped && (data.group as readonly unknown[]).length !== n) {
     throw new Error("Significance data needs one group per p-value.");
   }
-  const volcano = (config.view ?? "volcano") === "volcano";
-  const transform = config.p_transform ?? "neg_log10";
-  const pThresh = config.p_thresh ?? 0.05;
-  const xThresh = config.x_thresh ?? 0;
-  const annotateN = config.annotate_n ?? 7;
-  const reference = config.reference ?? true;
-  const legend = config.legend ?? true;
-  const alpha = config.alpha ?? 0.8;
-  const pointSize = config.point_size ?? 8;
+  const volcano = (config.view ?? SIGNIFICANCE_DEFAULTS.view) === "volcano";
+  const transform = config.p_transform ?? SIGNIFICANCE_DEFAULTS.p_transform;
+  const pThresh = config.p_thresh ?? SIGNIFICANCE_DEFAULTS.p_thresh;
+  const xThresh = config.x_thresh ?? SIGNIFICANCE_DEFAULTS.x_thresh;
+  const annotateN = config.annotate_n ?? SIGNIFICANCE_DEFAULTS.annotate_n;
+  const reference = config.reference ?? SIGNIFICANCE_DEFAULTS.reference;
+  const legend = config.legend ?? SIGNIFICANCE_DEFAULTS.legend;
+  const alpha = config.alpha ?? SIGNIFICANCE_DEFAULTS.alpha;
+  const pointSize = config.point_size ?? SIGNIFICANCE_DEFAULTS.point_size;
   const apply = (p: number) =>
     transform === "neg_log10" ? -Math.log10(p) : transform === "one_minus" ? 1 - p : p;
   const threshold = apply(pThresh);
@@ -417,7 +380,7 @@ export function buildSignificanceOption(
     bottom: config.margin_bottom ?? (legend ? 68 : 40),
   };
   withAutoTop(grid, config.margin_top == null);
-  const zoom = config.zoom ?? false;
+  const zoom = config.zoom ?? SIGNIFICANCE_DEFAULTS.zoom;
   const xyZoomed = zoom && volcano ? xyZoom(true) : null;
   const dataZoom = zoom ? (volcano ? xyZoomed?.dataZoom : axisZoom("x", grid)) : undefined;
 
@@ -440,26 +403,32 @@ export function buildSignificanceOption(
     ),
     ...(legend ? { legend: { data: shown.map((g) => names[g]), bottom: 0 } } : {}),
     tooltip: { trigger: "item" },
-    xAxis: volcano
-      ? {
-          type: "value",
-          ...(xlab ? { name: xlab } : {}),
-          scale: true,
-          splitLine,
-          ...(xRange ? { min: xRange[0], max: xRange[1] } : {}),
-        }
-      : {
-          type: "category",
-          ...(xlab ? { name: xlab } : {}),
-          data: [...data.label],
-          ...(dense ? { axisLabel: { show: false }, axisTick: { show: false } } : {}),
-        },
-    yAxis: {
-      type: "value",
-      ...(ylab ? { name: ylab } : {}),
-      splitLine,
-      ...(yRange ? { min: yRange[0], max: yRange[1] } : {}),
-    },
+    xAxis: withGridlines(
+      volcano
+        ? {
+            type: "value",
+            ...(xlab ? { name: xlab } : {}),
+            scale: true,
+            splitLine,
+            ...(xRange ? { min: xRange[0], max: xRange[1] } : {}),
+          }
+        : {
+            type: "category",
+            ...(xlab ? { name: xlab } : {}),
+            data: [...data.label],
+            ...(dense ? { axisLabel: { show: false }, axisTick: { show: false } } : {}),
+          },
+      config.show_x_grid,
+    ),
+    yAxis: withGridlines(
+      {
+        type: "value",
+        ...(ylab ? { name: ylab } : {}),
+        splitLine,
+        ...(yRange ? { min: yRange[0], max: yRange[1] } : {}),
+      },
+      config.show_y_grid,
+    ),
     grid,
     ...(dataZoom ? { dataZoom } : {}),
     ...(xyZoomed ? { toolbox: xyZoomed.toolbox } : {}),

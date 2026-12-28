@@ -257,12 +257,6 @@ test_that("draw() passes render targets through without touching the config", {
 
 # %% resolve ----
 
-test_that("resolve fills labels from the bound column names", {
-  r <- resolve(setup_ScatterConfig(x = "wt", y = "mpg"), data = mtcars)
-  expect_identical(r@xlab, "wt")
-  expect_identical(r@ylab, "mpg")
-})
-
 test_that("resolve fills axis limits from the data", {
   r <- resolve(setup_ScatterConfig(x = "wt", y = "mpg"), data = mtcars)
   expect_length(r@xlim, 2L)
@@ -296,7 +290,6 @@ test_that("resolve sets point opacity from the number of complete points", {
 
 test_that("resolve marks what it filled as derived", {
   r <- resolve(setup_ScatterConfig(x = "wt", y = "mpg"), data = mtcars)
-  expect_identical(r@origin[["ylab"]], "derived")
   expect_identical(r@origin[["xlim"]], "derived")
   # What the author set keeps its origin.
   expect_identical(r@origin[["x"]], "user")
@@ -315,10 +308,7 @@ test_that("resolve never overwrites what the author set", {
   expect_identical(r@origin[["xlab"]], "user")
 })
 
-test_that("no names means no labels", {
-  # Labels come from column names. A config that names nothing has nothing to
-  # derive from, and inventing a name would be putting data shape into the
-  # config.
+test_that("a config that names no columns derives nothing", {
   r <- resolve(setup_ScatterConfig(), data = mtcars)
   expect_null(r@xlab)
   expect_null(r@ylab)
@@ -510,11 +500,11 @@ test_that("compile() requires data", {
 # %% resolve() without data ----
 
 test_that("resolve() derives what it can with no data at all", {
-  # Labels come from the column names, which the config already states; limits
-  # come from the values, which it does not have. Neither is an error.
+  # The label comes from the column name, which the config already states;
+  # limits come from the values, which it does not have. Neither is an error.
+  map <- resolve(setup_ChoroplethConfig(location = "state", value = "rate"))
+  expect_identical(map@value_label, "rate")
   config <- resolve(setup_ScatterConfig(x = "wt", y = "mpg"))
-  expect_identical(config@xlab, "wt")
-  expect_identical(config@ylab, "mpg")
   expect_null(config@xlim)
   expect_null(config@ylim)
 })
@@ -535,7 +525,7 @@ test_that("resolve() never overwrites a value the author set", {
   expect_identical(config@xlab, "Weight")
   expect_identical(config@xlim, c(0, 10))
   expect_identical(config@origin[["xlab"]], "user")
-  expect_identical(config@origin[["ylab"]], "derived")
+  expect_identical(config@origin[["ylim"]], "derived")
 })
 
 test_that("resolve() marks derived values as derived", {

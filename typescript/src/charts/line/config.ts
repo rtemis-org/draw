@@ -1,13 +1,11 @@
+import { LINE_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { type CategoryLabelMember, categoryLabels } from "../../shared/category.ts";
-import {
-  FIT_MEMBERS,
-  type FitCurve,
-  type FitMembers,
-  type FitTarget,
-  fitSeries,
-} from "../../shared/fit.ts";
+import { type FitCurve, type FitMembers, type FitTarget, fitSeries } from "../../shared/fit.ts";
 import { tooltipValue } from "../../shared/format.ts";
+import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
+import { type AxisNames, axisName, valueLabel } from "../../shared/labels.ts";
 import {
   axisZoom,
   cartesianGrid,
@@ -19,7 +17,6 @@ import {
   type AxisLimits,
   calcLimits,
   calcLimitsFromZero,
-  DEFAULT_PAD,
   equalAxisLimits,
 } from "../../shared/limits.ts";
 import {
@@ -48,6 +45,7 @@ export interface LineChartConfig
   extends CaptionMember,
     CategoryLabelMember,
     MarginMembers,
+    GridlineMembers,
     LegendMembers,
     FitMembers {
   readonly type?: "line";
@@ -105,9 +103,9 @@ export interface LineChartConfig
   readonly xlim?: readonly [number, number] | null;
   /** Y axis limits, `[min, max]`. Unset pads the data range. */
   readonly ylim?: readonly [number, number] | null;
-  /** X axis name; unset draws none. */
+  /** X axis name; unset, from {@link lineAxisNames}; an empty string draws none. */
   readonly xlab?: string | null;
-  /** Y axis name; unset draws none. */
+  /** Y axis name; unset, from {@link lineAxisNames}; an empty string draws none. */
   readonly ylab?: string | null;
   /** Chart title. */
   readonly title?: string | null;
@@ -131,45 +129,15 @@ export interface LineAppearance {
 }
 
 /** Every member of {@link LineChartConfig}, checked against `chart/line/v1`. */
-export const LINE_CHART_CONFIG_MEMBERS = Object.freeze([
-  "type",
-  "x",
-  "y",
-  "group",
-  "aggregate",
-  "blocks",
-  "smooth",
-  "area",
-  "points",
-  "stack",
-  "zoom",
-  "palette",
-  "line_style",
-  "block_color",
-  "block_opacity",
-  "square",
-  "equal_axes",
-  "pad",
-  "xlim",
-  "ylim",
-  "xlab",
-  "ylab",
-  "title",
-  "caption",
-  "category_label_angle",
-  "margin_top",
-  "margin_right",
-  "margin_bottom",
-  "margin_left",
-  "legend_position",
-  "legend_placement",
-  "legend_title",
-  ...FIT_MEMBERS,
-] as const satisfies readonly (keyof LineChartConfig)[]);
+export const LINE_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(LINE_DEFAULTS);
 
-type MissingMember = Exclude<keyof LineChartConfig, (typeof LINE_CHART_CONFIG_MEMBERS)[number]>;
-const _everyMember: MissingMember extends never ? true : never = true;
-void _everyMember;
+/**
+ * The axis names of a line chart. Unset, the x axis is named after the `x`
+ * column and the y axis after its measure, {@link valueLabel}.
+ */
+export function lineAxisNames(config: LineChartConfig): AxisNames {
+  return { x: axisName(config.xlab, config.x), y: axisName(config.ylab, valueLabel(config)) };
+}
 
 type XType = "value" | "time" | "category";
 
@@ -204,12 +172,16 @@ export function buildLineOption(
     throw new Error("A line chart needs both `x` and `y` set to draw.");
   }
   const xType = xAxisType(data, config.x);
+  const stack = config.stack ?? LINE_DEFAULTS.stack;
+  const area = config.area ?? LINE_DEFAULTS.area;
+  const showPoints = config.points ?? LINE_DEFAULTS.points;
+  const equalAxes = config.equal_axes ?? LINE_DEFAULTS.equal_axes;
   if (config.group && config.blocks) {
     throw new Error(
       "`blocks` shades runs along `x`, and with `group` each x repeats once per group: bind one of the two.",
     );
   }
-  if (config.equal_axes && xType !== "value") {
+  if (equalAxes && xType !== "value") {
     throw new Error(
       `\`equal_axes\` compares the two axes' scales, which needs a numeric x. This chart's x is ${xType === "time" ? "a date or time" : "categorical"}.`,
     );
@@ -217,12 +189,12 @@ export function buildLineOption(
   if (config.xlim && xType === "category") {
     throw new Error("`xlim` only applies when `x` is numeric or a date.");
   }
-  if (config.stack && config.equal_axes) {
+  if (stack && equalAxes) {
     throw new Error(
       "A stacked y axis shows sums, so `equal_axes` cannot apply: unset one of the two.",
     );
   }
-  if (config.fit && (config.aggregate ?? "none") !== "none") {
+  if (config.fit && (config.aggregate ?? LINE_DEFAULTS.aggregate) !== "none") {
     throw new Error(
       "A fit models observations, and with `aggregate` each point is a summary of several: set `aggregate` to none, or unset `fit`.",
     );
@@ -233,10 +205,10 @@ export function buildLineOption(
         (xType === "time" ? "a date or time." : "categorical."),
     );
   }
-  if (config.fit && config.area) {
+  if (config.fit && area) {
     throw new Error("A fit is drawn over lines, and `area` fills them: unset one of the two.");
   }
-  if (config.stack && !config.area) {
+  if (stack && !area) {
     throw new Error(
       "`stack` draws each line on the sum of those below it, which only filled bands show: set `area` too.",
     );
@@ -249,12 +221,12 @@ export function buildLineOption(
   const xKey = (row: number) => (xNum ? xNum[row] : xText?.[row]) ?? null;
   const series = lineSeries(data, config, yColumns, xKey);
   for (const s of series) requireOneRowPerX(s, xKey, xType);
-  if (config.stack) {
+  if (stack) {
     if (xNum) alignRows(series, xNum);
     stackOnKnownSums(series, xKey);
   }
 
-  const pad = config.pad ?? DEFAULT_PAD;
+  const pad = config.pad ?? LINE_DEFAULTS.pad;
   const yValues = series.flatMap((s) => s.y);
   const limits = equalAxisLimits(
     xNum,
@@ -262,13 +234,13 @@ export function buildLineOption(
     config.xlim ?? null,
     config.ylim ?? null,
     pad,
-    config.square ?? false,
-    config.equal_axes ?? false,
+    config.square ?? LINE_DEFAULTS.square,
+    equalAxes,
   );
   const xLim = xNum ? (limits.xlim ?? calcLimits(xNum, pad)) : null;
   // A filled area is read by its height from zero, so its axis holds zero.
-  const yDerive = config.area ? calcLimitsFromZero : calcLimits;
-  const yLim = limits.ylim ?? yDerive(config.stack ? stackedValues(series, xKey) : yValues, pad);
+  const yDerive = area ? calcLimitsFromZero : calcLimits;
+  const yLim = limits.ylim ?? yDerive(stack ? stackedValues(series, xKey) : yValues, pad);
 
   const memberPalette = asArray(config.palette);
   // A fit takes its line's color, so with a fit every line's color is explicit.
@@ -300,7 +272,7 @@ export function buildLineOption(
     });
     // Without markers a point with no neighbor draws nothing, so it keeps its
     // marker and every other point is marked "none".
-    const isolated = new Set(config.points || s.joined ? [] : isolatedPoints(s.y));
+    const isolated = new Set(showPoints || s.joined ? [] : isolatedPoints(s.y));
     const marked = isolated.size > 0;
     const values = marked
       ? points.map((value, j) => (isolated.has(j) ? value : { value, symbol: "none" }))
@@ -313,11 +285,11 @@ export function buildLineOption(
       symbol: "circle",
       ...(name === null ? {} : { name }),
       data: values,
-      ...(config.smooth ? { smooth: true } : {}),
-      ...(config.points || marked ? {} : { showSymbol: false }),
-      ...(config.stack ? { stack: "total" } : {}),
+      ...((config.smooth ?? LINE_DEFAULTS.smooth) ? { smooth: true } : {}),
+      ...(showPoints || marked ? {} : { showSymbol: false }),
+      ...(stack ? { stack: "total" } : {}),
       ...(s.joined ? { connectNulls: true } : {}),
-      ...(config.area ? { areaStyle: {} } : {}),
+      ...(area ? { areaStyle: {} } : {}),
       ...(color === undefined ? {} : { itemStyle: { color } }),
       ...(dash === undefined ? {} : { lineStyle: { type: dash } }),
     };
@@ -328,9 +300,10 @@ export function buildLineOption(
     if (markArea && builtSeries[0]) builtSeries[0].markArea = markArea;
   }
 
+  const names = lineAxisNames(config);
   const xAxis: Record<string, unknown> = {
     type: xType,
-    ...(config.xlab ? { name: config.xlab } : {}),
+    ...(names.x ? { name: names.x } : {}),
     ...(categories ? { data: categories } : {}),
     ...(xType === "value" ? { scale: true } : {}),
     ...(xLim ? { min: xLim[0], max: xLim[1] } : {}),
@@ -340,15 +313,15 @@ export function buildLineOption(
   };
   const yAxis: Record<string, unknown> = {
     type: "value",
-    ...(config.ylab ? { name: config.ylab } : {}),
+    ...(names.y ? { name: names.y } : {}),
     scale: true,
     ...(yLim ? { min: yLim[0], max: yLim[1] } : {}),
     splitLine: NO_CORNER_LINES,
     ...(xLim ? { axisLine: zeroAxisLine(xLim) } : {}),
   };
 
-  const grid = cartesianGrid(config, Boolean(config.xlab || config.ylab));
-  const dataZoom = config.zoom ? axisZoom("x", grid) : undefined;
+  const grid = cartesianGrid(config, Boolean(names.x || names.y));
+  const dataZoom = (config.zoom ?? LINE_DEFAULTS.zoom) ? axisZoom("x", grid) : undefined;
   const legendNames = [
     ...new Set(
       [...builtSeries, ...(fits?.series ?? [])]
@@ -361,8 +334,8 @@ export function buildLineOption(
     ...titleAndCaption(config.title ? { text: config.title } : null, config),
     tooltip: { trigger: "axis", valueFormatter: tooltipValue },
     ...(legendNames.length > 0 ? { legend: { data: legendNames } } : {}),
-    xAxis,
-    yAxis,
+    xAxis: withGridlines(xAxis, config.show_x_grid),
+    yAxis: withGridlines(yAxis, config.show_y_grid),
     grid,
     ...(dataZoom ? { dataZoom } : {}),
     ...(xType === "time" ? { useUTC: true } : {}),
@@ -597,7 +570,7 @@ function blockMarkArea(
           name: run.key,
           itemStyle: {
             color: colorOf.get(run.key as string),
-            opacity: config.block_opacity ?? 0.2,
+            opacity: config.block_opacity ?? LINE_DEFAULTS.block_opacity,
           },
         },
         { xAxis: position(end) },
@@ -636,8 +609,8 @@ export function lineAspect(
   option: Record<string, unknown>,
   config: Pick<LineChartConfig, "square" | "equal_axes">,
 ): AspectHint | null {
-  const square = config.square ?? false;
-  const equal = config.equal_axes ?? false;
+  const square = config.square ?? LINE_DEFAULTS.square;
+  const equal = config.equal_axes ?? LINE_DEFAULTS.equal_axes;
   if (!square && !equal) return null;
   const request = square ? "square" : "equal_axes";
   const span = (axis: unknown, which: string): AxisLimits => {

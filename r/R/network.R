@@ -204,8 +204,8 @@ S7::method(to_list, GraphModel) <- function(x, ...) {
 #'   node colors instead of by sign.
 #' @param palette Optional Character: Categorical colors for communities. `NULL`
 #'   uses the theme's palette.
-#' @param node_color Character: Single node color used when `color_by_group` is
-#'   `FALSE`.
+#' @param node_color Optional Character: Single node color used when
+#'   `color_by_group` is `FALSE`. `NULL` uses the first color of `palette`.
 #' @param positive_color Character: Edge color for positive-sign edges.
 #' @param negative_color Character: Edge color for negative-sign edges.
 #' @param title Optional Character: Title shown above the network.
@@ -286,10 +286,7 @@ SigmaOption <- S7::new_class(
         NULL
       }
     ),
-    node_color = S7::new_property(
-      S7::class_character,
-      default = quote(rtemis_colors[["teal"]])
-    ),
+    node_color = S7::new_property(S7::new_union(NULL, S7::class_character)),
     positive_color = S7::new_property(
       S7::class_character,
       default = SIGN_COLORS[["positive"]]
@@ -327,7 +324,7 @@ S7::method(to_list, SigmaOption) <- function(x, ...) {
       node_opacity = x@node_opacity,
       edge_opacity = x@edge_opacity,
       palette = if (!is.null(x@palette)) I(x@palette),
-      node_color = unname(as.character(x@node_color)),
+      node_color = if (!is.null(x@node_color)) unname(x@node_color),
       positive_color = unname(as.character(x@positive_color)),
       negative_color = unname(as.character(x@negative_color))
     )
@@ -917,7 +914,7 @@ graph_option <- function(
   resolution = 1,
   blend_edges = FALSE,
   palette = NULL,
-  node_color = rtemis_colors[["teal"]],
+  node_color = NULL,
   positive_color = NULL,
   negative_color = NULL,
   title = NULL,
@@ -980,8 +977,8 @@ graph_option <- function(
 #'   node colors instead of by sign.
 #' @param palette Optional Character: Categorical colors for communities. `NULL`
 #'   uses the theme's palette.
-#' @param node_color Character: Single node color used when `color_by_group` is
-#'   `FALSE`.
+#' @param node_color Optional Character: Single node color used when
+#'   `color_by_group` is `FALSE`. `NULL` uses the first color of `palette`.
 #' @param positive_color Optional Character: Edge color for positive-sign
 #'   edges. `NULL` uses the theme's positive color.
 #' @param negative_color Optional Character: Edge color for negative-sign
@@ -1018,7 +1015,7 @@ draw_graph <- function(
   resolution = 1,
   blend_edges = FALSE,
   palette = NULL,
-  node_color = rtemis_colors[["teal"]],
+  node_color = NULL,
   positive_color = NULL,
   negative_color = NULL,
   title = NULL,
@@ -1122,7 +1119,7 @@ draw_network <- function(
   resolution = 1,
   blend_edges = FALSE,
   palette = NULL,
-  node_color = rtemis_colors[["teal"]],
+  node_color = NULL,
   positive_color = NULL,
   negative_color = NULL,
   title = NULL,

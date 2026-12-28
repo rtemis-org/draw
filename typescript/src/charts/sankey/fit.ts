@@ -14,6 +14,7 @@ import type {
   LooseOption,
   OptionRecord,
 } from "../../layout/instance.ts";
+import { breakLines } from "../../layout/wrap.ts";
 
 /** Pixels between two labels of a layer: several spaces of a word, so that two read apart. */
 const LABEL_GAP = 16;
@@ -27,11 +28,11 @@ const NODE_GAP = 8;
 /** The most of the diagram's width that the gaps of one layer take. */
 const MOST_GAPS = 0.5;
 
-/** Passes over the layout: a wider gap narrows the nodes, which can widen a need. */
-const MOST_PASSES = 4;
+/** Pixels that a gap or a margin grows beyond the need, which the passes otherwise only approach. */
+const SPARE = 1;
 
-/** What a label wraps after: the characters where zrender breaks a line (`parseText.ts`). */
-const WORD_END = /(?<=[,&?/;\] ])/;
+/** Passes over the layout: a wider gap narrows the nodes, which can widen a need. */
+const MOST_PASSES = 8;
 
 /** A label centered on its node, in the row of one layer. */
 export interface CenteredLabel {
@@ -102,20 +103,19 @@ export function fitSankey(
         ? (Number.parseFloat(value) * whole) / 100
         : Number(value) || 0;
     const model = () => chart.getModel().getSeriesByIndex(index);
-    const fontSize = model().getModel("label").get("fontSize") || 12;
-    const fontFamily = model().getModel("label").get("fontFamily") || "sans-serif";
-    const sizeOf = (text: string, style: LooseOption = {}) =>
-      new echarts.graphic.Text({
-        style: { text, fontSize, fontFamily, ...style },
-      }).getBoundingRect();
+    // ECharts draws a label in the global text style where its own leaves a member unset.
+    const styles = [model().getModel("label"), chart.getModel().getModel("textStyle")];
+    const fontSize = styles[0].getShallow("fontSize") || styles[1].getShallow("fontSize") || 12;
+    const font: string = styles[0].getFont();
+    const measure = (text: string): number => echarts.format.getTextRect(text, font).width;
     const all = source.data as LooseOption[];
     const origins = new Set(source.links.map((edge: LooseOption) => edge.source));
     const targets = new Set(source.links.map((edge: LooseOption) => edge.target));
     const texts = all.map((node) => {
-      const words = String(node.name).split(WORD_END);
+      const name = String(node.name);
       return {
-        whole: Math.ceil(sizeOf(String(node.name)).width),
-        word: Math.max(...words.map((word) => Math.ceil(sizeOf(word.trimEnd()).width))),
+        whole: Math.ceil(measure(name)),
+        word: Math.ceil(Math.max(...name.split(/\s+/).map(measure))),
       };
     });
 
@@ -154,28 +154,29 @@ export function fitSankey(
       const labels = rows.map((row) => row.map(({ label }) => label));
       const most = Math.max(...labels.map((row) => row.length)) - 1;
       const widest = (MOST_GAPS * (width - box.left - box.right)) / Math.max(1, most);
+      const grown = (side: number, lacks: readonly number[]) => {
+        const lack = Math.max(...lacks);
+        return lack > 0 ? side + lack + SPARE : side;
+      };
       const wider = {
         nodeGap:
           source.nodeGap == null
-            ? Math.max(
-                box.nodeGap,
-                Math.min(widest, box.nodeGap + Math.max(...labels.map(shortage))),
-              )
+            ? Math.max(box.nodeGap, Math.min(widest, grown(box.nodeGap, labels.map(shortage))))
             : box.nodeGap,
-        left: Math.max(
+        left: grown(
           box.left,
-          ...labels.map(([a]) => (a ? box.left + a.wanted / 2 + EDGE_GAP - a.center : 0)),
+          labels.map(([a]) => (a ? a.wanted / 2 + EDGE_GAP - a.center : 0)),
         ),
-        right: Math.max(
+        right: grown(
           box.right,
-          ...labels.map((row) => {
+          labels.map((row) => {
             const b = row[row.length - 1];
-            return b ? box.right + b.center + b.wanted / 2 + EDGE_GAP - width : 0;
+            return b ? b.center + b.wanted / 2 + EDGE_GAP - width : 0;
           }),
         ),
       };
-      const grown = Object.keys(box) as (keyof typeof box)[];
-      if (grown.every((side) => wider[side] - box[side] < 0.5)) break;
+      const sides = Object.keys(box) as (keyof typeof box)[];
+      if (sides.every((side) => wider[side] - box[side] < 0.5)) break;
       Object.assign(box, wider);
       update(box);
       rows = rowsOf();
@@ -195,9 +196,17 @@ export function fitSankey(
     let bottom = 0;
     const nodes = all.map((node, i) => {
       if (hasOwnLabel(node)) return node;
-      const wrapped = { width: widths[i], overflow: "break", lineHeight: fontSize + 2 };
+      const width = widths[i] as number;
+      const lineHeight = fontSize + 2;
+      // The sums that give the width can be short of it by a rounding error.
+      const lines = breakLines(String(node.name), measure, width + 0.5);
+      const text = lines.join("\n");
+      const wrapped =
+        (node.label?.formatter ?? source.label?.formatter) == null
+          ? { formatter: () => text, lineHeight }
+          : { width, overflow: "break", lineHeight };
       const position = origins.has(node.name) ? "top" : "bottom";
-      const height = sizeOf(node.name, wrapped).height + 12;
+      const height = lines.length * lineHeight + 12;
       if (!targets.has(node.name)) top = Math.max(top, height);
       if (!origins.has(node.name)) bottom = Math.max(bottom, height);
       return { ...node, label: { ...node.label, position, ...wrapped } };

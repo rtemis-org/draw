@@ -6,20 +6,24 @@
  * inside the plot or at its left or right takes no part in it. A legend below
  * the plot stands as far under the names of the axes.
  */
-import { CAPTION_ID } from "../shared/caption.ts";
+import type { Room } from "../charts/radar/fit.ts";
+import { CAPTION_ID, CAPTION_MARGIN } from "../shared/caption.ts";
 import {
   DEFAULT_MARGIN,
+  endMargin,
   HEADER_GAP,
   HEADER_TOP,
   hasAutoTop,
   hasDefaultMargins,
   withAutoTop,
 } from "../shared/layout.ts";
+import { isBeside, legendOrientation } from "../shared/legend.ts";
 import type { FitContext, FitHints } from "./fit.ts";
 import type { EChartsInstance, LooseOption } from "./instance.ts";
-import { COLOR_KEY_TITLE_ID, hasKeys, SIZE_KEY_ID } from "./keys.ts";
-import { LEGEND_TITLE_ID } from "./legend.ts";
+import { COLOR_KEY_TITLE_ID, hasKeys, keyPlacement, SIZE_KEY_ID } from "./keys.ts";
+import { LEGEND_SHARE, LEGEND_TITLE_ID } from "./legend.ts";
 import { type LayoutRect, paintedExtent, paintedExtents } from "./measure.ts";
+import { graphicBox, legendPlace, titlePlace, unionOf } from "./place.ts";
 import { contentTop } from "./title.ts";
 
 /** What a host's user sets of the header, beside the title and the legend members. */
@@ -49,8 +53,6 @@ export interface HeaderFit {
   drop(): void;
 }
 
-/** The share of the chart's height that a legend above or below the plot takes at the most. */
-const LEGEND_SHARE = 1 / 3;
 /** ECharts' padding above the text of a title. */
 const TITLE_PADDING = 5;
 /** Pixels by which a drawn margin can differ from the one asked for. */
@@ -71,9 +73,9 @@ const bottomOf = (box: LayoutRect) => box.y + box.height;
 
 /**
  * Wraps the entries of a legend above or below the plot into rows as wide as the
- * plot. A legend of the type `scroll` whose rows take more than a third of the
+ * plot, or into a column. A legend of the type `scroll` whose rows take more than a third of the
  * chart's height turns pages instead; one of the type `plain` shows every entry.
- * `layoutLegend()` sets the width of a legend placed by members.
+ * `layoutLegend()` sets the size of a legend placed by members.
  */
 export function wrapLegend(
   chart: EChartsInstance,
@@ -84,7 +86,12 @@ export function wrapLegend(
   const plot = chart.getModel().getComponent("grid")?.coordinateSystem?.getRect();
   const model = chart.getModel().getComponent("legend");
   if (!plot || !model || model.get("show") === false) return;
-  const isVertical = authored.orient === "vertical";
+  // Beside the plot, `layoutLegend()` gives a column the plot's height.
+  const isVertical = members
+    ? !isBeside(members.position) &&
+      legendOrientation(members.position, members.orientation, legendPlace(chart) !== null) ===
+        "vertical"
+    : authored.orient === "vertical";
   const most = Math.floor(chart.getHeight() * LEGEND_SHARE);
   const textStyle = model.getModel("textStyle");
   const gap: number = model.get("itemGap");
@@ -132,8 +139,9 @@ function isSameLine(box: LayoutRect, width: number, before: number, after: numbe
   return distances.every((d) => d > 2 * HEADER_GAP) || distances.every((d) => d < 0);
 }
 
-/** The title's place by the option or the theme, which a fit can move down. */
+/** The title's place by the option or the theme, which a fit can move down; null for a title at a free place. */
 function titleTop(chart: EChartsInstance, option: LooseOption): number | null {
+  if (titlePlace(chart)) return null;
   const model = chart.getModel();
   const top =
     list(option.title)[0]?.top ??
@@ -142,23 +150,17 @@ function titleTop(chart: EChartsInstance, option: LooseOption): number | null {
   return typeof top === "number" ? top : null;
 }
 
-/** The box in pixels of the graphic element `id`, or null in a chart without it. */
-export function graphicBox(chart: EChartsInstance, id: string): LayoutRect | null {
-  const graphic = chart.getModel().getComponent("graphic");
-  const element = graphic && chart.getViewOfComponentModel(graphic)?._elMap?.get(id);
-  return element ? paintedExtent(element) : null;
-}
-
 /**
  * The header of a chart without a plotting area, such as a pie, a radar, or a
  * treemap: `reset()` takes the title back to the place of the built option before
  * a layout, and `drop()` moves the title and a legend at the top down to
- * {@link HEADER_GAP} pixels above what the chart draws.
+ * {@link HEADER_GAP} pixels above what the chart draws. `room()` is the part of
+ * the surface that the title and a legend outside the chart leave.
  */
 export function boxHeader(
   chart: EChartsInstance,
   { option, members }: Pick<FitContext, "option" | "members">,
-): { reset(): void; drop(): void } {
+): { reset(): void; drop(): void; room(): Room } {
   const top = titleTop(chart, option);
   const [authored] = list(option.legend);
   const isPlaced = members?.position != null;
@@ -184,20 +186,41 @@ export function boxHeader(
     }
     if (Object.keys(update).length > 0) chart.setOption(update);
   };
+  /** The title, and the legend with its title where it stands above the chart. */
+  const above = () =>
+    [
+      top === null ? null : boxOf("title"),
+      ...(isAbove ? [boxOf("legend"), graphicBox(chart, LEGEND_TITLE_ID)] : []),
+    ].filter((box) => box !== null);
   return {
     reset: () => move(top, isAbove && !isPlaced ? authored?.top : null),
+    room: () => {
+      const [width, height] = [chart.getWidth(), chart.getHeight()];
+      const room = {
+        left: CAPTION_MARGIN,
+        right: width - CAPTION_MARGIN,
+        top: Math.max(CAPTION_MARGIN, ...above().map((box) => bottomOf(box) + HEADER_GAP)),
+        bottom: height - CAPTION_MARGIN,
+      };
+      const beside = unionOf([boxOf("legend"), graphicBox(chart, LEGEND_TITLE_ID)]);
+      const position = isPlaced ? String(members?.position) : "bottom";
+      const isOutside = isPlaced
+        ? members?.placement === "outside"
+        : typeof authored?.bottom === "number";
+      if (!beside || !isOutside || isAbove) return room;
+      if (position.startsWith("bottom")) room.bottom = beside.y - HEADER_GAP;
+      if (position === "left") room.left = beside.x + beside.width + HEADER_GAP;
+      if (position === "right") room.right = beside.x - HEADER_GAP;
+      return room;
+    },
     drop: () => {
       const legend = isAbove ? boxOf("legend") : null;
-      const boxes = [
-        top === null ? null : boxOf("title"),
-        legend,
-        legend ? graphicBox(chart, LEGEND_TITLE_ID) : null,
-      ].filter((box) => box !== null);
+      const boxes = above();
       if (boxes.length === 0) return;
       const by = contentTop(chart) - HEADER_GAP - Math.max(...boxes.map(bottomOf));
       if (!(by > TOLERANCE) || !Number.isFinite(by)) return;
-      const above = legend ? component("legend").get("top") : null;
-      move((top ?? 0) + by, typeof above === "number" ? above + by : null, by);
+      const at = legend ? component("legend").get("top") : null;
+      move(top === null ? null : top + by, typeof at === "number" ? at + by : null, by);
     },
   };
 }
@@ -234,7 +257,9 @@ export function fitHeader(chart: EChartsInstance, context: FitContext): HeaderFi
     members?.target !== "visualMap" &&
     (context.placement
       ? context.placement.side === "top" && !context.placement.inside
-      : isOutside && position.startsWith("top") && drawnLegends().length === 0);
+      : isOutside &&
+        keyPlacement(members?.position, members?.placement, false).side === "top" &&
+        drawnLegends().length === 0);
   const isAbove = members
     ? isOutside && position.startsWith("top") && members.target !== "visualMap"
     : typeof authored?.top === "number";
@@ -277,7 +302,8 @@ export function fitHeader(chart: EChartsInstance, context: FitContext): HeaderFi
     const view = component && chart.getViewOfComponentModel(component);
     return view ? paintedExtent(view.group) : null;
   };
-  const isTitled = titles[0]?.id !== CAPTION_ID && !isPanelTitle(titles[0]);
+  const isFree = titlePlace(chart) !== null;
+  const isTitled = !isFree && titles[0]?.id !== CAPTION_ID && !isPanelTitle(titles[0]);
   const titleModel = () => (isTitled ? model().getComponent("title") : null);
   const legendTitle = () => graphicBox(chart, LEGEND_TITLE_ID);
   const keyBoxes = () => [
@@ -416,7 +442,11 @@ export function fitHeader(chart: EChartsInstance, context: FitContext): HeaderFi
       // Centered cells begin below their margin by a share of the spare height.
       const top = centered ? builtTop + shift.top - (drawn.edge - drawn.top) : drawn.top;
       by = wanted - top;
-    } else if (shift.top !== 0) by = -shift.top;
+    } else {
+      // The builder's room for a title goes with a title at a free place.
+      const spare = isFree ? Math.min(0, endMargin(chart.getHeight()) - builtTop) : 0;
+      by = spare - shift.top;
+    }
     const legends = isBelow
       ? [...drawnLegends().map(boxOf), legendTitle()].filter((box) => box !== null)
       : [];

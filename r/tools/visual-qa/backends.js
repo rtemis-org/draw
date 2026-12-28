@@ -10,7 +10,7 @@ window.backendQA={
     const nodes={};r.getGraph().forEachNode((id,a)=>{nodes[id]=r.graphToViewport(a);});
     return {width:rect.width,height:rect.height,count:r.getGraph().order,nodes,errors:window.__qaErrors};
   },
-  hoverPoint(){const r=this.renderer(),rect=this.el().getBoundingClientRect();let p;
+  hoverPoint(){const r=this.renderer(),rect=(this.isMap()?this.el():r.getContainer()).getBoundingClientRect();let p;
     if(this.isMap()) {
       // Search actual visible geometry, including world/county maps at narrow widths.
       outer:for(let y=80;y<rect.height-80;y+=15)for(let x=40;x<rect.width-180;x+=15){

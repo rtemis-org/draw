@@ -6,7 +6,7 @@
 \usage{
 draw_sankey(
   links,
-  orient = "horizontal",
+  orientation = "horizontal",
   node_width = NULL,
   node_gap = NULL,
   node_align = NULL,
@@ -15,19 +15,20 @@ draw_sankey(
   link_color = "gradient",
   link_opacity = 0.2,
   margins = NULL,
-  label_font_size = 12,
+  label_font_size = 14,
   theme = NULL,
   width = NULL,
   height = NULL,
   element_id = NULL,
-  filename = NULL
+  filename = NULL,
+  orient = NULL
 )
 }
 \arguments{
 \item{links}{data.frame: Directed links with columns \code{source} (Character),
 \code{target} (Character), and \code{value} (Numeric, nonnegative).}
 
-\item{orient}{Optional Character \{"horizontal", "vertical"\}: Flow direction.}
+\item{orientation}{Optional Character \{"horizontal", "vertical"\}: Flow direction.}
 
 \item{node_width}{Optional Numeric \verb{[0, Inf)}: Node rectangle width in pixels.}
 
@@ -69,6 +70,9 @@ container. \code{NULL} lets htmlwidgets generate one.}
 
 \item{filename}{Optional Character: If provided, save the widget to this file
 via \code{\link[=save_drawing]{save_drawing()}}.}
+
+\item{orient}{Deprecated Character: Old name of \code{orientation}, which the next
+release removes.}
 }
 \value{
 htmlwidget: Widget object.

@@ -22,14 +22,14 @@ setup_HeatmapConfig(
   dendro_row_side = "right",
   dendro_col_side = "top",
   colormap = NULL,
-  zlim = NULL,
+  reverse_colormap = FALSE,
+  value_limits = NULL,
   show_notes = FALSE,
   row_cut = NULL,
   col_cut = NULL,
   show_values = FALSE,
   value_digits = NULL,
   show_colorbar = TRUE,
-  colorbar_orient = "vertical",
   title = NULL,
   margin_top = NULL,
   margin_right = NULL,
@@ -38,13 +38,16 @@ setup_HeatmapConfig(
   dat_path = NULL,
   origin = NULL,
   writer = NULL,
-  legend_position = if (colorbar_orient == "horizontal") "bottom" else "right",
+  legend_position = "right",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
   caption = NULL,
   xlab = NULL,
   ylab = NULL,
-  category_label_angle = 90
+  category_label_angle = 90,
+  colorbar_orient = NULL,
+  zlim = NULL
 )
 }
 \arguments{
@@ -77,10 +80,15 @@ panel size in pixels.}
 
 \item{dendro_col_side}{Character \{"top", "bottom"\}: Column dendrogram side.}
 
-\item{colormap}{Optional Character: Colors defining the continuous scale.
-\code{NULL} derives a theme-aware diverging or sequential scale.}
+\item{colormap}{Optional Character: The name of a color scheme (\code{"magma"},
+\code{"inferno"}, \code{"plasma"}, \code{"viridis"}, \code{"cividis"}, \code{"rocket"}, \code{"mako"},
+\code{"turbo"}), or two or more colors defining the continuous scale. \code{NULL}
+derives a theme-aware diverging or sequential scale.}
 
-\item{zlim}{Optional Numeric: Color-scale limits, length 2.}
+\item{reverse_colormap}{Logical: Reverse the color scale. Without a
+\code{colormap}, negative and positive values exchange their colors.}
+
+\item{value_limits}{Optional Numeric: Color-scale limits, length 2.}
 
 \item{show_notes}{Logical: Print supplied cell notes instead of numeric values.}
 
@@ -95,9 +103,6 @@ values, the tooltip, and the color scale, written as
 limits of the color scale are whole numbers, such as counts, and 2 otherwise.}
 
 \item{show_colorbar}{Logical: Draw the color bar.}
-
-\item{colorbar_orient}{Character \{"vertical", "horizontal"\}: Color bar
-orientation.}
 
 \item{title}{Optional Character: Chart title. Declared here because it is the
 one property every chart type has; \code{palette} is not (four take a \code{colormap}
@@ -117,16 +122,25 @@ config that already carries provenance.}
 
 \item{legend_position}{Character \{"top", "bottom", "left", "right",
 "top-left", "top-right", "bottom-left", "bottom-right"\}: Legend anchor.
-Top/bottom anchors use horizontal rows; left/right anchors use a vertical
-column. Corner anchors align within the top or bottom row.}
+Corner anchors align the legend with a side of the plotting area, above or
+below the plot, and the color and size keys of \code{draw_scatter()} stand
+beside it there. \code{legend_coordinates} of the theme places the legend
+anywhere on the chart instead.}
 
 \item{legend_placement}{Character \{"outside", "inside"\}: Relation to the
 plotting area. Outside placement reserves space for the complete legend;
 inside placement overlays the data. Neither setting adds a missing legend.}
 
+\item{legend_orientation}{Optional Character \{"horizontal", "vertical"\}:
+Entries of the legend in rows (\code{"horizontal"}) or in one column
+(\code{"vertical"}), and the direction of a color scale's bar. \code{NULL} follows
+\code{legend_position}: vertical at the left or right, horizontal elsewhere.
+A column above or below the plot takes at most a third of the chart's
+height.}
+
 \item{legend_title}{Optional Character: Title drawn with the legend or
-colorbar: above left/right legends and vertical colorbars, before the
-first row of top/bottom legends and horizontal colorbars. \code{NULL} draws no
+colorbar: above vertical legends and colorbars, before the first row of
+horizontal legends and colorbars. \code{NULL} draws no
 title. A title does not add a missing legend.}
 
 \item{caption}{Optional Character: Text drawn below the plot, at the left, in
@@ -140,6 +154,14 @@ axis. \code{NULL} and \code{""} draw none.}
 under a horizontal category axis where they do not all fit level. Labels
 that fit stay level, and so do those of a vertical axis. See "Category
 labels" in \code{\link[=draw_bar]{draw_bar()}}.}
+
+\item{colorbar_orient}{Deprecated Character \{"vertical", "horizontal"\}: Old
+name of \code{legend_orientation}, which the next release removes.
+\code{"horizontal"} also sets \code{legend_position = "bottom"}, unless the call gives
+a position.}
+
+\item{zlim}{Deprecated Numeric: Old name of \code{value_limits}, which the next
+release removes.}
 }
 \value{
 \link{HeatmapConfig} object.

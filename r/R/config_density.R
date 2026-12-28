@@ -24,11 +24,14 @@
 #'   the x-axis. Ridge rows zoom together, without a slider.
 #' @param palette Optional Character: Series colors, overriding the theme
 #'   palette for this chart. `NULL` uses the theme's.
-#' @param xlab,ylab Optional Character: Axis labels. `NULL` derives them from
-#'   the data, and `""` draws no label.
+#' @param xlim,ylim Optional Numeric: Axis limits, length 2. What lies beyond
+#'   them is cut off. `NULL` derives them from the data.
+#' @param xlab,ylab Optional Character: Axis labels. `NULL` names the x axis
+#'   after the `x` column where there is one alone, and the y axis "Density".
+#'   `""` draws no label.
 #' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer
 #'   `[0, Inf)`: Plot margins in pixels.
-#' @inheritParams draw_line caption legend_position legend_placement legend_title
+#' @inheritParams draw_line caption legend_position legend_placement legend_orientation legend_title show_x_grid show_y_grid
 #' @inheritParams ChartConfig
 #'
 #' @return `DensityConfig` object.
@@ -44,7 +47,9 @@ DensityConfig <- new_class(
   package = "rtemis.draw",
   properties = c(
     legend_properties(),
+    gridline_properties(),
     caption_properties(),
+    limit_properties(),
     list(
       type = prop_chart_type("density"),
       # -- data binding ------------------------------------------------------
@@ -90,7 +95,10 @@ DensityConfig <- new_class(
         NULL,
         nullable = TRUE,
         exclusive_min = 0,
-        description = "Explicit density bandwidth in measurement units."
+        description = paste(
+          "Density bandwidth in measurement units. Unset derives it from the",
+          "data by the selector."
+        )
       ),
       kernel = prop_string(
         "gaussian",
@@ -130,39 +138,61 @@ DensityConfig <- new_class(
         NULL,
         min_length = 0L,
         nullable = TRUE,
-        description = "X axis label. Unset derives it from the data, and an empty string draws no label."
+        description = paste(
+          "X axis label. Unset names what the axis measures, and an empty",
+          "string draws no label."
+        )
       ),
       ylab = prop_string(
         NULL,
         min_length = 0L,
         nullable = TRUE,
-        description = "Y axis label. Unset derives it from the data, and an empty string draws no label."
+        description = paste(
+          "Y axis label. Unset names what the axis measures, and an empty",
+          "string draws no label."
+        )
       ),
       margin_top = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Top margin in pixels."
+        description = paste(
+          "Top margin in pixels. Unset leaves room for the title, labels, and",
+          "legend at that side."
+        )
       ),
       margin_right = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Right margin in pixels."
+        description = paste(
+          "Right margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       ),
       margin_bottom = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Bottom margin in pixels."
+        description = paste(
+          "Bottom margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       ),
       margin_left = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Left margin in pixels."
+        description = paste(
+          "Left margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       )
     )
+  ),
+  validator = config_validator(
+    CONFIG_LIMIT_RULES,
+    extra = config_ordered_limits
   )
 ) # /rtemis.draw::DensityConfig
 
@@ -211,9 +241,12 @@ setup_DensityConfig <- function(
   dat_path = NULL,
   origin = NULL,
   writer = NULL,
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
+  show_x_grid = NULL,
+  show_y_grid = NULL,
   bandwidth = NULL,
   kernel = "gaussian",
   adjust = 1,
@@ -221,7 +254,9 @@ setup_DensityConfig <- function(
   mode = "overlap",
   order = "input",
   zoom = FALSE,
-  caption = NULL
+  caption = NULL,
+  xlim = NULL,
+  ylim = NULL
 ) {
   clean_integer_args(DensityConfig)
   origin <- origin %||% chart_origin(match.call(), DENSITY_ORIGIN_NAMES)
@@ -257,6 +292,8 @@ setup_DensityConfig <- function(
     ylab = ylab,
     title = title,
     caption = caption,
+    xlim = xlim,
+    ylim = ylim,
     margin_top = margin_top,
     margin_right = margin_right,
     margin_bottom = margin_bottom,
@@ -264,7 +301,10 @@ setup_DensityConfig <- function(
     dat_path = dat_path,
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title,
+    show_x_grid = show_x_grid,
+    show_y_grid = show_y_grid,
     origin = origin,
     writer = writer
   )
@@ -272,20 +312,8 @@ setup_DensityConfig <- function(
 
 
 # %% resolve.DensityConfig ----
-# Only the x label: it is the name of the bound column. The y axis shows an estimated density,
-# which has no name in the data -- and a constant like "Density" would be an
-# invented default, not a derivation. Labels come from names; no name, no label.
-# If such a label is wanted it belongs in the builder, applying to the vector
-# path too, rather than being written into the document by one of them.
-method(resolve, DensityConfig) <- function(config, data = NULL, ...) {
-  config_derive(
-    config,
-    list(
-      xlab = if (length(config@x) == 1L) config@x else NULL,
-      ylab = "Density"
-    )
-  )
-}
+# The builder names the axes, so a density chart has nothing to derive.
+method(resolve, DensityConfig) <- function(config, data = NULL, ...) config
 
 
 # %% compile.DensityConfig ----
@@ -314,6 +342,7 @@ method(compile, DensityConfig) <- function(
   }
   density_option(
     x = x,
+    columns = config@x,
     mode = config@mode,
     order = config@order,
     group = config_column(data, config@group, "group"),
@@ -329,10 +358,15 @@ method(compile, DensityConfig) <- function(
     ylab = config@ylab,
     title = config@title,
     caption = config@caption,
+    xlim = config@xlim,
+    ylim = config@ylim,
     margins = config_margins(config),
     zoom = config@zoom,
     legend_position = config@legend_position,
     legend_placement = config@legend_placement,
-    legend_title = config@legend_title
+    legend_orientation = config@legend_orientation,
+    legend_title = config@legend_title,
+    show_x_grid = config@show_x_grid,
+    show_y_grid = config@show_y_grid
   )
 }

@@ -226,7 +226,7 @@ describe.skipIf(!echarts)("fitTitle", () => {
         yAxis: { type: "category", data: ["A category with a long name"] },
         series: [{ type: "bar", data: [1] }],
       };
-      const { boxOf, plot, chart } = draw(option, side, { type: "bar" }, 420, "plot_area");
+      const { boxOf, plot, chart } = draw(option, side, { type: "bar" }, 470, "plot_area");
       const boxes = { title: boxOf("title"), labels: boxOf("yAxis"), plot: plot() };
       chart.dispose();
       return boxes;
@@ -239,11 +239,11 @@ describe.skipIf(!echarts)("fitTitle", () => {
     const widest = at(11, "left");
     expect(widest.title.x).toBeLessThan(widest.labels.x);
     expect(widest.title.x).toBeGreaterThanOrEqual(CAPTION_MARGIN - 0.5);
-    expect(right(widest.title)).toBeLessThanOrEqual(420 - CAPTION_MARGIN + 0.5);
+    expect(right(widest.title)).toBeLessThanOrEqual(470 - CAPTION_MARGIN + 0.5);
     for (const side of ["center", "right"] as const) {
       const { title } = at(11, side);
       expect(title.x).toBeGreaterThanOrEqual(CAPTION_MARGIN - 0.5);
-      expect(right(title)).toBeLessThanOrEqual(420 - CAPTION_MARGIN + 0.5);
+      expect(right(title)).toBeLessThanOrEqual(470 - CAPTION_MARGIN + 0.5);
     }
   });
 

@@ -103,7 +103,12 @@ builders <- list(
     )
   },
   sankey_vertical = function(theme) {
-    draw_sankey(links, orient = 'vertical', label_font_size = 14, theme = theme)
+    draw_sankey(
+      links,
+      orientation = 'vertical',
+      label_font_size = 14,
+      theme = theme
+    )
   },
   # Four numeric and two categorical variables: long category labels beside
   # and below the cells, and associations per group.
@@ -160,7 +165,7 @@ builders <- list(
   panels = function(theme) {
     draw_panels(
       list(
-        draw_sankey(links, orient = 'vertical', theme = theme),
+        draw_sankey(links, orientation = 'vertical', theme = theme),
         draw_heatmap(
           cor(mtcars[1:5]),
           cluster_rows = TRUE,
@@ -169,7 +174,7 @@ builders <- list(
           dendro_col_side = 'bottom',
           dendro_row_width = 35,
           dendro_col_height = 35,
-          colorbar_orient = 'horizontal',
+          legend_position = 'bottom',
           show_values = TRUE,
           theme = theme
         ),

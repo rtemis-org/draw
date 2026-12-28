@@ -263,7 +263,7 @@ test_that("SigmaOption applies sensible style defaults", {
   expect_equal(opt@node_opacity, 0.95)
   expect_true(opt@scale_by_degree)
   expect_false(opt@color_by_group)
-  expect_equal(opt@node_color, rtemis_colors[["teal"]])
+  expect_null(opt@node_color)
   expect_equal(opt@negative_color, SIGN_COLORS[["negative"]])
 })
 
@@ -559,7 +559,7 @@ test_that("communities take the theme's palette where none is given", {
     target = c("b", "c", "a", "e", "f", "d")
   )
   colors <- c("#112233", "#445566")
-  theme <- theme_light(color = colors)
+  theme <- theme_light(palette = colors)
   config <- setup_NetworkConfig(color_by_group = TRUE)
   fills <- function(widget) {
     path <- tempfile(fileext = ".svg")

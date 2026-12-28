@@ -163,6 +163,12 @@ CONFIG_LIMIT_RULES <- list(list(
   message = "Supply exactly two increasing finite axis limits."
 ))
 
+# The same for the third axis of a chart.
+CONFIG_ZLIM_RULE <- list(
+  schema = list(properties = list(zlim = list(maxItems = 2L))),
+  message = "Supply exactly two increasing finite axis limits."
+)
+
 # Learner arguments mean nothing without a learner to pass them to.
 FIT_PARAMS_RULE <- list(
   schema = list(
@@ -218,14 +224,15 @@ COLOR_Y_RULE <- list(
 )
 
 #' Check ordered axis limits after property validation
-#' @param config ChartConfig: Configuration containing xlim and ylim.
+#' @param config ChartConfig: Configuration containing xlim and ylim, and zlim
+#'   where the chart has a third axis.
 #' @return Optional Character: Corrective validation messages.
 #' @keywords internal
 #' @noRd
 config_ordered_limits <- new_generic("config_ordered_limits", "config")
 method(config_ordered_limits, class_any) <- function(config) {
   errors <- character()
-  for (name in c("xlim", "ylim")) {
+  for (name in intersect(c("xlim", "ylim", "zlim"), S7::prop_names(config))) {
     value <- prop(config, name)
     if (!is.null(value) && length(value) == 2L && value[[1L]] >= value[[2L]]) {
       errors <- c(
@@ -265,16 +272,14 @@ fit_properties <- function() {
       nullable = TRUE,
       description = paste(
         "Arguments of the model: degree for polynomial, span for loess, k and",
-        "engine (mgcv, pygam, statsmodels) for gam, the arguments of glm(),",
-        "or those of the rtemis algorithm's setup function. Unset uses the",
-        "model's defaults."
+        "engine (mgcv, pygam, statsmodels) for gam, those of the generalized",
+        "linear model for glm, or the hyperparameters of an rtemis algorithm.",
+        "Unset uses the model's defaults."
       )
     ),
     fit_per_group = prop_boolean(
       TRUE,
-      description = paste(
-        "Fit each series. False fits one curve over every group of a y column."
-      )
+      description = "Fit each series. False fits one curve over every group of a y column."
     ),
     se = prop_boolean(
       TRUE,

@@ -31,6 +31,28 @@ for (const distance of [100,200,400]) {
   assert.equal((svg.match(/<circle /g)||[]).length,150);
   assert.ok(!/NaN|Infinity|<image/.test(svg));
 }
+// The name of the z axis wraps in the room at the left of the cube, from the
+// margin of 12 pixels to where ECharts-GL ends the name.
+const measure=(text,font)=>{assert.match(font,/^12px Theme/);return 7*text.length;};
+const nameOf=(name,width,height,by=measure)=>{
+  const o=structuredClone(input.option);
+  Object.assign(o.grid3D.viewControl,{projection:'perspective',alpha:18,beta:40});
+  o.zAxis3D.name=name;
+  renderer.prepare(o,{textStyle:{fontFamily:'Theme'}},width,height,by);
+  assert.equal(o.zAxis3D.rtemisAxisName,name);
+  const g=renderer.geometry(o,width,height);
+  const caption=o.graphic.find(({id})=>id==='rtemis3d-z-name');
+  return {name:o.zAxis3D.name,isCaption:!caption.invisible,
+    room:g.projectWorld([-50,0,50+o.zAxis3D.nameGap])[0]-12};
+};
+const long=nameOf('Flipper length (mm)',662,650);
+assert.equal(long.name,'Flipper\nlength (mm)');
+assert.ok(long.name.split('\n').every(line=>7*line.length<=long.room),`${long.room} px`);
+assert.ok(7*'Flipper length'.length>long.room);
+assert.deepEqual([long.isCaption,nameOf('Flipper length (mm)',1200,500).name],[false,'Flipper length (mm)']);
+const word=nameOf('Electroencephalography',662,650);
+assert.deepEqual([word.name,word.isCaption],['z',true]);
+assert.equal(nameOf('Flipper length (mm)',662,650,()=>undefined).name,'Flipper length (mm)');
 // Parallel cube edges converge only under perspective projection.
 const o=structuredClone(input.option);
 Object.assign(o.grid3D.viewControl,{alpha:0,beta:0});

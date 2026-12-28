@@ -164,7 +164,6 @@ export type {
 export {
   buildDensityOption,
   DENSITY_CHART_CONFIG_MEMBERS,
-  DENSITY_VALUE_LABEL,
   kernelDensity,
   ruleBandwidth,
 } from "./charts/density/index.ts";
@@ -217,7 +216,6 @@ export {
   classCount,
   HISTOGRAM_CHART_CONFIG_MEMBERS,
   histogramEdges,
-  histogramValueLabel,
   pretty,
 } from "./charts/histogram/index.ts";
 export type {
@@ -400,6 +398,8 @@ export {
 } from "./layout/legend.ts";
 export type { LayoutRect, MeasuredLayout } from "./layout/measure.ts";
 export { measureLayout } from "./layout/measure.ts";
+export type { Place } from "./layout/place.ts";
+export { anchorOf, placeOf } from "./layout/place.ts";
 export type { ColorScaleFitContext } from "./layout/scales.ts";
 export { centerColorScales, layoutColorScale } from "./layout/scales.ts";
 export type { CaptionMember } from "./shared/caption.ts";
@@ -409,10 +409,9 @@ export { COLORMAPS } from "./shared/colormaps.ts";
 export type { FitCurve, FitMembers } from "./shared/fit.ts";
 export { FIT_MEMBERS, fitLabel } from "./shared/fit.ts";
 export { ddSci, formatNumber, SIGNIFICANT_DIGITS } from "./shared/format.ts";
+export type { GridlineMembers } from "./shared/gridlines.ts";
 export type { HierarchyData, HierarchyMembers, HierarchyNode } from "./shared/hierarchy.ts";
 export { hierarchyDepth, hierarchyFromTable, hierarchyOf } from "./shared/hierarchy.ts";
-export type { MeasureMembers } from "./shared/labels.ts";
-export { valueLabel } from "./shared/labels.ts";
 export type { Layer } from "./shared/layers.ts";
 export { appendLayers } from "./shared/layers.ts";
 export type { MarginMembers } from "./shared/layout.ts";
@@ -423,8 +422,9 @@ export {
   placeZoomSlider,
   ZOOM_SLIDER_ID,
 } from "./shared/layout.ts";
-export type { LegendMembers } from "./shared/legend.ts";
-export type { AxisLimits } from "./shared/limits.ts";
+export type { LegendMembers, LegendOrientation } from "./shared/legend.ts";
+export { legendOrientation } from "./shared/legend.ts";
+export type { AxisLimits, LimitMembers } from "./shared/limits.ts";
 export { calcLimits, calcLimitsFromZero, DEFAULT_PAD } from "./shared/limits.ts";
 export { RENDERER_NAMES, registerRenderers } from "./shared/renderers.ts";
 export type { RepelLabelParams, RepelLabelPosition } from "./shared/repel.ts";

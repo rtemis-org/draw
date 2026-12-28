@@ -5,6 +5,7 @@
  * the bandwidth is its standard deviation), and a curve extending `cut`
  * bandwidths past the sample. rtemislive bins the values in DuckDB.
  */
+import { DENSITY_DEFAULTS } from "../../options/defaults.ts";
 
 /** The summary of a sample the bandwidth rules read. */
 export interface DensitySummary {
@@ -56,7 +57,10 @@ export interface DensityOptions {
  * 1.06 × min(sd, IQR / 1.34) × n^-1/5. The cross-validated and plug-in rules
  * need R; a host without it stops.
  */
-export function ruleBandwidth(summary: DensitySummary, rule: BandwidthRule = "nrd0"): number {
+export function ruleBandwidth(
+  summary: DensitySummary,
+  rule: BandwidthRule = DENSITY_DEFAULTS.bw,
+): number {
   const sd = summary.sd ?? 0;
   const iqr = ((summary.q3 ?? 0) - (summary.q1 ?? 0)) / 1.34;
   const scale = summary.n ** -0.2;
@@ -124,10 +128,12 @@ export function kernelDensity(
   const { n: size, min, max } = summary;
   const explicit = options.bandwidth ?? null;
   if (!(size > 0) || (explicit === null && (size < 2 || max === min))) return null;
-  const bw = (explicit ?? ruleBandwidth(summary, options.bw)) * (options.adjust ?? 1);
+  const bw =
+    (explicit ?? ruleBandwidth(summary, options.bw ?? DENSITY_DEFAULTS.bw)) *
+    (options.adjust ?? DENSITY_DEFAULTS.adjust);
   if (!(bw > 0) || !Number.isFinite(bw)) return null;
-  const kernel = options.kernel ?? "gaussian";
-  const points = options.n ?? 512;
+  const kernel = options.kernel ?? DENSITY_DEFAULTS.kernel;
+  const points = options.n ?? DENSITY_DEFAULTS.n;
   const cut = options.cut ?? 3;
   const lo = min - cut * bw;
   const hi = max + cut * bw;

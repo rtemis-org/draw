@@ -10,7 +10,7 @@ test_that("ROC configs validate settings and preserve portable bindings", {
   expect_identical(cfg@digits, 2L)
   expect_identical(cfg@origin[["fpr"]], "user")
   expect_identical(cfg@origin[["legend_position"]], "user")
-  expect_identical(setup_ROCConfig()@legend_position, "top")
+  expect_identical(setup_ROCConfig()@legend_position, "top-right")
   expect_false("auc" %in% names(to_list(cfg)))
   expect_identical(resolve(cfg), cfg)
   for (args in list(

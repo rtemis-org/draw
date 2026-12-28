@@ -5,14 +5,14 @@
 \title{Light Theme}
 \usage{
 theme_light(
-  base_font_size = 12,
+  base_font_size = 14,
   title_font_size = NULL,
   subtitle_font_size = NULL,
   axis_label_font_size = NULL,
   legend_font_size = NULL,
   tooltip_font_size = NULL,
   font_family = getOption("rtemis.font_family"),
-  color = palette_colors(rtemis_colors),
+  palette = palette_colors(rtemis_colors),
   bg_color = "#ffffff",
   fg_color = "rgba(0, 0, 0, 0.7)",
   title_color = NULL,
@@ -30,16 +30,19 @@ theme_light(
   title_font_weight = NULL,
   title_position = "left",
   title_align_to = "plot_area",
+  title_coordinates = NULL,
+  legend_coordinates = NULL,
   grid_opacity = NULL,
   grid_style = NULL,
   axis_label_gap = 2/3,
   axis_name_gap = 0.625,
   axis_name_location = "middle",
-  axis_line_show = NULL,
-  color_scale_font_size = NULL,
+  show_axis_lines = NULL,
+  colorbar_font_size = NULL,
   legend_item_gap = NULL,
   a3 = NULL,
-  echarts = NULL
+  echarts = NULL,
+  color = NULL
 )
 }
 \arguments{
@@ -58,7 +61,7 @@ font of every rtemis plot, e.g. \code{options(rtemis.font_family = "Geist")}. A
 widget uses the font when the viewer's system has it installed or the page
 loads it.}
 
-\item{color}{Character: Categorical palette.}
+\item{palette}{Character: Categorical palette.}
 
 \item{bg_color}{Character: Chart background color.}
 
@@ -92,6 +95,23 @@ or of a legend beside it, and its center that of the whole width. A chart
 without axes, such as a pie chart, takes \code{"chart"}. A title wider than the
 plotting area begins or ends at the edge of the chart.}
 
+\item{title_coordinates}{Optional Numeric \verb{[0, 1]}: Two numbers that place the
+title anywhere on the chart, from the left and from the bottom: \code{c(0, 0)} is
+the bottom left corner, \code{c(1, 1)} the top right, and \code{c(0.5, 0.5)} the center. The title stays
+within the chart at every size, and the plot takes its room. \code{title_position}
+then aligns the lines of the title with one another, and \code{title_align_to} has
+no effect. A Mermaid diagram keeps the empty line above it. \code{NULL} places the
+title by these two.}
+
+\item{legend_coordinates}{Optional Numeric \verb{[0, 1]}: Two numbers that place the
+legend anywhere on the chart, as \code{title_coordinates} does the title. It takes
+the place of the chart's \code{legend_position} and \code{legend_placement}, and the
+entries stand in a column unless \code{legend_orientation} is \code{"horizontal"}. The
+plot keeps no room for the legend; the \verb{margin_*} arguments of a chart make
+room. A color scale without a legend moves in the same way. On a chart with a
+legend and keys of size or color, the legend moves and the keys stay at the
+right of the plot. \code{NULL} places the legend by the arguments of the chart.}
+
 \item{grid_opacity}{Optional Numeric \verb{[0, 1]}: Opacity of gridlines.}
 
 \item{grid_style}{Optional Character \{"solid", "dashed", "dotted"\}: Dash
@@ -108,10 +128,10 @@ labels. \code{NULL} uses ECharts' default.}
 \item{axis_name_location}{Optional Character \{"start", "middle", "end"\}:
 Where every axis name sits along its axis. \code{NULL} leaves it to each chart.}
 
-\item{axis_line_show}{Optional Logical: Whether axis lines show. \code{NULL} uses
+\item{show_axis_lines}{Optional Logical: Whether axis lines show. \code{NULL} uses
 ECharts' default for each axis type.}
 
-\item{color_scale_font_size}{Optional Numeric \verb{(0, Inf)}: Text size in
+\item{colorbar_font_size}{Optional Numeric \verb{(0, Inf)}: Text size in
 pixels of color scale labels. \code{NULL} uses \code{base_font_size}.}
 
 \item{legend_item_gap}{Optional Numeric \verb{[0, Inf)}: Gap between legend
@@ -126,6 +146,9 @@ each \code{NULL} member from their scheme.}
 the projection of the tokens: objects merge recursively, any other value
 replaces, and \code{NULL} inside the patch removes a key. Keys are ECharts'
 camelCase names. Only ECharts charts read it.}
+
+\item{color}{Deprecated Character: Old name of \code{palette}, which the next
+release removes.}
 }
 \value{
 \link{Theme}: Theme object.
@@ -137,7 +160,7 @@ colors. Title text defaults to 1.2 times \code{base_font_size}; all other text t
 clear of the tick labels, and axis names are centered on their axis.
 }
 \examples{
-theme_light(base_font_size = 14)
+theme_light(base_font_size = 16)
 }
 \author{
 EDG

@@ -5,6 +5,7 @@
  * each belongs to.
  */
 
+import { SCATTER_DEFAULTS } from "../options/defaults.ts";
 import { ddSci } from "./format.ts";
 import { categoryText } from "./source.ts";
 
@@ -106,7 +107,7 @@ export function fitLabel(
 ): string | null {
   let name = base;
   if (config.fit_name) name = [base, config.fit_name].filter(Boolean).join(" - ");
-  if (config.rsq && rsq !== undefined) {
+  if ((config.rsq ?? SCATTER_DEFAULTS.rsq) && rsq !== undefined) {
     const value = ddSci(rsq, 3);
     name = `${name ?? "Fit"} (R² = ${value})`;
   }
@@ -115,7 +116,7 @@ export function fitLabel(
 
 /** Whether fits change the legend names of the series they belong to. */
 export function fitRenames(config: FitMembers): boolean {
-  return Boolean(config.fit) && Boolean(config.fit_name || config.rsq);
+  return Boolean(config.fit) && Boolean(config.fit_name || (config.rsq ?? SCATTER_DEFAULTS.rsq));
 }
 
 /**
@@ -152,7 +153,7 @@ export function fitSeries(
   config: FitMembers,
   lineType: "solid" | "dashed" = "solid",
 ): { series: Record<string, unknown>[]; names: Map<FitTarget, string | null> } {
-  const pooled = config.fit_per_group === false;
+  const pooled = !(config.fit_per_group ?? SCATTER_DEFAULTS.fit_per_group);
   const names = new Map<FitTarget, string | null>();
   const series: Record<string, unknown>[] = [];
   const multiY = new Set(targets.map((t) => t.y)).size > 1;
@@ -177,7 +178,7 @@ export function fitSeries(
     if (owned && fitRenames(config)) names.set(target, name);
     const color = owned ? target.color : POOLED_FIT_COLOR;
     const named = name === null ? {} : { name };
-    if (config.se !== false && curve.lower && curve.upper) {
+    if ((config.se ?? SCATTER_DEFAULTS.se) && curve.lower && curve.upper) {
       const upper = curve.x.map((x, i) => [x, curve.upper?.[i] ?? null]);
       const lower = curve.x.map((x, i) => [x, curve.lower?.[i] ?? null]).reverse();
       series.push({
@@ -187,7 +188,7 @@ export function fitSeries(
         data: [...upper, ...lower],
         showSymbol: false,
         lineStyle: { opacity: 0 },
-        areaStyle: { color, opacity: config.fit_alpha ?? 0.25 },
+        areaStyle: { color, opacity: config.fit_alpha ?? SCATTER_DEFAULTS.fit_alpha },
         // The legend key of a series sharing the fit's name takes this color.
         itemStyle: { color },
         silent: true,

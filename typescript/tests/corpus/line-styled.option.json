@@ -11,6 +11,7 @@
   },
   "xAxis": {
     "type": "time",
+    "name": "month",
     "min": 1702909440000,
     "max": 1734168960000,
     "splitLine": {
@@ -18,8 +19,6 @@
       "showMaxLine": false
     },
     "axisLabel": {
-      "showMinLabel": false,
-      "showMaxLabel": false,
       "hideOverlap": true
     },
     "axisLine": {
@@ -29,6 +28,7 @@
   },
   "yAxis": {
     "type": "value",
+    "name": "gwh",
     "scale": true,
     "min": 7.199999999999999,
     "max": 82.8,
@@ -47,7 +47,7 @@
     "bottom": 81,
     "left": 36,
     "outerBoundsMode": "same",
-    "outerBoundsContain": "axisLabel"
+    "outerBoundsContain": "all"
   },
   "dataZoom": [
     {

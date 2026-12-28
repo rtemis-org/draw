@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { buildSankeyOption } from "../src/charts/sankey/config.ts";
 import { labelWidths } from "../src/charts/sankey/fit.ts";
 import { fit as fitChart } from "../src/layout/fit.ts";
@@ -35,12 +35,15 @@ describe("labelWidths", () => {
 function loadECharts(): any {
   const path = new URL("../../r/inst/htmlwidgets/lib/echarts/echarts.min.js", import.meta.url)
     .pathname;
-  return existsSync(path) ? createRequire(import.meta.url)(path) : null;
+  if (!existsSync(path)) return null;
+  const require = createRequire(import.meta.url);
+  delete require.cache[path];
+  return require(path);
 }
 const echarts = loadECharts();
 
 describe.skipIf(!echarts)("fitSankey", () => {
-  const members = { source: "from", target: "to", value: "n", orient: "vertical" } as const;
+  const members = { source: "from", target: "to", value: "n", orientation: "vertical" } as const;
   const trial = {
     from: ["Screened", "Screened", "Eligible", "Eligible", "Eligible", "Eligible"],
     to: [
@@ -59,9 +62,14 @@ describe.skipIf(!echarts)("fitSankey", () => {
     to: ["Continued", "Transferred", "Discontinued", "Unclassifiable"],
     n: [200, 200, 3, 3],
   };
-  const draw = (columns: Record<string, unknown[]>, width: number, config = {}) => {
+  const draw = (
+    columns: Record<string, unknown[]>,
+    width: number,
+    config = {},
+    lib: typeof echarts = echarts,
+  ) => {
     const option = buildSankeyOption({ columns }, { ...members, ...config });
-    const chart = echarts.init(null, themeOption(lightThemeTokens({})), {
+    const chart = lib.init(null, themeOption(lightThemeTokens({})), {
       renderer: "svg",
       ssr: true,
       width,
@@ -69,7 +77,7 @@ describe.skipIf(!echarts)("fitSankey", () => {
     });
     chart.setOption({ ...option, animation: false });
     const refit = () => {
-      fitChart(echarts, chart, { type: "sankey", option, members: {} });
+      fitChart(lib, chart, { type: "sankey", option, members: {} });
       chart.renderToSVGString();
     };
     refit();
@@ -124,6 +132,103 @@ describe.skipIf(!echarts)("fitSankey", () => {
     const { chart } = draw(trial, 900);
     expect(isWhole(chart, ["Screened", "Eligible", ...trial.to])).toBe(true);
     expectClear(chart);
+  });
+
+  it("breaks no word in a font of the theme that is wider than the default one", () => {
+    // Node measures every font alike, so a copy of ECharts takes its widths from here.
+    const lib = loadECharts();
+    lib.setPlatformAPI({
+      measureText: (text: string, font: string) => {
+        const size = Number.parseFloat(font.match(/([\d.]+)px/)?.[1] ?? "12");
+        const kerning = 0.3 * (text.length - 1);
+        return { width: text.length * size * (font.includes("system-ui") ? 0.62 : 0.5) - kerning };
+      },
+    });
+    const { chart } = draw(trial, 1400, {}, lib);
+    expect(isWhole(chart, ["Screened", "Eligible", ...trial.to])).toBe(true);
+    expectClear(chart);
+  });
+
+  it("widens the gap and the margin until every word fits", () => {
+    const flow = {
+      from: ["Screened", "Screened", "Screened", "Randomized", "Randomized"],
+      to: ["Ineligible", "Declined", "Randomized", "Treatment", "Control"],
+      n: [310, 140, 550, 275, 275],
+    };
+    const outcomes = ["Completed", "Withdrew", "Lost to follow-up"];
+    for (const [arm, n] of [
+      ["Treatment", [228, 30, 17]],
+      ["Control", [232, 25, 18]],
+    ] as const) {
+      flow.from.push(arm, arm, arm);
+      flow.to.push(...outcomes);
+      flow.n.push(...n);
+    }
+    const lib = loadECharts();
+    lib.setPlatformAPI({
+      measureText: (text: string) => {
+        const letter = (char: string) => {
+          if (/[ il]/.test(char)) return 3.4;
+          if (/[frt]/.test(char)) return 5.3;
+          if (char === "-") return 6;
+          if (char === "W") return 14;
+          return /[mw]/.test(char) ? 11.5 : /[A-Z]/.test(char) ? 9.8 : 8.1;
+        };
+        return { width: Array.from(text, letter).reduce((sum, width) => sum + width, 0) };
+      },
+    });
+    const { chart, refit } = draw(flow, 900, { node_align: "left" }, lib);
+    for (let width = 640; width <= 700; width += 1) {
+      chart.resize({ width, height: 420 });
+      refit();
+      expect(isWhole(chart, [...flow.from, ...flow.to]), `${width} pixels`).toBe(true);
+      expectClear(chart);
+    }
+  });
+
+  it("breaks no word with a letter outside ASCII", () => {
+    const names = ["Größe übermäßig", "Äquivalenz", "Überprüfung"];
+    const lib = loadECharts();
+    lib.setPlatformAPI({
+      measureText: (text: string) => ({ width: text === "国" ? 14 : 7 * text.length }),
+    });
+    const { chart } = draw({ from: ["A", "A", "A"], to: names, n: [200, 3, 3] }, 900, {}, lib);
+    expect(isWhole(chart, names)).toBe(true);
+    expectClear(chart);
+  });
+
+  it("breaks a label without spaces between its letters where a narrow chart holds it", () => {
+    const names = ["追跡不能となった参加者", "同意を撤回した参加者", "試験を完了した参加者"];
+    const { chart } = draw({ from: ["A", "A", "A"], to: names, n: [3, 3, 200] }, 390);
+    for (const name of names) {
+      const lines = linesOf(chart).filter((line) => line.node === name);
+      expect(lines.map((line) => line.text).join("")).toBe(name);
+    }
+    expect(linesOf(chart).length).toBeGreaterThan(4);
+    expectClear(chart);
+  });
+
+  it("breaks no word on a page where the renderer measures a font slowly", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      const lib = loadECharts();
+      lib.setPlatformAPI({
+        measureText: (text: string) => {
+          vi.setSystemTime(Date.now() + 1);
+          let width = 0;
+          for (const char of text) width += "fijlrt-".includes(char) ? 4 : 8;
+          return { width };
+        },
+      });
+      // The first slow font keeps its table of widths; each later one has none.
+      const style = { text: "a b", font: "10px serif", width: 10, overflow: "break" };
+      new lib.graphic.Text({ style }).getBoundingRect();
+      const { chart } = draw(trial, 1000, {}, lib);
+      expect(isWhole(chart, ["Screened", "Eligible", ...trial.to])).toBe(true);
+      expectClear(chart);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("gives two adjacent narrow nodes the room that both need", () => {

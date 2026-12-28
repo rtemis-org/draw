@@ -131,7 +131,9 @@ describe("buildTimeSeriesOption", () => {
 
   it("splits one y column by group in level order", () => {
     const grouped = { columns: { t: [3, 1, 2], v: [6, 2, 4], g: ["B", "A", "B"] } };
-    const series = seriesOf(buildTimeSeriesOption(grouped, { x: "t", y: "v", group: "g" }));
+    const series = seriesOf(
+      buildTimeSeriesOption(grouped, { x: "t", y: "v", group: "g", roll_fn: "none" }),
+    );
     expect(series.map((s) => s.name)).toEqual(["B", "A"]);
     expect(series[0]?.data).toEqual([
       [2, 4],
@@ -144,7 +146,13 @@ describe("buildTimeSeriesOption", () => {
     const grouped = {
       columns: { t: [1, 2, 3, 4], v: [1, 2, 3, 4], w: [5, 6, 7, 8], g: ["F", "M", "F", "M"] },
     };
-    const option = buildTimeSeriesOption(grouped, { x: "t", y: "v", y2: "w", group: "g" });
+    const option = buildTimeSeriesOption(grouped, {
+      x: "t",
+      y: "v",
+      y2: "w",
+      group: "g",
+      roll_fn: "none",
+    });
     const series = seriesOf(option);
     expect(series.map((s) => [s.name, s.yAxisIndex])).toEqual([
       ["v / F", 0],
@@ -173,7 +181,14 @@ describe("buildTimeSeriesOption", () => {
         w: [null, null, null, 100],
       },
     };
-    const option = buildTimeSeriesOption(dual, { x: "t", y: "v", x2: "t2", y2: "w", y2lab: "W" });
+    const option = buildTimeSeriesOption(dual, {
+      x: "t",
+      y: "v",
+      x2: "t2",
+      y2: "w",
+      y2lab: "W",
+      roll_fn: "none",
+    });
     const series = seriesOf(option);
     expect(series[1]).toMatchObject({ name: "w", yAxisIndex: 1, data: [[0.5, 100]] });
     expect(option.yAxis).toHaveLength(2);

@@ -281,7 +281,7 @@ test_that("classification labels and square ROC axes fit phone and SVG layouts",
 test_that("ROC legends use compact labels and portable corner placement", {
   records <- roc_test_records()
   default <- draw_roc(records)
-  expect_identical(default[["x"]][["legendPosition"]], "top")
+  expect_identical(default[["x"]][["legendPosition"]], "top-right")
   expect_identical(
     raw_option(default)[["legend"]][["data"]],
     list("yes 0.88")

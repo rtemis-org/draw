@@ -8,8 +8,10 @@
  */
 import { formatNumber } from "../shared/format.ts";
 import { DEFAULT_MARGIN, HEADER_GAP } from "../shared/layout.ts";
+import { legendOrientation } from "../shared/legend.ts";
 import { hasGrids } from "./hold.ts";
 import { type LayoutRect, paintedExtent } from "./measure.ts";
+import { componentBox, drawAt, graphicBox, type Place, titlePlace, unionOf } from "./place.ts";
 import type { SymbolScale } from "./symbols.ts";
 
 /** The id of the size key's `graphic` group. */
@@ -98,6 +100,8 @@ export type KeyOrient = "vertical" | "horizontal";
 export interface KeyPlacement {
   readonly side: "left" | "right" | "top" | "bottom";
   readonly inside: boolean;
+  /** A free place over the whole chart for keys inside the plot; the side then sets their orientation alone. */
+  readonly place?: Place | null;
 }
 
 /**
@@ -310,14 +314,21 @@ export interface KeyReserve {
 /**
  * The keys' placement for a legend position: a side for `left` and `right`
  * and the corners on them, a row for `top` and `bottom`. With a categorical
- * legend, the keys take the right side, or the left when the legend is on the
- * right, outside the plot.
+ * legend, the keys take the right side, or the left when the legend is beside
+ * the plot on the right; a legend at a corner is above or below the plot. At a free place, a categorical legend takes it, and
+ * the keys of a chart without one.
  */
 export function keyPlacement(
   legendPosition: string | null | undefined,
   legendPlacement: string | null | undefined,
   hasLegend: boolean,
+  free?: { readonly place: Place; readonly orientation?: string | null } | null,
 ): KeyPlacement {
+  if (free) {
+    if (hasLegend) return { side: "right", inside: false };
+    const isStacked = legendOrientation(null, free.orientation, true) === "vertical";
+    return { side: isStacked ? "right" : "top", inside: true, place: free.place };
+  }
   const position = legendPosition ?? "right";
   const side: KeyPlacement["side"] = position.endsWith("right")
     ? "right"
@@ -327,7 +338,7 @@ export function keyPlacement(
         ? "bottom"
         : "top";
   if (!hasLegend) return { side, inside: legendPlacement === "inside" };
-  return { side: side === "right" ? "left" : "right", inside: false };
+  return { side: position === "right" ? "left" : "right", inside: false };
 }
 
 /**
@@ -629,7 +640,7 @@ export function fitKeys(echarts: ECharts, chart: Chart, context: KeyContext): Ke
       // As far below the text of the title as `fitHeader()` keeps the plot.
       const model = chart.getModel().getComponent("title");
       const view = model && chart.getViewOfComponentModel(model);
-      const title = view ? paintedExtent(view.group) : null;
+      const title = view && !titlePlace(chart) ? paintedExtent(view.group) : null;
       if (title && title.y < height / 2) y = Math.max(y, title.y + title.height + HEADER_GAP);
     }
   }
@@ -637,43 +648,54 @@ export function fitKeys(echarts: ECharts, chart: Chart, context: KeyContext): Ke
   x = Math.max(0, Math.min(x, width - blockW - GAP / 2));
   y = Math.max(0, y);
 
-  let offset = 0;
-  const elements: Record<string, unknown>[] = [];
-  for (const part of parts) {
-    const left = stacked ? x : x + offset;
-    const top = stacked ? y + offset : y;
-    if (part.kind === "scale") {
-      // The scale's drawing starts off its layout corner (handles, end text).
-      chart.setOption({
-        visualMap: {
-          left: left + (columns?.scaleLeft ?? 0) - part.dx,
-          top: top + scaleLead - part.dy,
-        },
-      });
-      elements.push({
-        id: COLOR_KEY_TITLE_ID,
-        type: "text",
-        left,
-        top,
-        silent: true,
-        z: 100,
-        invisible: !scaleTitle,
-        style: {
-          text: scaleTitle,
-          fontSize: text.titleSize,
-          fontFamily: text.fontFamily,
-          fontWeight: "bold",
-          fill: text.color,
-        },
-      });
-    } else if (sizeSpec && sized) {
-      elements.push(
-        sizeKeyElement(sizeSpec, orient, { left, top }, text, sized.labels, columns ?? undefined),
-      );
+  const drawBlock = (blockX: number, blockY: number) => {
+    let offset = 0;
+    const elements: Record<string, unknown>[] = [];
+    for (const part of parts) {
+      const left = stacked ? blockX : blockX + offset;
+      const top = stacked ? blockY + offset : blockY;
+      if (part.kind === "scale") {
+        // The scale's drawing starts off its layout corner (handles, end text).
+        chart.setOption({
+          visualMap: {
+            left: left + (columns?.scaleLeft ?? 0) - part.dx,
+            top: top + scaleLead - part.dy,
+          },
+        });
+        elements.push({
+          id: COLOR_KEY_TITLE_ID,
+          type: "text",
+          left,
+          top,
+          silent: true,
+          z: 100,
+          invisible: !scaleTitle,
+          style: {
+            text: scaleTitle,
+            fontSize: text.titleSize,
+            fontFamily: text.fontFamily,
+            fontWeight: "bold",
+            fill: text.color,
+          },
+        });
+      } else if (sizeSpec && sized) {
+        elements.push(
+          sizeKeyElement(sizeSpec, orient, { left, top }, text, sized.labels, columns ?? undefined),
+        );
+      }
+      offset += (stacked ? part.h : part.w) + GAP;
     }
-    offset += (stacked ? part.h : part.w) + GAP;
-  }
-  if (elements.length > 0) chart.setOption({ graphic: { elements } });
+    if (elements.length > 0) chart.setOption({ graphic: { elements } });
+  };
+  if (placement.place) {
+    drawAt(chart, placement.place, drawBlock, () =>
+      unionOf([
+        hasScale ? componentBox(chart, chart.getModel().getComponent("visualMap")) : null,
+        hasScale ? graphicBox(chart, COLOR_KEY_TITLE_ID) : null,
+        sizeSpec ? graphicBox(chart, SIZE_KEY_ID) : null,
+      ]),
+    );
+  } else drawBlock(x, y);
   return { side, extra: reservedExtra };
 }
 

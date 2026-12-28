@@ -9,6 +9,7 @@ schema_repo := env("SCHEMA_REPO", "")
 rscript := env("RSCRIPT", "Rscript")
 tarball_glob := pkg + "_*.tar.gz"
 ts_dir := "typescript"
+options_dir := justfile_directory() / ts_dir / "src/options"
 ts_bundle := "r/inst/htmlwidgets/lib/draw/rtemis-draw-builders.js"
 
 # List available recipes
@@ -281,6 +282,26 @@ ts-bundle:
     cp {{ts_dir}}/dist/rtemis-draw-builders.cjs {{ts_bundle}}
     @just _msg "Done"
 
+# Write the options and the defaults of @rtemis/draw from the R classes
+ts-options dir=options_dir:
+    @just _msg "─── Writing the options of @rtemis/draw from the config classes... ───"
+    cd {{r_dir}} && {{rscript}} data-raw/generate_options.R "{{dir}}"
+    cd {{ts_dir}} && pnpm biome check --write "{{dir}}"
+    @just _msg "Done"
+
+# Fail when the options of @rtemis/draw differ from the R classes
+ts-options-check:
+    @just _msg "─── Checking the options of @rtemis/draw against the config classes... ───"
+    @dir=$(mktemp -d "{{options_dir}}-check.XXXXXX"); trap 'rm -rf "$dir"' EXIT; \
+        just ts-options "$dir" >/dev/null && \
+        for f in defaults charts theme; do \
+            cmp -s "$dir/$f.ts" "{{options_dir}}/$f.ts" || { \
+                echo "   Error: src/options/$f.ts differs from the R classes. Run 'just ts-options'."; \
+                exit 1; \
+            }; \
+        done
+    @just _msg "Done"
+
 # Check the builders' config types against chart schemas generated from the R classes
 ts-schema-check:
     @just _msg "─── Checking @rtemis/draw config types against the chart schemas... ───"
@@ -322,6 +343,10 @@ qa-surface3d output:
 # Repeated rendering, theme/resize changes and dense geometry (developer QA).
 qa-lifecycle output:
     {{rscript}} r/tools/visual-qa/lifecycle.R "{{output}}"
+
+# Pair the pictures of every widget in two rendered folders of pages
+qa-compare before after output:
+    {{rscript}} r/tools/visual-qa/compare_pages.R "{{before}}" "{{after}}" "{{output}}"
 
 # Dense labels, annotated proteins and unusual panel layouts (developer QA).
 qa-targeted output:

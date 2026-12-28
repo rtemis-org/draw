@@ -47,11 +47,12 @@
 #'   palette for this chart. `NULL` uses the theme's.
 #' @param ylim Optional Numeric: Value axis minimum and maximum. `NULL` fits
 #'   the data.
-#' @param xlab,ylab Optional Character: Axis labels. `NULL` derives them from
-#'   the data, and `""` draws no label.
+#' @param xlab,ylab Optional Character: Axis labels. `NULL` names the category
+#'   axis after the `x` column, and the value axis after what a bar shows: the
+#'   `y` column ("Mean X" for its mean), or "Count". `""` draws no label.
 #' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer
 #'   `[0, Inf)`: Plot margins in pixels.
-#' @inheritParams draw_line caption category_label_angle legend_position legend_placement legend_title
+#' @inheritParams draw_line caption category_label_angle legend_position legend_placement legend_orientation legend_title show_x_grid show_y_grid
 #' @inheritParams ChartConfig
 #'
 #' @return `BarConfig` object.
@@ -67,6 +68,7 @@ BarConfig <- new_class(
   package = "rtemis.draw",
   properties = c(
     legend_properties(),
+    gridline_properties(),
     caption_properties(),
     category_label_properties(),
     list(
@@ -141,37 +143,55 @@ BarConfig <- new_class(
         NULL,
         min_length = 0L,
         nullable = TRUE,
-        description = "X axis label. Unset derives it from the data, and an empty string draws no label."
+        description = paste(
+          "X axis label. Unset names what the axis measures, and an empty",
+          "string draws no label."
+        )
       ),
       ylab = prop_string(
         NULL,
         min_length = 0L,
         nullable = TRUE,
-        description = "Y axis label. Unset derives it from the data, and an empty string draws no label."
+        description = paste(
+          "Y axis label. Unset names what the axis measures, and an empty",
+          "string draws no label."
+        )
       ),
       margin_top = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Top margin in pixels."
+        description = paste(
+          "Top margin in pixels. Unset leaves room for the title, labels, and",
+          "legend at that side."
+        )
       ),
       margin_right = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Right margin in pixels."
+        description = paste(
+          "Right margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       ),
       margin_bottom = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Bottom margin in pixels."
+        description = paste(
+          "Bottom margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       ),
       margin_left = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Left margin in pixels."
+        description = paste(
+          "Left margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       )
     )
   ),
@@ -265,9 +285,12 @@ setup_BarConfig <- function(
   writer = NULL,
   bar_width = NULL,
   order = "input",
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
+  show_x_grid = NULL,
+  show_y_grid = NULL,
   zoom = FALSE,
   caption = NULL,
   category_label_angle = 90
@@ -299,7 +322,10 @@ setup_BarConfig <- function(
     dat_path = dat_path,
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title,
+    show_x_grid = show_x_grid,
+    show_y_grid = show_y_grid,
     origin = origin,
     writer = writer
   )
@@ -307,19 +333,9 @@ setup_BarConfig <- function(
 
 
 # %% resolve.BarConfig ----
-# Axis labels only: a bar chart's category axis is the data itself and its value
-# axis is scaled by ECharts, so there are no limits to derive. The value-axis
-# label comes from the single bound column, and is left unset for several --
-# there is no one name to use, which is the same "no name, no label" rule.
-method(resolve, BarConfig) <- function(config, data = NULL, ...) {
-  config_derive(
-    config,
-    list(
-      xlab = if (!config@horizontal) config@x else value_label(config),
-      ylab = if (!config@horizontal) value_label(config) else config@x
-    )
-  )
-}
+# The category axis is the data itself, and the builder scales the value axis
+# and names both, so a bar chart has nothing to derive.
+method(resolve, BarConfig) <- function(config, data = NULL, ...) config
 
 
 # %% compile.BarConfig ----

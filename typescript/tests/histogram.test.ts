@@ -1,11 +1,7 @@
 import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
-import {
-  buildHistogramOption,
-  type HistogramData,
-  histogramValueLabel,
-} from "../src/charts/histogram/config.ts";
+import { buildHistogramOption, type HistogramData } from "../src/charts/histogram/config.ts";
 import { HISTOGRAM, histogramRenderers } from "../src/charts/histogram/renderers.ts";
 import { tooltipValue } from "../src/shared/format.ts";
 import { RENDERER_NAMES, registerRenderers } from "../src/shared/renderers.ts";
@@ -242,19 +238,6 @@ describe("a histogram of times", () => {
     );
     expect(tooltip(quarters, { x: "day", normalization: "percent" }, 0, 1)).toBe(
       "Series 1<br/>Lower: 2026-04-01<br/>Upper: 2026-07-01<br/>Percent: 31.3<br/>Count: 5",
-    );
-  });
-});
-
-describe("histogramValueLabel", () => {
-  it("names the height by normalization or statistic", () => {
-    expect(histogramValueLabel({})).toBe("Count");
-    expect(histogramValueLabel({ normalization: "count_density" })).toBe("Count density");
-    expect(histogramValueLabel({ normalization: "percent" })).toBe("Percent");
-    expect(histogramValueLabel({ bin_stat: "mean" })).toBe("Mean");
-    expect(histogramValueLabel({ bin_stat: "sum", x: ["len"] })).toBe("Sum of len");
-    expect(histogramValueLabel({ bin_stat: "max", x: "len" }, (c) => c.toUpperCase())).toBe(
-      "Maximum LEN",
     );
   });
 });

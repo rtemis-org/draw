@@ -26,7 +26,14 @@
 #' @param order Character `c("input", "x")`: Order within complete path runs.
 #'   Missing coordinates break paths; sorting never joins across those breaks.
 #' @param line_width Numeric `(0, 100]`: Path width in pixels.
+#' @param xlim,ylim,zlim Optional Numeric: Axis limits, length 2. Observations
+#'   beyond them are left out, a path ends at them, and a surface shows its part
+#'   within them. `NULL` derives them from the data. A fit uses every
+#'   observation.
 #' @param xlab,ylab,zlab Optional Character: Axis names.
+#' @param show_x_grid,show_y_grid,show_z_grid Optional Logical: Draw the
+#'   gridlines at the ticks of the axis. `NULL` draws them. An exported SVG
+#'   holds the edges of the box alone.
 #' @param palette Optional Character: Group colors.
 #' @param fit Optional Character: Model of z on x and y drawn as a surface per
 #'   group: `"glm"`, `"gam"`, or an rtemis supervised learning algorithm name
@@ -45,90 +52,153 @@ Scatter3DConfig <- new_class(
   "Scatter3DConfig",
   parent = ChartConfig,
   package = "rtemis.draw",
-  properties = list(
-    type = prop_chart_type("scatter3d"),
-    x = prop_string(NULL, nullable = TRUE),
-    y = prop_string(NULL, nullable = TRUE),
-    z = prop_string(NULL, nullable = TRUE),
-    group = prop_string(NULL, nullable = TRUE),
-    alpha = prop_number(20, min = -80, max = 80),
-    beta = prop_number(40, min = -180, max = 180),
-    projection = prop_string(
-      "perspective",
-      enum = c("perspective", "orthographic"),
-      description = "Camera projection: perspective scales by camera depth; orthographic keeps parallel lines parallel."
-    ),
-    distance = prop_number(
-      250,
-      min = 100,
-      max = 400,
-      description = "Perspective camera distance from the center of the 100-unit cube, increased for narrow and portrait layouts."
-    ),
-    view_size = prop_number(190, min = 175, max = 400),
-    point_size = prop_number(8, exclusive_min = 0, max = 100),
-    opacity = prop_number(
-      NULL,
-      min = 0,
-      max = 1,
-      nullable = TRUE,
-      description = paste(
-        "Point and line opacity. Unset sets it from the number of complete",
-        "observations, or draws paths alone opaque."
+  properties = c(
+    gridline_properties(c("x", "y", "z")),
+    limit_properties(c("x", "y", "z")),
+    list(
+      type = prop_chart_type("scatter3d"),
+      x = prop_string(
+        NULL,
+        nullable = TRUE,
+        description = "Column of x values."
+      ),
+      y = prop_string(
+        NULL,
+        nullable = TRUE,
+        description = "Column of y values."
+      ),
+      z = prop_string(
+        NULL,
+        nullable = TRUE,
+        description = "Column of z values."
+      ),
+      group = prop_string(
+        NULL,
+        nullable = TRUE,
+        description = paste(
+          "Column whose values split the observations into one series per",
+          "group."
+        )
+      ),
+      alpha = prop_number(
+        20,
+        min = -80,
+        max = 80,
+        description = "Camera elevation in degrees."
+      ),
+      beta = prop_number(
+        40,
+        min = -180,
+        max = 180,
+        description = "Camera azimuth in degrees."
+      ),
+      projection = prop_string(
+        "perspective",
+        enum = c("perspective", "orthographic"),
+        description = "Camera projection: perspective scales by camera depth; orthographic keeps parallel lines parallel."
+      ),
+      distance = prop_number(
+        250,
+        min = 100,
+        max = 400,
+        description = "Perspective camera distance from the center of the 100-unit cube, increased for narrow and portrait layouts."
+      ),
+      view_size = prop_number(
+        190,
+        min = 175,
+        max = 400,
+        description = "Orthographic viewing extent for the 100-unit cube."
+      ),
+      point_size = prop_number(
+        8,
+        exclusive_min = 0,
+        max = 100,
+        description = "Marker diameter in pixels."
+      ),
+      opacity = prop_number(
+        NULL,
+        min = 0,
+        max = 1,
+        nullable = TRUE,
+        description = paste(
+          "Point and line opacity. Unset sets it from the number of complete",
+          "observations, or draws paths alone opaque."
+        )
+      ),
+      mode = prop_string(
+        "points",
+        enum = c("points", "lines", "both"),
+        description = "Draw points, paths, or both."
+      ),
+      order = prop_string(
+        "input",
+        enum = c("input", "x"),
+        description = "Order observations within complete path runs."
+      ),
+      line_width = prop_number(
+        2,
+        exclusive_min = 0,
+        max = 100,
+        description = "Path width in pixels."
+      ),
+      xlab = prop_string(
+        NULL,
+        nullable = TRUE,
+        description = "X axis name. Unset uses the name of the x column."
+      ),
+      ylab = prop_string(
+        NULL,
+        nullable = TRUE,
+        description = "Y axis name. Unset uses the name of the y column."
+      ),
+      zlab = prop_string(
+        NULL,
+        nullable = TRUE,
+        description = "Z axis name. Unset uses the name of the z column."
+      ),
+      palette = prop_array(
+        prop_string(),
+        nullable = TRUE,
+        description = paste(
+          "Group colors, overriding the theme palette. Unset uses the",
+          "theme's."
+        )
+      ),
+      fit = prop_string(
+        NULL,
+        nullable = TRUE,
+        description = paste(
+          "Surface of z on x and y to overlay: glm, gam, or an rtemis supervised",
+          "learning algorithm name. Unset draws no surface."
+        )
+      ),
+      fit_params = prop_map(
+        prop_any(),
+        nullable = TRUE,
+        description = paste(
+          "Arguments of the model: those of the generalized linear model for",
+          "glm, those of the additive model for gam, where k sets each",
+          "smooth's basis dimension, or the hyperparameters of an rtemis",
+          "algorithm. Unset uses the model's defaults."
+        )
+      ),
+      n_fit = prop_integer(
+        25L,
+        min = 2L,
+        description = "Grid points per axis for fitted surfaces."
+      ),
+      fit_alpha = prop_number(
+        .35,
+        min = 0,
+        max = 1,
+        description = "Opacity of fitted surfaces."
       )
-    ),
-    mode = prop_string(
-      "points",
-      enum = c("points", "lines", "both"),
-      description = "Draw points, paths, or both."
-    ),
-    order = prop_string(
-      "input",
-      enum = c("input", "x"),
-      description = "Order observations within complete path runs."
-    ),
-    line_width = prop_number(
-      2,
-      exclusive_min = 0,
-      max = 100,
-      description = "Path width in pixels."
-    ),
-    xlab = prop_string(NULL, nullable = TRUE),
-    ylab = prop_string(NULL, nullable = TRUE),
-    zlab = prop_string(NULL, nullable = TRUE),
-    palette = prop_array(
-      prop_string(),
-      nullable = TRUE
-    ),
-    fit = prop_string(
-      NULL,
-      nullable = TRUE,
-      description = paste(
-        "Surface of z on x and y to overlay: glm, gam, or an rtemis supervised",
-        "learning algorithm name. Unset draws no surface."
-      )
-    ),
-    fit_params = prop_map(
-      prop_any(),
-      nullable = TRUE,
-      description = paste(
-        "Arguments passed to the learner named in fit: to glm() or gam()",
-        "(k sets each smooth's basis dimension), or to the rtemis",
-        "algorithm's setup function. Unset uses the learner's defaults."
-      )
-    ),
-    n_fit = prop_integer(
-      25L,
-      min = 2L,
-      description = "Grid points per axis for fitted surfaces."
-    ),
-    fit_alpha = prop_number(
-      .35,
-      min = 0,
-      max = 1,
-      description = "Opacity of fitted surfaces."
     )
   ),
-  validator = config_validator(list(FIT_PARAMS_RULE))
+  validator = config_validator(
+    c(CONFIG_LIMIT_RULES, list(CONFIG_ZLIM_RULE, FIT_PARAMS_RULE)),
+    extra = config_ordered_limits
+  )
 )
 
 #' Set Up a Three-Dimensional Scatter Configuration
@@ -164,7 +234,13 @@ setup_Scatter3DConfig <- function(
   n_fit = 25L,
   fit_alpha = .35,
   projection = "perspective",
-  distance = 250
+  distance = 250,
+  show_x_grid = NULL,
+  show_y_grid = NULL,
+  show_z_grid = NULL,
+  xlim = NULL,
+  ylim = NULL,
+  zlim = NULL
 ) {
   clean_integer_args(Scatter3DConfig)
   origin <- origin %||%
@@ -190,6 +266,12 @@ setup_Scatter3DConfig <- function(
     xlab = xlab,
     ylab = ylab,
     zlab = zlab,
+    show_x_grid = show_x_grid,
+    show_y_grid = show_y_grid,
+    show_z_grid = show_z_grid,
+    xlim = xlim,
+    ylim = ylim,
+    zlim = zlim,
     palette = palette,
     fit = fit,
     fit_params = fit_params,
@@ -223,7 +305,7 @@ method(resolve, Scatter3DConfig) <- function(config, data = NULL, ...) {
   )
 }
 method(render_meta, Scatter3DConfig) <- function(config, option) {
-  legend_meta("top", "outside")
+  legend_meta()
 }
 # The request for the 3D scatter builder.
 # R checks the coordinates and fits the surfaces; the builder draws them.

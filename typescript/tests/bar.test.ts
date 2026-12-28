@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { buildBarOption } from "../src/charts/bar/config.ts";
-import { valueLabel } from "../src/shared/labels.ts";
 import { ZOOM_SLIDER_ID } from "../src/shared/layout.ts";
 
 const source = {
@@ -20,7 +19,7 @@ describe("buildBarOption", () => {
     expect(seriesOf(option)).toEqual([{ type: "bar", data: [3, 7, 2] }]);
     expect(option).not.toHaveProperty("legend");
     expect(option.xAxis).toMatchObject({ type: "category", data: ["A", "B", "C"] });
-    expect(option.yAxis).toEqual({ type: "value" });
+    expect(option.yAxis).toEqual({ type: "value", name: "u" });
     expect(option.tooltip).toMatchObject({ trigger: "axis" });
     expect(
       (option.tooltip as { valueFormatter: (v: number) => string }).valueFormatter(2.345),
@@ -103,7 +102,7 @@ describe("buildBarOption", () => {
       left: 80,
       bottom: 80 + 7 + 30 + 8,
       outerBoundsMode: "same",
-      outerBoundsContain: "axisLabel",
+      outerBoundsContain: "all",
     });
     const [slider, inside] = option.dataZoom as Record<string, unknown>[];
     expect(slider).toMatchObject({ type: "slider", id: ZOOM_SLIDER_ID, bottom: 87, height: 30 });
@@ -163,16 +162,6 @@ describe("bar counts", () => {
       "`y` is unset",
     );
   });
-
-  it("names the value axis by its measure", () => {
-    expect(valueLabel({})).toBe("Count");
-    expect(valueLabel({ y: "age" })).toBe("age");
-    expect(valueLabel({ y: "age", aggregate: "mean" })).toBe("Mean age");
-    expect(valueLabel({ y: ["age"], aggregate: "median" })).toBe("Median age");
-    expect(valueLabel({ y: "age", aggregate: "sum" }, (c) => c.toUpperCase())).toBe("Sum of AGE");
-    expect(valueLabel({ y: ["a", "b"], aggregate: "mean" })).toBe("Mean");
-    expect(valueLabel({ y: ["a", "b"] })).toBeNull();
-  });
 });
 
 describe("horizontal bars", () => {
@@ -182,6 +171,6 @@ describe("horizontal bars", () => {
       { x: "g", y: "u", horizontal: true },
     );
     expect(option.yAxis).toMatchObject({ type: "category", data: ["A", "B"], inverse: true });
-    expect(option.xAxis).toEqual({ type: "value" });
+    expect(option.xAxis).toEqual({ type: "value", name: "u" });
   });
 });

@@ -33,17 +33,21 @@ draw_scatter(
   rsq = FALSE,
   diagonal = FALSE,
   diagonal_color = NULL,
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
+  show_x_grid = NULL,
+  show_y_grid = NULL,
   fit_name = NULL,
   rug = FALSE,
   hover = NULL,
   point_alpha = NULL,
   zoom = FALSE,
   color = NULL,
-  color_scale = "sequential",
+  color_scale_type = "sequential",
   colormap = NULL,
+  reverse_colormap = FALSE,
   fit_per_group = TRUE,
   point_size = 6,
   color_title = NULL,
@@ -107,11 +111,13 @@ and width in pixels, excluding axis labels and margins.}
 \item{equal_axes}{Logical: If TRUE, give one data unit the same size in
 pixels on both axes. See Details.}
 
-\item{xlab}{Optional Character: X-axis title. \code{""} draws no title. NULL uses
-the column name of a one-column data frame \code{x}.}
+\item{xlab}{Optional Character: X-axis title. \code{NULL} uses the column
+name of a one-column data frame \code{x}, and draws none for a vector. \code{""} draws
+no title.}
 
-\item{ylab}{Optional Character: Y-axis title. \code{""} draws no title. NULL uses
-the column name of a one-column data frame \code{y}.}
+\item{ylab}{Optional Character: Y-axis title. \code{NULL} uses the column
+name of a one-column data frame \code{y}, and draws none for a vector. \code{""} draws
+no title.}
 
 \item{title}{Optional Character: Chart title.}
 
@@ -146,17 +152,33 @@ family other than the Gaussian has none, and its entry states none.}
 
 \item{legend_position}{Character \{"top", "bottom", "left", "right",
 "top-left", "top-right", "bottom-left", "bottom-right"\}: Legend anchor.
-Top/bottom anchors use horizontal rows; left/right anchors use a vertical
-column. Corner anchors align within the top or bottom row.}
+Corner anchors align the legend with a side of the plotting area, above or
+below the plot, and the color and size keys of \code{draw_scatter()} stand
+beside it there. \code{legend_coordinates} of the theme places the legend
+anywhere on the chart instead.}
 
 \item{legend_placement}{Character \{"outside", "inside"\}: Relation to the
 plotting area. Outside placement reserves space for the complete legend;
 inside placement overlays the data. Neither setting adds a missing legend.}
 
+\item{legend_orientation}{Optional Character \{"horizontal", "vertical"\}:
+Entries of the legend in rows (\code{"horizontal"}) or in one column
+(\code{"vertical"}), and the direction of a color scale's bar. \code{NULL} follows
+\code{legend_position}: vertical at the left or right, horizontal elsewhere.
+A column above or below the plot takes at most a third of the chart's
+height.}
+
 \item{legend_title}{Optional Character: Title drawn with the legend or
-colorbar: above left/right legends and vertical colorbars, before the
-first row of top/bottom legends and horizontal colorbars. \code{NULL} draws no
+colorbar: above vertical legends and colorbars, before the first row of
+horizontal legends and colorbars. \code{NULL} draws no
 title. A title does not add a missing legend.}
+
+\item{show_x_grid}{Optional Logical: Draw the gridlines at the ticks of the
+x axis. \code{NULL} follows the type of the axis: drawn for numbers, and not for
+categories or times.}
+
+\item{show_y_grid}{Optional Logical: Draw the gridlines at the ticks of the
+y axis. \code{NULL} follows the type of the axis, as \code{show_x_grid} does.}
 
 \item{fit_name}{Optional Character: Text added to the legend entry of each
 fitted series.}
@@ -179,11 +201,16 @@ independently.}
 \item{color}{Optional Numeric: Values, one per point, mapped to a continuous
 color scale. Excludes \code{group}.}
 
-\item{color_scale}{Character \{"sequential", "diverging"\}: Color scale of
+\item{color_scale_type}{Character \{"sequential", "diverging"\}: Color scale of
 \code{color}: from the lowest to the highest value, or centered on zero.}
 
-\item{colormap}{Optional Character: Colors of the color scale, low to
-high, at least two. \code{NULL} uses the theme's sign colors.}
+\item{colormap}{Optional Character: The name of a color scheme (\code{"magma"},
+\code{"inferno"}, \code{"plasma"}, \code{"viridis"}, \code{"cividis"}, \code{"rocket"}, \code{"mako"},
+\code{"turbo"}), or two or more colors of the color scale, low to high. \code{NULL}
+uses the theme's sign colors.}
+
+\item{reverse_colormap}{Logical: Reverse the color scale, one from the theme
+as well.}
 
 \item{fit_per_group}{Logical: Fit each group. \code{FALSE} fits one curve over
 every group, drawn in gray under its own legend entry.}

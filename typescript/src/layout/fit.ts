@@ -13,13 +13,14 @@ import { fitBinTicks } from "../charts/histogram/fit.ts";
 import type { AspectHint } from "../charts/line/config.ts";
 import { fitPairs } from "../charts/pairs/fit.ts";
 import { fitPieLabels } from "../charts/pie/fit.ts";
+import { fitRadar, resetRadar } from "../charts/radar/fit.ts";
 import { fitSankey } from "../charts/sankey/fit.ts";
 import { fitRiskNames, fitSurvivalLabels } from "../charts/survival/fit.ts";
 import { HEADER_GAP } from "../shared/layout.ts";
 import { aspectGrid, fitAspectAxes } from "./aspect.ts";
 import { fitCategoryLabels, fitEndpointLabels, fitTimeTicks, fitValueTicks } from "./axes.ts";
 import { fitCaption } from "./caption.ts";
-import { boxHeader, fitHeader, graphicBox, type HeaderHint, wrapLegend } from "./header.ts";
+import { boxHeader, fitHeader, type HeaderHint, wrapLegend } from "./header.ts";
 import { heatmapLabels } from "./heatmap.ts";
 import { holdSeries } from "./hold.ts";
 import {
@@ -34,6 +35,7 @@ import {
 import { LEGEND_TITLE_ID, layoutLegend } from "./legend.ts";
 import { fitMargins, narrowedAspect } from "./margins.ts";
 import { paintedExtent } from "./measure.ts";
+import { graphicBox, legendPlace } from "./place.ts";
 import { centerColorScales, layoutColorScale } from "./scales.ts";
 import { fitSteps, hasUnfittedSteps } from "./steps.ts";
 import { fitSymbolsAndKeys } from "./symbols.ts";
@@ -66,6 +68,8 @@ export interface FitLegendMembers {
   readonly position?: string | null;
   /** `outside` or `inside` the plotting area. */
   readonly placement?: string | null;
+  /** `horizontal` or `vertical`; unset follows the position (`legendOrientation()`). */
+  readonly orientation?: string | null;
   readonly title?: string | null;
   /** The title sits above a horizontal legend's items rather than before its first row. */
   readonly titleAbove?: boolean | null;
@@ -137,29 +141,59 @@ const OWN_HEADER = new Set(["gantt"]);
  * middle of the plotting area (`fitTitle()`), and the plot the top margin of its
  * header (`fitHeader()`). Call after `setOption` and after a
  * resize, outside ECharts' own render pass. Without members, an A3 diagram's
- * hints run the A3 fit and nothing else.
+ * hints run the A3 fit and nothing else. A radar takes the largest radius at
+ * which the names of its indicators clear the title, the legend, and the edges
+ * of the surface (`fitRadar()`).
  */
-export function fit(echarts: FitECharts, chart: FitChart, context: FitContext): FitResult {
+export function fit(echarts: FitECharts, chart: FitChart, given: FitContext): FitResult {
+  const context = legendPlace(chart) ? withoutPosition(chart, given) : given;
   const isBox =
     !hasPlotEdges(chart, context.type) &&
     !OWN_LAYOUT.has(context.type ?? "") &&
     !context.option.grid3D &&
     typeof (chart as { getViewOfSeriesModel?: unknown }).getViewOfSeriesModel === "function";
   const header = isBox ? boxHeader(chart, context) : null;
+  const isRadar = isBox && context.type === "radar";
+  if (isRadar) resetRadar(chart, context);
   header?.reset();
   const { height } = holdSeries(chart, () => layOut(echarts, chart, context));
   if (!hasPlotEdges(chart, context.type)) {
-    titleAndLegend(echarts, chart, context, false);
-    // The layout placed a legend of the members by a title at the edge of the surface.
-    if (isTitleMet(chart, context)) {
-      holdSeries(chart, () => layOut(echarts, chart, context));
+    const placeHeader = () => {
       titleAndLegend(echarts, chart, context, false);
+      // The layout placed a legend of the members by a title at the edge of the surface.
+      if (isTitleMet(chart, context)) {
+        holdSeries(chart, () => layOut(echarts, chart, context));
+        titleAndLegend(echarts, chart, context, false);
+      }
+    };
+    placeHeader();
+    // The title begins at the names of a radar, which move with its radius.
+    for (let pass = 0; isRadar && header && pass < MAX_PASSES; pass++) {
+      if (!fitRadar(chart, header.room())) break;
+      placeHeader();
     }
     header?.drop();
   }
   // The end of the layout draws the series, whose elements the steps change.
   fitSteps(chart);
   return { state: fitState(chart), ...(height === undefined ? {} : { height }) };
+}
+
+/**
+ * The context of a chart whose theme gives the legend a free place: no step
+ * takes room at a position, and a host that places the legend itself has the
+ * legend, or without one the color scale, placed.
+ */
+function withoutPosition(chart: FitChart, given: FitContext): FitContext {
+  // biome-ignore lint/suspicious/noExplicitAny: the steps read ECharts' untyped model API.
+  const model = (chart as any).getModel();
+  const hasScale = given.type !== "scatter" && !model.getComponent("legend");
+  const members = given.members ?? { target: hasScale ? "visualMap" : null };
+  return {
+    ...given,
+    placement: null,
+    members: { ...members, position: null, placement: "inside" },
+  };
 }
 
 /**
@@ -289,6 +323,7 @@ function fitWithMembers(
   // biome-ignore lint/suspicious/noExplicitAny: the steps read ECharts' untyped model API.
   const instance = chart as any;
   const { type } = context;
+  const place = legendPlace(instance);
   const named = fitRiskNames(
     echarts,
     instance,
@@ -301,7 +336,10 @@ function fitWithMembers(
     aspect: context.hints?.aspect && deepened(context.hints.aspect, shift),
   };
   const bounded = context.bounded ?? true;
-  fitGantt(echarts, instance, { option, legendPosition: members.position ?? null });
+  fitGantt(echarts, instance, {
+    option,
+    legendPosition: place ? "free" : (members.position ?? null),
+  });
   let height: number | undefined;
   if (hints.a3) {
     fitA3(instance, { option, hints: hints.a3, bounded });
@@ -327,6 +365,8 @@ function fitWithMembers(
     option: type === "pairs" ? { ...option, grid: [option.grid].flat().slice(0, 1) } : option,
     position: members.position ?? null,
     placement: members.placement ?? null,
+    place,
+    orientation: members.orientation ?? null,
     title: members.title ?? null,
     titleAbove: members.titleAbove ?? false,
     target: members.target ?? null,
@@ -344,7 +384,14 @@ function fitWithMembers(
     });
     fitSymbolsAndKeys(echarts, chart, {
       option: aspect ? { ...option, grid: aspectGrid(option, aspect) } : option,
-      placement: context.placement ?? keyPlacement(members.position, members.placement, hasLegend),
+      placement:
+        context.placement ??
+        keyPlacement(
+          members.position,
+          members.placement,
+          hasLegend,
+          place ? { place, orientation: members.orientation ?? null } : null,
+        ),
       foot,
       ...(aspect ? { afterReserve: () => fitAspectAxes(instance, aspect) } : {}),
     });
@@ -353,6 +400,8 @@ function fitWithMembers(
       option,
       position: members.position ?? null,
       placement: members.placement ?? null,
+      place,
+      orientation: members.orientation ?? null,
       title: members.title ?? null,
       heatmap: hints.heatmap ?? null,
       foot,

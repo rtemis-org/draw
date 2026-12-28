@@ -5,6 +5,7 @@
  * the theme's background, text, and neutral tints. The same steps run in a
  * browser and in headless SVG export.
  */
+import { breakLines } from "../../layout/wrap.ts";
 import type { ConfusionLayout } from "./config.ts";
 
 // The parts of the ECharts module the fit reads; the package does not depend
@@ -12,13 +13,6 @@ import type { ConfusionLayout } from "./config.ts";
 interface EChartsModule {
   readonly color: { parse(color: string): number[] | undefined };
   readonly format: { getTextRect(text: string, font: string): { width: number } };
-  readonly graphic: {
-    Text: new (opts: {
-      style: Record<string, unknown>;
-    }) => {
-      getBoundingRect(): { height: number };
-    };
-  };
 }
 
 /** The theme members the fit reads: ECharts' theme object as registered. */
@@ -117,16 +111,7 @@ function dimensions(
     const measure = (text: string) =>
       echarts.format.getTextRect(String(text), `${fontSize}px ${family}`).width;
     const wrappedHeight = (text: string, w: number) =>
-      new echarts.graphic.Text({
-        style: {
-          text: String(text),
-          fontSize,
-          fontFamily: family,
-          width: Math.max(1, w),
-          overflow: "break",
-          lineHeight: fontSize + 2,
-        },
-      }).getBoundingRect().height;
+      breakLines(String(text), measure, w).length * (fontSize + 2);
     const labelWidth = Math.min(
       Math.max(...classes.map(measure), meta.metrics ? measure("NPV") : 0),
       panelWidth * 0.26,
@@ -290,17 +275,15 @@ export function fitConfusion(
       }
       option.xAxis[index].nameGap = d.columnLabelHeight + 18;
       if (j === 0) {
+        const measure = (text: string) =>
+          echarts.format.getTextRect(text, `${d.fontSize}px ${d.family}`).width;
+        const within = (width: number) => (name: string) =>
+          breakLines(name, measure, width).join("\n");
         Object.assign(option.xAxis[index].axisLabel, {
-          width: d.columnLabelWidth,
           rotate: d.columnRotation,
-          overflow: "break",
+          formatter: within(d.columnLabelWidth),
         });
-        // ECharts wraps on summed character widths, which exceed the measured
-        // string's width by up to a pixel.
-        Object.assign(option.yAxis[index].axisLabel, {
-          width: d.labelWidth + 2,
-          overflow: "break",
-        });
+        option.yAxis[index].axisLabel.formatter = within(d.labelWidth);
       }
       option.yAxis[index].nameGap = d.labelWidth + 20;
     });

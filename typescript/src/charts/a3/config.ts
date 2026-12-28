@@ -1,4 +1,6 @@
 import type { A3Data } from "@rtemis/a3";
+import { A3_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import { type A3ThemeTokens, a3ThemeTokens } from "../../theme/tokens.ts";
 import { createA3EChartsOption } from "./echarts.ts";
 import { createA3LayoutModel, resolveA3VisualizationHeight } from "./layout.ts";
@@ -55,35 +57,9 @@ export interface A3ChartConfig {
 }
 
 /** Every member of {@link A3ChartConfig}, checked against `chart/a3/v1`. */
-export const A3_CHART_CONFIG_MEMBERS = Object.freeze([
-  "type",
-  "n_per_row",
-  "position_every",
-  "ptm_placement",
-  "zoom",
-  "residue_spacing",
-  "marker_size",
-  "font_size",
-  "line_width",
-  "show_markers",
-  "show_labels",
-  "annotation_gap",
-  "position_label_gap",
-  "region_opacity",
-  "residue_fill",
-  "residue_stroke",
-  "label_color",
-  "pos_label_color",
-  "variant_color",
-  "disease_variant_color",
-  "title",
-] as const satisfies readonly (keyof A3ChartConfig)[]);
+export const A3_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(A3_DEFAULTS);
 
 // Fails to compile when A3ChartConfig gains a member the list omits.
-type MissingMember = Exclude<keyof A3ChartConfig, (typeof A3_CHART_CONFIG_MEMBERS)[number]>;
-const _everyMember: MissingMember extends never ? true : never = true;
-void _everyMember;
-
 /**
  * The host's input to the A3 builder: the theme's scheme and A3 colors, and
  * the legend and title placement. Fonts, the legend's and title's text, and
@@ -112,7 +88,9 @@ export function buildA3Option(
   appearance: A3Appearance = {},
 ): A3EChartsOption {
   const option = createA3EChartsOption(document, visualizationOptions(config, appearance));
-  return config.zoom === false ? option : Object.freeze({ ...option, dataZoom: A3_ZOOM });
+  return (config.zoom ?? A3_DEFAULTS.zoom)
+    ? Object.freeze({ ...option, dataZoom: A3_ZOOM })
+    : option;
 }
 
 /** The sizes a renderer needs to fit an A3 option to its surface. */
@@ -143,13 +121,13 @@ export function a3SurfaceHints(
 ): A3SurfaceHints {
   const options = visualizationOptions(config, appearance);
   const model = createA3LayoutModel(document, options);
-  const markerSize = options.markerSize ?? 28;
+  const markerSize = options.markerSize ?? A3_DEFAULTS.marker_size;
   return Object.freeze({
     height: resolveA3VisualizationHeight(document, options),
     bodyHeight: markerSize * (2 * (model.bounds.maxY - model.bounds.minY) + 1),
     markerSize,
-    fontSize: options.fontSize ?? 18,
-    residueSpacing: options.residueSpacing ?? 0.3,
+    fontSize: options.fontSize ?? A3_DEFAULTS.font_size,
+    residueSpacing: options.residueSpacing ?? A3_DEFAULTS.residue_spacing,
     legendGap: options.legendGap ?? 90,
   });
 }
@@ -172,19 +150,20 @@ function visualizationOptions(
     }),
   });
   return {
-    nPerRow: config.n_per_row ?? 21,
-    residueSpacing: config.residue_spacing ?? 0.3,
-    showMarkers: config.show_markers ?? true,
-    showLabels: config.show_labels ?? true,
-    positionEvery: config.position_every === undefined ? 10 : config.position_every,
-    markerSize: config.marker_size ?? 28,
-    fontSize: config.font_size ?? 18,
-    lineWidth: config.line_width ?? 2,
-    annotationGap: config.annotation_gap ?? 16,
-    positionLabelGap: config.position_label_gap ?? 16,
+    nPerRow: config.n_per_row ?? A3_DEFAULTS.n_per_row,
+    residueSpacing: config.residue_spacing ?? A3_DEFAULTS.residue_spacing,
+    showMarkers: config.show_markers ?? A3_DEFAULTS.show_markers,
+    showLabels: config.show_labels ?? A3_DEFAULTS.show_labels,
+    positionEvery:
+      config.position_every === undefined ? A3_DEFAULTS.position_every : config.position_every,
+    markerSize: config.marker_size ?? A3_DEFAULTS.marker_size,
+    fontSize: config.font_size ?? A3_DEFAULTS.font_size,
+    lineWidth: config.line_width ?? A3_DEFAULTS.line_width,
+    annotationGap: config.annotation_gap ?? A3_DEFAULTS.annotation_gap,
+    positionLabelGap: config.position_label_gap ?? A3_DEFAULTS.position_label_gap,
     markerColor: theme.residue_fill_color,
-    regionOpacity: config.region_opacity ?? 0.3,
-    ptmPlacement: config.ptm_placement ?? "radial",
+    regionOpacity: config.region_opacity ?? A3_DEFAULTS.region_opacity,
+    ptmPlacement: config.ptm_placement ?? A3_DEFAULTS.ptm_placement,
     legendGap: appearance.legendGap ?? 90,
     enableAnimation: appearance.animation ?? true,
     theme,

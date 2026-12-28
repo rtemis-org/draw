@@ -2,7 +2,9 @@
  * The ridge layout of the distribution builders: one row per sample on a
  * shared x range.
  */
+import { type GridlineMembers, withGridlines } from "./gridlines.ts";
 import { withAutoTop } from "./layout.ts";
+import type { AxisLimits } from "./limits.ts";
 
 /** What a ridge layout needs from a built distribution chart. */
 export interface RidgeInput {
@@ -16,12 +18,16 @@ export interface RidgeInput {
   readonly x: readonly [number, number];
   /** The lowest and highest height of every row. */
   readonly y: readonly [number, number];
+  /** The limits of every row's y axis; `null` derives them from `y`. */
+  readonly ylim: AxisLimits | null;
   /** Bottom axis name; `null` draws none. */
   readonly xlab: string | null;
   /** Members of the x axes beside their range: the type and the labels of a time axis. */
   readonly xAxis?: Record<string, unknown>;
   /** Zoom every row's x axis together. */
   readonly zoom: boolean;
+  /** The gridline members of the config. */
+  readonly gridlines: GridlineMembers;
 }
 
 /**
@@ -47,25 +53,35 @@ export function ridgeOption(input: RidgeInput): Record<string, unknown> {
         outerBoundsMode: "none",
       }),
     ),
-    xAxis: names.map((_, i) => ({
-      type: "value",
-      ...input.xAxis,
-      min: input.x[0],
-      max: input.x[1],
-      gridIndex: i,
-      show: i === rows - 1,
-      ...(i === rows - 1 && xlab ? { name: xlab } : {}),
-    })),
-    yAxis: names.map((name, i) => ({
-      type: "value",
-      min: low < 0 ? low * 1.05 : 0,
-      max: high > 0 ? high * 1.05 : 1,
-      gridIndex: i,
-      name,
-      nameGap: 55,
-      splitNumber: 2,
-      axisLabel: { showMinLabel: false, showMaxLabel: false },
-    })),
+    xAxis: names.map((_, i) =>
+      withGridlines(
+        {
+          type: "value",
+          ...input.xAxis,
+          min: input.x[0],
+          max: input.x[1],
+          gridIndex: i,
+          show: i === rows - 1,
+          ...(i === rows - 1 && xlab ? { name: xlab } : {}),
+        },
+        input.gridlines.show_x_grid,
+      ),
+    ),
+    yAxis: names.map((name, i) =>
+      withGridlines(
+        {
+          type: "value",
+          min: input.ylim?.[0] ?? (low < 0 ? low * 1.05 : 0),
+          max: input.ylim?.[1] ?? (high > 0 ? high * 1.05 : 1),
+          gridIndex: i,
+          name,
+          nameGap: 55,
+          splitNumber: 2,
+          axisLabel: { showMinLabel: false, showMaxLabel: false },
+        },
+        input.gridlines.show_y_grid,
+      ),
+    ),
     ...(input.zoom
       ? {
           dataZoom: [

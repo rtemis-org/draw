@@ -10,7 +10,7 @@ test_that("precision-recall configs validate settings and preserve portable bind
   expect_identical(cfg@digits, 2L)
   expect_identical(cfg@origin[["recall"]], "user")
   expect_identical(cfg@origin[["legend_position"]], "user")
-  expect_identical(setup_PRConfig()@legend_position, "top")
+  expect_identical(setup_PRConfig()@legend_position, "top-right")
   expect_false("ap" %in% names(to_list(cfg)))
   expect_identical(resolve(cfg), cfg)
   for (args in list(

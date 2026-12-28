@@ -1,3 +1,5 @@
+import { FUNNEL_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import { formatNumber, tooltipValue } from "../../shared/format.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { asArray, type ColumnNames, type TabularData } from "../../shared/source.ts";
@@ -26,23 +28,7 @@ export interface FunnelChartConfig extends LegendMembers {
 }
 
 /** Every member of {@link FunnelChartConfig}, checked against `chart/funnel/v1`. */
-export const FUNNEL_CHART_CONFIG_MEMBERS = Object.freeze([
-  "type",
-  "title",
-  "values",
-  "labels",
-  "sort",
-  "show_labels",
-  "label_format",
-  "palette",
-  "legend_position",
-  "legend_placement",
-  "legend_title",
-] as const satisfies readonly (keyof FunnelChartConfig)[]);
-
-type Missing = Exclude<keyof FunnelChartConfig, (typeof FUNNEL_CHART_CONFIG_MEMBERS)[number]>;
-const _everyMember: Missing extends never ? true : never = true;
-void _everyMember;
+export const FUNNEL_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(FUNNEL_DEFAULTS);
 
 /** Theme values the builder needs. */
 export interface FunnelAppearance {
@@ -84,7 +70,7 @@ export function buildFunnelOption(
     series: [
       {
         type: "funnel",
-        sort: config.sort ?? "descending",
+        sort: config.sort ?? FUNNEL_DEFAULTS.sort,
         left: "10%",
         width: "80%",
         top: config.title ? 70 : 50,
@@ -92,9 +78,9 @@ export function buildFunnelOption(
         minSize: "0%",
         maxSize: "100%",
         label: {
-          show: config.show_labels !== false,
+          show: config.show_labels ?? FUNNEL_DEFAULTS.show_labels,
           position: "inside",
-          formatter: LABEL_TEMPLATES[config.label_format ?? "name"],
+          formatter: LABEL_TEMPLATES[config.label_format ?? FUNNEL_DEFAULTS.label_format],
         },
         data: stages.map((s, i) =>
           palette.length > 0
