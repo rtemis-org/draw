@@ -1711,6 +1711,15 @@ var RtemisDraw = (() => {
       delete painter.refresh;
     }
   }
+  function hasGrids(chart, grids) {
+    const drawn = [];
+    chart.getModel().eachComponent("grid", (grid) => drawn.push(grid));
+    return grids.every(
+      (grid, i) => Object.entries(grid).every(
+        ([key, value]) => drawn[i] && (drawn[i].get(key) ?? null) === (value ?? null)
+      )
+    );
+  }
 
   // src/charts/a3/fit.ts
   function fitA3(chart, context) {
@@ -13533,7 +13542,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     if (isGantt) {
       grids = grids.map((g) => ({ ...g, right: 16, top: Math.max(g.top, header) }));
     }
-    if (grids.length) chart.setOption({ grid: grids });
+    if (grids.length && !hasGrids(chart, grids)) chart.setOption({ grid: grids });
     const area = () => {
       const model = chart.getModel().getComponent("grid");
       return model ? model.coordinateSystem.getRect() : { x: gap, y: header, width: width - 2 * gap, height: height - header - gap };
@@ -13626,7 +13635,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       });
       const update = {};
       if (grids.length) {
-        update.grid = grids;
+        if (!hasGrids(chart, grids)) update.grid = grids;
       } else {
         update.series = series.map((s) => {
           if (s?.type !== "pie") return {};
@@ -13646,7 +13655,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       } else if (zooms) {
         update.dataZoom = zooms.map((z) => z.type === "slider" ? { bottom: z.bottom ?? null } : {});
       }
-      chart.setOption(update);
+      if (Object.keys(update).length > 0) chart.setOption(update);
     }
     if (aspect) fitAspectAxes(chart, aspect);
     const grid = area();
@@ -13994,7 +14003,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     if (own && authoredTop !== null && own.get("top") !== authoredTop) {
       chart.setOption({ title: [{ top: authoredTop }] });
     }
-    if (hint && isAbove && model().getComponent("legend")?.get("top") !== authored?.top) {
+    if (!members && isAbove && model().getComponent("legend")?.get("top") !== authored?.top) {
       chart.setOption({ legend: { top: authored?.top } });
     }
     alignTools();

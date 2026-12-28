@@ -293,7 +293,7 @@ export function fitHeader(chart: EChartsInstance, context: FitContext): HeaderFi
   if (own && authoredTop !== null && own.get("top") !== authoredTop) {
     chart.setOption({ title: [{ top: authoredTop }] });
   }
-  if (hint && isAbove && model().getComponent("legend")?.get("top") !== authored?.top) {
+  if (!members && isAbove && model().getComponent("legend")?.get("top") !== authored?.top) {
     chart.setOption({ legend: { top: authored?.top } });
   }
   alignTools();

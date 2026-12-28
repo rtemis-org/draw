@@ -13,6 +13,7 @@
 import type { AspectHint } from "../charts/line/config.ts";
 import { HEADER_GAP, HEADER_TOP, hasAutoTop } from "../shared/layout.ts";
 import { aspectGrid, fitAspectAxes } from "./aspect.ts";
+import { hasGrids } from "./hold.ts";
 import type { EChartsInstance, EChartsModule, LooseOption, OptionRecord } from "./instance.ts";
 import { paintedExtent } from "./measure.ts";
 import { wrapWords } from "./wrap.ts";
@@ -207,7 +208,7 @@ export function layoutLegend(
   if (isGantt) {
     grids = grids.map((g) => ({ ...g, right: 16, top: Math.max(g.top, header) }));
   }
-  if (grids.length) chart.setOption({ grid: grids });
+  if (grids.length && !hasGrids(chart, grids)) chart.setOption({ grid: grids });
   const area = (): Box => {
     const model = chart.getModel().getComponent("grid");
     return model
@@ -331,7 +332,7 @@ export function layoutLegend(
     });
     const update: LooseOption = {};
     if (grids.length) {
-      update.grid = grids;
+      if (!hasGrids(chart, grids)) update.grid = grids;
     } else {
       // Box-layout series such as a pie reserve the same outside bands.
       update.series = series.map((s) => {
@@ -357,7 +358,7 @@ export function layoutLegend(
     } else if (zooms) {
       update.dataZoom = zooms.map((z) => (z.type === "slider" ? { bottom: z.bottom ?? null } : {}));
     }
-    chart.setOption(update);
+    if (Object.keys(update).length > 0) chart.setOption(update);
   }
   if (aspect) fitAspectAxes(chart, aspect);
   const grid = area();

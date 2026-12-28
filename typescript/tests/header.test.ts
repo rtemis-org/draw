@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { type HeatmapHints, heatmapHints } from "../src/charts/heatmap/config.ts";
 import type { AspectHint } from "../src/charts/line/config.ts";
 import { aspectHints, builders, fitAspectBox } from "../src/index.ts";
@@ -221,6 +221,21 @@ describe.skipIf(!echarts)("fitHeader", () => {
     // The title stands at the left of the labels, beside the legend.
     expect(title.x + title.width).toBeLessThan(legend.x);
     expect(place()).toEqual({ title, legend, top });
+    chart.dispose();
+  });
+
+  it("updates a resized chart three times: to measure the legend, to place it, and to draw", () => {
+    // Each update visits every item of every series.
+    const option = scatter({ group: "g" });
+    const size = { renderer: "svg", ssr: true, width: 900, height: 640 };
+    const chart = echarts.init(null, themeOption(lightThemeTokens()), size);
+    chart.setOption({ ...option, animation: false });
+    const context = { type: "scatter", option, members: MEMBERS };
+    fitChart(echarts, chart, context);
+    chart.resize({ width: 780, height: 640 });
+    const update = vi.spyOn(chart, "setOption");
+    fitChart(echarts, chart, context);
+    expect(update).toHaveBeenCalledTimes(3);
     chart.dispose();
   });
 
