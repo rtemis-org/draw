@@ -5,6 +5,7 @@
  * the theme's background, text, and neutral tints. The same steps run in a
  * browser and in headless SVG export.
  */
+import { lineMeasure } from "../../layout/line.ts";
 import type { ConfusionLayout } from "./config.ts";
 
 // The parts of the ECharts module the fit reads; the package does not depend
@@ -127,8 +128,12 @@ function dimensions(
           lineHeight: fontSize + 2,
         },
       }).getBoundingRect().height;
+    const lineWidth = lineMeasure(echarts, `${fontSize}px ${family}`);
     const labelWidth = Math.min(
-      Math.max(...classes.map(measure), meta.metrics ? measure("NPV") : 0),
+      Math.max(
+        ...classes.map((text) => lineWidth(String(text))),
+        meta.metrics ? measure("NPV") : 0,
+      ),
       panelWidth * 0.26,
     );
     const left = 12 + labelWidth + 10 + (option.yAxis[0].name ? fontSize + 16 : 0);
@@ -295,10 +300,8 @@ export function fitConfusion(
           rotate: d.columnRotation,
           overflow: "break",
         });
-        // ECharts wraps on summed character widths, which exceed the measured
-        // string's width by up to a pixel.
         Object.assign(option.yAxis[index].axisLabel, {
-          width: d.labelWidth + 2,
+          width: d.labelWidth,
           overflow: "break",
         });
       }

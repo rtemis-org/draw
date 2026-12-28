@@ -156,6 +156,8 @@ Each old name still works in this release, with a warning that states the new on
 
 * A vertical Sankey diagram broke the words of a label over a node narrower than them, such as "Withdrew" over three lines; the gap between its nodes grows until the words fit, up to half of the diagram's width. A label over a wide node broke before its last letter, as in "Screene" and "d", in the font of the theme.
 
+* A class name of a confusion matrix, or a label of a vertical Sankey diagram, broke within a word where it held a letter outside ASCII, such as "ü", or where the browser measured fonts slowly.
+
 * The web of `draw_radar()` shrinks where the name of an indicator would run into the title or the legend, or over the edge of a small chart.
 
 * A chart over dates labels its first or last date where it falls on a tick, such as "May" at May 1; the label was missing.

@@ -6,6 +6,7 @@
 import { CAPTION_ID, CAPTION_MARGIN } from "../shared/caption.ts";
 import { DEFAULT_MARGIN, hasDefaultMargins } from "../shared/layout.ts";
 import type { EChartsInstance, EChartsModule, LooseOption, OptionRecord } from "./instance.ts";
+import { lineMeasure } from "./line.ts";
 import { wrapWords } from "./wrap.ts";
 
 /** ECharts' bottom margin of a grid that sets none (`GridModel.ts`). */
@@ -57,7 +58,7 @@ export function fitCaption(
   const height = chart.getHeight();
   const width = Math.max(1, chart.getWidth() - 2 * CAPTION_MARGIN);
   const font = model.getModel("subtextStyle").getFont();
-  const measure = (text: string) => echarts.format.getTextRect(text, font).width;
+  const measure = lineMeasure(echarts, font);
   const { subtext: caption } = titles.find((title) => title.id === CAPTION_ID) as LooseOption;
   const subtext = String(caption)
     .split("\n")

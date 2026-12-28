@@ -14,6 +14,7 @@ import type {
   LooseOption,
   OptionRecord,
 } from "../../layout/instance.ts";
+import { lineMeasure } from "../../layout/line.ts";
 
 /** Pixels between two labels of a layer: several spaces of a word, so that two read apart. */
 const LABEL_GAP = 16;
@@ -117,13 +118,7 @@ export function fitSankey(
     };
     const sizeOf = (text: string, style: LooseOption = {}) =>
       new echarts.graphic.Text({ style: { text, ...font, ...style } }).getBoundingRect();
-    const charFont: string = (styles[0] as EChartsInstance).getFont();
-    /** The width at which zrender keeps `text` on one line: it sums its letters, without their kerning. */
-    const lengthOf = (text: string): number => {
-      let length = 0;
-      for (const char of text) length += echarts.format.getTextRect(char, charFont).width;
-      return Math.ceil(length);
-    };
+    const lengthOf = lineMeasure(echarts, (styles[0] as EChartsInstance).getFont());
     const all = source.data as LooseOption[];
     const origins = new Set(source.links.map((edge: LooseOption) => edge.source));
     const targets = new Set(source.links.map((edge: LooseOption) => edge.target));

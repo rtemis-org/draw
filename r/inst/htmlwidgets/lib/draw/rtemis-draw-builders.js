@@ -3954,6 +3954,21 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     };
   }
 
+  // src/layout/line.ts
+  function lineMeasure(echarts, font) {
+    const letter = (char) => echarts.format.getTextRect(char, font).width;
+    const heightOf = (style) => new echarts.graphic.Text({ style: { text: "llll", font, ...style } }).getBoundingRect().height;
+    const isCoarse = heightOf({ width: Math.ceil(4 * letter("l")), overflow: "break" }) > heightOf({});
+    return (text) => {
+      let width = 0;
+      for (let i = 0; i < text.length; i++) {
+        const char = text.charAt(i);
+        width += letter(char > "\x7F" ? "\u56FD" : isCoarse ? "a" : char);
+      }
+      return Math.ceil(width);
+    };
+  }
+
   // src/charts/confusion/fit.ts
   function rgb(echarts, color, fallback) {
     return color && echarts.color.parse(color) || echarts.color.parse(fallback) || [0, 0, 0];
@@ -3998,8 +4013,12 @@ ${rate(r.balancedAccuracy)}`, summary2) }
           lineHeight: fontSize + 2
         }
       }).getBoundingRect().height;
+      const lineWidth = lineMeasure(echarts, `${fontSize}px ${family}`);
       const labelWidth = Math.min(
-        Math.max(...classes.map(measure), meta.metrics ? measure("NPV") : 0),
+        Math.max(
+          ...classes.map((text) => lineWidth(String(text))),
+          meta.metrics ? measure("NPV") : 0
+        ),
         panelWidth * 0.26
       );
       const left = 12 + labelWidth + 10 + (option.yAxis[0].name ? fontSize + 16 : 0);
@@ -4133,7 +4152,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
             overflow: "break"
           });
           Object.assign(option.yAxis[index].axisLabel, {
-            width: d.labelWidth + 2,
+            width: d.labelWidth,
             overflow: "break"
           });
         }
@@ -10735,12 +10754,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         fontWeight: styleOf("fontWeight")
       };
       const sizeOf = (text, style = {}) => new echarts.graphic.Text({ style: { text, ...font, ...style } }).getBoundingRect();
-      const charFont = styles[0].getFont();
-      const lengthOf = (text) => {
-        let length = 0;
-        for (const char of text) length += echarts.format.getTextRect(char, charFont).width;
-        return Math.ceil(length);
-      };
+      const lengthOf = lineMeasure(echarts, styles[0].getFont());
       const all = source.data;
       const origins = new Set(source.links.map((edge) => edge.source));
       const targets = new Set(source.links.map((edge) => edge.target));
@@ -13955,7 +13969,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const height = chart.getHeight();
     const width = Math.max(1, chart.getWidth() - 2 * CAPTION_MARGIN);
     const font = model.getModel("subtextStyle").getFont();
-    const measure = (text2) => echarts.format.getTextRect(text2, font).width;
+    const measure = lineMeasure(echarts, font);
     const { subtext: caption } = titles.find((title) => title.id === CAPTION_ID);
     const subtext = String(caption).split("\n").flatMap((line) => wrapWords(line, measure, width)).join("\n");
     if (model.get("subtext") !== subtext || model.get(["subtextStyle", "width"]) !== width) {

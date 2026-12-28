@@ -48,6 +48,8 @@ The builders read the new names alone.
 
 * `fit()` measures the labels of a vertical Sankey diagram in the global text style, where they have no font of their own. No word breaks before its last letter.
 
+* A label of a vertical Sankey diagram, a class name of a confusion chart, and a line of a caption stay whole where they hold a letter outside ASCII, such as "ü" or an en dash, and on a page that measures fonts slowly.
+
 * `fit()` gives a radar chart the largest radius, up to the built one, at which the names of the indicators clear the title, the legend, and the edges of the surface.
 
 * An axis over dates labels its first or last date where it falls on a tick.

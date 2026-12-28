@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { buildSankeyOption } from "../src/charts/sankey/config.ts";
 import { labelWidths } from "../src/charts/sankey/fit.ts";
 import { fit as fitChart } from "../src/layout/fit.ts";
@@ -147,6 +147,40 @@ describe.skipIf(!echarts)("fitSankey", () => {
     const { chart } = draw(trial, 1400, {}, lib);
     expect(isWhole(chart, ["Screened", "Eligible", ...trial.to])).toBe(true);
     expectClear(chart);
+  });
+
+  it("breaks no word with a letter outside ASCII", () => {
+    const names = ["Größe übermäßig", "Äquivalenz", "Überprüfung"];
+    const lib = loadECharts();
+    lib.setPlatformAPI({
+      measureText: (text: string) => ({ width: text === "国" ? 14 : 7 * text.length }),
+    });
+    const { chart } = draw({ from: ["A", "A", "A"], to: names, n: [200, 3, 3] }, 900, {}, lib);
+    expect(isWhole(chart, names)).toBe(true);
+    expectClear(chart);
+  });
+
+  it("breaks no word on a page where the renderer measures a font slowly", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      const lib = loadECharts();
+      lib.setPlatformAPI({
+        measureText: (text: string) => {
+          vi.setSystemTime(Date.now() + 1);
+          let width = 0;
+          for (const char of text) width += "fijlrt-".includes(char) ? 4 : 8;
+          return { width };
+        },
+      });
+      // The first slow font keeps its table of widths; each later one has none.
+      const style = { text: "a b", font: "10px serif", width: 10, overflow: "break" };
+      new lib.graphic.Text({ style }).getBoundingRect();
+      const { chart } = draw(trial, 1000, {}, lib);
+      expect(isWhole(chart, ["Screened", "Eligible", ...trial.to])).toBe(true);
+      expectClear(chart);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("gives two adjacent narrow nodes the room that both need", () => {
