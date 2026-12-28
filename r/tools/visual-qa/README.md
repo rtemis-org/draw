@@ -6,6 +6,8 @@ The targeted matrix covers long category labels, six long legend labels, faint b
 
 `DRAW_QA_CASES` optionally selects comma-separated builder names for a focused rerun. Earlier evidence must retain its original source and asset provenance.
 
+`just qa-compare <before> <after> <output-directory>` takes two rendered folders of HTML pages, such as the guide built with the released and with the current package, and pictures every widget of the pages that both hold. The output has one sheet for each page, with the two pictures of each widget side by side, and `summary.csv`, which marks the widgets drawn the same.
+
 ## Deliberate surface constraints
 
 - A3's explicit residues-per-row and custom grid settings are caller-owned. The 300-residue phone rendering is an overview, not a readable sequence at ordinary scale. Use a wider surface or fewer residues per row for reading. The custom grid reserves 300 pixels for the annotation rail.

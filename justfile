@@ -344,6 +344,10 @@ qa-surface3d output:
 qa-lifecycle output:
     {{rscript}} r/tools/visual-qa/lifecycle.R "{{output}}"
 
+# Pair the pictures of every widget in two rendered folders of pages
+qa-compare before after output:
+    {{rscript}} r/tools/visual-qa/compare_pages.R "{{before}}" "{{after}}" "{{output}}"
+
 # Dense labels, annotated proteins and unusual panel layouts (developer QA).
 qa-targeted output:
     {{rscript}} r/tools/visual-qa/targeted.R "{{output}}"
