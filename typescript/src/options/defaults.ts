@@ -673,6 +673,7 @@ export const SCATTER3D_DEFAULTS = /* @__PURE__ */ Object.freeze({
   palette: null,
   fit: null,
   fit_params: null,
+  fit_per_group: true,
   n_fit: 25,
   fit_alpha: 0.35,
 } as const satisfies Defaults<Scatter3DChartConfig>);

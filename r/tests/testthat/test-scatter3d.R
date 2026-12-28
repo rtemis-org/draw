@@ -225,3 +225,79 @@ test_that("a message gives the points left out of a 3D scatterplot", {
     "Left out 1 row without a value of `x`"
   )
 })
+
+test_that("a 3D scatterplot fits one surface to each group, or one to all", {
+  surfaces <- function(...) {
+    config <- setup_Scatter3DConfig(
+      x = "Sepal.Length",
+      y = "Sepal.Width",
+      z = "Petal.Length",
+      ...
+    )
+    jsonlite::fromJSON(
+      compile(config, data = iris)@data,
+      simplifyVector = FALSE
+    )[["surfaces"]]
+  }
+  names_of <- function(x) vapply(x, `[[`, character(1), "name")
+  corners <- function(surface) {
+    unlist(c(surface[["z"]][[1L]][c(1L, 3L)], surface[["z"]][[3L]][c(1L, 3L)]))
+  }
+  # The fits of stats on the corners of the grid, in the order of `corners()`.
+  expected <- function(model) {
+    at <- expand.grid(
+      Sepal.Width = range(iris[["Sepal.Width"]]),
+      Sepal.Length = range(iris[["Sepal.Length"]])
+    )
+    as.vector(stats::predict(model, at))
+  }
+
+  per_group <- surfaces(group = "Species", fit = "glm", n_fit = 3L)
+  expect_identical(names_of(per_group), levels(iris[["Species"]]))
+
+  pooled <- function(...) {
+    fitted <- surfaces(
+      group = "Species",
+      fit_per_group = FALSE,
+      n_fit = 3L,
+      ...
+    )
+    expect_identical(names_of(fitted), "Fit")
+    corners(fitted[[1L]])
+  }
+  plane <- stats::lm(Petal.Length ~ Sepal.Length + Sepal.Width, iris)
+  expect_equal(pooled(fit = "glm"), expected(plane), tolerance = 1e-8)
+  quadratic <- stats::lm(
+    Petal.Length ~ poly(Sepal.Length, Sepal.Width, degree = 2, raw = TRUE),
+    iris
+  )
+  expect_equal(
+    pooled(fit = "polynomial", fit_params = list(degree = 2)),
+    expected(quadratic),
+    tolerance = 1e-8
+  )
+  loess <- stats::loess(Petal.Length ~ Sepal.Length + Sepal.Width, iris)
+  expect_equal(pooled(fit = "loess"), expected(loess), tolerance = 1e-6)
+
+  # Without groups, the one surface shares the entry of the points.
+  alone <- surfaces(fit = "glm", fit_per_group = FALSE, n_fit = 3L)
+  expect_identical(names_of(alone), "Observations")
+})
+
+test_that("a surface over every group is gray, under its own legend entry", {
+  skip_if_no_node()
+  w <- draw_scatter3d(
+    iris[1:3],
+    group = iris[["Species"]],
+    fit = "glm",
+    fit_per_group = FALSE
+  )
+  option <- built_option(w, simplify = FALSE)
+  expect_identical(
+    unlist(option[["legend"]][["data"]]),
+    c(levels(iris[["Species"]]), "Fit")
+  )
+  surface <- option[["series"]][[4L]]
+  expect_identical(surface[["type"]], "surface")
+  expect_identical(surface[["itemStyle"]][["color"]], "#808080")
+})

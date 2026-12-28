@@ -70,6 +70,8 @@ Each old name still works in this release, with a warning that states the new on
 
 * `draw_density()`, `draw_histogram()`, `draw_ts()`, `draw_xt()`, and `draw_scatter3d()` take `xlim` and `ylim`, and `draw_scatter3d()` `zlim`. The time series functions and `draw_survival()` take the margins `margin_top`, `margin_right`, `margin_bottom`, and `margin_left`.
 
+* `draw_scatter3d()` gains `fit_per_group`, as in `draw_scatter()`: `FALSE` fits one surface over every group, drawn in gray under its own legend entry. The documentation of `fit` names `"polynomial"` and `"loess"`, which draw a surface as well.
+
 * `colormap` of `draw_heatmap()` and of `draw_scatter()` takes the name of a scheme, as in `draw_spectrogram()`: `"magma"`, `"inferno"`, `"plasma"`, `"viridis"`, `"cividis"`, `"rocket"`, `"mako"`, or `"turbo"`. Both gain `reverse_colormap`.
 
 * The labels of the categories under bars, boxes, or a line are turned by 90 degrees where they do not all fit side by side, so every one is drawn down to 14 pixels a category; below that, labels are left out at even steps. `category_label_angle = 45` turns them by 45 degrees, down to 20 pixels. A bar or a line chart left out labels, and those of a box plot ran over each other. See "Category labels" in `?draw_bar`.

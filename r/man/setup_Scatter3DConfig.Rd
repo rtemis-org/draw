@@ -36,7 +36,8 @@ setup_Scatter3DConfig(
   show_z_grid = NULL,
   xlim = NULL,
   ylim = NULL,
-  zlim = NULL
+  zlim = NULL,
+  fit_per_group = TRUE
 )
 }
 \arguments{
@@ -81,13 +82,14 @@ Missing coordinates break paths; sorting never joins across those breaks.}
 
 \item{line_width}{Numeric \verb{(0, 100]}: Path width in pixels.}
 
-\item{fit}{Optional Character: Model of z on x and y drawn as a surface per
-group: \code{"glm"}, \code{"gam"}, or an rtemis supervised learning algorithm name
-such as \code{"LINAD"}, which requires the rtemis package (>= 1.4.1). See
-\code{\link[=draw_scatter]{draw_scatter()}}. \code{NULL} draws no surface.}
+\item{fit}{Optional Character: Model of z on x and y drawn as a surface:
+\code{"glm"}, \code{"polynomial"}, \code{"loess"}, \code{"gam"}, or an rtemis supervised
+learning algorithm name such as \code{"LINAD"}, which requires the rtemis
+package (>= 1.4.1). See \code{\link[=draw_scatter]{draw_scatter()}}. \code{NULL} draws no surface.}
 
 \item{fit_params}{Optional Named list: Arguments passed to the learner named
-in \code{fit}. See \code{\link[=draw_scatter]{draw_scatter()}}.}
+in \code{fit}, such as \code{list(degree = 2)} for a quadratic surface with
+\code{"polynomial"}. See \code{\link[=draw_scatter]{draw_scatter()}}.}
 
 \item{n_fit}{Integer \verb{[2, Inf)}: Grid points per axis for fitted surfaces.}
 
@@ -107,6 +109,9 @@ holds the edges of the box alone.}
 beyond them are left out, a path ends at them, and a surface shows its part
 within them. \code{NULL} derives them from the data. A fit uses every
 observation.}
+
+\item{fit_per_group}{Logical: Fit each group. \code{FALSE} fits one surface over
+every group, drawn in gray under its own legend entry.}
 }
 \value{
 Scatter3DConfig: Validated settings.

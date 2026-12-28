@@ -1,6 +1,6 @@
 import { SCATTER3D_DEFAULTS } from "../../options/defaults.ts";
 import { membersOf } from "../../options/members.ts";
-import type { FitMembers } from "../../shared/fit.ts";
+import { type FitMembers, POOLED_FIT_COLOR } from "../../shared/fit.ts";
 import { escapeHtml, formatNumber, tickLabel } from "../../shared/format.ts";
 import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
 import { type LimitMembers, memberLimits, type NiceAxis, niceAxis } from "../../shared/limits.ts";
@@ -18,12 +18,12 @@ import { autoAlpha } from "../scatter/config.ts";
 /**
  * An instance of the `chart/scatter3d/v1` schema, written by rtemis.draw's
  * `Scatter3DConfig` class. Every member is optional; `x`, `y`, and `z` name
- * numeric columns and are required to draw. `fit`, `fit_params`, and `n_fit`
- * name the surface the host fits; the builder draws the surfaces the data
- * carries.
+ * numeric columns and are required to draw. `fit`, `fit_params`,
+ * `fit_per_group`, and `n_fit` name the surfaces the host fits; the builder
+ * draws those the data carries.
  */
 export interface Scatter3DChartConfig
-  extends Pick<FitMembers, "fit_params">,
+  extends Pick<FitMembers, "fit_params" | "fit_per_group">,
     GridlineMembers,
     LimitMembers {
   readonly type?: "scatter3d";
@@ -64,7 +64,7 @@ export interface Scatter3DChartConfig
   readonly show_z_grid?: boolean | null;
   /** Group colors; unset uses the theme palette. */
   readonly palette?: ColumnNames | null;
-  /** Surface of z on x and y the host fits per group; unset fits none. */
+  /** Surface of z on x and y the host fits; unset fits none. */
   readonly fit?: string | null;
   /** Grid points per axis of a fitted surface. Default 25. */
   readonly n_fit?: number;
@@ -80,14 +80,14 @@ export const SCATTER3D_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(SCATTER3
  * A surface z = f(x, y) on a rectangular grid: `z[i][j]` is the value at
  * `x[i]` and `y[j]`, `null` where it is missing, which removes the grid cells
  * around it. A surface named after a group takes the group's color and legend
- * entry.
+ * entry; with groups and `fit_per_group` false, it takes gray.
  */
 export interface Surface3D {
   readonly name: string;
   readonly x: readonly number[];
   readonly y: readonly number[];
   readonly z: readonly (readonly (number | null)[])[];
-  /** Fill color; unset takes the palette color of `name`. */
+  /** Fill color; unset takes the palette color of `name`, or gray for a surface over every group. */
   readonly color?: string | null;
   /** Opacity; unset is the config's `fit_alpha`. */
   readonly opacity?: number | null;
@@ -318,8 +318,10 @@ export function buildScatter3DOption(
   if (series.length === 0) {
     throw new Error("A 3D path needs at least two consecutive complete observations in a group.");
   }
+  const pooled = config.group && !(config.fit_per_group ?? SCATTER3D_DEFAULTS.fit_per_group);
   const surfaces = (data.surfaces ?? []).map((s) => {
-    const surface = { ...s, name: categoryText(s.name) };
+    const color = s.color ?? (pooled ? POOLED_FIT_COLOR : null);
+    const surface = { ...s, name: categoryText(s.name), color };
     return isLimited ? surfaceWithin(surface, isWithin) : surface;
   });
   // A surface named after a group shares its entry; any other adds one.

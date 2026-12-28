@@ -3658,7 +3658,7 @@ export const CHART_OPTIONS: ChartOptions = {
       type: ["string", "null"],
       minLength: 1,
       description:
-        "Surface of z on x and y to overlay: glm, gam, or an rtemis supervised learning algorithm name. Unset draws no surface.",
+        "Surface of z on x and y to overlay: glm, polynomial, loess, gam, or an rtemis supervised learning algorithm name. Unset draws no surface.",
       default: SCATTER3D_DEFAULTS.fit,
     },
     fit_params: {
@@ -3667,8 +3667,13 @@ export const CHART_OPTIONS: ChartOptions = {
       additionalProperties: {},
       minProperties: 1,
       description:
-        "Arguments of the model: those of the generalized linear model for glm, those of the additive model for gam, where k sets each smooth's basis dimension, or the hyperparameters of an rtemis algorithm. Unset uses the model's defaults.",
+        "Arguments of the model: degree for polynomial, span for loess, those of the generalized linear model for glm, those of the additive model for gam, where k sets each smooth's basis dimension, or the hyperparameters of an rtemis algorithm. Unset uses the model's defaults.",
       default: SCATTER3D_DEFAULTS.fit_params,
+    },
+    fit_per_group: {
+      type: "boolean",
+      description: "Fit each group. False fits one surface over every group.",
+      default: SCATTER3D_DEFAULTS.fit_per_group,
     },
     n_fit: {
       type: "integer",

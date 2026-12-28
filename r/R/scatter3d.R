@@ -35,12 +35,15 @@
 #'   gridlines at the ticks of the axis. `NULL` draws them. An exported SVG
 #'   holds the edges of the box alone.
 #' @param palette Optional Character: Group colors.
-#' @param fit Optional Character: Model of z on x and y drawn as a surface per
-#'   group: `"glm"`, `"gam"`, or an rtemis supervised learning algorithm name
-#'   such as `"LINAD"`, which requires the rtemis package (>= 1.4.1). See
-#'   [draw_scatter()]. `NULL` draws no surface.
+#' @param fit Optional Character: Model of z on x and y drawn as a surface:
+#'   `"glm"`, `"polynomial"`, `"loess"`, `"gam"`, or an rtemis supervised
+#'   learning algorithm name such as `"LINAD"`, which requires the rtemis
+#'   package (>= 1.4.1). See [draw_scatter()]. `NULL` draws no surface.
 #' @param fit_params Optional Named list: Arguments passed to the learner named
-#'   in `fit`. See [draw_scatter()].
+#'   in `fit`, such as `list(degree = 2)` for a quadratic surface with
+#'   `"polynomial"`. See [draw_scatter()].
+#' @param fit_per_group Logical: Fit each group. `FALSE` fits one surface over
+#'   every group, drawn in gray under its own legend entry.
 #' @param n_fit Integer `[2, Inf)`: Grid points per axis for fitted surfaces.
 #' @param fit_alpha Numeric `[0, 1]`: Opacity of fitted surfaces.
 #' @inheritParams ChartConfig
@@ -168,19 +171,24 @@ Scatter3DConfig <- new_class(
         NULL,
         nullable = TRUE,
         description = paste(
-          "Surface of z on x and y to overlay: glm, gam, or an rtemis supervised",
-          "learning algorithm name. Unset draws no surface."
+          "Surface of z on x and y to overlay: glm, polynomial, loess, gam, or",
+          "an rtemis supervised learning algorithm name. Unset draws no surface."
         )
       ),
       fit_params = prop_map(
         prop_any(),
         nullable = TRUE,
         description = paste(
-          "Arguments of the model: those of the generalized linear model for",
-          "glm, those of the additive model for gam, where k sets each",
-          "smooth's basis dimension, or the hyperparameters of an rtemis",
-          "algorithm. Unset uses the model's defaults."
+          "Arguments of the model: degree for polynomial, span for loess, those",
+          "of the generalized linear model for glm, those of the additive model",
+          "for gam, where k sets each smooth's basis dimension, or the",
+          "hyperparameters of an rtemis algorithm. Unset uses the model's",
+          "defaults."
         )
+      ),
+      fit_per_group = prop_boolean(
+        TRUE,
+        description = "Fit each group. False fits one surface over every group."
       ),
       n_fit = prop_integer(
         25L,
@@ -240,7 +248,8 @@ setup_Scatter3DConfig <- function(
   show_z_grid = NULL,
   xlim = NULL,
   ylim = NULL,
-  zlim = NULL
+  zlim = NULL,
+  fit_per_group = TRUE
 ) {
   clean_integer_args(Scatter3DConfig)
   origin <- origin %||%
@@ -275,6 +284,7 @@ setup_Scatter3DConfig <- function(
     palette = palette,
     fit = fit,
     fit_params = fit_params,
+    fit_per_group = fit_per_group,
     n_fit = clean_int(n_fit),
     fit_alpha = fit_alpha,
     title = title,
@@ -329,9 +339,10 @@ method(compile, Scatter3DConfig) <- function(
   report_left_out(list(x = x, y = y, z = z, group = group))
   surfaces <- NULL
   if (!is.null(config@fit)) {
-    keep <- input[["keep"]]
-    surfaces <- lapply(input[["groups"]], function(g) {
-      index <- keep & !is.na(input[["group"]]) & input[["group"]] == g
+    pooled <- !is.null(group) && !config@fit_per_group
+    # The builder gives a surface over every group the color of no group.
+    surfaces <- lapply(if (pooled) "Fit" else input[["groups"]], function(g) {
+      index <- input[["keep"]] & (pooled | input[["group"]] %in% g)
       surface <- fit_surface(
         x[index],
         y[index],
@@ -456,13 +467,13 @@ method(scatter3d_input, class_any) <- function(x, y, z, group, mode) {
   list(keep = keep, group = group, groups = groups)
 }
 
-#' Fit one group's surface
+#' Fit one surface
 #'
-#' Predicts z on a regular `n_fit` by `n_fit` grid spanning the group's x and y
-#' ranges, using the same fitting step as 2D scatter fits.
-#' @param x,y,z Numeric: Complete coordinates of one group.
-#' @param name Character: Group name, used as the surface name, which gives
-#'   the surface the group's color and legend entry.
+#' Predicts z on a regular `n_fit` by `n_fit` grid spanning the x and y ranges
+#' of the observations, using the same fitting step as 2D scatter fits.
+#' @param x,y,z Numeric: Complete coordinates of one group, or of every group.
+#' @param name Character: Surface name. The name of a group gives the surface
+#'   the group's color and legend entry.
 #' @param config Scatter3DConfig: Settings naming the fit and grid.
 #' @return List: `name`, the grid coordinates `x` and `y`, and the prediction
 #'   matrix `z`, one row per `x`.
@@ -471,7 +482,7 @@ method(scatter3d_input, class_any) <- function(x, y, z, group, mode) {
 fit_surface <- function(x, y, z, name, config) {
   if (length(z) < 3L || length(unique(x)) < 2L || length(unique(y)) < 2L) {
     abort(
-      "Each fitted group needs at least 3 complete observations and two ",
+      "Each fitted surface needs at least 3 complete observations and two ",
       "distinct x and y values; add observations or set `fit = NULL`.",
       class = c("rtemis_value_error", "rtemis_input_error")
     )

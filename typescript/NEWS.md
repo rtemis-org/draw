@@ -40,6 +40,8 @@ The builders read the new names alone.
 
 * `xlim` and `ylim` for the histogram, density, time series, and 3D scatter charts, and `zlim` for the last.
 
+* `fit_per_group` for the 3D scatter chart. With groups and `false`, a surface without a color of its own is gray.
+
 * `margin_top`, `margin_right`, `margin_bottom`, and `margin_left` for the time series and survival charts.
 
 * `colormap` of a heatmap and a scatter chart takes the name of a scheme in `COLORMAPS`, and both take `reverse_colormap`.

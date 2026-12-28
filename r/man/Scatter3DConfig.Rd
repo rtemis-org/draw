@@ -37,6 +37,7 @@ Scatter3DConfig(
   palette = NULL,
   fit = NULL,
   fit_params = NULL,
+  fit_per_group = TRUE,
   n_fit = 25L,
   fit_alpha = 0.35
 )
@@ -104,13 +105,17 @@ Missing coordinates break paths; sorting never joins across those breaks.}
 
 \item{palette}{Optional Character: Group colors.}
 
-\item{fit}{Optional Character: Model of z on x and y drawn as a surface per
-group: \code{"glm"}, \code{"gam"}, or an rtemis supervised learning algorithm name
-such as \code{"LINAD"}, which requires the rtemis package (>= 1.4.1). See
-\code{\link[=draw_scatter]{draw_scatter()}}. \code{NULL} draws no surface.}
+\item{fit}{Optional Character: Model of z on x and y drawn as a surface:
+\code{"glm"}, \code{"polynomial"}, \code{"loess"}, \code{"gam"}, or an rtemis supervised
+learning algorithm name such as \code{"LINAD"}, which requires the rtemis
+package (>= 1.4.1). See \code{\link[=draw_scatter]{draw_scatter()}}. \code{NULL} draws no surface.}
 
 \item{fit_params}{Optional Named list: Arguments passed to the learner named
-in \code{fit}. See \code{\link[=draw_scatter]{draw_scatter()}}.}
+in \code{fit}, such as \code{list(degree = 2)} for a quadratic surface with
+\code{"polynomial"}. See \code{\link[=draw_scatter]{draw_scatter()}}.}
+
+\item{fit_per_group}{Logical: Fit each group. \code{FALSE} fits one surface over
+every group, drawn in gray under its own legend entry.}
 
 \item{n_fit}{Integer \verb{[2, Inf)}: Grid points per axis for fitted surfaces.}
 

@@ -819,6 +819,7 @@ var RtemisDraw = (() => {
     palette: null,
     fit: null,
     fit_params: null,
+    fit_per_group: true,
     n_fit: 25,
     fit_alpha: 0.35
   });
@@ -11011,8 +11012,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     if (series.length === 0) {
       throw new Error("A 3D path needs at least two consecutive complete observations in a group.");
     }
+    const pooled = config.group && !(config.fit_per_group ?? SCATTER3D_DEFAULTS.fit_per_group);
     const surfaces = (data.surfaces ?? []).map((s) => {
-      const surface = { ...s, name: categoryText(s.name) };
+      const color = s.color ?? (pooled ? POOLED_FIT_COLOR : null);
+      const surface = { ...s, name: categoryText(s.name), color };
       return isLimited ? surfaceWithin(surface, isWithin) : surface;
     });
     const legendNames = [.../* @__PURE__ */ new Set([...groups, ...surfaces.map((surface) => surface.name)])];
