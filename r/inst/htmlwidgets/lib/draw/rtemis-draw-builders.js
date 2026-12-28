@@ -5834,6 +5834,89 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     };
   }
 
+  // src/layout/measure.ts
+  var round = (v) => Math.round(v * 10) / 10;
+  var rounded = (r) => ({
+    x: round(r.x),
+    y: round(r.y),
+    width: round(r.width),
+    height: round(r.height)
+  });
+  function blank(color) {
+    if (color === null || color === void 0 || color === "none" || color === "transparent") {
+      return true;
+    }
+    return typeof color === "string" && /^rgba\(.*,\s*0(\.0*)?\s*\)$/.test(color);
+  }
+  function paints(el) {
+    const style = el.style ?? {};
+    if (typeof style.text === "string") return style.text.length > 0;
+    if (!blank(style.fill)) return true;
+    const width = typeof style.lineWidth === "number" ? style.lineWidth : 1;
+    return !blank(style.stroke) && width > 0;
+  }
+  function extent2(root, keep = () => true) {
+    let x0 = Number.POSITIVE_INFINITY;
+    let y0 = Number.POSITIVE_INFINITY;
+    let x1 = Number.NEGATIVE_INFINITY;
+    let y1 = Number.NEGATIVE_INFINITY;
+    const add = (el) => {
+      if (el.isGroup || el.invisible || el.ignore || !paints(el) || !keep(el)) return;
+      const r = el.getBoundingRect().clone();
+      r.applyTransform(el.getComputedTransform());
+      if (!(r.width > 0 || r.height > 0)) return;
+      x0 = Math.min(x0, r.x);
+      y0 = Math.min(y0, r.y);
+      x1 = Math.max(x1, r.x + r.width);
+      y1 = Math.max(y1, r.y + r.height);
+    };
+    if (root.isGroup) root.traverse(add);
+    else add(root);
+    return Number.isFinite(x0) ? rounded({ x: x0, y: y0, width: x1 - x0, height: y1 - y0 }) : null;
+  }
+  function paintedExtent(group, of = "all") {
+    return extent2(group, (el) => of === "all" || typeof el.style?.text === "string");
+  }
+  function componentExtent(chart, type, keep) {
+    const model = chart.getModel().getComponent(type);
+    if (!model || model.get("show") === false) return null;
+    const view = chart.getViewOfComponentModel(model);
+    return view ? extent2(view.group, keep) : null;
+  }
+  var isGradient = (el) => {
+    const fill = el.style?.fill;
+    return Boolean(fill && typeof fill === "object" && fill.colorStops);
+  };
+  function measureLayout(chart) {
+    const model = chart.getModel();
+    const plots = [];
+    for (let i = 0; ; i++) {
+      const grid = model.getComponent("grid", i);
+      if (!grid) break;
+      const rect = grid.coordinateSystem?.getRect?.();
+      if (rect && rect.width > 0) plots.push(rounded(rect));
+    }
+    const fromGrid = plots.length > 0;
+    if (!fromGrid && chart.getViewOfSeriesModel) {
+      for (const series of model.getSeries?.() ?? []) {
+        const view = chart.getViewOfSeriesModel(series);
+        const rect = view ? extent2(view.group) : null;
+        if (rect) plots.push(rect);
+      }
+    }
+    const scale = model.getComponent("visualMap");
+    const scaleView = scale && scale.get("show") !== false ? chart.getViewOfComponentModel(scale) : void 0;
+    return {
+      pane: { width: chart.getWidth(), height: chart.getHeight() },
+      plots,
+      plotsFrom: fromGrid ? "grid" : plots.length > 0 ? "series" : "none",
+      legend: componentExtent(chart, "legend"),
+      colorScale: scaleView ? extent2(scaleView.group) : null,
+      colorScaleBar: scaleView ? extent2(scaleView.group, isGradient) : null,
+      title: componentExtent(chart, "title")
+    };
+  }
+
   // src/layout/keys.ts
   var SIZE_KEY_ID = "rtemis-size-key";
   var KEY_GAP = 16;
@@ -6241,11 +6324,13 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const authored = [context.option.legend ?? []].flat()[0] ?? null;
     const model = chart.getModel().getComponent("legend");
     if (!authored || !model || model.get("show") === false) return;
-    if (authored.orient === "vertical") return;
     const gridModel = chart.getModel().getComponent("grid");
     const area = gridModel?.coordinateSystem?.getRect();
     const view = chart.getViewOfComponentModel(model);
     if (!area || !view) return;
+    const drawn = paintedExtent(view.group);
+    const isBeside = drawn !== null && drawn.y < area.y + area.height && drawn.y + drawn.height > area.y;
+    if (authored.orient === "vertical" && isBeside) return;
     const width = chart.getWidth();
     const legendWidth = view.group.getBoundingRect().width;
     const anchor = authored.right !== void 0 && authored.right !== null && authored.left === void 0 ? "right" : authored.left === "center" || authored.left === void 0 ? "center" : "left";
@@ -13906,89 +13991,6 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       el.segmentIgnoreThreshold = Number.MIN_VALUE;
       el.dirtyShape();
     }
-  }
-
-  // src/layout/measure.ts
-  var round = (v) => Math.round(v * 10) / 10;
-  var rounded = (r) => ({
-    x: round(r.x),
-    y: round(r.y),
-    width: round(r.width),
-    height: round(r.height)
-  });
-  function blank(color) {
-    if (color === null || color === void 0 || color === "none" || color === "transparent") {
-      return true;
-    }
-    return typeof color === "string" && /^rgba\(.*,\s*0(\.0*)?\s*\)$/.test(color);
-  }
-  function paints(el) {
-    const style = el.style ?? {};
-    if (typeof style.text === "string") return style.text.length > 0;
-    if (!blank(style.fill)) return true;
-    const width = typeof style.lineWidth === "number" ? style.lineWidth : 1;
-    return !blank(style.stroke) && width > 0;
-  }
-  function extent2(root, keep = () => true) {
-    let x0 = Number.POSITIVE_INFINITY;
-    let y0 = Number.POSITIVE_INFINITY;
-    let x1 = Number.NEGATIVE_INFINITY;
-    let y1 = Number.NEGATIVE_INFINITY;
-    const add = (el) => {
-      if (el.isGroup || el.invisible || el.ignore || !paints(el) || !keep(el)) return;
-      const r = el.getBoundingRect().clone();
-      r.applyTransform(el.getComputedTransform());
-      if (!(r.width > 0 || r.height > 0)) return;
-      x0 = Math.min(x0, r.x);
-      y0 = Math.min(y0, r.y);
-      x1 = Math.max(x1, r.x + r.width);
-      y1 = Math.max(y1, r.y + r.height);
-    };
-    if (root.isGroup) root.traverse(add);
-    else add(root);
-    return Number.isFinite(x0) ? rounded({ x: x0, y: y0, width: x1 - x0, height: y1 - y0 }) : null;
-  }
-  function paintedExtent(group, of = "all") {
-    return extent2(group, (el) => of === "all" || typeof el.style?.text === "string");
-  }
-  function componentExtent(chart, type, keep) {
-    const model = chart.getModel().getComponent(type);
-    if (!model || model.get("show") === false) return null;
-    const view = chart.getViewOfComponentModel(model);
-    return view ? extent2(view.group, keep) : null;
-  }
-  var isGradient = (el) => {
-    const fill = el.style?.fill;
-    return Boolean(fill && typeof fill === "object" && fill.colorStops);
-  };
-  function measureLayout(chart) {
-    const model = chart.getModel();
-    const plots = [];
-    for (let i = 0; ; i++) {
-      const grid = model.getComponent("grid", i);
-      if (!grid) break;
-      const rect = grid.coordinateSystem?.getRect?.();
-      if (rect && rect.width > 0) plots.push(rounded(rect));
-    }
-    const fromGrid = plots.length > 0;
-    if (!fromGrid && chart.getViewOfSeriesModel) {
-      for (const series of model.getSeries?.() ?? []) {
-        const view = chart.getViewOfSeriesModel(series);
-        const rect = view ? extent2(view.group) : null;
-        if (rect) plots.push(rect);
-      }
-    }
-    const scale = model.getComponent("visualMap");
-    const scaleView = scale && scale.get("show") !== false ? chart.getViewOfComponentModel(scale) : void 0;
-    return {
-      pane: { width: chart.getWidth(), height: chart.getHeight() },
-      plots,
-      plotsFrom: fromGrid ? "grid" : plots.length > 0 ? "series" : "none",
-      legend: componentExtent(chart, "legend"),
-      colorScale: scaleView ? extent2(scaleView.group) : null,
-      colorScaleBar: scaleView ? extent2(scaleView.group, isGradient) : null,
-      title: componentExtent(chart, "title")
-    };
   }
 
   // src/layout/title.ts

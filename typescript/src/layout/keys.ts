@@ -8,6 +8,7 @@
  */
 import { formatNumber } from "../shared/format.ts";
 import { DEFAULT_MARGIN } from "../shared/layout.ts";
+import { type LayoutRect, paintedExtent } from "./measure.ts";
 import type { SymbolScale } from "./symbols.ts";
 
 /** The id of the size key's `graphic` group. */
@@ -702,12 +703,12 @@ export function keyState(chart: Chart): string {
 }
 
 /**
- * Align a categorical legend in a row above or below the plot with the plot
+ * Align a categorical legend above or below the plot with the plot
  * area rather than the chart's edges: a legend the host anchored right ends
  * at the plot's right edge, one anchored left starts at its left edge, and a
  * centered one centers on it. Each pass reads the anchor from the option the
- * host set. A vertical legend, or a chart without a plotting grid, is left as
- * it is.
+ * host set. A vertical legend beside the plot, and one of a chart without a
+ * plotting grid, is left as it is.
  */
 export function fitLegend(
   chart: Chart,
@@ -719,13 +720,16 @@ export function fitLegend(
   > | null;
   const model = chart.getModel().getComponent("legend");
   if (!authored || !model || model.get("show") === false) return;
-  if (authored.orient === "vertical") return;
   const gridModel = chart.getModel().getComponent("grid") as unknown as
-    | { coordinateSystem?: { getRect(): { x: number; width: number } } }
+    | { coordinateSystem?: { getRect(): LayoutRect } }
     | undefined;
   const area = gridModel?.coordinateSystem?.getRect();
   const view = chart.getViewOfComponentModel(model);
   if (!area || !view) return;
+  const drawn = paintedExtent(view.group);
+  const isBeside =
+    drawn !== null && drawn.y < area.y + area.height && drawn.y + drawn.height > area.y;
+  if (authored.orient === "vertical" && isBeside) return;
   const width = chart.getWidth();
   const legendWidth = view.group.getBoundingRect().width;
   const anchor =

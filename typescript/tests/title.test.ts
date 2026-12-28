@@ -242,6 +242,24 @@ describe.skipIf(!echarts)("fitTitle", () => {
     }
   });
 
+  it("ends a vertical legend above the plot at its right edge, and leaves one beside it", () => {
+    const pastPlot = (own: object, grid: object) => {
+      const built = scatter({ group: "g", title: "Title" });
+      const legend = { ...(built.legend as object), left: undefined, right: 0, ...own };
+      const option = { ...built, legend: { ...legend, orient: "vertical" } };
+      const { boxOf, plot, chart } = draw(
+        { ...option, grid: { ...(built.grid as object), ...grid } },
+        "left",
+        { type: "scatter" },
+      );
+      const past = right(boxOf("legend")) - right(plot());
+      chart.dispose();
+      return past;
+    };
+    expect(Math.abs(pastPlot({ top: 6 }, { top: 120, right: 60 }))).toBeLessThan(6);
+    expect(pastPlot({ top: 150 }, { top: 40, right: 100 })).toBeGreaterThan(80);
+  });
+
   it("moves a legend that the title meets below it, for a host that places the legend", () => {
     const at = (title: string, side: TitlePosition, top = 6) => {
       const built = scatter({ group: "g", title });
