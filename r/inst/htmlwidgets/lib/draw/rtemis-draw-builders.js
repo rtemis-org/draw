@@ -3954,19 +3954,46 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     };
   }
 
-  // src/layout/line.ts
-  function lineMeasure(echarts, font) {
-    const letter = (char) => echarts.format.getTextRect(char, font).width;
-    const heightOf = (style) => new echarts.graphic.Text({ style: { text: "llll", font, ...style } }).getBoundingRect().height;
-    const isCoarse = heightOf({ width: Math.ceil(4 * letter("l")), overflow: "break" }) > heightOf({});
-    return (text) => {
-      let width = 0;
-      for (let i = 0; i < text.length; i++) {
-        const char = text.charAt(i);
-        width += letter(char > "\x7F" ? "\u56FD" : isCoarse ? "a" : char);
+  // src/layout/wrap.ts
+  var WORD_PART_END = /(?<=[,&?/;\]])/;
+  function fill(parts, space, fits) {
+    const lines = [];
+    let current = "";
+    for (const part of parts) {
+      const next = current ? current + space + part : part;
+      if (current && !fits(next)) {
+        lines.push(current);
+        current = part;
+      } else {
+        current = next;
       }
-      return Math.ceil(width);
-    };
+    }
+    lines.push(current);
+    return lines;
+  }
+  function wrapWords(text, measure, maxWidth) {
+    return fill(text.split(/\s+/), " ", (line) => measure(line) <= maxWidth);
+  }
+  function breakLines(text, measure, maxWidth) {
+    const fits = (line) => measure(line) <= maxWidth;
+    const divide = (word) => fill(word.split(WORD_PART_END), "", fits).flatMap(
+      (part) => fits(part) ? [part] : fill(Array.from(part), "", fits)
+    );
+    const lines = [];
+    let current = "";
+    for (const word of text.split(/\s+/)) {
+      const next = current ? `${current} ${word}` : word;
+      if (fits(next)) {
+        current = next;
+        continue;
+      }
+      if (current) lines.push(current);
+      const parts = divide(word);
+      lines.push(...parts.slice(0, -1));
+      current = parts.at(-1);
+    }
+    lines.push(current);
+    return lines;
   }
 
   // src/charts/confusion/fit.ts
@@ -4003,22 +4030,9 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     ) : [];
     for (let fontSize = meta.fontSize; ; fontSize = Math.max(8, fontSize - 1)) {
       const measure = (text) => echarts.format.getTextRect(String(text), `${fontSize}px ${family}`).width;
-      const wrappedHeight = (text, w) => new echarts.graphic.Text({
-        style: {
-          text: String(text),
-          fontSize,
-          fontFamily: family,
-          width: Math.max(1, w),
-          overflow: "break",
-          lineHeight: fontSize + 2
-        }
-      }).getBoundingRect().height;
-      const lineWidth = lineMeasure(echarts, `${fontSize}px ${family}`);
+      const wrappedHeight = (text, w) => breakLines(String(text), measure, w).length * (fontSize + 2);
       const labelWidth = Math.min(
-        Math.max(
-          ...classes.map((text) => lineWidth(String(text))),
-          meta.metrics ? measure("NPV") : 0
-        ),
+        Math.max(...classes.map(measure), meta.metrics ? measure("NPV") : 0),
         panelWidth * 0.26
       );
       const left = 12 + labelWidth + 10 + (option.yAxis[0].name ? fontSize + 16 : 0);
@@ -4146,15 +4160,13 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         }
         option.xAxis[index].nameGap = d.columnLabelHeight + 18;
         if (j === 0) {
+          const measure = (text) => echarts.format.getTextRect(text, `${d.fontSize}px ${d.family}`).width;
+          const within = (width2) => (name) => breakLines(name, measure, width2).join("\n");
           Object.assign(option.xAxis[index].axisLabel, {
-            width: d.columnLabelWidth,
             rotate: d.columnRotation,
-            overflow: "break"
+            formatter: within(d.columnLabelWidth)
           });
-          Object.assign(option.yAxis[index].axisLabel, {
-            width: d.labelWidth,
-            overflow: "break"
-          });
+          option.yAxis[index].axisLabel.formatter = within(d.labelWidth);
         }
         option.yAxis[index].nameGap = d.labelWidth + 20;
       });
@@ -8606,8 +8618,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     return view ? extent2(view.group, keep) : null;
   }
   var isGradient = (el) => {
-    const fill = el.style?.fill;
-    return Boolean(fill && typeof fill === "object" && fill.colorStops);
+    const fill2 = el.style?.fill;
+    return Boolean(fill2 && typeof fill2 === "object" && fill2.colorStops);
   };
   function measureLayout(chart) {
     const model = chart.getModel();
@@ -8837,9 +8849,9 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       titleGap
     };
   }
-  function transparent(fill) {
-    if (fill === void 0 || fill === null || fill === "none" || fill === "transparent") return true;
-    return typeof fill === "string" && /^rgba\(.*,\s*0(\.0*)?\s*\)$/.test(fill);
+  function transparent(fill2) {
+    if (fill2 === void 0 || fill2 === null || fill2 === "none" || fill2 === "transparent") return true;
+    return typeof fill2 === "string" && /^rgba\(.*,\s*0(\.0*)?\s*\)$/.test(fill2);
   }
   function measurer(echarts, text) {
     const regular = (size) => `${size}px ${text.fontFamily}`;
@@ -8915,8 +8927,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         };
         view.group.traverse((el) => {
           if (el.isGroup) return;
-          const fill = el.style?.fill;
-          if (fill && typeof fill === "object" && fill.colorStops) {
+          const fill2 = el.style?.fill;
+          if (fill2 && typeof fill2 === "object" && fill2.colorStops) {
             const r = absolute(el);
             if (!bar || r.width * r.height > bar.width * bar.height) bar = r;
             symbolTop = symbolTop === null ? r.y : Math.min(symbolTop, r.y);
@@ -9172,8 +9184,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     let barX = null;
     view.group.traverse((el) => {
       if (el.isGroup) return;
-      const fill = el.style?.fill;
-      if (fill && typeof fill === "object" && fill.colorStops) {
+      const fill2 = el.style?.fill;
+      if (fill2 && typeof fill2 === "object" && fill2.colorStops) {
         const r = el.getBoundingRect().clone();
         r.applyTransform(el.getComputedTransform());
         barX = barX === null ? r.x : Math.min(barX, r.x);
@@ -10451,8 +10463,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     return { groups: "none", symbol: false, size: smallest };
   }
   function associationLabel(association, layout2, color, colors) {
-    const style = (fill) => ({
-      color: fill,
+    const style = (fill2) => ({
+      color: fill2,
       fontSize: layout2.size,
       lineHeight: layout2.size * LINE
     });
@@ -10710,8 +10722,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   var NODE_GAP = 8;
   var MOST_GAPS = 0.5;
   var SPARE = 1;
-  var MOST_PASSES = 4;
-  var WORD_END = /(?<=[,&?/;\] ])/;
+  var MOST_PASSES = 8;
   function labelWidths(labels, width) {
     const extra = labels.map((label) => Math.max(0, label.wanted - label.least) / 2);
     const between = (i) => {
@@ -10745,24 +10756,17 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       const pixels = (value, whole) => typeof value === "string" && value.endsWith("%") ? Number.parseFloat(value) * whole / 100 : Number(value) || 0;
       const model = () => chart.getModel().getSeriesByIndex(index);
       const styles = [model().getModel("label"), chart.getModel().getModel("textStyle")];
-      const styleOf = (key) => styles[0].getShallow(key) || styles[1].getShallow(key);
-      const fontSize = styleOf("fontSize") || 12;
-      const font = {
-        fontSize,
-        fontFamily: styleOf("fontFamily") || "sans-serif",
-        fontStyle: styleOf("fontStyle"),
-        fontWeight: styleOf("fontWeight")
-      };
-      const sizeOf = (text, style = {}) => new echarts.graphic.Text({ style: { text, ...font, ...style } }).getBoundingRect();
-      const lengthOf = lineMeasure(echarts, styles[0].getFont());
+      const fontSize = styles[0].getShallow("fontSize") || styles[1].getShallow("fontSize") || 12;
+      const font = styles[0].getFont();
+      const measure = (text) => echarts.format.getTextRect(text, font).width;
       const all = source.data;
       const origins = new Set(source.links.map((edge) => edge.source));
       const targets = new Set(source.links.map((edge) => edge.target));
       const texts = all.map((node) => {
-        const words = String(node.name).split(WORD_END);
+        const name = String(node.name);
         return {
-          whole: lengthOf(String(node.name)),
-          word: Math.max(...words.map((word) => lengthOf(word.trimEnd())))
+          whole: Math.ceil(measure(name)),
+          word: Math.ceil(Math.max(...name.split(/\s+/).map(measure)))
         };
       });
       const rowsOf = () => {
@@ -10835,9 +10839,13 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       let bottom = 0;
       const nodes = all.map((node, i) => {
         if (hasOwnLabel(node)) return node;
-        const wrapped = { width: widths[i], overflow: "break", lineHeight: fontSize + 2 };
+        const width2 = widths[i];
+        const lineHeight = fontSize + 2;
+        const lines = breakLines(String(node.name), measure, width2 + 0.5);
+        const text = lines.join("\n");
+        const wrapped = (node.label?.formatter ?? source.label?.formatter) == null ? { formatter: () => text, lineHeight } : { width: width2, overflow: "break", lineHeight };
         const position = origins.has(node.name) ? "top" : "bottom";
-        const height = sizeOf(node.name, wrapped).height + 12;
+        const height = lines.length * lineHeight + 12;
         if (!targets.has(node.name)) top = Math.max(top, height);
         if (!origins.has(node.name)) bottom = Math.max(bottom, height);
         return { ...node, label: { ...node.label, position, ...wrapped } };
@@ -13928,23 +13936,6 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     return true;
   }
 
-  // src/layout/wrap.ts
-  function wrapWords(text, measure, maxWidth) {
-    const lines = [];
-    let current = "";
-    for (const word of text.split(/\s+/)) {
-      const next = current ? `${current} ${word}` : word;
-      if (current && measure(next) > maxWidth) {
-        lines.push(current);
-        current = word;
-      } else {
-        current = next;
-      }
-    }
-    lines.push(current);
-    return lines;
-  }
-
   // src/layout/caption.ts
   var ECHARTS_BOTTOM = 80;
   var list = (value) => [value ?? []].flat();
@@ -13969,13 +13960,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const height = chart.getHeight();
     const width = Math.max(1, chart.getWidth() - 2 * CAPTION_MARGIN);
     const font = model.getModel("subtextStyle").getFont();
-    const measure = lineMeasure(echarts, font);
+    const measure = (text2) => echarts.format.getTextRect(text2, font).width;
     const { subtext: caption } = titles.find((title) => title.id === CAPTION_ID);
-    const subtext = String(caption).split("\n").flatMap((line) => wrapWords(line, measure, width)).join("\n");
-    if (model.get("subtext") !== subtext || model.get(["subtextStyle", "width"]) !== width) {
-      chart.setOption({
-        title: [{ id: CAPTION_ID, subtext, subtextStyle: { width, overflow: "break" } }]
-      });
+    const subtext = String(caption).split("\n").flatMap((line) => breakLines(line, measure, width)).join("\n");
+    if (model.get("subtext") !== subtext) {
+      chart.setOption({ title: [{ id: CAPTION_ID, subtext }] });
     }
     const text = chart.getViewOfComponentModel(model).group.getBoundingRect().height;
     const foot = Math.ceil(text) + CAPTION_MARGIN;
@@ -14013,7 +14002,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const global = chart.getModel().getModel("textStyle");
     const fontSize = own.get("fontSize") || global.getShallow("fontSize") || 12;
     const fontFamily = own.get("fontFamily") || global.getShallow("fontFamily") || "sans-serif";
-    const fill = own.get("color") || global.getShallow("color") || "#333";
+    const fill2 = own.get("color") || global.getShallow("color") || "#333";
     const font = `bold ${fontSize}px ${fontFamily}`;
     const regularFont = `${fontSize}px ${fontFamily}`;
     const measure = (t) => {
@@ -14031,7 +14020,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       text: lines.join("\n"),
       fontSize,
       fontFamily,
-      fill,
+      fill: fill2,
       line,
       lineHeight,
       width: Math.ceil(Math.max(...lines.map(measure))),

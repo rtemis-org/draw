@@ -149,6 +149,43 @@ describe.skipIf(!echarts)("fitSankey", () => {
     expectClear(chart);
   });
 
+  it("widens the gap and the margin until every word fits", () => {
+    const flow = {
+      from: ["Screened", "Screened", "Screened", "Randomized", "Randomized"],
+      to: ["Ineligible", "Declined", "Randomized", "Treatment", "Control"],
+      n: [310, 140, 550, 275, 275],
+    };
+    const outcomes = ["Completed", "Withdrew", "Lost to follow-up"];
+    for (const [arm, n] of [
+      ["Treatment", [228, 30, 17]],
+      ["Control", [232, 25, 18]],
+    ] as const) {
+      flow.from.push(arm, arm, arm);
+      flow.to.push(...outcomes);
+      flow.n.push(...n);
+    }
+    const lib = loadECharts();
+    lib.setPlatformAPI({
+      measureText: (text: string) => {
+        const letter = (char: string) => {
+          if (/[ il]/.test(char)) return 3.4;
+          if (/[frt]/.test(char)) return 5.3;
+          if (char === "-") return 6;
+          if (char === "W") return 14;
+          return /[mw]/.test(char) ? 11.5 : /[A-Z]/.test(char) ? 9.8 : 8.1;
+        };
+        return { width: Array.from(text, letter).reduce((sum, width) => sum + width, 0) };
+      },
+    });
+    const { chart, refit } = draw(flow, 900, { node_align: "left" }, lib);
+    for (let width = 640; width <= 700; width += 1) {
+      chart.resize({ width, height: 420 });
+      refit();
+      expect(isWhole(chart, [...flow.from, ...flow.to]), `${width} pixels`).toBe(true);
+      expectClear(chart);
+    }
+  });
+
   it("breaks no word with a letter outside ASCII", () => {
     const names = ["Größe übermäßig", "Äquivalenz", "Überprüfung"];
     const lib = loadECharts();
@@ -157,6 +194,17 @@ describe.skipIf(!echarts)("fitSankey", () => {
     });
     const { chart } = draw({ from: ["A", "A", "A"], to: names, n: [200, 3, 3] }, 900, {}, lib);
     expect(isWhole(chart, names)).toBe(true);
+    expectClear(chart);
+  });
+
+  it("breaks a label without spaces between its letters where a narrow chart holds it", () => {
+    const names = ["追跡不能となった参加者", "同意を撤回した参加者", "試験を完了した参加者"];
+    const { chart } = draw({ from: ["A", "A", "A"], to: names, n: [3, 3, 200] }, 390);
+    for (const name of names) {
+      const lines = linesOf(chart).filter((line) => line.node === name);
+      expect(lines.map((line) => line.text).join("")).toBe(name);
+    }
+    expect(linesOf(chart).length).toBeGreaterThan(4);
     expectClear(chart);
   });
 

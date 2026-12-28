@@ -14,7 +14,7 @@ import type {
   LooseOption,
   OptionRecord,
 } from "../../layout/instance.ts";
-import { lineMeasure } from "../../layout/line.ts";
+import { breakLines } from "../../layout/wrap.ts";
 
 /** Pixels between two labels of a layer: several spaces of a word, so that two read apart. */
 const LABEL_GAP = 16;
@@ -32,10 +32,7 @@ const MOST_GAPS = 0.5;
 const SPARE = 1;
 
 /** Passes over the layout: a wider gap narrows the nodes, which can widen a need. */
-const MOST_PASSES = 4;
-
-/** What a label wraps after: the characters where zrender breaks a line (`parseText.ts`). */
-const WORD_END = /(?<=[,&?/;\] ])/;
+const MOST_PASSES = 8;
 
 /** A label centered on its node, in the row of one layer. */
 export interface CenteredLabel {
@@ -108,25 +105,17 @@ export function fitSankey(
     const model = () => chart.getModel().getSeriesByIndex(index);
     // ECharts draws a label in the global text style where its own leaves a member unset.
     const styles = [model().getModel("label"), chart.getModel().getModel("textStyle")];
-    const styleOf = (key: string) => styles[0].getShallow(key) || styles[1].getShallow(key);
-    const fontSize = styleOf("fontSize") || 12;
-    const font = {
-      fontSize,
-      fontFamily: styleOf("fontFamily") || "sans-serif",
-      fontStyle: styleOf("fontStyle"),
-      fontWeight: styleOf("fontWeight"),
-    };
-    const sizeOf = (text: string, style: LooseOption = {}) =>
-      new echarts.graphic.Text({ style: { text, ...font, ...style } }).getBoundingRect();
-    const lengthOf = lineMeasure(echarts, (styles[0] as EChartsInstance).getFont());
+    const fontSize = styles[0].getShallow("fontSize") || styles[1].getShallow("fontSize") || 12;
+    const font: string = styles[0].getFont();
+    const measure = (text: string): number => echarts.format.getTextRect(text, font).width;
     const all = source.data as LooseOption[];
     const origins = new Set(source.links.map((edge: LooseOption) => edge.source));
     const targets = new Set(source.links.map((edge: LooseOption) => edge.target));
     const texts = all.map((node) => {
-      const words = String(node.name).split(WORD_END);
+      const name = String(node.name);
       return {
-        whole: lengthOf(String(node.name)),
-        word: Math.max(...words.map((word) => lengthOf(word.trimEnd()))),
+        whole: Math.ceil(measure(name)),
+        word: Math.ceil(Math.max(...name.split(/\s+/).map(measure))),
       };
     });
 
@@ -207,9 +196,17 @@ export function fitSankey(
     let bottom = 0;
     const nodes = all.map((node, i) => {
       if (hasOwnLabel(node)) return node;
-      const wrapped = { width: widths[i], overflow: "break", lineHeight: fontSize + 2 };
+      const width = widths[i] as number;
+      const lineHeight = fontSize + 2;
+      // The sums that give the width can be short of it by a rounding error.
+      const lines = breakLines(String(node.name), measure, width + 0.5);
+      const text = lines.join("\n");
+      const wrapped =
+        (node.label?.formatter ?? source.label?.formatter) == null
+          ? { formatter: () => text, lineHeight }
+          : { width, overflow: "break", lineHeight };
       const position = origins.has(node.name) ? "top" : "bottom";
-      const height = sizeOf(node.name, wrapped).height + 12;
+      const height = lines.length * lineHeight + 12;
       if (!targets.has(node.name)) top = Math.max(top, height);
       if (!origins.has(node.name)) bottom = Math.max(bottom, height);
       return { ...node, label: { ...node.label, position, ...wrapped } };
