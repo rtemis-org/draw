@@ -168,6 +168,7 @@ describe("the risk strip renderer", () => {
     coord: ([t]: number[]) => [100 + 10 * (t as number), 300],
     value: (d: number) => (d === 0 ? time : row),
     visual: () => "#ff0000",
+    font: ({ fontSize }: { fontSize: number }) => `${fontSize}px Inter`,
   });
   const render = survivalRenderers["rtemis.survival_risk.v1"] as (
     p: unknown,
@@ -183,6 +184,7 @@ describe("the risk strip renderer", () => {
       x: 150,
       y: 300 + 54 + 1.5 * 19,
       text: "8",
+      font: `${payload.fontSize}px Inter`,
       fill: "#ff0000",
     });
   });

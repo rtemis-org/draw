@@ -191,4 +191,20 @@ describe.skipIf(!echarts)("the labels of a drawn survival chart", () => {
       chart.dispose();
     }
   });
+
+  it("give the names room beside the margin of a host without legend members", () => {
+    const option = buildSurvivalOption(arms, { risk_table: true, show_risk_names: true });
+    option.grid = { ...(option.grid as object), left: 36 };
+    const theme = { textStyle: { fontFamily: "Courier New" } };
+    const size = { renderer: "svg", ssr: true, width: 700, height: 420 };
+    const chart = echarts.init(null, theme, size);
+    chart.setOption({ ...option, animation: false });
+    fitChart(echarts, chart, { type: "survival", option });
+    chart.renderToSVGString();
+    const row = texts(chart).find(({ text }) => text === "not maintained")?.box as Box;
+    expect(row.x).toBeGreaterThanOrEqual(0);
+    // The strip takes the font of the theme.
+    expect(chart.renderToSVGString()).toMatch(/<text[^>]*Courier New[^>]*>not maintained</);
+    chart.dispose();
+  });
 });

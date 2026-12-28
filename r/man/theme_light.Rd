@@ -78,8 +78,12 @@ normal, 700 bold. \code{NULL} uses ECharts' default, 400.}
 \code{NULL} uses ECharts' default, 700.}
 
 \item{title_position}{Character \{"left", "center", "right"\}: Where the
-title of a chart stands at its top: at the left edge, in the middle, or at
-the right edge of the whole chart.}
+title of a chart stands at its top. \code{"left"} begins it at the left edge of
+what the chart draws, usually the name or the labels of the y axis, and
+\code{"right"} ends it at the right edge, usually that of the plot. \code{"center"}
+centers it on the whole width of the chart. The title of a map, a network, a
+diagram, or a 3D scatter plot stands at the edge of the whole chart, since a
+reader moves what is drawn there.}
 
 \item{grid_opacity}{Optional Numeric \verb{[0, 1]}: Opacity of gridlines.}
 

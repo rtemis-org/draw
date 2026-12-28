@@ -4578,9 +4578,9 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     if (!(cell > 0)) return;
     const dx = (width - nCols * cell) / 2;
     const dy = (height - nRows * cell) / 2;
-    const list3 = (v) => [v ?? []].flat();
+    const list4 = (v) => [v ?? []].flat();
     const update = {
-      grid: list3(option.grid).map((grid) => {
+      grid: list4(option.grid).map((grid) => {
         const fitted = {
           ...grid,
           containLabel: false,
@@ -4594,7 +4594,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         return fitted;
       })
     };
-    const maps = list3(option.visualMap);
+    const maps = list4(option.visualMap);
     if (maps.length > 0) {
       update.visualMap = maps.map((map) => {
         const side = map.orient === "horizontal" ? "bottom" : "right";
@@ -11191,6 +11191,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       const [x, edge] = api.coord([api.value(0), 0]);
       const top = edge + p.offset;
       const row = api.value(1);
+      const font = api.font({ fontSize: p.fontSize });
       if (row < 0 && p.name !== null) {
         return {
           type: "text",
@@ -11200,7 +11201,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
             text: p.heading,
             align: "right",
             verticalAlign: "middle",
-            fontSize: p.fontSize,
+            font,
             fill: p.textColor
           }
         };
@@ -11215,7 +11216,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
             text: p.heading,
             align: "center",
             verticalAlign: "middle",
-            fontSize: p.fontSize,
+            font,
             fill: p.textColor
           }
         };
@@ -11232,7 +11233,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
             width: Math.max(0, x - p.nameGap - NAME_MARGIN),
             overflow: "truncate",
             ellipsis: "\u2026",
-            fontSize: p.fontSize,
+            font,
             fill: api.visual("color")
           }
         };
@@ -11245,7 +11246,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
           text: p.labels[params.dataIndex] ?? "",
           align: "center",
           verticalAlign: "middle",
-          fontSize: p.fontSize,
+          font,
           fill: api.visual("color")
         }
       };
@@ -11299,21 +11300,37 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       return [lineBox(point, corner, width), lineBox(corner, next, width)];
     });
   }
-  function fitRiskNames(echarts, chart, option) {
+  function fitRiskNames(echarts, chart, option, isLeast = false) {
     const grid = option.grid;
-    if (grid?.left !== GRID_LEFT) return option;
-    const rows = [].concat(option.series ?? []).filter((s) => s?.renderItem === SURVIVAL_RISK).map((s) => s.itemPayload);
-    if (rows.length === 0) return option;
-    const widths = rows.map(({ name, nameGap, fontSize }) => {
-      if (!name) return 0;
-      const { width } = echarts.format.getTextRect(name, `${fontSize}px sans-serif`);
-      return NAME_MARGIN + Math.ceil(width) + 1 + nameGap;
-    });
-    const widest = Math.min(Math.max(GRID_LEFT, ...widths), NAME_SHARE * chart.getWidth());
-    const left = Math.max(GRID_LEFT, Math.round(widest));
+    if (!(grid?.left === GRID_LEFT || isLeast && typeof grid?.left === "number")) return option;
+    const room = namesRoom(echarts, chart, option);
+    if (room === 0) return option;
+    const widest = Math.min(NAME_MARGIN + Math.ceil(room) + 1, NAME_SHARE * chart.getWidth());
+    const left = Math.max(grid.left, Math.round(widest));
     if (chart.getModel().getComponent("grid").get("left") !== left)
       chart.setOption({ grid: { left } });
     return { ...option, grid: { ...grid, left } };
+  }
+  var riskRows = (option) => [].concat(option.series ?? []).filter((s) => s?.renderItem === SURVIVAL_RISK).map((s) => s.itemPayload);
+  function namesRoom(echarts, chart, option) {
+    const theme = chart.getModel().getModel("textStyle");
+    const [weight, family] = ["fontWeight", "fontFamily"].map((key) => theme.get(key));
+    const rows = riskRows(option).filter(({ name }) => name);
+    return Math.max(
+      0,
+      ...rows.flatMap(({ name, heading, nameGap, fontSize }) => {
+        const font = `${weight ?? "normal"} ${fontSize}px ${family ?? "sans-serif"}`;
+        return [name, heading].map(
+          (text) => nameGap + echarts.format.getTextRect(text, font).width
+        );
+      })
+    );
+  }
+  function riskNamesEdge(echarts, chart, option) {
+    const room = namesRoom(echarts, chart, option);
+    if (room === 0) return null;
+    const plot = chart.getModel().getComponent("grid").coordinateSystem.getRect();
+    return Math.max(NAME_MARGIN, plot.x - room);
   }
   function fitSurvivalLabels(echarts, chart, context) {
     const series = [].concat(context.option.series ?? []);
@@ -12176,10 +12193,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     };
   }
   function axisTooltip(params, rolledIndices, rolling) {
-    const list3 = [params].flat();
-    if (list3.length === 0) return "";
+    const list4 = [params].flat();
+    if (list4.length === 0) return "";
     const rows = /* @__PURE__ */ new Map();
-    for (const p of list3) {
+    for (const p of list4) {
       const y = Array.isArray(p.value) ? p.value[1] : p.value;
       if (typeof y !== "number" || !Number.isFinite(y)) continue;
       const name = p.seriesName ?? "";
@@ -12193,7 +12210,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       const summary2 = row.roll === void 0 ? "" : ` <span style="opacity:0.7">${rolling} ${value(row.roll)}</span>`;
       return `${row.marker}${escapeHtml(name)}&nbsp;&nbsp;<b>${value(row.raw)}</b>${summary2}`;
     });
-    return [escapeHtml(list3[0]?.axisValueLabel ?? ""), ...lines].join("<br/>");
+    return [escapeHtml(list4[0]?.axisValueLabel ?? ""), ...lines].join("<br/>");
   }
 
   // src/charts/choropleth/locations.ts
@@ -13881,6 +13898,157 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     }
   }
 
+  // src/layout/measure.ts
+  var round = (v) => Math.round(v * 10) / 10;
+  var rounded = (r) => ({
+    x: round(r.x),
+    y: round(r.y),
+    width: round(r.width),
+    height: round(r.height)
+  });
+  function blank(color) {
+    if (color === null || color === void 0 || color === "none" || color === "transparent") {
+      return true;
+    }
+    return typeof color === "string" && /^rgba\(.*,\s*0(\.0*)?\s*\)$/.test(color);
+  }
+  function paints(el) {
+    const style = el.style ?? {};
+    if (typeof style.text === "string") return style.text.length > 0;
+    if (!blank(style.fill)) return true;
+    const width = typeof style.lineWidth === "number" ? style.lineWidth : 1;
+    return !blank(style.stroke) && width > 0;
+  }
+  function extent2(root, keep = () => true) {
+    let x0 = Number.POSITIVE_INFINITY;
+    let y0 = Number.POSITIVE_INFINITY;
+    let x1 = Number.NEGATIVE_INFINITY;
+    let y1 = Number.NEGATIVE_INFINITY;
+    const add = (el) => {
+      if (el.isGroup || el.invisible || el.ignore || !paints(el) || !keep(el)) return;
+      const r = el.getBoundingRect().clone();
+      r.applyTransform(el.getComputedTransform());
+      if (!(r.width > 0 || r.height > 0)) return;
+      x0 = Math.min(x0, r.x);
+      y0 = Math.min(y0, r.y);
+      x1 = Math.max(x1, r.x + r.width);
+      y1 = Math.max(y1, r.y + r.height);
+    };
+    if (root.isGroup) root.traverse(add);
+    else add(root);
+    return Number.isFinite(x0) ? rounded({ x: x0, y: y0, width: x1 - x0, height: y1 - y0 }) : null;
+  }
+  function paintedExtent(group, of = "all") {
+    return extent2(group, (el) => of === "all" || typeof el.style?.text === "string");
+  }
+  function componentExtent(chart, type, keep) {
+    const model = chart.getModel().getComponent(type);
+    if (!model || model.get("show") === false) return null;
+    const view = chart.getViewOfComponentModel(model);
+    return view ? extent2(view.group, keep) : null;
+  }
+  var isGradient = (el) => {
+    const fill = el.style?.fill;
+    return Boolean(fill && typeof fill === "object" && fill.colorStops);
+  };
+  function measureLayout(chart) {
+    const model = chart.getModel();
+    const plots = [];
+    for (let i = 0; ; i++) {
+      const grid = model.getComponent("grid", i);
+      if (!grid) break;
+      const rect = grid.coordinateSystem?.getRect?.();
+      if (rect && rect.width > 0) plots.push(rounded(rect));
+    }
+    const fromGrid = plots.length > 0;
+    if (!fromGrid && chart.getViewOfSeriesModel) {
+      for (const series of model.getSeries?.() ?? []) {
+        const view = chart.getViewOfSeriesModel(series);
+        const rect = view ? extent2(view.group) : null;
+        if (rect) plots.push(rect);
+      }
+    }
+    const scale = model.getComponent("visualMap");
+    const scaleView = scale && scale.get("show") !== false ? chart.getViewOfComponentModel(scale) : void 0;
+    return {
+      pane: { width: chart.getWidth(), height: chart.getHeight() },
+      plots,
+      plotsFrom: fromGrid ? "grid" : plots.length > 0 ? "series" : "none",
+      legend: componentExtent(chart, "legend"),
+      colorScale: scaleView ? extent2(scaleView.group) : null,
+      colorScaleBar: scaleView ? extent2(scaleView.group, isGradient) : null,
+      title: componentExtent(chart, "title")
+    };
+  }
+
+  // src/layout/title.ts
+  var list3 = (value) => [value ?? []].flat();
+  var BESIDE = ["legend", "visualMap", "radar"];
+  var KEYS = [SIZE_KEY_ID, COLOR_KEY_TITLE_ID, LEGEND_TITLE_ID];
+  function hasPlotEdges(chart, type) {
+    return type !== "a3" && Boolean(chart.getModel?.().getComponent("grid"));
+  }
+  function drawnBoxes(chart, byPlot) {
+    const model = chart.getModel();
+    const boxes = [];
+    const measure = (type, of) => model.eachComponent(type, (component) => {
+      const view = chart.getViewOfComponentModel(component);
+      if (view && component.get("show") !== false) boxes.push(paintedExtent(view.group, of));
+    });
+    for (const type of BESIDE) measure(type, "all");
+    model.eachComponent("graphic", (graphic) => {
+      const elements = chart.getViewOfComponentModel(graphic)?._elMap;
+      for (const id of KEYS) {
+        const element = elements?.get(id);
+        if (element) boxes.push(paintedExtent(element));
+      }
+    });
+    if (byPlot) {
+      model.eachComponent("grid", (grid) => {
+        boxes.push(grid.coordinateSystem?.getRect() ?? null);
+      });
+      measure("yAxis", "text");
+    } else {
+      model.eachSeries((series) => {
+        const view = chart.getViewOfSeriesModel(series);
+        if (view) boxes.push(paintedExtent(view.group));
+      });
+    }
+    return boxes.filter((box) => box !== null && box.width > 0);
+  }
+  function fitTitle(echarts, chart, { option, byPlot }) {
+    const titles = list3(option.title);
+    if (titles.length === 0 || option.grid3D || typeof chart.getViewOfComponentModel !== "function")
+      return;
+    const model = chart.getModel();
+    const themed = model.getTheme?.().get(["title", "left"]);
+    const sideOf = (title) => title.right == null && title.textAlign == null ? title.left ?? themed : null;
+    const isAligned = (title) => title.id !== CAPTION_ID && Boolean(title.text || title.subtext) && ["left", "right"].includes(sideOf(title));
+    if (!titles.some(isAligned)) return;
+    const boxes = drawnBoxes(chart, byPlot);
+    if (boxes.length === 0) return;
+    const names = byPlot ? riskNamesEdge(echarts, chart, option) : null;
+    const west = Math.max(0, Math.min(...boxes.map((box) => box.x), names ?? Infinity));
+    const east = Math.min(chart.getWidth(), Math.max(...boxes.map((box) => box.x + box.width)));
+    const last = chart.getWidth() - CAPTION_MARGIN;
+    let isMoved = false;
+    const update = titles.map((title, i) => {
+      const same = title.id === void 0 ? {} : { id: title.id };
+      if (!isAligned(title)) return same;
+      const drawn = model.getComponent("title", i);
+      const width = paintedExtent(chart.getViewOfComponentModel(drawn).group)?.width ?? 0;
+      const side = sideOf(title);
+      const edge = side === "left" ? Math.min(west, Math.max(CAPTION_MARGIN, last - width)) : Math.max(east, CAPTION_MARGIN + width);
+      const padding = drawn.get("padding");
+      const inset = Array.isArray(padding) ? padding[3] ?? padding[1] ?? padding[0] : padding;
+      const left = edge - (inset ?? 0);
+      if (Math.abs(drawn.get("left") - left) < 0.01 && drawn.get("textAlign") === side) return same;
+      isMoved = true;
+      return { ...same, left, textAlign: side };
+    });
+    if (isMoved) chart.setOption({ title: update });
+  }
+
   // src/layout/fit.ts
   var FIT_EVENTS = Object.freeze([
     "legendselectchanged",
@@ -13891,6 +14059,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   var OWN_LAYOUT = /* @__PURE__ */ new Set(["a3"]);
   function fit(echarts, chart, context) {
     const { height } = holdSeries(chart, () => layOut(echarts, chart, context));
+    const { option } = context;
+    if (!hasPlotEdges(chart, context.type)) fitTitle(echarts, chart, { option, byPlot: false });
     fitSteps(chart);
     return { state: fitState(chart), ...height === void 0 ? {} : { height } };
   }
@@ -13915,6 +14085,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     }
     if (members) fitEndpointLabels(instance, { option });
     fitSurvivalLabels(echarts, instance, { option });
+    if (hasPlotEdges(instance, context.type)) fitTitle(echarts, instance, { option, byPlot: true });
     return { height };
   }
   function plotArea(chart) {
@@ -13924,7 +14095,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   function fitWithoutMembers(echarts, chart, context) {
     const { type } = context;
     const instance = chart;
-    const named = fitRiskNames(echarts, instance, context.option);
+    const named = fitRiskNames(echarts, instance, context.option, true);
     const { option, foot, shift } = fitCaption(echarts, instance, named);
     const a3 = context.hints?.a3;
     if (a3) {
@@ -14033,84 +14204,6 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
   function fitState(chart) {
     return hasUnfittedSteps(chart) ? `${keyState(chart)} steps` : keyState(chart);
-  }
-
-  // src/layout/measure.ts
-  var round = (v) => Math.round(v * 10) / 10;
-  var rounded = (r) => ({
-    x: round(r.x),
-    y: round(r.y),
-    width: round(r.width),
-    height: round(r.height)
-  });
-  function blank(color) {
-    if (color === null || color === void 0 || color === "none" || color === "transparent") {
-      return true;
-    }
-    return typeof color === "string" && /^rgba\(.*,\s*0(\.0*)?\s*\)$/.test(color);
-  }
-  function paints(el) {
-    const style = el.style ?? {};
-    if (typeof style.text === "string") return style.text.length > 0;
-    if (!blank(style.fill)) return true;
-    const width = typeof style.lineWidth === "number" ? style.lineWidth : 1;
-    return !blank(style.stroke) && width > 0;
-  }
-  function extent2(group, keep = () => true) {
-    let x0 = Number.POSITIVE_INFINITY;
-    let y0 = Number.POSITIVE_INFINITY;
-    let x1 = Number.NEGATIVE_INFINITY;
-    let y1 = Number.NEGATIVE_INFINITY;
-    group.traverse((el) => {
-      if (el.isGroup || el.invisible || el.ignore || !paints(el) || !keep(el)) return;
-      const r = el.getBoundingRect().clone();
-      r.applyTransform(el.getComputedTransform());
-      if (!(r.width > 0 || r.height > 0)) return;
-      x0 = Math.min(x0, r.x);
-      y0 = Math.min(y0, r.y);
-      x1 = Math.max(x1, r.x + r.width);
-      y1 = Math.max(y1, r.y + r.height);
-    });
-    return Number.isFinite(x0) ? rounded({ x: x0, y: y0, width: x1 - x0, height: y1 - y0 }) : null;
-  }
-  function componentExtent(chart, type, keep) {
-    const model = chart.getModel().getComponent(type);
-    if (!model || model.get("show") === false) return null;
-    const view = chart.getViewOfComponentModel(model);
-    return view ? extent2(view.group, keep) : null;
-  }
-  var isGradient = (el) => {
-    const fill = el.style?.fill;
-    return Boolean(fill && typeof fill === "object" && fill.colorStops);
-  };
-  function measureLayout(chart) {
-    const model = chart.getModel();
-    const plots = [];
-    for (let i = 0; ; i++) {
-      const grid = model.getComponent("grid", i);
-      if (!grid) break;
-      const rect = grid.coordinateSystem?.getRect?.();
-      if (rect && rect.width > 0) plots.push(rounded(rect));
-    }
-    const fromGrid = plots.length > 0;
-    if (!fromGrid && chart.getViewOfSeriesModel) {
-      for (const series of model.getSeries?.() ?? []) {
-        const view = chart.getViewOfSeriesModel(series);
-        const rect = view ? extent2(view.group) : null;
-        if (rect) plots.push(rect);
-      }
-    }
-    const scale = model.getComponent("visualMap");
-    const scaleView = scale && scale.get("show") !== false ? chart.getViewOfComponentModel(scale) : void 0;
-    return {
-      pane: { width: chart.getWidth(), height: chart.getHeight() },
-      plots,
-      plotsFrom: fromGrid ? "grid" : plots.length > 0 ? "series" : "none",
-      legend: componentExtent(chart, "legend"),
-      colorScale: scaleView ? extent2(scaleView.group) : null,
-      colorScaleBar: scaleView ? extent2(scaleView.group, isGradient) : null,
-      title: componentExtent(chart, "title")
-    };
   }
 
   // src/shared/labels.ts

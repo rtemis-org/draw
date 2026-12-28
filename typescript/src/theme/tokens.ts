@@ -116,7 +116,13 @@ export interface ThemeTokens {
   readonly font_weight?: FontWeight | null;
   /** Weight of titles; unset is ECharts' default, bold (700). */
   readonly title_font_weight?: FontWeight | null;
-  /** Where the title of a chart stands on its surface, at the top; unset is `left`. */
+  /**
+   * Where the title of a chart stands at its top: at the `left` edge of what the
+   * chart draws, usually the name or the labels of the y axis; in the `center` of
+   * the surface; or at the `right` edge of what it draws, usually the plot. A
+   * title over a map, a network, a diagram, or a 3D scatter stands at the edge of
+   * the surface. Unset is `left`.
+   */
   readonly title_position?: TitlePosition | null;
   /** Categorical palette. */
   readonly palette: readonly string[];

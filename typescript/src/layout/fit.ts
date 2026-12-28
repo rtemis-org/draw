@@ -34,6 +34,7 @@ import { fitMargins, narrowedAspect } from "./margins.ts";
 import { centerColorScales, layoutColorScale } from "./scales.ts";
 import { fitSteps, hasUnfittedSteps } from "./steps.ts";
 import { fitSymbolsAndKeys } from "./symbols.ts";
+import { fitTitle, hasPlotEdges } from "./title.ts";
 
 /** The ECharts module, for text measurement. */
 export type FitECharts = Parameters<typeof fitKeys>[0];
@@ -122,12 +123,15 @@ const OWN_LAYOUT = new Set(["a3"]);
  * (`fitCategoryLabels()`), a heatmap the margins of its labels and the values
  * that fit its cells (`heatmapLabels()`), the symbols of a scatter chart's `size` a largest
  * diameter by the plot's width, unless `point_size` is set, and a step line the
- * path that keeps its corners (`fitSteps()`). Call after `setOption` and after a
+ * path that keeps its corners (`fitSteps()`), and a title at the left or the
+ * right the edge of what the chart draws there (`fitTitle()`). Call after `setOption` and after a
  * resize, outside ECharts' own render pass. Without members, an A3 diagram's
  * hints run the A3 fit and nothing else.
  */
 export function fit(echarts: FitECharts, chart: FitChart, context: FitContext): FitResult {
   const { height } = holdSeries(chart, () => layOut(echarts, chart, context));
+  const { option } = context;
+  if (!hasPlotEdges(chart, context.type)) fitTitle(echarts, chart, { option, byPlot: false });
   // The end of the layout draws the series, whose elements the steps change.
   fitSteps(chart);
   return { state: fitState(chart), ...(height === undefined ? {} : { height }) };
@@ -166,6 +170,7 @@ function layOut(
   }
   if (members) fitEndpointLabels(instance, { option });
   fitSurvivalLabels(echarts, instance, { option });
+  if (hasPlotEdges(instance, context.type)) fitTitle(echarts, instance, { option, byPlot: true });
   return { height };
 }
 
@@ -181,7 +186,7 @@ function fitWithoutMembers(echarts: FitECharts, chart: FitChart, context: FitCon
   const { type } = context;
   // biome-ignore lint/suspicious/noExplicitAny: the steps read ECharts' untyped model API.
   const instance = chart as any;
-  const named = fitRiskNames(echarts, instance, context.option);
+  const named = fitRiskNames(echarts, instance, context.option, true);
   const { option, foot, shift } = fitCaption(echarts, instance, named);
   const a3 = context.hints?.a3;
   if (a3) {

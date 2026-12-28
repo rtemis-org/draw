@@ -251,8 +251,12 @@ a3_theme_tokens <- function(scheme, a3 = NULL) {
 #' @param font_weight Optional Numeric `[1, 1000]`: Weight of all text; 400 is
 #'   normal, 700 bold. `NULL` uses ECharts' default, 400.
 #' @param title_position Character \{"left", "center", "right"\}: Where the
-#'   title of a chart stands at its top: at the left edge, in the middle, or at
-#'   the right edge of the whole chart.
+#'   title of a chart stands at its top. `"left"` begins it at the left edge of
+#'   what the chart draws, usually the name or the labels of the y axis, and
+#'   `"right"` ends it at the right edge, usually that of the plot. `"center"`
+#'   centers it on the whole width of the chart. The title of a map, a network, a
+#'   diagram, or a 3D scatter plot stands at the edge of the whole chart, since a
+#'   reader moves what is drawn there.
 #' @param title_font_weight Optional Numeric `[1, 1000]`: Weight of titles.
 #'   `NULL` uses ECharts' default, 700.
 #' @param palette Character: Categorical palette.

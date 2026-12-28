@@ -8,6 +8,8 @@ interface Api {
   coord(value: number[]): number[];
   value(dimension: number): number;
   visual(name: string): string;
+  /** A CSS font with the family and the weight of the theme. */
+  font(style: { readonly fontSize: number }): string;
 }
 interface Params {
   readonly itemPayload: RiskPayload;
@@ -58,6 +60,7 @@ export const survivalRenderers: Readonly<Record<string, (params: Params, api: Ap
     const [x, edge] = api.coord([api.value(0), 0]) as [number, number];
     const top = edge + p.offset;
     const row = api.value(1);
+    const font = api.font({ fontSize: p.fontSize });
     if (row < 0 && p.name !== null) {
       return {
         type: "text",
@@ -67,7 +70,7 @@ export const survivalRenderers: Readonly<Record<string, (params: Params, api: Ap
           text: p.heading,
           align: "right",
           verticalAlign: "middle",
-          fontSize: p.fontSize,
+          font,
           fill: p.textColor,
         },
       };
@@ -82,7 +85,7 @@ export const survivalRenderers: Readonly<Record<string, (params: Params, api: Ap
           text: p.heading,
           align: "center",
           verticalAlign: "middle",
-          fontSize: p.fontSize,
+          font,
           fill: p.textColor,
         },
       };
@@ -99,7 +102,7 @@ export const survivalRenderers: Readonly<Record<string, (params: Params, api: Ap
           width: Math.max(0, x - p.nameGap - NAME_MARGIN),
           overflow: "truncate",
           ellipsis: "…",
-          fontSize: p.fontSize,
+          font,
           fill: api.visual("color"),
         },
       };
@@ -112,7 +115,7 @@ export const survivalRenderers: Readonly<Record<string, (params: Params, api: Ap
         text: p.labels[params.dataIndex] ?? "",
         align: "center",
         verticalAlign: "middle",
-        fontSize: p.fontSize,
+        font,
         fill: api.visual("color"),
       },
     };

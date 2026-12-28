@@ -166,9 +166,11 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * `show_insets = TRUE` of `draw_choropleth()`, `draw_map()`, and `setup_ChoroplethConfig()` draws Alaska and Hawaii as insets below the other states of a map of the United States, in the browser and in an exported file. Each stands in a frame with its name: Hawaii at the scale of the map, and Alaska at half of it, which its frame states. By default each stands at its own place, outside the view on which the map opens.
 
+* The risk table of a survival chart takes the font of the theme. It was drawn in the browser's sans-serif font.
+
 * The labels of the medians and the landmarks of a survival chart have an outline in the color of the background, so they are legible where a curve crosses them.
 
-* The title of every chart stands at the top left of the chart. `title_position = "center"` or `"right"` of `theme_light()`, `theme_dark()`, and `Theme()` places it in the middle or at the right. Most charts centered their title, and that of a heatmap stood at the left edge of the cells.
+* The title of every chart stands at the top left, where it begins at the left edge of what the chart draws, usually the name of the y axis. `title_position = "right"` of `theme_light()`, `theme_dark()`, and `Theme()` ends it at the right edge, usually that of the plot, and `"center"` centers it on the whole width. A title over a map, a network, a diagram, or a 3D scatter plot stands at the edge of the whole chart. Most charts centered their title, and that of a heatmap stood at the left edge of the cells.
 
 * A color scale at the top or the bottom of a narrow chart stays within the chart, its title included. Its right end was cut off.
 

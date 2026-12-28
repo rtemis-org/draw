@@ -118,31 +118,67 @@ function stepBoxes(points: readonly (readonly number[])[], width: number): Box[]
 /**
  * Widens the left margin of the builder to the names of the rows at risk, up to
  * {@link NAME_SHARE} of the chart; a longer name is shortened. A margin that the
- * host set stays. Returns the option with the margin, from which the later steps
+ * host set stays, unless it `isLeast`, the least one, as that of a host whose
+ * grid moves for its axis labels as well. Returns the option with the margin, from which the later steps
  * lay the chart out.
  */
 export function fitRiskNames(
   echarts: EChartsModule,
   chart: EChartsInstance,
   option: OptionRecord,
+  isLeast = false,
 ): OptionRecord {
   const grid = option.grid as LooseOption | undefined;
-  if (grid?.left !== GRID_LEFT) return option;
-  const rows = ([] as LooseOption[])
-    .concat((option.series as LooseOption[]) ?? [])
-    .filter((s) => s?.renderItem === SURVIVAL_RISK)
-    .map((s) => s.itemPayload as RiskPayload);
-  if (rows.length === 0) return option;
-  const widths = rows.map(({ name, nameGap, fontSize }) => {
-    if (!name) return 0;
-    const { width } = echarts.format.getTextRect(name, `${fontSize}px sans-serif`) as Box;
-    return NAME_MARGIN + Math.ceil(width) + 1 + nameGap;
-  });
-  const widest = Math.min(Math.max(GRID_LEFT, ...widths), NAME_SHARE * chart.getWidth());
-  const left = Math.max(GRID_LEFT, Math.round(widest));
+  if (!(grid?.left === GRID_LEFT || (isLeast && typeof grid?.left === "number"))) return option;
+  const room = namesRoom(echarts, chart, option);
+  if (room === 0) return option;
+  const widest = Math.min(NAME_MARGIN + Math.ceil(room) + 1, NAME_SHARE * chart.getWidth());
+  const left = Math.max(grid.left, Math.round(widest));
   if (chart.getModel().getComponent("grid").get("left") !== left)
     chart.setOption({ grid: { left } });
   return { ...option, grid: { ...grid, left } };
+}
+
+/** The rows of the option's strip at risk, one per curve. */
+const riskRows = (option: OptionRecord) =>
+  ([] as LooseOption[])
+    .concat((option.series as LooseOption[]) ?? [])
+    .filter((s) => s?.renderItem === SURVIVAL_RISK)
+    .map((s) => s.itemPayload as RiskPayload);
+
+/**
+ * The pixels that the names of the strip and the heading over them take at the
+ * left of the plot, in the font of the theme; 0 without names.
+ */
+function namesRoom(echarts: EChartsModule, chart: EChartsInstance, option: OptionRecord): number {
+  const theme = chart.getModel().getModel("textStyle");
+  const [weight, family] = ["fontWeight", "fontFamily"].map((key) => theme.get(key));
+  const rows = riskRows(option).filter(({ name }) => name);
+  return Math.max(
+    0,
+    ...rows.flatMap(({ name, heading, nameGap, fontSize }) => {
+      const font = `${weight ?? "normal"} ${fontSize}px ${family ?? "sans-serif"}`;
+      return [name as string, heading].map(
+        (text) => nameGap + (echarts.format.getTextRect(text, font) as Box).width,
+      );
+    }),
+  );
+}
+
+/**
+ * The left edge in pixels of the names of the rows at risk and of the heading
+ * over them, or null without names. A name longer than the margin begins {@link NAME_MARGIN} from the edge
+ * of the chart, where its row shortens it.
+ */
+export function riskNamesEdge(
+  echarts: EChartsModule,
+  chart: EChartsInstance,
+  option: OptionRecord,
+): number | null {
+  const room = namesRoom(echarts, chart, option);
+  if (room === 0) return null;
+  const plot = chart.getModel().getComponent("grid").coordinateSystem.getRect() as Box;
+  return Math.max(NAME_MARGIN, plot.x - room);
 }
 
 /**
