@@ -443,3 +443,40 @@ test_that("a missing cell is gray, and one that `triangle` hides is blank", {
   theme <- theme_light(bg_color = "#FFFFFF", neutral_color = "#000000")
   expect_identical(toupper(gaps(m, theme = theme)[["color"]]), "#656565")
 })
+
+test_that("the clustering methods are those of dist() and hclust(), by full name", {
+  values <- matrix(c(1, 4, 2, 8, 5, 7, 3, 9, 6, 1, 2, 5), nrow = 4L)
+  for (method in c(
+    "euclidean",
+    "maximum",
+    "manhattan",
+    "canberra",
+    "binary",
+    "minkowski"
+  )) {
+    expect_s3_class(
+      draw_heatmap(values, cluster_rows = TRUE, dist_method = method),
+      "htmlwidget"
+    )
+  }
+  for (method in c(
+    "ward.D",
+    "ward.D2",
+    "single",
+    "complete",
+    "average",
+    "mcquitty",
+    "median",
+    "centroid"
+  )) {
+    expect_s3_class(
+      draw_heatmap(values, cluster_rows = TRUE, hclust_method = method),
+      "htmlwidget"
+    )
+  }
+  # "m" abbreviates three methods, and "ward.D3" none.
+  expect_error(draw_heatmap(values, dist_method = "m"), "manhattan")
+  expect_error(draw_heatmap(values, hclust_method = "ward.D3"), "ward.D2")
+  expect_error(HeatmapConfig(dist_method = "man"), "manhattan")
+  expect_error(setup_HeatmapConfig(dist_method = NA_character_), "dist_method")
+})

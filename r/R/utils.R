@@ -1068,6 +1068,39 @@ renamed_diverging <- function(colormap) {
   "theme"
 }
 
+#' The full name of a clustering method
+#'
+#' An abbreviation that [stats::dist()] or [stats::hclust()] takes, such as
+#' `"man"`, is its full name, with a warning that the next release removes it.
+#' `"ward"` is `"ward.D"`, as in `hclust()`. Every other value is returned as
+#' it is, for the config to check.
+#'
+#' @param value Character: Name of the method, in full or abbreviated.
+#' @param argument Character: Name of the argument that gives it.
+#' @param methods Character: Full names of the methods.
+#'
+#' @return `value`, or the full name that it abbreviates.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+full_method_name <- function(value, argument, methods) {
+  if (!is.character(value) || length(value) != 1L || value %in% methods) {
+    return(value)
+  }
+  full <- if (identical(value, "ward") && "ward.D" %in% methods) {
+    "ward.D"
+  } else {
+    methods[pmatch(value, methods)]
+  }
+  if (is.na(full)) {
+    return(value)
+  }
+  setting <- function(x) paste0(argument, " = \"", x, "\"")
+  warn_renamed(setting(value), paste0("`", setting(full), "`"))
+  full
+} # /rtemis.draw::full_method_name
+
 # The new name of each argument that a setup function takes by its old name.
 RENAMED_MEMBERS <- c(
   colorbar_orient = "legend_orientation",

@@ -76,11 +76,14 @@ uninformative for symmetric matrices (e.g. always 1 for correlations).}
 
 \item{cluster_cols}{Logical: Whether to reorder columns via hierarchical clustering.}
 
-\item{dist_method}{Character: Distance method passed to \code{\link[stats:dist]{stats::dist()}}.
-Common values: \code{"euclidean"}, \code{"manhattan"}.}
+\item{dist_method}{Character \{"euclidean", "maximum", "manhattan",
+"canberra", "binary", "minkowski"\}: Distance measure for clustering, a
+method of \code{\link[stats:dist]{stats::dist()}}. The next release takes full names alone.}
 
-\item{hclust_method}{Character: Linkage method passed to \code{\link[stats:hclust]{stats::hclust()}}.
-Common values: \code{"complete"}, \code{"ward.D2"}, \code{"average"}.}
+\item{hclust_method}{Character \{"ward.D", "ward.D2", "single", "complete",
+"average", "mcquitty", "median", "centroid"\}: Linkage method for
+clustering, a method of \code{\link[stats:hclust]{stats::hclust()}}. The next release takes full names
+alone.}
 
 \item{show_row_dendro}{Logical: Whether to render the row dendrogram panel
 when \code{cluster_rows = TRUE}. Set to \code{FALSE} to reorder rows but suppress the

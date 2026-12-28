@@ -1963,10 +1963,13 @@ draw_histogram <- function(
 #'   uninformative for symmetric matrices (e.g. always 1 for correlations).
 #' @param cluster_rows Logical: Whether to reorder rows via hierarchical clustering.
 #' @param cluster_cols Logical: Whether to reorder columns via hierarchical clustering.
-#' @param dist_method Character: Distance method passed to [stats::dist()].
-#'   Common values: `"euclidean"`, `"manhattan"`.
-#' @param hclust_method Character: Linkage method passed to [stats::hclust()].
-#'   Common values: `"complete"`, `"ward.D2"`, `"average"`.
+#' @param dist_method Character \{"euclidean", "maximum", "manhattan",
+#'   "canberra", "binary", "minkowski"\}: Distance measure for clustering, a
+#'   method of [stats::dist()]. The next release takes full names alone.
+#' @param hclust_method Character \{"ward.D", "ward.D2", "single", "complete",
+#'   "average", "mcquitty", "median", "centroid"\}: Linkage method for
+#'   clustering, a method of [stats::hclust()]. The next release takes full names
+#'   alone.
 #' @param show_row_dendro Logical: Whether to render the row dendrogram panel
 #'   when `cluster_rows = TRUE`. Set to `FALSE` to reorder rows but suppress the
 #'   visual dendrogram.

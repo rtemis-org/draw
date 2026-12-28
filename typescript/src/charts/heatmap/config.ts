@@ -36,9 +36,23 @@ export interface HeatmapChartConfig
   /** Whether the host clusters the columns. Default `false`. */
   readonly cluster_cols?: boolean;
   /** The host's distance method. Default `"euclidean"`. */
-  readonly dist_method?: string;
+  readonly dist_method?:
+    | "euclidean"
+    | "maximum"
+    | "manhattan"
+    | "canberra"
+    | "binary"
+    | "minkowski";
   /** The host's linkage method. Default `"complete"`. */
-  readonly hclust_method?: string;
+  readonly hclust_method?:
+    | "ward.D"
+    | "ward.D2"
+    | "single"
+    | "complete"
+    | "average"
+    | "mcquitty"
+    | "median"
+    | "centroid";
   /** Square cells; unset is square when rows and columns number the same. */
   readonly square_cells?: boolean | null;
   /** Draw the row tree's dendrogram. Default `true`. */

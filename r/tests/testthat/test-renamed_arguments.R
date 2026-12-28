@@ -132,6 +132,26 @@ test_that("zlim sets the limits of a color scale", {
   expect_no_warning(setup_Scatter3DConfig(zlim = c(0, 5)))
 })
 
+test_that("an abbreviated clustering method is its full name, with a warning", {
+  x <- matrix(c(1, 4, 2, 8, 5, 7, 3, 9, 6, 1, 2, 5), nrow = 4L)
+  expect_warning(
+    old <- draw_heatmap(x, cluster_rows = TRUE, dist_method = "man"),
+    "`dist_method = \"man\"` is now `dist_method = \"manhattan\"`",
+    fixed = TRUE
+  )
+  expect_identical(
+    sent_config(old),
+    sent_config(draw_heatmap(x, cluster_rows = TRUE, dist_method = "manhattan"))
+  )
+  expect_warning(
+    config <- setup_HeatmapConfig(hclust_method = "ward"),
+    "`hclust_method = \"ward\"` is now `hclust_method = \"ward.D\"`",
+    fixed = TRUE
+  )
+  expect_identical(config, setup_HeatmapConfig(hclust_method = "ward.D"))
+  expect_no_warning(setup_HeatmapConfig(hclust_method = "ward.D2"))
+})
+
 test_that("the setup functions take the old names, and record them as given", {
   expect_warning(
     config <- setup_SankeyConfig(orient = "vertical"),

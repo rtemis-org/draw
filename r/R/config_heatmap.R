@@ -8,6 +8,27 @@
 # the matrix, applies `triangle`, and clusters (`heatmap_data()`); the builder
 # draws the rest, and the widget fits square cells from `heatmapHints()`.
 
+# %% DIST_METHODS, HCLUST_METHODS ----
+# The methods of stats::dist() and stats::hclust(), in their order there.
+DIST_METHODS <- c(
+  "euclidean",
+  "maximum",
+  "manhattan",
+  "canberra",
+  "binary",
+  "minkowski"
+)
+HCLUST_METHODS <- c(
+  "ward.D",
+  "ward.D2",
+  "single",
+  "complete",
+  "average",
+  "mcquitty",
+  "median",
+  "centroid"
+)
+
 # %% HeatmapConfig ----
 #' Heatmap Configuration
 #'
@@ -26,8 +47,12 @@
 #' @param triangle Optional Character \{"lower", "upper"\}: Show only one
 #'   triangle, for a symmetric matrix.
 #' @param cluster_rows,cluster_cols Logical: Reorder by hierarchical clustering.
-#' @param dist_method Character: Distance measure for clustering.
-#' @param hclust_method Character: Linkage method for clustering.
+#' @param dist_method Character \{"euclidean", "maximum", "manhattan",
+#'   "canberra", "binary", "minkowski"\}: Distance measure for clustering, a
+#'   method of [stats::dist()].
+#' @param hclust_method Character \{"ward.D", "ward.D2", "single", "complete",
+#'   "average", "mcquitty", "median", "centroid"\}: Linkage method for
+#'   clustering, a method of [stats::hclust()].
 #' @param show_row_dendro,show_col_dendro Logical: Draw each dendrogram.
 #' @param dendro_row_width,dendro_col_height Numeric `[0, Inf)`: Dendrogram
 #'   panel size in pixels.
@@ -109,10 +134,12 @@ HeatmapConfig <- new_class(
       ),
       dist_method = prop_string(
         "euclidean",
+        enum = DIST_METHODS,
         description = "Distance measure for clustering."
       ),
       hclust_method = prop_string(
         "complete",
+        enum = HCLUST_METHODS,
         description = "Linkage method for clustering."
       ),
       square_cells = prop_boolean(
@@ -283,6 +310,7 @@ HEATMAP_ORIGIN_NAMES <- setdiff(
 #' argument is optional**, which is what lets the published schema require
 #' nothing.
 #'
+#' @inheritParams draw_heatmap dist_method hclust_method
 #' @inheritParams HeatmapConfig
 #' @param origin Optional Named character: Where each value came from. Normally
 #'   computed from which arguments were supplied; pass it only when restoring a
@@ -366,6 +394,12 @@ setup_HeatmapConfig <- function(
       !missing(value_limits)
     )
   }
+  dist_method <- full_method_name(dist_method, "dist_method", DIST_METHODS)
+  hclust_method <- full_method_name(
+    hclust_method,
+    "hclust_method",
+    HCLUST_METHODS
+  )
   origin <- origin %||%
     chart_origin(
       match.call(),

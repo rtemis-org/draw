@@ -111,9 +111,13 @@ triangle, for a symmetric matrix.}
 
 \item{cluster_rows, cluster_cols}{Logical: Reorder by hierarchical clustering.}
 
-\item{dist_method}{Character: Distance measure for clustering.}
+\item{dist_method}{Character \{"euclidean", "maximum", "manhattan",
+"canberra", "binary", "minkowski"\}: Distance measure for clustering, a
+method of \code{\link[stats:dist]{stats::dist()}}.}
 
-\item{hclust_method}{Character: Linkage method for clustering.}
+\item{hclust_method}{Character \{"ward.D", "ward.D2", "single", "complete",
+"average", "mcquitty", "median", "centroid"\}: Linkage method for
+clustering, a method of \code{\link[stats:hclust]{stats::hclust()}}.}
 
 \item{square_cells}{Optional Logical: Force square cells, sizing the
 container to match. A filled viewer or browser window keeps its height and

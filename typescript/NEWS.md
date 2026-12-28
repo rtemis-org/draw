@@ -46,6 +46,8 @@ The builders read the new names alone.
 
 * `colormap` of a heatmap and a scatter chart takes the name of a scheme in `COLORMAPS`, and both take `reverse_colormap`.
 
+* `CHART_OPTIONS` lists the values of `dist_method` and `hclust_method` of a heatmap, the methods of R's `dist()` and `hclust()`, and the types of the two members are these names.
+
 * The theme tokens `title_coordinates` and `legend_coordinates` place the title and the legend anywhere on the chart, by two numbers from 0 to 1, from the left and from the bottom.
 
 ## Layout

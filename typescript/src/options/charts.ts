@@ -1563,12 +1563,23 @@ export const CHART_OPTIONS: ChartOptions = {
     },
     dist_method: {
       type: "string",
+      enum: ["euclidean", "maximum", "manhattan", "canberra", "binary", "minkowski"],
       minLength: 1,
       description: "Distance measure for clustering.",
       default: HEATMAP_DEFAULTS.dist_method,
     },
     hclust_method: {
       type: "string",
+      enum: [
+        "ward.D",
+        "ward.D2",
+        "single",
+        "complete",
+        "average",
+        "mcquitty",
+        "median",
+        "centroid",
+      ],
       minLength: 1,
       description: "Linkage method for clustering.",
       default: HEATMAP_DEFAULTS.hclust_method,

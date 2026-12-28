@@ -48,6 +48,8 @@ Each old name still works in this release, with a warning that states the new on
 
 * `theme_light()` and `theme_dark()` take `palette` for `color`.
 
+* `dist_method` and `hclust_method` of `draw_heatmap()` and `setup_HeatmapConfig()` take the full names of the methods of `dist()` and `hclust()`: `"manhattan"` for `"man"`, and `"ward.D"` for `"ward"`.
+
 ## Changes
 
 * The text of a chart is 14 pixels by default, and the title 17; it was 12 and 14. `theme_light(base_font_size = 12)` draws the earlier sizes. The labels of `draw_sankey()` and the cells of `draw_confusion()` are 14 pixels as well, by `label_font_size` and `font_size`.
