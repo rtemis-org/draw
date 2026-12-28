@@ -166,6 +166,8 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * `show_insets = TRUE` of `draw_choropleth()`, `draw_map()`, and `setup_ChoroplethConfig()` draws Alaska and Hawaii as insets below the other states of a map of the United States, in the browser and in an exported file. Each stands in a frame with its name: Hawaii at the scale of the map, and Alaska at half of it, which its frame states. By default each stands at its own place, outside the view on which the map opens.
 
+* The axis of a survival chart labels every probability with two decimals: 0.00, 0.20, up to 1.00. The labels were 0, 0.2, and 1.
+
 * The risk table of a survival chart takes the font of the theme. It was drawn in the browser's sans-serif font.
 
 * The labels of the medians and the landmarks of a survival chart have an outline in the color of the background, so they are legible where a curve crosses them.

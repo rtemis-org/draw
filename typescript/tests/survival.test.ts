@@ -211,6 +211,20 @@ describe("the risk strip renderer", () => {
   });
 });
 
+describe("the axis of probabilities", () => {
+  it("gives every label two decimals, and more on a closer zoom", () => {
+    const { yAxis } = buildSurvivalOption({ curves: [curve] }, {});
+    const { axisLabel } = yAxis as { axisLabel: { formatter: (value: number) => string } };
+    expect([0, 0.2, 0.25, 1, 0.125].map(axisLabel.formatter)).toEqual([
+      "0.00",
+      "0.20",
+      "0.25",
+      "1.00",
+      "0.125",
+    ]);
+  });
+});
+
 describe("layoutSurvivalRisk", () => {
   it("follows a restyled time axis", () => {
     const option = buildSurvivalOption(

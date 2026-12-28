@@ -11779,7 +11779,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         min: 0,
         max: 1,
         name: config.ylab ?? "Survival probability",
-        nameGap: Y_NAME_GAP
+        nameGap: Y_NAME_GAP,
+        axisLabel: { formatter: probabilityLabel }
       },
       legend: {
         show: legendShown,
@@ -11791,6 +11792,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       series,
       ...progressive(series)
     });
+  }
+  function probabilityLabel(value) {
+    const decimals = String(value).split(".")[1]?.length ?? 0;
+    return value.toFixed(Math.max(2, decimals));
   }
   function firstMargin(margin, fallback) {
     if (Array.isArray(margin)) return Number(margin[0]) || 0;

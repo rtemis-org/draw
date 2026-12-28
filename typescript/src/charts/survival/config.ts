@@ -546,6 +546,7 @@ export function buildSurvivalOption(
       max: 1,
       name: config.ylab ?? "Survival probability",
       nameGap: Y_NAME_GAP,
+      axisLabel: { formatter: probabilityLabel },
     },
     legend: {
       show: legendShown,
@@ -557,6 +558,15 @@ export function buildSurvivalOption(
     series,
     ...progressive(series),
   });
+}
+
+/**
+ * The label of a survival probability, with two decimals from 0.00 to 1.00, so
+ * that every label of the axis has as many; a closer zoom shows more.
+ */
+function probabilityLabel(value: number): string {
+  const decimals = String(value).split(".")[1]?.length ?? 0;
+  return value.toFixed(Math.max(2, decimals));
 }
 
 /** The first side of a text margin, one number or `[top, right, bottom, left]`. */
