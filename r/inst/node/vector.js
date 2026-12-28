@@ -50,11 +50,13 @@ function graphGeometry(x) {
     extent[axis] = attrs.reduce(([lo,hi],a)=>[Math.min(lo,a[axis]),Math.max(hi,a[axis])],[Infinity,-Infinity]);
   }
   const normalize = graphDeps.createNormalizationFunction(extent);
+  // The network fills the page below a title at a side, as the widget's does.
+  const above = titleRoom(x, t), height = x.height - above;
   const matrix = graphDeps.matrixFromCamera({x:0.5,y:0.5,angle:0,ratio:1},
-    {width:x.width,height:x.height}, {width:extent.x[1]-extent.x[0] || 1,height:extent.y[1]-extent.y[0] || 1}, 30);
+    {width:x.width,height}, {width:extent.x[1]-extent.x[0] || 1,height:extent.y[1]-extent.y[0] || 1}, 30);
   const nodes = graph.mapNodes((id,a) => {
     const p = graphDeps.multiplyVec2(matrix, normalize(a));
-    return {id, ...scene.nodeReducer(id,a), x:(1+p.x)*x.width/2, y:(1-p.y)*x.height/2};
+    return {id, ...scene.nodeReducer(id,a), x:(1+p.x)*x.width/2, y:above+(1-p.y)*height/2};
   });
   const byId = new Map(nodes.map(n => [n.id,n]));
   const edges = graph.mapEdges((id,a,source,target) => ({id, ...scene.edgeReducer(id,a), source:byId.get(source),target:byId.get(target)}));
