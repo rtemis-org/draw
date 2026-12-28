@@ -12,13 +12,14 @@ import { fitBinTicks } from "../charts/histogram/fit.ts";
 import { CATEGORY_LABEL_ANGLE } from "../shared/category.ts";
 import type { EChartsInstance, EChartsModule, LooseOption, OptionRecord } from "./instance.ts";
 
+/** Sets which value axes label their ends. Returns whether an axis changed. */
 export function fitEndpointLabels(
   chart: EChartsInstance,
   context: { readonly option?: OptionRecord | null },
-): void {
+): boolean {
   const source = context?.option as LooseOption | null | undefined;
   // A chart stub without models, as some hosts' tests pass, has nothing to fit.
-  if (typeof chart?.getModel !== "function" || !source) return;
+  if (typeof chart?.getModel !== "function" || !source) return false;
   fitBinTicks(chart, context);
   const update: LooseOption = {};
   for (const type of ["xAxis", "yAxis"]) {
@@ -44,7 +45,9 @@ export function fitEndpointLabels(
     });
     if (changed) update[type] = axes;
   }
-  if (Object.keys(update).length) chart.setOption(update);
+  const isChanged = Object.keys(update).length > 0;
+  if (isChanged) chart.setOption(update);
+  return isChanged;
 }
 
 /** Width in pixels each interval of a horizontal date axis takes at least. */

@@ -307,16 +307,18 @@ function fitWithMembers(
     if (!bounded && hints.a3.autoHeight) height = instance.getHeight();
   }
   const aspect = hints.aspect && narrowedAspect(hints.aspect, option, instance.getWidth());
-  if (aspect) {
+  const fitBox = () => {
+    if (!aspect) return;
     instance.setOption({ grid: aspectGrid(option, aspect) });
     fitAspectAxes(instance, aspect);
-  }
+  };
+  fitBox();
   if (hints.heatmap?.squareCells) fitSquareCells(instance, option, hints.heatmap as HeatmapHints);
   fitSankey(echarts, instance, { option });
   // The end labels change the axis labels' extent, and with it the plotting
   // area the legend aligns with, so they are set before the legend is laid
   // out and again after it changes the axis lengths.
-  fitEndpointLabels(instance, { option });
+  if (fitEndpointLabels(instance, { option })) fitBox();
   wrapLegend(instance, { option, members });
   layoutLegend(echarts, instance, {
     // The first grid of a pairs chart is its plotting area; fitPairs() places

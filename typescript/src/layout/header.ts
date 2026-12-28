@@ -56,6 +56,16 @@ const TITLE_PADDING = 5;
 /** Pixels by which a drawn margin can differ from the one asked for. */
 const TOLERANCE = 0.5;
 
+/**
+ * The margins that the last fit of a chart settled on, and what it fitted. The
+ * next fit of the same option, as after a resize, starts there and measures
+ * again, so that it mostly takes one pass.
+ */
+const settled = new WeakMap<
+  EChartsInstance,
+  { option: LooseOption; settings: string; top: number; bottom: number }
+>();
+
 const list = (value: unknown) => ([value ?? []] as unknown[]).flat() as LooseOption[];
 const bottomOf = (box: LayoutRect) => box.y + box.height;
 
@@ -111,6 +121,15 @@ export function wrapLegend(
   const { top, bottom, left, right } = model.option;
   const selected = model.get("selected");
   chart.setOption({ legend: { ...authored, top, bottom, left, right, selected, type, ...size } });
+}
+
+/**
+ * Whether a legend's `box` keeps its line when a title `width` pixels wide moves
+ * from `before` to `after`: beside the title in both places, or below it in both.
+ */
+function isSameLine(box: LayoutRect, width: number, before: number, after: number): boolean {
+  const distances = [before, after].map((x) => Math.max(box.x - x - width, x - box.x - box.width));
+  return distances.every((d) => d > 2 * HEADER_GAP) || distances.every((d) => d < 0);
 }
 
 /** The title's place by the option or the theme, which a fit can move down. */
@@ -169,7 +188,7 @@ export function boxHeader(
 
 /**
  * The header of a drawn chart, or null for a chart whose own layout places it.
- * Every fit starts from the built option, so repeated fits do not accumulate.
+ * Every fit measures against the built option, so repeated fits do not accumulate.
  */
 export function fitHeader(chart: EChartsInstance, context: FitContext): HeaderFit | null {
   const { option, members } = context;
@@ -217,6 +236,9 @@ export function fitHeader(chart: EChartsInstance, context: FitContext): HeaderFi
   /** The least top margin before the shift, the labels above a heatmap included. */
   let builtTop = leastTop(grids);
   const shift = { top: 0, bottom: 0 };
+  const settings = JSON.stringify([members, hint, context.placement]);
+  const last = settled.get(chart);
+  const isRefit = last?.option === option && last.settings === settings;
 
   function drawnLegends(): EChartsInstance[] {
     const legends: EChartsInstance[] = [];
@@ -298,7 +320,8 @@ export function fitHeader(chart: EChartsInstance, context: FitContext): HeaderFi
   }
   alignTools();
   const titled = boxOf(titleModel());
-  if (isAuto && titled) shift.top = bottomOf(titled) + gap + (hint?.top ?? 0) - builtTop;
+  if (isRefit) Object.assign(shift, { top: last.top, bottom: last.bottom });
+  else if (isAuto && titled) shift.top = bottomOf(titled) + gap + (hint?.top ?? 0) - builtTop;
 
   const apply = (current: FitContext): FitContext => {
     const rows = list(current.option.grid);
@@ -325,7 +348,8 @@ export function fitHeader(chart: EChartsInstance, context: FitContext): HeaderFi
     const isSet = grid.every((g, i) =>
       ["top", "bottom", "height"].every((key) => g[key] == null || drawn[i]?.get(key) === g[key]),
     );
-    if (!isSet) chart.setOption({ grid });
+    // In a chart fitted before, only the top margin differs, which `fitKeys()` sets for its keys.
+    if (!isSet && !(isRefit && hasKeysAbove)) chart.setOption({ grid });
     const deep = <T extends { topPx?: number; botPx?: number }>(box: T | null | undefined) =>
       box && {
         ...box,
@@ -348,8 +372,14 @@ export function fitHeader(chart: EChartsInstance, context: FitContext): HeaderFi
   const settle = (): boolean => {
     if (members?.target === "visualMap") return true;
     // The legend took its line by where the title stood before the plot moved it.
-    const left = boxOf(titleModel())?.x ?? 0;
-    const isMoved = isAbove && Math.abs(left - titleLeft) > TOLERANCE;
+    const title = boxOf(titleModel());
+    const left = title?.x ?? 0;
+    const isMoved =
+      isAbove &&
+      Math.abs(left - titleLeft) > TOLERANCE &&
+      [...drawnLegends().map(boxOf), legendTitle()].some(
+        (box) => box && title && !isSameLine(box, title.width, titleLeft, left),
+      );
     titleLeft = left;
     const boxes = headerBoxes();
     const drawn = plot();
@@ -369,7 +399,10 @@ export function fitHeader(chart: EChartsInstance, context: FitContext): HeaderFi
       legends.length > 0
         ? drawn.bottom + gap + (hint?.bottom ?? 0) - Math.min(...legends.map((box) => box.y))
         : 0;
-    if (Math.abs(by) <= TOLERANCE && Math.abs(under) <= TOLERANCE) return !isMoved;
+    if (Math.abs(by) <= TOLERANCE && Math.abs(under) <= TOLERANCE) {
+      settled.set(chart, { option, settings, ...shift });
+      return !isMoved;
+    }
     shift.top += by;
     shift.bottom += under;
     return false;

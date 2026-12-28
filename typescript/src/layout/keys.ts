@@ -7,7 +7,8 @@
  * host asks for.
  */
 import { formatNumber } from "../shared/format.ts";
-import { DEFAULT_MARGIN } from "../shared/layout.ts";
+import { DEFAULT_MARGIN, HEADER_GAP } from "../shared/layout.ts";
+import { hasGrids } from "./hold.ts";
 import { type LayoutRect, paintedExtent } from "./measure.ts";
 import type { SymbolScale } from "./symbols.ts";
 
@@ -555,7 +556,7 @@ export function fitKeys(echarts: ECharts, chart: Chart, context: KeyContext): Ke
     // An explicit size from an earlier fit would override the margin.
     Object.assign(grid, { [side]: margin(side) + extra, width: null, height: null });
   }
-  if (Object.keys(grid).length > 0) chart.setOption({ grid });
+  if (Object.keys(grid).length > 0 && !hasGrids(chart, [grid])) chart.setOption({ grid });
   if (placement.inside) reserved.delete(chart);
   else reserved.set(chart, side);
   refit?.();
@@ -625,8 +626,11 @@ export function fitKeys(echarts: ECharts, chart: Chart, context: KeyContext): Ke
       const axis = box("yAxis");
       if (axis) x = Math.min(x, axis.x - GAP / 2 - blockW);
     } else if (side === "top") {
-      const title = box("title");
-      if (title && title.y < height / 2) y = Math.max(y, title.y + title.height + GAP / 2);
+      // As far below the text of the title as `fitHeader()` keeps the plot.
+      const model = chart.getModel().getComponent("title");
+      const view = model && chart.getViewOfComponentModel(model);
+      const title = view ? paintedExtent(view.group) : null;
+      if (title && title.y < height / 2) y = Math.max(y, title.y + title.height + HEADER_GAP);
     }
   }
   // Centered on the plot, a block wider than it can reach past the chart.

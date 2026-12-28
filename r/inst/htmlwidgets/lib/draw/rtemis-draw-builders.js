@@ -6243,7 +6243,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     if (!placement.inside) {
       Object.assign(grid, { [side]: margin(side) + extra, width: null, height: null });
     }
-    if (Object.keys(grid).length > 0) chart.setOption({ grid });
+    if (Object.keys(grid).length > 0 && !hasGrids(chart, [grid])) chart.setOption({ grid });
     if (placement.inside) reserved.delete(chart);
     else reserved.set(chart, side);
     refit?.();
@@ -6289,8 +6289,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         const axis = box("yAxis");
         if (axis) x = Math.min(x, axis.x - GAP / 2 - blockW);
       } else if (side === "top") {
-        const title = box("title");
-        if (title && title.y < height / 2) y = Math.max(y, title.y + title.height + GAP / 2);
+        const model = chart.getModel().getComponent("title");
+        const view = model && chart.getViewOfComponentModel(model);
+        const title = view ? paintedExtent(view.group) : null;
+        if (title && title.y < height / 2) y = Math.max(y, title.y + title.height + HEADER_GAP);
       }
     }
     x = Math.max(0, Math.min(x, width - blockW - GAP / 2));
@@ -7378,7 +7380,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   // src/layout/axes.ts
   function fitEndpointLabels(chart, context) {
     const source = context?.option;
-    if (typeof chart?.getModel !== "function" || !source) return;
+    if (typeof chart?.getModel !== "function" || !source) return false;
     fitBinTicks(chart, context);
     const update = {};
     for (const type of ["xAxis", "yAxis"]) {
@@ -7402,7 +7404,9 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       });
       if (changed) update[type] = axes;
     }
-    if (Object.keys(update).length) chart.setOption(update);
+    const isChanged = Object.keys(update).length > 0;
+    if (isChanged) chart.setOption(update);
+    return isChanged;
   }
   var TIME_INTERVAL_WIDTH = 60;
   var TIME_SPLIT_NUMBER = 6;
@@ -13838,6 +13842,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   var LEGEND_SHARE = 1 / 3;
   var TITLE_PADDING = 5;
   var TOLERANCE = 0.5;
+  var settled = /* @__PURE__ */ new WeakMap();
   var list3 = (value) => [value ?? []].flat();
   var bottomOf = (box) => box.y + box.height;
   function wrapLegend(chart, { option, members }) {
@@ -13876,6 +13881,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const { top, bottom, left, right } = model.option;
     const selected = model.get("selected");
     chart.setOption({ legend: { ...authored, top, bottom, left, right, selected, type, ...size } });
+  }
+  function isSameLine(box, width, before, after) {
+    const distances = [before, after].map((x) => Math.max(box.x - x - width, x - box.x - box.width));
+    return distances.every((d) => d > 2 * HEADER_GAP) || distances.every((d) => d < 0);
   }
   function titleTop(chart, option) {
     const model = chart.getModel();
@@ -13934,6 +13943,9 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const leastTop = (all) => Math.min(...all.filter((g) => g.top != null || hasAutoTop(g)).map(topOf));
     let builtTop = leastTop(grids);
     const shift = { top: 0, bottom: 0 };
+    const settings = JSON.stringify([members, hint, context.placement]);
+    const last = settled.get(chart);
+    const isRefit = last?.option === option && last.settings === settings;
     function drawnLegends() {
       const legends = [];
       chart.getModel().eachComponent("legend", (legend) => {
@@ -14008,7 +14020,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     }
     alignTools();
     const titled = boxOf(titleModel());
-    if (isAuto && titled) shift.top = bottomOf(titled) + gap + (hint?.top ?? 0) - builtTop;
+    if (isRefit) Object.assign(shift, { top: last.top, bottom: last.bottom });
+    else if (isAuto && titled) shift.top = bottomOf(titled) + gap + (hint?.top ?? 0) - builtTop;
     const apply = (current) => {
       const rows = list3(current.option.grid);
       builtTop = leastTop(rows);
@@ -14028,7 +14041,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       const isSet = grid.every(
         (g, i) => ["top", "bottom", "height"].every((key) => g[key] == null || drawn[i]?.get(key) === g[key])
       );
-      if (!isSet) chart.setOption({ grid });
+      if (!isSet && !(isRefit && hasKeysAbove)) chart.setOption({ grid });
       const deep = (box) => box && {
         ...box,
         topPx: (box.topPx ?? 0) + shift.top,
@@ -14048,8 +14061,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     let titleLeft = titled?.x ?? 0;
     const settle = () => {
       if (members?.target === "visualMap") return true;
-      const left = boxOf(titleModel())?.x ?? 0;
-      const isMoved = isAbove && Math.abs(left - titleLeft) > TOLERANCE;
+      const title = boxOf(titleModel());
+      const left = title?.x ?? 0;
+      const isMoved = isAbove && Math.abs(left - titleLeft) > TOLERANCE && [...drawnLegends().map(boxOf), legendTitle()].some(
+        (box) => box && title && !isSameLine(box, title.width, titleLeft, left)
+      );
       titleLeft = left;
       const boxes = headerBoxes();
       const drawn = plot();
@@ -14062,7 +14078,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       } else if (shift.top !== 0) by = -shift.top;
       const legends = isBelow ? [...drawnLegends().map(boxOf), legendTitle()].filter((box) => box !== null) : [];
       const under = legends.length > 0 ? drawn.bottom + gap + (hint?.bottom ?? 0) - Math.min(...legends.map((box) => box.y)) : 0;
-      if (Math.abs(by) <= TOLERANCE && Math.abs(under) <= TOLERANCE) return !isMoved;
+      if (Math.abs(by) <= TOLERANCE && Math.abs(under) <= TOLERANCE) {
+        settled.set(chart, { option, settings, ...shift });
+        return !isMoved;
+      }
       shift.top += by;
       shift.bottom += under;
       return false;
@@ -14577,13 +14596,15 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       if (!bounded && hints.a3.autoHeight) height = instance.getHeight();
     }
     const aspect = hints.aspect && narrowedAspect(hints.aspect, option, instance.getWidth());
-    if (aspect) {
+    const fitBox = () => {
+      if (!aspect) return;
       instance.setOption({ grid: aspectGrid(option, aspect) });
       fitAspectAxes(instance, aspect);
-    }
+    };
+    fitBox();
     if (hints.heatmap?.squareCells) fitSquareCells(instance, option, hints.heatmap);
     fitSankey(echarts, instance, { option });
-    fitEndpointLabels(instance, { option });
+    if (fitEndpointLabels(instance, { option })) fitBox();
     wrapLegend(instance, { option, members });
     layoutLegend(echarts, instance, {
       // The first grid of a pairs chart is its plotting area; fitPairs() places

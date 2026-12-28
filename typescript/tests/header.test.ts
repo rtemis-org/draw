@@ -224,20 +224,41 @@ describe.skipIf(!echarts)("fitHeader", () => {
     chart.dispose();
   });
 
-  it("updates a resized chart three times: to measure the legend, to place it, and to draw", () => {
-    // Each update visits every item of every series.
-    const option = scatter({ group: "g" });
-    const size = { renderer: "svg", ssr: true, width: 900, height: 640 };
-    const chart = echarts.init(null, themeOption(lightThemeTokens()), size);
-    chart.setOption({ ...option, animation: false });
-    const context = { type: "scatter", option, members: MEMBERS };
-    fitChart(echarts, chart, context);
-    chart.resize({ width: 780, height: 640 });
-    const update = vi.spyOn(chart, "setOption");
-    fitChart(echarts, chart, context);
-    expect(update).toHaveBeenCalledTimes(3);
-    chart.dispose();
-  });
+  it.each([
+    ["a legend", { group: "g" }, 3],
+    ["a color scale", { color: "y" }, 4],
+  ])(
+    "updates a resized chart with %s as often as its place is measured, set, and drawn",
+    (_, config, times) => {
+      // Each update visits every item of every series.
+      const option = scatter(config);
+      const size = { renderer: "svg", ssr: true, width: 900, height: 640 };
+      const context = { type: "scatter", option, members: MEMBERS };
+      const start = () => {
+        const chart = echarts.init(null, themeOption(lightThemeTokens()), size);
+        chart.setOption({ ...option, animation: false });
+        return chart;
+      };
+      const place = (chart: ReturnType<typeof start>) => {
+        const model = chart.getModel();
+        const title = model.getComponent("title");
+        const { x, y, width, height } = model.getComponent("grid").coordinateSystem.getRect();
+        return [title.get("top"), x, y, width, height].map((v) => Math.round(v));
+      };
+      const chart = start();
+      fitChart(echarts, chart, context);
+      chart.resize({ width: 780, height: 600 });
+      const update = vi.spyOn(chart, "setOption");
+      fitChart(echarts, chart, context);
+      expect(update).toHaveBeenCalledTimes(times);
+      // The chart stands as one first drawn at that size.
+      const fresh = start();
+      fresh.resize({ width: 780, height: 600 });
+      fitChart(echarts, fresh, context);
+      expect(place(chart)).toEqual(place(fresh));
+      for (const drawn of [chart, fresh]) drawn.dispose();
+    },
+  );
 
   it("creates no title in a chart without one", () => {
     const columns = { k: ["a", "b"], v: [3, 4] };
