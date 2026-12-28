@@ -1,4 +1,5 @@
 import type { A3FlexData } from "@rtemis/a3";
+import { A3_DEFAULTS } from "../../options/defaults.ts";
 import { withAlpha } from "../../shared/color.ts";
 import { escapeHtml } from "../../shared/format.ts";
 import { A3_THEME_TOKENS, type A3ThemeTokens } from "../../theme/tokens.ts";
@@ -64,19 +65,19 @@ export function createA3EChartsOption(
 ): A3EChartsOption {
   const model = createA3LayoutModel(input, options);
   const theme = options.theme ?? A3_THEME_TOKENS.light;
-  const markerSize = options.markerSize ?? 28;
-  const fontSize = options.fontSize ?? 18;
-  const lineWidth = options.lineWidth ?? 2;
-  const showMarkers = options.showMarkers ?? true;
-  const showLabels = options.showLabels ?? true;
-  const annotationGap = options.annotationGap ?? 16;
-  const ptmPlacement = options.ptmPlacement ?? "radial";
+  const markerSize = options.markerSize ?? A3_DEFAULTS.marker_size;
+  const fontSize = options.fontSize ?? A3_DEFAULTS.font_size;
+  const lineWidth = options.lineWidth ?? A3_DEFAULTS.line_width;
+  const showMarkers = options.showMarkers ?? A3_DEFAULTS.show_markers;
+  const showLabels = options.showLabels ?? A3_DEFAULTS.show_labels;
+  const annotationGap = options.annotationGap ?? A3_DEFAULTS.annotation_gap;
+  const ptmPlacement = options.ptmPlacement ?? A3_DEFAULTS.ptm_placement;
   const markerColor = options.markerColor ?? "transparent";
-  const regionOpacity = clampOpacity(options.regionOpacity);
+  const regionOpacity = clampOpacity(options.regionOpacity ?? A3_DEFAULTS.region_opacity);
   const legendRightInset = 16;
   const legendRailWidth = 196;
   const legendGap = options.legendGap ?? 90;
-  const positionLabelGap = options.positionLabelGap ?? 16;
+  const positionLabelGap = options.positionLabelGap ?? A3_DEFAULTS.position_label_gap;
   const enableAnimation = options.enableAnimation ?? true;
   const animationDuration = options.animationDuration ?? 220;
   const animationDurationUpdate = options.animationDurationUpdate ?? 140;
@@ -347,7 +348,8 @@ export function createA3EChartsOption(
     });
   }
 
-  const positionEvery = options.positionEvery === undefined ? 10 : options.positionEvery;
+  const positionEvery =
+    options.positionEvery === undefined ? A3_DEFAULTS.position_every : options.positionEvery;
   if (positionEvery !== null && model.data.sequence.length > positionEvery) {
     series.push({
       type: "scatter",
@@ -552,9 +554,9 @@ function resolvePtmPixelOffset(
   return circularPixelOffset(index + 1, count, radialDistance);
 }
 
-function clampOpacity(value: number | undefined, fallback = 0.35): number {
-  if (value === undefined || Number.isNaN(value)) {
-    return fallback;
+function clampOpacity(value: number): number {
+  if (Number.isNaN(value)) {
+    return A3_DEFAULTS.region_opacity;
   }
 
   return Math.min(1, Math.max(0, value));

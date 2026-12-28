@@ -1,3 +1,4 @@
+import { CALIBRATION_DEFAULTS } from "../../options/defaults.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { ddSci } from "../../shared/format.ts";
 import { withAutoTop } from "../../shared/layout.ts";
@@ -144,16 +145,17 @@ export function buildCalibrationOption(
   config: CalibrationChartConfig,
   appearance: CalibrationAppearance = {},
 ): Record<string, unknown> {
-  const digits = config.digits ?? 3;
+  const digits = config.digits ?? CALIBRATION_DEFAULTS.digits;
   const fmt = (x: number) => ddSci(x, digits);
-  const mode = config.mode ?? "lines+markers";
+  const mode = config.mode ?? CALIBRATION_DEFAULTS.mode;
   const palette = asArray(config.palette);
   const color = (i: number) => (palette.length > 0 ? palette[i % palette.length] : undefined);
   const labels = data.groups.map(
-    (g) => `${g.name}${(config.show_brier ?? true) ? ` (Brier ${fmt(g.brier)})` : ""}`,
+    (g) =>
+      `${g.name}${(config.show_brier ?? CALIBRATION_DEFAULTS.show_brier) ? ` (Brier ${fmt(g.brier)})` : ""}`,
   );
   const series: Record<string, unknown>[] = [];
-  if (config.diagonal ?? true) {
+  if (config.diagonal ?? CALIBRATION_DEFAULTS.diagonal) {
     const diagonal = config.diagonal_color ?? appearance.neutral ?? SIGN_COLORS.neutral;
     series.push({
       data: [
@@ -193,10 +195,10 @@ export function buildCalibrationOption(
       clip: false,
       showSymbol: true,
       symbol: "circle",
-      symbolSize: config.point_size ?? 7,
+      symbolSize: config.point_size ?? CALIBRATION_DEFAULTS.point_size,
       lineStyle: {
         ...(c ? { color: c } : {}),
-        width: config.line_width ?? 2,
+        width: config.line_width ?? CALIBRATION_DEFAULTS.line_width,
         opacity: mode === "markers" ? 0 : 1,
       },
       itemStyle: {
@@ -214,9 +216,9 @@ export function buildCalibrationOption(
       ],
       encode: { x: 0, y: 1, tooltip: [3, 4, 2, 5, 6, 7, 8] },
     });
-    if (config.rug ?? true) {
-      const size = config.rug_size ?? 8;
-      const opacity = config.rug_opacity ?? 0.3;
+    if (config.rug ?? CALIBRATION_DEFAULTS.rug) {
+      const size = config.rug_size ?? CALIBRATION_DEFAULTS.rug_size;
+      const opacity = config.rug_opacity ?? CALIBRATION_DEFAULTS.rug_opacity;
       // Pixel offsets keep the ticks inside the lower edge at every size.
       series.push({
         name: labels[i],
@@ -240,7 +242,7 @@ export function buildCalibrationOption(
     ...progressive(series),
     ...titleAndCaption(config.title ? { text: config.title } : null, config),
     legend: {
-      show: config.legend ?? true,
+      show: config.legend ?? CALIBRATION_DEFAULTS.legend,
       orient: "horizontal",
       padding: 0,
       itemStyle: { opacity: 1 },
@@ -256,14 +258,14 @@ export function buildCalibrationOption(
     }),
     xAxis: {
       type: "value",
-      name: config.xlab ?? "Mean predicted probability",
+      name: config.xlab ?? CALIBRATION_DEFAULTS.xlab,
       nameGap: 30,
       min: 0,
       max: 1,
     },
     yAxis: {
       type: "value",
-      name: config.ylab ?? "Observed proportion",
+      name: config.ylab ?? CALIBRATION_DEFAULTS.ylab,
       nameGap: 45,
       min: 0,
       max: 1,

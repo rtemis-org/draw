@@ -220,6 +220,709 @@ var RtemisDraw = (() => {
     zoomSliderStyle: () => zoomSliderStyle
   });
 
+  // src/options/defaults.ts
+  var A3_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "a3",
+    title: null,
+    n_per_row: 21,
+    position_every: 10,
+    ptm_placement: "radial",
+    zoom: true,
+    residue_spacing: 0.3,
+    marker_size: 28,
+    font_size: 18,
+    line_width: 2,
+    annotation_gap: 16,
+    position_label_gap: 16,
+    show_markers: true,
+    show_labels: true,
+    region_opacity: 0.3,
+    residue_fill: null,
+    residue_stroke: null,
+    label_color: null,
+    pos_label_color: null,
+    variant_color: null,
+    disease_variant_color: null
+  });
+  var BAR_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "bar",
+    title: null,
+    legend_position: "top",
+    legend_placement: "outside",
+    legend_title: null,
+    caption: null,
+    category_label_angle: 90,
+    x: null,
+    y: null,
+    group: null,
+    aggregate: "none",
+    order: "input",
+    stack: false,
+    horizontal: false,
+    zoom: false,
+    bar_width: null,
+    palette: null,
+    ylim: null,
+    xlab: null,
+    ylab: null,
+    margin_top: null,
+    margin_right: null,
+    margin_bottom: null,
+    margin_left: null
+  });
+  var BOXPLOT_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "boxplot",
+    title: null,
+    legend_position: "top",
+    legend_placement: "outside",
+    legend_title: null,
+    caption: null,
+    category_label_angle: 90,
+    x: null,
+    group: null,
+    observation: null,
+    order: "input",
+    transform: "none",
+    geometry: "box",
+    bandwidth: null,
+    adjust: 1,
+    density_points: 512,
+    paired: false,
+    pair_alpha: 0.35,
+    pair_width: 1,
+    comparisons: null,
+    quartiles: "linear",
+    whisker: 1.5,
+    boxpoints: "outliers",
+    point_size: 5,
+    point_alpha: 0.6,
+    point_spread: 0.5,
+    mean_marker: false,
+    horizontal: false,
+    zoom: false,
+    na_rm: true,
+    labels: null,
+    palette: null,
+    fill_alpha: 0.25,
+    group_layout: "auto",
+    color_by_group: false,
+    ylim: null,
+    xlab: null,
+    ylab: null,
+    margin_top: null,
+    margin_right: null,
+    margin_bottom: null,
+    margin_left: null
+  });
+  var CALIBRATION_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "calibration",
+    title: null,
+    legend_position: "top",
+    legend_placement: "outside",
+    legend_title: null,
+    caption: null,
+    observed: "observed",
+    probability: "probability",
+    group: null,
+    n_bins: 10,
+    bin_method: "quantile",
+    na_rm: true,
+    mode: "lines+markers",
+    show_brier: true,
+    rug: true,
+    rug_size: 8,
+    rug_opacity: 0.3,
+    point_size: 7,
+    line_width: 2,
+    digits: 3,
+    diagonal: true,
+    diagonal_color: null,
+    palette: null,
+    legend: true,
+    square: true,
+    xlab: "Mean predicted probability",
+    ylab: "Observed proportion"
+  });
+  var CHOROPLETH_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "choropleth",
+    title: null,
+    location: null,
+    value: null,
+    tooltip: null,
+    resolution: "country",
+    aggregate: "none",
+    classification: "quantile",
+    num_classes: 5,
+    colormap: "blues",
+    opacity: 1,
+    show_boundaries: true,
+    outline_width: 0.2,
+    show_insets: false,
+    show_legend: true,
+    legend_position: "bottom-right",
+    tooltip_position: "top-right",
+    value_label: null
+  });
+  var CONFUSION_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "confusion",
+    title: null,
+    reference: "reference",
+    predicted: "predicted",
+    count: "n",
+    panel: null,
+    classes: null,
+    show_metrics: true,
+    digits: 2,
+    ncol: 2,
+    correct_color: null,
+    incorrect_color: null,
+    low_color: null,
+    summary_color: null,
+    font_size: 12,
+    xlab: "Predicted",
+    ylab: "Reference"
+  });
+  var DENSITY_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "density",
+    title: null,
+    legend_position: "top",
+    legend_placement: "outside",
+    legend_title: null,
+    caption: null,
+    x: null,
+    group: null,
+    mode: "overlap",
+    order: "input",
+    zoom: false,
+    n: 512,
+    bw: "nrd0",
+    bandwidth: null,
+    kernel: "gaussian",
+    adjust: 1,
+    fill_alpha: 0.25,
+    na_rm: true,
+    palette: null,
+    xlab: null,
+    ylab: null,
+    margin_top: null,
+    margin_right: null,
+    margin_bottom: null,
+    margin_left: null
+  });
+  var FUNNEL_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "funnel",
+    title: null,
+    legend_position: "top",
+    legend_placement: "outside",
+    legend_title: null,
+    values: null,
+    labels: null,
+    sort: "descending",
+    show_labels: true,
+    label_format: "name",
+    palette: null
+  });
+  var GANTT_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "gantt",
+    title: null,
+    legend_position: "top",
+    legend_placement: "outside",
+    legend_title: null,
+    label: "label",
+    start: "start",
+    end: "end",
+    group: null,
+    tooltip: null,
+    border: null,
+    axis_type: "value",
+    zoom: true,
+    guides: true,
+    bar_height: 0.6,
+    bar_radius: 0,
+    border_color: "#E53935",
+    border_width: 1.5,
+    palette: null,
+    xlab: null
+  });
+  var HEATMAP_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "heatmap",
+    title: null,
+    legend_position: "right",
+    legend_placement: "outside",
+    legend_title: null,
+    caption: null,
+    category_label_angle: 90,
+    row_names: null,
+    col_names: null,
+    triangle: null,
+    cluster_rows: false,
+    cluster_cols: false,
+    dist_method: "euclidean",
+    hclust_method: "complete",
+    square_cells: null,
+    show_row_dendro: true,
+    show_col_dendro: true,
+    dendro_row_width: 60,
+    dendro_col_height: 60,
+    dendro_color: null,
+    dendro_uniform: false,
+    dendro_row_side: "right",
+    dendro_col_side: "top",
+    colormap: null,
+    zlim: null,
+    show_notes: false,
+    row_cut: null,
+    col_cut: null,
+    show_values: false,
+    value_digits: null,
+    show_colorbar: true,
+    colorbar_orient: "vertical",
+    xlab: null,
+    ylab: null,
+    margin_top: null,
+    margin_right: null,
+    margin_bottom: null,
+    margin_left: null
+  });
+  var HISTOGRAM_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "histogram",
+    title: null,
+    legend_position: "top",
+    legend_placement: "outside",
+    legend_title: null,
+    caption: null,
+    mode: "overlap",
+    order: "input",
+    n: 512,
+    bw: "nrd0",
+    bandwidth: null,
+    kernel: "gaussian",
+    adjust: 1,
+    na_rm: true,
+    x: null,
+    group: null,
+    breaks: null,
+    bins: null,
+    bin_edges: null,
+    normalization: "count",
+    bin_stat: "count",
+    bar_mode: "overlay",
+    zoom: false,
+    density: false,
+    fill_alpha: null,
+    border_alpha: 1,
+    palette: null,
+    xlab: null,
+    ylab: null,
+    margin_top: null,
+    margin_right: null,
+    margin_bottom: null,
+    margin_left: null
+  });
+  var LINE_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "line",
+    title: null,
+    legend_position: "top",
+    legend_placement: "outside",
+    legend_title: null,
+    caption: null,
+    category_label_angle: 90,
+    fit: null,
+    fit_params: null,
+    fit_per_group: true,
+    se: true,
+    se_times: null,
+    rsq: false,
+    n_fit: 200,
+    fit_alpha: 0.25,
+    fit_name: null,
+    x: null,
+    y: null,
+    group: null,
+    aggregate: "none",
+    blocks: null,
+    smooth: false,
+    area: false,
+    points: false,
+    stack: false,
+    zoom: false,
+    palette: null,
+    line_style: null,
+    block_color: null,
+    block_opacity: 0.2,
+    square: false,
+    equal_axes: false,
+    pad: 0.04,
+    xlim: null,
+    ylim: null,
+    xlab: null,
+    ylab: null,
+    margin_top: null,
+    margin_right: null,
+    margin_bottom: null,
+    margin_left: null
+  });
+  var NETWORK_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "network",
+    title: null,
+    directed: false,
+    threshold: null,
+    self_loops: false,
+    layout: "force",
+    seed: 1,
+    cluster_resolution: 1,
+    scale_by_degree: true,
+    color_by_group: false,
+    blend_edges: false,
+    show_labels: true,
+    node_size: 10,
+    edge_scale: 3,
+    node_opacity: 0.95,
+    edge_opacity: 0.4,
+    palette: null,
+    node_color: "#6CA3A0",
+    positive_color: null,
+    negative_color: null
+  });
+  var PAIRS_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "pairs",
+    title: null,
+    legend_position: "top",
+    legend_placement: "outside",
+    legend_title: null,
+    variables: null,
+    group: null,
+    upper_panel: "association",
+    cor_method: "pearson",
+    point_size: 3,
+    point_alpha: null,
+    palette: null,
+    pad: 0.04,
+    margin_top: null,
+    margin_right: null,
+    margin_bottom: null,
+    margin_left: null
+  });
+  var PIE_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "pie",
+    title: null,
+    legend_position: "top",
+    legend_placement: "outside",
+    legend_title: null,
+    values: null,
+    labels: null,
+    label_format: "name",
+    percent_digits: 1,
+    show_labels: true,
+    rose_type: null,
+    radius: "75%",
+    inner_radius: null,
+    palette: null
+  });
+  var PR_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "pr",
+    title: null,
+    legend_position: "top",
+    legend_placement: "outside",
+    legend_title: null,
+    caption: null,
+    recall: "recall",
+    precision: "precision",
+    ap: null,
+    prevalence: null,
+    class_label: null,
+    split: null,
+    fold: null,
+    omitted: null,
+    variant: "aggregate",
+    digits: 2,
+    baseline: true,
+    palette: null,
+    legend: true,
+    square: true,
+    line_width: 2,
+    fold_opacity: 0.45,
+    xlab: "Recall",
+    ylab: "Precision"
+  });
+  var RADAR_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "radar",
+    title: null,
+    legend_position: "top",
+    legend_placement: "outside",
+    legend_title: null,
+    indicators: null,
+    group: null,
+    aggregate: "none",
+    area_opacity: 0.12,
+    line_width: 2,
+    palette: null
+  });
+  var ROC_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "roc",
+    title: null,
+    legend_position: "top",
+    legend_placement: "outside",
+    legend_title: null,
+    caption: null,
+    fpr: "fpr",
+    tpr: "tpr",
+    auc: null,
+    class_label: null,
+    split: null,
+    fold: null,
+    omitted: null,
+    variant: "aggregate",
+    digits: 2,
+    diagonal: true,
+    diagonal_color: null,
+    palette: null,
+    legend: true,
+    square: true,
+    line_width: 2,
+    fold_opacity: 0.45,
+    xlab: "False positive rate",
+    ylab: "True positive rate"
+  });
+  var SANKEY_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "sankey",
+    title: null,
+    source: "source",
+    target: "target",
+    value: "value",
+    orient: "horizontal",
+    node_align: null,
+    node_width: null,
+    node_gap: null,
+    palette: null,
+    link_color: "gradient",
+    link_opacity: 0.2,
+    label_font_size: 12,
+    margin_top: null,
+    margin_right: null,
+    margin_bottom: null,
+    margin_left: null
+  });
+  var SCATTER_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "scatter",
+    title: null,
+    legend_position: "top",
+    legend_placement: "outside",
+    legend_title: null,
+    caption: null,
+    fit: null,
+    fit_params: null,
+    fit_per_group: true,
+    se: true,
+    se_times: null,
+    rsq: false,
+    n_fit: 200,
+    fit_alpha: 0.25,
+    fit_name: null,
+    x: null,
+    y: null,
+    size: null,
+    group: null,
+    color: null,
+    hover: null,
+    rug: false,
+    diagonal: false,
+    diagonal_color: null,
+    zoom: false,
+    color_scale: "sequential",
+    colormap: null,
+    color_title: null,
+    size_title: null,
+    point_size: 6,
+    point_alpha: null,
+    palette: null,
+    square: false,
+    equal_axes: false,
+    pad: 0.04,
+    xlim: null,
+    ylim: null,
+    xlab: null,
+    ylab: null,
+    margin_top: null,
+    margin_right: null,
+    margin_bottom: null,
+    margin_left: null
+  });
+  var SCATTER3D_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "scatter3d",
+    title: null,
+    x: null,
+    y: null,
+    z: null,
+    group: null,
+    alpha: 20,
+    beta: 40,
+    projection: "perspective",
+    distance: 250,
+    view_size: 190,
+    point_size: 8,
+    opacity: null,
+    mode: "points",
+    order: "input",
+    line_width: 2,
+    xlab: null,
+    ylab: null,
+    zlab: null,
+    palette: null,
+    fit: null,
+    fit_params: null,
+    n_fit: 25,
+    fit_alpha: 0.35
+  });
+  var SIGNIFICANCE_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "significance",
+    title: null,
+    legend_position: "top",
+    legend_placement: "outside",
+    legend_title: null,
+    caption: null,
+    view: "volcano",
+    estimate: "estimate",
+    p_value: "p_value",
+    label: null,
+    group: null,
+    palette: null,
+    p_adjust_method: "holm",
+    n_tests: null,
+    p_transform: "neg_log10",
+    p_thresh: 0.05,
+    x_thresh: 0,
+    zero_cap: null,
+    annotate_n: 7,
+    reference: true,
+    legend: true,
+    zoom: false,
+    negative_color: null,
+    neutral_color: null,
+    positive_color: null,
+    alpha: 0.8,
+    point_size: 8,
+    xlab: null,
+    ylab: null,
+    xlim: null,
+    ylim: null,
+    margin_top: null,
+    margin_right: null,
+    margin_bottom: null,
+    margin_left: null
+  });
+  var SPECTROGRAM_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "spectrogram",
+    title: null,
+    legend_position: "right",
+    legend_placement: "outside",
+    legend_title: null,
+    caption: null,
+    sample_rate: null,
+    n_fft: 256,
+    window: "hanning",
+    overlap: null,
+    power: true,
+    db: true,
+    db_range: 80,
+    freq_scale: "linear",
+    freq_range: null,
+    time_range: null,
+    freq_unit: "Hz",
+    time_unit: "s",
+    colormap: ["magma"],
+    colormap_reverse: false,
+    n_colors: 256,
+    zlim: null,
+    show_colorbar: true,
+    colorbar_title: null,
+    xlab: null,
+    ylab: null,
+    margin_top: null,
+    margin_right: null,
+    margin_bottom: null,
+    margin_left: null
+  });
+  var SUNBURST_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "sunburst",
+    title: null,
+    levels: null,
+    value: null,
+    label_depth: 2,
+    min_angle: 0,
+    label_rotate: "radial",
+    radius: "85%",
+    inner_radius: "18%",
+    border_width: 1,
+    palette: null
+  });
+  var SURVIVAL_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "survival",
+    title: null,
+    legend_position: "top",
+    legend_placement: "outside",
+    legend_title: null,
+    caption: null,
+    time: "time",
+    survival: "survival",
+    group: null,
+    lower: null,
+    upper: null,
+    n_censor: null,
+    n_risk: null,
+    show_ci: true,
+    show_censors: true,
+    show_median: true,
+    landmarks: null,
+    risk_table: false,
+    show_risk_names: false,
+    ci_opacity: 0.15,
+    line_width: 2,
+    censor_size: 8,
+    digits: 3,
+    palette: null,
+    legend: true,
+    xlab: "Time",
+    ylab: "Survival probability"
+  });
+  var TIMESERIES_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "timeseries",
+    title: null,
+    legend_position: "top",
+    legend_placement: "outside",
+    legend_title: null,
+    x: null,
+    y: null,
+    group: null,
+    xlab: null,
+    ylab: null,
+    palette: null,
+    zoom: false,
+    x2: null,
+    zt: null,
+    shade_bin: null,
+    show_zt_every: 1,
+    y2: null,
+    y2lab: null,
+    window: 7,
+    roll_fn: "none",
+    align: "center",
+    min_obs: null,
+    roll_width: 2,
+    roll_color: null,
+    raw_opacity: 0.5,
+    points: true
+  });
+  var TREEMAP_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "treemap",
+    title: null,
+    levels: null,
+    value: null,
+    show_labels: true,
+    border_width: 1,
+    palette: null
+  });
+
   // src/shared/caption.ts
   var CAPTION_ID = "rtemis-caption";
   var CAPTION_MARGIN = 8;
@@ -914,20 +1617,18 @@ var RtemisDraw = (() => {
     X: "(Any)",
     "*": "Termination codon"
   });
-  var DEFAULT_MARKER_SIZE = 28;
-  var DEFAULT_FONT_SIZE = 18;
   var DEFAULT_MARGIN_TOP = 24;
   var DEFAULT_MARGIN_TOP_WITH_TITLE = 64;
   var DEFAULT_MARGIN_BOTTOM = 24;
   var DEFAULT_TITLE_TOP = 32;
   var DEFAULT_TITLE_BOTTOM_GAP = 14;
-  var DEFAULT_N_PER_ROW = 21;
-  var DEFAULT_RESIDUE_SPACING = 0.3;
   function createA3LayoutModel(input, options = {}) {
     const data = input;
     const sequenceLength = data.sequence.length;
-    const nPerRow = normalizeNPerRow(options.nPerRow, sequenceLength);
-    const residueSpacing = normalizeResidueSpacing(options.residueSpacing);
+    const nPerRow = normalizeNPerRow(options.nPerRow ?? A3_DEFAULTS.n_per_row);
+    const residueSpacing = normalizeResidueSpacing(
+      options.residueSpacing ?? A3_DEFAULTS.residue_spacing
+    );
     const coordinates2 = createSequenceCoordinates(sequenceLength, nPerRow);
     const residues = Array.from(data.sequence).map(
       (residue, index) => Object.freeze({
@@ -956,7 +1657,7 @@ var RtemisDraw = (() => {
     if (options.title === void 0) {
       return DEFAULT_MARGIN_TOP;
     }
-    const fontSize = options.fontSize ?? DEFAULT_FONT_SIZE;
+    const fontSize = options.fontSize ?? A3_DEFAULTS.font_size;
     return Math.max(
       DEFAULT_MARGIN_TOP_WITH_TITLE,
       resolveA3TitleTop(options) + fontSize + DEFAULT_TITLE_BOTTOM_GAP
@@ -989,19 +1690,17 @@ var RtemisDraw = (() => {
     }
     return Object.freeze({ xs: Object.freeze(xs), ys: Object.freeze(ys) });
   }
-  function normalizeNPerRow(value, _length) {
-    const resolved = value ?? DEFAULT_N_PER_ROW;
-    if (!Number.isInteger(resolved) || resolved <= 1) {
+  function normalizeNPerRow(value) {
+    if (!Number.isInteger(value) || value <= 1) {
       throw new RangeError("A3 visualization nPerRow must be an integer > 1.");
     }
-    return resolved;
+    return value;
   }
   function normalizeResidueSpacing(value) {
-    const resolved = value ?? DEFAULT_RESIDUE_SPACING;
-    if (!Number.isFinite(resolved) || resolved <= 0) {
+    if (!Number.isFinite(value) || value <= 0) {
       throw new RangeError("A3 visualization residueSpacing must be > 0.");
     }
-    return resolved;
+    return value;
   }
   function scaleResidueXCoordinate(x, residueSpacing) {
     if (residueSpacing === 1) {
@@ -1013,7 +1712,7 @@ var RtemisDraw = (() => {
     if (options.height !== void 0) {
       return options.height;
     }
-    const markerSize = options.markerSize ?? DEFAULT_MARKER_SIZE;
+    const markerSize = options.markerSize ?? A3_DEFAULTS.marker_size;
     const topMargin = resolveA3TitleMarginTop(options);
     const bottomMargin = DEFAULT_MARGIN_BOTTOM;
     const verticalSpan = model.bounds.maxY - model.bounds.minY;
@@ -1079,19 +1778,19 @@ var RtemisDraw = (() => {
   function createA3EChartsOption(input, options = {}) {
     const model = createA3LayoutModel(input, options);
     const theme = options.theme ?? A3_THEME_TOKENS.light;
-    const markerSize = options.markerSize ?? 28;
-    const fontSize = options.fontSize ?? 18;
-    const lineWidth = options.lineWidth ?? 2;
-    const showMarkers = options.showMarkers ?? true;
-    const showLabels = options.showLabels ?? true;
-    const annotationGap = options.annotationGap ?? 16;
-    const ptmPlacement = options.ptmPlacement ?? "radial";
+    const markerSize = options.markerSize ?? A3_DEFAULTS.marker_size;
+    const fontSize = options.fontSize ?? A3_DEFAULTS.font_size;
+    const lineWidth = options.lineWidth ?? A3_DEFAULTS.line_width;
+    const showMarkers = options.showMarkers ?? A3_DEFAULTS.show_markers;
+    const showLabels = options.showLabels ?? A3_DEFAULTS.show_labels;
+    const annotationGap = options.annotationGap ?? A3_DEFAULTS.annotation_gap;
+    const ptmPlacement = options.ptmPlacement ?? A3_DEFAULTS.ptm_placement;
     const markerColor = options.markerColor ?? "transparent";
-    const regionOpacity = clampOpacity(options.regionOpacity);
+    const regionOpacity = clampOpacity(options.regionOpacity ?? A3_DEFAULTS.region_opacity);
     const legendRightInset = 16;
     const legendRailWidth = 196;
     const legendGap = options.legendGap ?? 90;
-    const positionLabelGap = options.positionLabelGap ?? 16;
+    const positionLabelGap = options.positionLabelGap ?? A3_DEFAULTS.position_label_gap;
     const enableAnimation = options.enableAnimation ?? true;
     const animationDuration = options.animationDuration ?? 220;
     const animationDurationUpdate = options.animationDurationUpdate ?? 140;
@@ -1327,7 +2026,7 @@ var RtemisDraw = (() => {
         }
       });
     }
-    const positionEvery = options.positionEvery === void 0 ? 10 : options.positionEvery;
+    const positionEvery = options.positionEvery === void 0 ? A3_DEFAULTS.position_every : options.positionEvery;
     if (positionEvery !== null && model.data.sequence.length > positionEvery) {
       series.push({
         type: "scatter",
@@ -1483,9 +2182,9 @@ var RtemisDraw = (() => {
     const radialDistance = placement === "innerRadial" ? Math.max(0, residueRadius - ptmRadius) : placement === "radial" ? residueRadius : residueRadius + ptmRadius;
     return circularPixelOffset(index + 1, count2, radialDistance);
   }
-  function clampOpacity(value, fallback = 0.35) {
-    if (value === void 0 || Number.isNaN(value)) {
-      return fallback;
+  function clampOpacity(value) {
+    if (Number.isNaN(value)) {
+      return A3_DEFAULTS.region_opacity;
     }
     return Math.min(1, Math.max(0, value));
   }
@@ -1593,18 +2292,18 @@ var RtemisDraw = (() => {
   ]);
   function buildA3Option(document, config = {}, appearance = {}) {
     const option = createA3EChartsOption(document, visualizationOptions(config, appearance));
-    return config.zoom === false ? option : Object.freeze({ ...option, dataZoom: A3_ZOOM });
+    return config.zoom ?? A3_DEFAULTS.zoom ? Object.freeze({ ...option, dataZoom: A3_ZOOM }) : option;
   }
   function a3SurfaceHints(document, config = {}, appearance = {}) {
     const options = visualizationOptions(config, appearance);
     const model = createA3LayoutModel(document, options);
-    const markerSize = options.markerSize ?? 28;
+    const markerSize = options.markerSize ?? A3_DEFAULTS.marker_size;
     return Object.freeze({
       height: resolveA3VisualizationHeight(document, options),
       bodyHeight: markerSize * (2 * (model.bounds.maxY - model.bounds.minY) + 1),
       markerSize,
-      fontSize: options.fontSize ?? 18,
-      residueSpacing: options.residueSpacing ?? 0.3,
+      fontSize: options.fontSize ?? A3_DEFAULTS.font_size,
+      residueSpacing: options.residueSpacing ?? A3_DEFAULTS.residue_spacing,
       legendGap: options.legendGap ?? 90
     });
   }
@@ -1622,19 +2321,19 @@ var RtemisDraw = (() => {
       })
     });
     return {
-      nPerRow: config.n_per_row ?? 21,
-      residueSpacing: config.residue_spacing ?? 0.3,
-      showMarkers: config.show_markers ?? true,
-      showLabels: config.show_labels ?? true,
-      positionEvery: config.position_every === void 0 ? 10 : config.position_every,
-      markerSize: config.marker_size ?? 28,
-      fontSize: config.font_size ?? 18,
-      lineWidth: config.line_width ?? 2,
-      annotationGap: config.annotation_gap ?? 16,
-      positionLabelGap: config.position_label_gap ?? 16,
+      nPerRow: config.n_per_row ?? A3_DEFAULTS.n_per_row,
+      residueSpacing: config.residue_spacing ?? A3_DEFAULTS.residue_spacing,
+      showMarkers: config.show_markers ?? A3_DEFAULTS.show_markers,
+      showLabels: config.show_labels ?? A3_DEFAULTS.show_labels,
+      positionEvery: config.position_every === void 0 ? A3_DEFAULTS.position_every : config.position_every,
+      markerSize: config.marker_size ?? A3_DEFAULTS.marker_size,
+      fontSize: config.font_size ?? A3_DEFAULTS.font_size,
+      lineWidth: config.line_width ?? A3_DEFAULTS.line_width,
+      annotationGap: config.annotation_gap ?? A3_DEFAULTS.annotation_gap,
+      positionLabelGap: config.position_label_gap ?? A3_DEFAULTS.position_label_gap,
       markerColor: theme.residue_fill_color,
-      regionOpacity: config.region_opacity ?? 0.3,
-      ptmPlacement: config.ptm_placement ?? "radial",
+      regionOpacity: config.region_opacity ?? A3_DEFAULTS.region_opacity,
+      ptmPlacement: config.ptm_placement ?? A3_DEFAULTS.ptm_placement,
       legendGap: appearance.legendGap ?? 90,
       enableAnimation: appearance.animation ?? true,
       theme,
@@ -1800,330 +2499,6 @@ var RtemisDraw = (() => {
       }))
     });
   }
-
-  // src/options/defaults.ts
-  var BAR_DEFAULTS = /* @__PURE__ */ Object.freeze({
-    type: "bar",
-    title: null,
-    legend_position: "top",
-    legend_placement: "outside",
-    legend_title: null,
-    caption: null,
-    category_label_angle: 90,
-    x: null,
-    y: null,
-    group: null,
-    aggregate: "none",
-    order: "input",
-    stack: false,
-    horizontal: false,
-    zoom: false,
-    bar_width: null,
-    palette: null,
-    ylim: null,
-    xlab: null,
-    ylab: null,
-    margin_top: null,
-    margin_right: null,
-    margin_bottom: null,
-    margin_left: null
-  });
-  var BOXPLOT_DEFAULTS = /* @__PURE__ */ Object.freeze({
-    type: "boxplot",
-    title: null,
-    legend_position: "top",
-    legend_placement: "outside",
-    legend_title: null,
-    caption: null,
-    category_label_angle: 90,
-    x: null,
-    group: null,
-    observation: null,
-    order: "input",
-    transform: "none",
-    geometry: "box",
-    bandwidth: null,
-    adjust: 1,
-    density_points: 512,
-    paired: false,
-    pair_alpha: 0.35,
-    pair_width: 1,
-    comparisons: null,
-    quartiles: "linear",
-    whisker: 1.5,
-    boxpoints: "outliers",
-    point_size: 5,
-    point_alpha: 0.6,
-    point_spread: 0.5,
-    mean_marker: false,
-    horizontal: false,
-    zoom: false,
-    na_rm: true,
-    labels: null,
-    palette: null,
-    fill_alpha: 0.25,
-    group_layout: "auto",
-    color_by_group: false,
-    ylim: null,
-    xlab: null,
-    ylab: null,
-    margin_top: null,
-    margin_right: null,
-    margin_bottom: null,
-    margin_left: null
-  });
-  var DENSITY_DEFAULTS = /* @__PURE__ */ Object.freeze({
-    type: "density",
-    title: null,
-    legend_position: "top",
-    legend_placement: "outside",
-    legend_title: null,
-    caption: null,
-    x: null,
-    group: null,
-    mode: "overlap",
-    order: "input",
-    zoom: false,
-    n: 512,
-    bw: "nrd0",
-    bandwidth: null,
-    kernel: "gaussian",
-    adjust: 1,
-    fill_alpha: 0.25,
-    na_rm: true,
-    palette: null,
-    xlab: null,
-    ylab: null,
-    margin_top: null,
-    margin_right: null,
-    margin_bottom: null,
-    margin_left: null
-  });
-  var HISTOGRAM_DEFAULTS = /* @__PURE__ */ Object.freeze({
-    type: "histogram",
-    title: null,
-    legend_position: "top",
-    legend_placement: "outside",
-    legend_title: null,
-    caption: null,
-    mode: "overlap",
-    order: "input",
-    n: 512,
-    bw: "nrd0",
-    bandwidth: null,
-    kernel: "gaussian",
-    adjust: 1,
-    na_rm: true,
-    x: null,
-    group: null,
-    breaks: null,
-    bins: null,
-    bin_edges: null,
-    normalization: "count",
-    bin_stat: "count",
-    bar_mode: "overlay",
-    zoom: false,
-    density: false,
-    fill_alpha: null,
-    border_alpha: 1,
-    palette: null,
-    xlab: null,
-    ylab: null,
-    margin_top: null,
-    margin_right: null,
-    margin_bottom: null,
-    margin_left: null
-  });
-  var LINE_DEFAULTS = /* @__PURE__ */ Object.freeze({
-    type: "line",
-    title: null,
-    legend_position: "top",
-    legend_placement: "outside",
-    legend_title: null,
-    caption: null,
-    category_label_angle: 90,
-    fit: null,
-    fit_params: null,
-    fit_per_group: true,
-    se: true,
-    se_times: null,
-    rsq: false,
-    n_fit: 200,
-    fit_alpha: 0.25,
-    fit_name: null,
-    x: null,
-    y: null,
-    group: null,
-    aggregate: "none",
-    blocks: null,
-    smooth: false,
-    area: false,
-    points: false,
-    stack: false,
-    zoom: false,
-    palette: null,
-    line_style: null,
-    block_color: null,
-    block_opacity: 0.2,
-    square: false,
-    equal_axes: false,
-    pad: 0.04,
-    xlim: null,
-    ylim: null,
-    xlab: null,
-    ylab: null,
-    margin_top: null,
-    margin_right: null,
-    margin_bottom: null,
-    margin_left: null
-  });
-  var PAIRS_DEFAULTS = /* @__PURE__ */ Object.freeze({
-    type: "pairs",
-    title: null,
-    legend_position: "top",
-    legend_placement: "outside",
-    legend_title: null,
-    variables: null,
-    group: null,
-    upper_panel: "association",
-    cor_method: "pearson",
-    point_size: 3,
-    point_alpha: null,
-    palette: null,
-    pad: 0.04,
-    margin_top: null,
-    margin_right: null,
-    margin_bottom: null,
-    margin_left: null
-  });
-  var PIE_DEFAULTS = /* @__PURE__ */ Object.freeze({
-    type: "pie",
-    title: null,
-    legend_position: "top",
-    legend_placement: "outside",
-    legend_title: null,
-    values: null,
-    labels: null,
-    label_format: "name",
-    percent_digits: 1,
-    show_labels: true,
-    rose_type: null,
-    radius: "75%",
-    inner_radius: null,
-    palette: null
-  });
-  var RADAR_DEFAULTS = /* @__PURE__ */ Object.freeze({
-    type: "radar",
-    title: null,
-    legend_position: "top",
-    legend_placement: "outside",
-    legend_title: null,
-    indicators: null,
-    group: null,
-    aggregate: "none",
-    area_opacity: 0.12,
-    line_width: 2,
-    palette: null
-  });
-  var SCATTER_DEFAULTS = /* @__PURE__ */ Object.freeze({
-    type: "scatter",
-    title: null,
-    legend_position: "top",
-    legend_placement: "outside",
-    legend_title: null,
-    caption: null,
-    fit: null,
-    fit_params: null,
-    fit_per_group: true,
-    se: true,
-    se_times: null,
-    rsq: false,
-    n_fit: 200,
-    fit_alpha: 0.25,
-    fit_name: null,
-    x: null,
-    y: null,
-    size: null,
-    group: null,
-    color: null,
-    hover: null,
-    rug: false,
-    diagonal: false,
-    diagonal_color: null,
-    zoom: false,
-    color_scale: "sequential",
-    colormap: null,
-    color_title: null,
-    size_title: null,
-    point_size: 6,
-    point_alpha: null,
-    palette: null,
-    square: false,
-    equal_axes: false,
-    pad: 0.04,
-    xlim: null,
-    ylim: null,
-    xlab: null,
-    ylab: null,
-    margin_top: null,
-    margin_right: null,
-    margin_bottom: null,
-    margin_left: null
-  });
-  var SCATTER3D_DEFAULTS = /* @__PURE__ */ Object.freeze({
-    type: "scatter3d",
-    title: null,
-    x: null,
-    y: null,
-    z: null,
-    group: null,
-    alpha: 20,
-    beta: 40,
-    projection: "perspective",
-    distance: 250,
-    view_size: 190,
-    point_size: 8,
-    opacity: null,
-    mode: "points",
-    order: "input",
-    line_width: 2,
-    xlab: null,
-    ylab: null,
-    zlab: null,
-    palette: null,
-    fit: null,
-    fit_params: null,
-    n_fit: 25,
-    fit_alpha: 0.35
-  });
-  var TIMESERIES_DEFAULTS = /* @__PURE__ */ Object.freeze({
-    type: "timeseries",
-    title: null,
-    legend_position: "top",
-    legend_placement: "outside",
-    legend_title: null,
-    x: null,
-    y: null,
-    group: null,
-    xlab: null,
-    ylab: null,
-    palette: null,
-    zoom: false,
-    x2: null,
-    zt: null,
-    shade_bin: null,
-    show_zt_every: 1,
-    y2: null,
-    y2lab: null,
-    window: 7,
-    roll_fn: "none",
-    align: "center",
-    min_obs: null,
-    roll_width: 2,
-    roll_color: null,
-    raw_opacity: 0.5,
-    points: true
-  });
 
   // src/shared/category.ts
   var CATEGORY_LABEL_ANGLE = BAR_DEFAULTS.category_label_angle;
@@ -3137,16 +3512,16 @@ var RtemisDraw = (() => {
     "Brier"
   ];
   function buildCalibrationOption(data, config, appearance = {}) {
-    const digits = config.digits ?? 3;
+    const digits = config.digits ?? CALIBRATION_DEFAULTS.digits;
     const fmt = (x) => ddSci(x, digits);
-    const mode = config.mode ?? "lines+markers";
+    const mode = config.mode ?? CALIBRATION_DEFAULTS.mode;
     const palette = asArray(config.palette);
     const color = (i) => palette.length > 0 ? palette[i % palette.length] : void 0;
     const labels = data.groups.map(
-      (g) => `${g.name}${config.show_brier ?? true ? ` (Brier ${fmt(g.brier)})` : ""}`
+      (g) => `${g.name}${config.show_brier ?? CALIBRATION_DEFAULTS.show_brier ? ` (Brier ${fmt(g.brier)})` : ""}`
     );
     const series = [];
-    if (config.diagonal ?? true) {
+    if (config.diagonal ?? CALIBRATION_DEFAULTS.diagonal) {
       const diagonal = config.diagonal_color ?? appearance.neutral ?? SIGN_COLORS.neutral;
       series.push({
         data: [
@@ -3186,10 +3561,10 @@ var RtemisDraw = (() => {
         clip: false,
         showSymbol: true,
         symbol: "circle",
-        symbolSize: config.point_size ?? 7,
+        symbolSize: config.point_size ?? CALIBRATION_DEFAULTS.point_size,
         lineStyle: {
           ...c ? { color: c } : {},
-          width: config.line_width ?? 2,
+          width: config.line_width ?? CALIBRATION_DEFAULTS.line_width,
           opacity: mode === "markers" ? 0 : 1
         },
         itemStyle: {
@@ -3207,9 +3582,9 @@ var RtemisDraw = (() => {
         ],
         encode: { x: 0, y: 1, tooltip: [3, 4, 2, 5, 6, 7, 8] }
       });
-      if (config.rug ?? true) {
-        const size = config.rug_size ?? 8;
-        const opacity = config.rug_opacity ?? 0.3;
+      if (config.rug ?? CALIBRATION_DEFAULTS.rug) {
+        const size = config.rug_size ?? CALIBRATION_DEFAULTS.rug_size;
+        const opacity = config.rug_opacity ?? CALIBRATION_DEFAULTS.rug_opacity;
         series.push({
           name: labels[i],
           data: rugTicks(g.probability, opacity).map((row) => {
@@ -3232,7 +3607,7 @@ var RtemisDraw = (() => {
       ...progressive(series),
       ...titleAndCaption(config.title ? { text: config.title } : null, config),
       legend: {
-        show: config.legend ?? true,
+        show: config.legend ?? CALIBRATION_DEFAULTS.legend,
         orient: "horizontal",
         padding: 0,
         itemStyle: { opacity: 1 },
@@ -3248,14 +3623,14 @@ var RtemisDraw = (() => {
       }),
       xAxis: {
         type: "value",
-        name: config.xlab ?? "Mean predicted probability",
+        name: config.xlab ?? CALIBRATION_DEFAULTS.xlab,
         nameGap: 30,
         min: 0,
         max: 1
       },
       yAxis: {
         type: "value",
-        name: config.ylab ?? "Observed proportion",
+        name: config.ylab ?? CALIBRATION_DEFAULTS.ylab,
         nameGap: 45,
         min: 0,
         max: 1
@@ -3311,9 +3686,9 @@ var RtemisDraw = (() => {
   }
   function confusionLayout(config) {
     return {
-      metrics: config.show_metrics ?? true,
-      ncol: config.ncol ?? 2,
-      fontSize: config.font_size ?? 12,
+      metrics: config.show_metrics ?? CONFUSION_DEFAULTS.show_metrics,
+      ncol: config.ncol ?? CONFUSION_DEFAULTS.ncol,
+      fontSize: config.font_size ?? CONFUSION_DEFAULTS.font_size,
       ...config.low_color ? { lowColor: config.low_color } : {},
       ...config.summary_color ? { summaryColor: config.summary_color } : {}
     };
@@ -3348,16 +3723,16 @@ var RtemisDraw = (() => {
         throw new Error(`Panel '${p.name}' needs a ${k} by ${k} count matrix.`);
       }
     }
-    const metrics = config.show_metrics ?? true;
-    const digits = config.digits ?? 2;
-    const fontSize = config.font_size ?? 12;
+    const metrics = config.show_metrics ?? CONFUSION_DEFAULTS.show_metrics;
+    const digits = config.digits ?? CONFUSION_DEFAULTS.digits;
+    const fontSize = config.font_size ?? CONFUSION_DEFAULTS.font_size;
     const sign = appearance.signColors ?? SIGN_COLORS;
     const correctColor = config.correct_color ?? sign.negative;
     const incorrectColor = config.incorrect_color ?? sign.positive;
     const low = config.low_color ?? "#FFFFFF";
     const summary2 = config.summary_color ?? "#EFEFEF";
-    const xlab = config.xlab === void 0 ? "Predicted" : config.xlab;
-    const ylab = config.ylab === void 0 ? "Reference" : config.ylab;
+    const xlab = config.xlab === void 0 ? CONFUSION_DEFAULTS.xlab : config.xlab;
+    const ylab = config.ylab === void 0 ? CONFUSION_DEFAULTS.ylab : config.ylab;
     const rate = (v) => ddSci(v, digits);
     const label = (text, color) => ({
       show: true,
@@ -3366,7 +3741,7 @@ var RtemisDraw = (() => {
       fontSize,
       color: contrast(color)
     });
-    const cols = Math.min(config.ncol ?? 2, panels.length);
+    const cols = Math.min(config.ncol ?? CONFUSION_DEFAULTS.ncol, panels.length);
     const rows = Math.ceil(panels.length / cols);
     const topOffset = config.title ? 7 : 0;
     const titles = config.title ? [{ text: config.title, top: 0 }] : [];
@@ -3786,8 +4161,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     summary: "AUC",
     x: "FPR",
     y: "TPR",
-    xlab: "False positive rate",
-    ylab: "True positive rate",
+    defaults: ROC_DEFAULTS,
     step: false
   };
   var PR = {
@@ -3795,8 +4169,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     summary: "AP",
     x: "Recall",
     y: "Precision",
-    xlab: "Recall",
-    ylab: "Precision",
+    defaults: PR_DEFAULTS,
     // Precision at a vertex holds back to the previous recall, so the drawn area
     // is the average precision; precision is not linear in recall in between.
     step: "start"
@@ -3836,7 +4209,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   function curveLegendTitle(type, config) {
     if (config.legend_title) return config.legend_title;
     const summary2 = type === "roc" ? ROC.summary : PR.summary;
-    return (config.variant ?? "aggregate") === "per_resample" ? `${summary2}: mean (SD)` : summary2;
+    return (config.variant ?? ROC_DEFAULTS.variant) === "per_resample" ? `${summary2}: mean (SD)` : summary2;
   }
   function buildCurveOption(kind, data, config, appearance, before, baselines) {
     const { groups, curves } = data;
@@ -3847,8 +4220,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         throw new Error(`A ${kind.name} curve needs one ${kind.y} per ${kind.x}.`);
       }
     }
-    const digits = config.digits ?? 2;
-    const perResample = (config.variant ?? "aggregate") === "per_resample";
+    const digits = config.digits ?? ROC_DEFAULTS.digits;
+    const perResample = (config.variant ?? ROC_DEFAULTS.variant) === "per_resample";
     const fmt = (v) => ddSci(v, digits);
     const classes = [...new Set(groups.map((g) => g.class))];
     const splits = [...new Set(groups.map((g) => g.split))];
@@ -3876,8 +4249,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         clip: true,
         lineStyle: {
           ...color ? { color } : {},
-          width: config.line_width ?? 2,
-          opacity: perResample ? config.fold_opacity ?? 0.45 : 1,
+          width: config.line_width ?? ROC_DEFAULTS.line_width,
+          opacity: perResample ? config.fold_opacity ?? ROC_DEFAULTS.fold_opacity : 1,
           type: lineTypes[splits.indexOf(g.split) % 3]
         },
         z: 3
@@ -3949,8 +4322,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         });
       }
     }
-    const xlab = config.xlab === void 0 ? kind.xlab : config.xlab;
-    const ylab = config.ylab === void 0 ? kind.ylab : config.ylab;
+    const xlab = config.xlab === void 0 ? kind.defaults.xlab : config.xlab;
+    const ylab = config.ylab === void 0 ? kind.defaults.ylab : config.ylab;
     return {
       ...titleAndCaption(config.title ? { text: config.title } : null, config),
       grid: withAutoTop({
@@ -3976,7 +4349,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         nameGap: 45
       },
       legend: {
-        show: config.legend ?? true,
+        show: config.legend ?? ROC_DEFAULTS.legend,
         orient: "horizontal",
         padding: 0,
         icon: "roundRect",
@@ -3993,7 +4366,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
   function buildRocOption(data, config, appearance = {}) {
     const color = config.diagonal_color ?? appearance.neutral ?? SIGN_COLORS.neutral;
-    const diagonal = config.diagonal ?? true ? [
+    const diagonal = config.diagonal ?? ROC_DEFAULTS.diagonal ? [
       {
         type: "line",
         symbol: "circle",
@@ -4013,10 +4386,17 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     return buildCurveOption(ROC, data, config, appearance, diagonal, false);
   }
   function buildPrOption(data, config, appearance = {}) {
-    return buildCurveOption(PR, data, config, appearance, [], config.baseline ?? true);
+    return buildCurveOption(
+      PR,
+      data,
+      config,
+      appearance,
+      [],
+      config.baseline ?? PR_DEFAULTS.baseline
+    );
   }
   function curveAspect(option, config) {
-    if (!(config.square ?? true)) return null;
+    if (!(config.square ?? ROC_DEFAULTS.square)) return null;
     const grid = option.grid;
     return {
       ratio: 1,
@@ -4370,7 +4750,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       series: [
         {
           type: "funnel",
-          sort: config.sort ?? "descending",
+          sort: config.sort ?? FUNNEL_DEFAULTS.sort,
           left: "10%",
           width: "80%",
           top: config.title ? 70 : 50,
@@ -4378,9 +4758,9 @@ ${rate(r.balancedAccuracy)}`, summary2) }
           minSize: "0%",
           maxSize: "100%",
           label: {
-            show: config.show_labels !== false,
+            show: config.show_labels ?? FUNNEL_DEFAULTS.show_labels,
             position: "inside",
-            formatter: LABEL_TEMPLATES2[config.label_format ?? "name"]
+            formatter: LABEL_TEMPLATES2[config.label_format ?? FUNNEL_DEFAULTS.label_format]
           },
           data: stages.map(
             (s, i) => palette.length > 0 ? { ...s, itemStyle: { color: palette[i % palette.length] } } : { ...s }
@@ -4446,7 +4826,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     return Math.max(rows * rowPx + 96, 220);
   }
   function buildGanttOption(data, config, appearance = {}) {
-    const labelColumn = config.label ?? "label";
+    const labelColumn = config.label ?? GANTT_DEFAULTS.label;
     const labels = completeText(data, labelColumn, "label", "a label");
     if (labels.length === 0) throw new Error("A Gantt chart needs at least one task.");
     const bound = (member) => {
@@ -4479,10 +4859,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const palette = asArray(config.palette);
     const colors = palette.length > 0 ? palette : appearance.palette ?? [];
     const payload = {
-      barHeight: config.bar_height ?? 0.6,
-      barRadius: config.bar_radius ?? 0,
-      borderColor: config.border_color ?? "#E53935",
-      borderWidth: config.border_width ?? 1.5
+      barHeight: config.bar_height ?? GANTT_DEFAULTS.bar_height,
+      barRadius: config.bar_radius ?? GANTT_DEFAULTS.bar_radius,
+      borderColor: config.border_color ?? GANTT_DEFAULTS.border_color,
+      borderWidth: config.border_width ?? GANTT_DEFAULTS.border_width
     };
     const series = levels.map((level, k) => {
       const color = colors.length > 0 ? colors[k % colors.length] : void 0;
@@ -4503,8 +4883,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         data: items
       };
     });
-    const zoom = config.zoom ?? true;
-    const time = config.axis_type === "time" || isTime(data, config.start ?? "start") || isTime(data, config.end ?? "end");
+    const zoom = config.zoom ?? GANTT_DEFAULTS.zoom;
+    const time = (config.axis_type ?? GANTT_DEFAULTS.axis_type) === "time" || isTime(data, config.start ?? GANTT_DEFAULTS.start) || isTime(data, config.end ?? GANTT_DEFAULTS.end);
     const controls = zoom ? xyZoom(true) : null;
     return {
       ...config.title ? { title: { text: config.title } } : {},
@@ -4525,7 +4905,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       xAxis: {
         type: time ? "time" : "value",
         ...config.xlab ? { name: config.xlab, nameGap: 28 } : {},
-        ...config.guides ?? true ? {
+        ...config.guides ?? GANTT_DEFAULTS.guides ? {
           axisPointer: {
             show: true,
             type: "line",
@@ -4839,10 +5219,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const rowNames = labels(data.row_names, config.row_names, nRows, "row");
     const colNames = labels(data.col_names, config.col_names, nCols, "column");
     const longest = (names) => Math.max(0, ...names.map((s) => s.length));
-    const angle = config.category_label_angle ?? CATEGORY_LABEL_ANGLE;
+    const angle = config.category_label_angle ?? HEATMAP_DEFAULTS.category_label_angle;
     const rotate = longest(colNames) > 4 ? angle : 0;
-    const vertical = (config.colorbar_orient ?? "vertical") === "vertical";
-    const showBar = config.show_colorbar ?? true;
+    const vertical = (config.colorbar_orient ?? HEATMAP_DEFAULTS.colorbar_orient) === "vertical";
+    const showBar = config.show_colorbar ?? HEATMAP_DEFAULTS.show_colorbar;
     const set = (side, auto) => {
       const v = config[`margin_${side}`];
       return typeof v === "number" ? v : auto;
@@ -4861,12 +5241,12 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const bottom = set("bottom", labelPx.bottom + (config.xlab ? NAME_ROOM : 0)) + colTrackPx;
     const rows = axisOrder(nRows, data.row_tree, "row");
     const cols = axisOrder(nCols, data.col_tree, "column");
-    const rowDendro = rows.tree !== null && (config.show_row_dendro ?? true);
-    const colDendro = cols.tree !== null && (config.show_col_dendro ?? true);
-    const rowSide = config.dendro_row_side ?? "right";
-    const colSide = config.dendro_col_side ?? "top";
-    const rowWidth = config.dendro_row_width ?? 60;
-    const colHeight = config.dendro_col_height ?? 60;
+    const rowDendro = rows.tree !== null && (config.show_row_dendro ?? HEATMAP_DEFAULTS.show_row_dendro);
+    const colDendro = cols.tree !== null && (config.show_col_dendro ?? HEATMAP_DEFAULTS.show_col_dendro);
+    const rowSide = config.dendro_row_side ?? HEATMAP_DEFAULTS.dendro_row_side;
+    const colSide = config.dendro_col_side ?? HEATMAP_DEFAULTS.dendro_col_side;
+    const rowWidth = config.dendro_row_width ?? HEATMAP_DEFAULTS.dendro_row_width;
+    const colHeight = config.dendro_col_height ?? HEATMAP_DEFAULTS.dendro_col_height;
     const labelsTop = colDendro && colSide === "bottom";
     const hm = {
       left: left + (rowDendro && rowSide === "left" ? rowWidth : 0),
@@ -4899,9 +5279,9 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
   function heatmapHints(data, config) {
     const l = layout(data, config);
-    const vertical = (config.colorbar_orient ?? "vertical") === "vertical";
+    const vertical = (config.colorbar_orient ?? HEATMAP_DEFAULTS.colorbar_orient) === "vertical";
     return {
-      legendReserveRight: (config.show_colorbar ?? true) && vertical && typeof config.margin_right !== "number" ? SCALE_ROOM : 0,
+      legendReserveRight: (config.show_colorbar ?? HEATMAP_DEFAULTS.show_colorbar) && vertical && typeof config.margin_right !== "number" ? SCALE_ROOM : 0,
       squareCells: l.square,
       nRows: l.nRows,
       nCols: l.nCols,
@@ -4961,8 +5341,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
   function buildHeatmapOption(data, config, appearance = {}) {
     const l = layout(data, config);
-    const showValues = config.show_values ?? false;
-    const showNotes = config.show_notes ?? false;
+    const showValues = config.show_values ?? HEATMAP_DEFAULTS.show_values;
+    const showNotes = config.show_notes ?? HEATMAP_DEFAULTS.show_notes;
     const notes = data.cell_notes ?? null;
     if (showNotes && (!notes || showValues)) {
       throw new Error(
@@ -5053,7 +5433,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const series = [];
     const m = l.margins;
     if (l.rowDendro) {
-      const d = dendrogramData(l.rows, config.dendro_uniform ?? false);
+      const d = dendrogramData(l.rows, config.dendro_uniform ?? HEATMAP_DEFAULTS.dendro_uniform);
       const index = grids.length;
       grids.push(
         l.rowSide === "right" ? { right: m.right, width: l.rowWidth, top: l.hm.top, bottom: l.hm.bottom } : { left: 0, width: l.rowWidth, top: l.hm.top, bottom: l.hm.bottom }
@@ -5082,7 +5462,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       );
     }
     if (l.colDendro) {
-      const d = dendrogramData(l.cols, config.dendro_uniform ?? false);
+      const d = dendrogramData(l.cols, config.dendro_uniform ?? HEATMAP_DEFAULTS.dendro_uniform);
       const index = grids.length;
       grids.push(
         l.colSide === "top" ? { left: l.hm.left, right: l.hm.right, top: m.top, height: l.colHeight } : { left: l.hm.left, right: l.hm.right, bottom: 0, height: l.colHeight }
@@ -5162,7 +5542,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     }
     const rowLabels = rowAxis.data;
     const colLabels = colAxis.data;
-    const vertical = (config.colorbar_orient ?? "vertical") === "vertical";
+    const vertical = (config.colorbar_orient ?? HEATMAP_DEFAULTS.colorbar_orient) === "vertical";
     const single = grids.length === 1;
     const scale = {
       type: "continuous",
@@ -5170,7 +5550,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       max: zlim[1],
       precision: digits,
       calculable: true,
-      show: config.show_colorbar ?? true,
+      show: config.show_colorbar ?? HEATMAP_DEFAULTS.show_colorbar,
       orient: vertical ? "vertical" : "horizontal",
       inRange: { color: colormap },
       // A vertical scale's labels sit right of its bar (`align` names the bar's
@@ -8253,10 +8633,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     "margin_left"
   ]);
   function sankeyLinks(data, config) {
-    const sourceName = config.source ?? "source";
-    const valueName = config.value ?? "value";
+    const sourceName = config.source ?? SANKEY_DEFAULTS.source;
+    const valueName = config.value ?? SANKEY_DEFAULTS.value;
     const sources = completeText(data, sourceName, "source", "a node");
-    const targets = completeText(data, config.target ?? "target", "target", "a node");
+    const targets = completeText(data, config.target ?? SANKEY_DEFAULTS.target, "target", "a node");
     const values = column(data.columns, valueName, "value");
     const sums = /* @__PURE__ */ new Map();
     sources.forEach((source, i) => {
@@ -8311,8 +8691,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const names = [.../* @__PURE__ */ new Set([...links.map((l) => l.source), ...links.map((l) => l.target)])];
     const memberPalette = asArray(config.palette);
     const palette = memberPalette.length > 0 ? memberPalette : appearance.palette ?? RTEMIS_PALETTE;
-    const fontSize = config.label_font_size ?? 12;
-    const vertical = config.orient === "vertical";
+    const fontSize = config.label_font_size ?? SANKEY_DEFAULTS.label_font_size;
+    const vertical = (config.orient ?? SANKEY_DEFAULTS.orient) === "vertical";
     const nodes = names.map((name, i) => ({
       name,
       itemStyle: { color: palette[i % palette.length] }
@@ -8345,8 +8725,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
           ...typeof config.node_gap === "number" ? { nodeGap: config.node_gap } : {},
           emphasis: { focus: "adjacency" },
           lineStyle: {
-            color: config.link_color ?? "gradient",
-            opacity: config.link_opacity ?? 0.2,
+            color: config.link_color ?? SANKEY_DEFAULTS.link_color,
+            opacity: config.link_opacity ?? SANKEY_DEFAULTS.link_opacity,
             curveness: 0.5
           },
           label: { fontSize },
@@ -8796,11 +9176,14 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     none: ""
   };
   function significanceAxisNames(config) {
-    const method = METHOD_LABELS[config.p_adjust_method ?? "holm"];
+    const method = METHOD_LABELS[config.p_adjust_method ?? SIGNIFICANCE_DEFAULTS.p_adjust_method];
     const p = method ? `${method}-adjusted p` : "p";
-    const transform = config.p_transform ?? "neg_log10";
+    const transform = config.p_transform ?? SIGNIFICANCE_DEFAULTS.p_transform;
     const y = transform === "neg_log10" ? `-log10(${p})` : transform === "one_minus" ? `1 - ${p}` : p;
-    return { x: (config.view ?? "volcano") === "volcano" ? "Coefficient" : "Outcome", y };
+    return {
+      x: (config.view ?? SIGNIFICANCE_DEFAULTS.view) === "volcano" ? "Coefficient" : "Outcome",
+      y
+    };
   }
   function significanceGroupNames(x_thresh = 0) {
     return x_thresh === 0 ? ["Significant negative", "Not significant", "Significant positive"] : ["Significant low", "Not significant", "Significant high"];
@@ -8824,15 +9207,15 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     if (grouped && data.group.length !== n) {
       throw new Error("Significance data needs one group per p-value.");
     }
-    const volcano = (config.view ?? "volcano") === "volcano";
-    const transform = config.p_transform ?? "neg_log10";
-    const pThresh = config.p_thresh ?? 0.05;
-    const xThresh = config.x_thresh ?? 0;
-    const annotateN = config.annotate_n ?? 7;
-    const reference = config.reference ?? true;
-    const legend = config.legend ?? true;
-    const alpha = config.alpha ?? 0.8;
-    const pointSize = config.point_size ?? 8;
+    const volcano = (config.view ?? SIGNIFICANCE_DEFAULTS.view) === "volcano";
+    const transform = config.p_transform ?? SIGNIFICANCE_DEFAULTS.p_transform;
+    const pThresh = config.p_thresh ?? SIGNIFICANCE_DEFAULTS.p_thresh;
+    const xThresh = config.x_thresh ?? SIGNIFICANCE_DEFAULTS.x_thresh;
+    const annotateN = config.annotate_n ?? SIGNIFICANCE_DEFAULTS.annotate_n;
+    const reference = config.reference ?? SIGNIFICANCE_DEFAULTS.reference;
+    const legend = config.legend ?? SIGNIFICANCE_DEFAULTS.legend;
+    const alpha = config.alpha ?? SIGNIFICANCE_DEFAULTS.alpha;
+    const pointSize = config.point_size ?? SIGNIFICANCE_DEFAULTS.point_size;
     const apply = (p) => transform === "neg_log10" ? -Math.log10(p) : transform === "one_minus" ? 1 - p : p;
     const threshold = apply(pThresh);
     const keep = data.p_value.map(
@@ -8997,7 +9380,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       bottom: config.margin_bottom ?? (legend ? 68 : 40)
     };
     withAutoTop(grid, config.margin_top == null);
-    const zoom = config.zoom ?? false;
+    const zoom = config.zoom ?? SIGNIFICANCE_DEFAULTS.zoom;
     const xyZoomed = zoom && volcano ? xyZoom(true) : null;
     const dataZoom = zoom ? volcano ? xyZoomed?.dataZoom : axisZoom("x", grid) : void 0;
     const axisNames = significanceAxisNames(config);
@@ -11249,7 +11632,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const byColumn = ascending(time);
     time = byColumn.map((j) => time[j]);
     rows = rows.map((row) => byColumn.map((j) => row[j] ?? null));
-    const log = config.freq_scale === "log";
+    const log = (config.freq_scale ?? SPECTROGRAM_DEFAULTS.freq_scale) === "log";
     const keepRows = (keep) => {
       freq = freq.filter((_, i) => keep[i]);
       rows = rows.filter((_, i) => keep[i]);
@@ -11294,8 +11677,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       rows = logFreq.map((_, i) => cols.map((col) => col[i] ?? null));
       freq = logFreq;
     }
-    const timeUnit = config.time_unit ?? "s";
-    const freqUnit = config.freq_unit ?? "Hz";
+    const timeUnit = config.time_unit ?? SPECTROGRAM_DEFAULTS.time_unit;
+    const freqUnit = config.freq_unit ?? SPECTROGRAM_DEFAULTS.freq_unit;
     const timeShown = time.map((t) => timeUnit === "ms" ? t * 1e3 : t);
     const freqShown = freq.map((f) => freqUnit === "kHz" ? f / 1e3 : f);
     let zlim = range2(config.zlim);
@@ -11315,12 +11698,12 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       }
       zlim = [lo, hi];
     }
-    const db = config.db ?? true;
-    const power = config.power ?? true;
+    const db = config.db ?? SPECTROGRAM_DEFAULTS.db;
+    const power = config.power ?? SPECTROGRAM_DEFAULTS.power;
     const colors = spectrogramColors(
-      config.colormap ?? "magma",
-      config.n_colors ?? 256,
-      config.colormap_reverse ?? false,
+      config.colormap ?? SPECTROGRAM_DEFAULTS.colormap,
+      config.n_colors ?? SPECTROGRAM_DEFAULTS.n_colors,
+      config.colormap_reverse ?? SPECTROGRAM_DEFAULTS.colormap_reverse,
       zlim,
       appearance
     );
@@ -11382,7 +11765,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         max: zlim[1],
         precision: valueDigits,
         calculable: true,
-        show: config.show_colorbar ?? true,
+        show: config.show_colorbar ?? SPECTROGRAM_DEFAULTS.show_colorbar,
         orient: "vertical",
         // The labels sit right of the bar (`align` names the bar's side), away
         // from the cells.
@@ -11503,13 +11886,13 @@ ${rate(r.balancedAccuracy)}`, summary2) }
           roam: false,
           nodeClick: false,
           breadcrumb: { show: false },
-          label: { show: config.show_labels !== false, formatter: "{b}" },
+          label: { show: config.show_labels ?? TREEMAP_DEFAULTS.show_labels, formatter: "{b}" },
           upperLabel: { show: false },
           // The border alone separates siblings; a gap would add a second band
           // in the parent's color.
           itemStyle: {
             borderColor: hierarchyBorder(appearance),
-            borderWidth: config.border_width ?? 1,
+            borderWidth: config.border_width ?? TREEMAP_DEFAULTS.border_width,
             gapWidth: 0
           },
           data: tree
@@ -11535,9 +11918,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   function buildSunburstOption(data, config, appearance = {}) {
     const tree = hierarchyOf(data, config, "A sunburst");
     const palette = hierarchyPalette(config, appearance);
-    const labelDepth = config.label_depth ?? 2;
-    const minAngle = config.min_angle ?? 0;
-    const rotate = config.label_rotate === "horizontal" ? 0 : config.label_rotate ?? "radial";
+    const labelDepth = config.label_depth ?? SUNBURST_DEFAULTS.label_depth;
+    const minAngle = config.min_angle ?? SUNBURST_DEFAULTS.min_angle;
+    const labelRotate = config.label_rotate ?? SUNBURST_DEFAULTS.label_rotate;
+    const rotate = labelRotate === "horizontal" ? 0 : labelRotate;
     const levels = Array.from({ length: hierarchyDepth(tree) + 1 }, (_, i) => ({
       label: { show: i > 0 && i <= labelDepth, rotate, minAngle }
     }));
@@ -11548,14 +11932,17 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       series: [
         {
           type: "sunburst",
-          radius: [config.inner_radius ?? "18%", config.radius ?? "85%"],
+          radius: [
+            config.inner_radius ?? SUNBURST_DEFAULTS.inner_radius,
+            config.radius ?? SUNBURST_DEFAULTS.radius
+          ],
           ...config.title ? { center: ["50%", "54%"] } : {},
           nodeClick: false,
           data: tree,
           label: { rotate, minAngle },
           itemStyle: {
             borderColor: hierarchyBorder(appearance),
-            borderWidth: config.border_width ?? 1
+            borderWidth: config.border_width ?? SUNBURST_DEFAULTS.border_width
           },
           levels
         }
@@ -11958,7 +12345,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         throw new Error("A survival curve needs one survival value per time.");
       }
     }
-    const digits = config.digits ?? 3;
+    const digits = config.digits ?? SURVIVAL_DEFAULTS.digits;
     const fmt = (v) => ddSci(v, digits);
     const count2 = (v) => typeof v === "number" && Number.isFinite(v) ? String(v) : "NA";
     const palette = asArray(config.palette);
@@ -11988,7 +12375,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     ];
     const encode = { x: 0, y: 1, tooltip: [0, 2, 3, 4, 5, 6] };
     const series = [];
-    const showMedian = config.show_median ?? true;
+    const showMedian = config.show_median ?? SURVIVAL_DEFAULTS.show_median;
     const landmarks = [...new Set(asArray(config.landmarks))].sort((a, b) => a - b);
     curves.forEach((c, i) => {
       const name = names[i];
@@ -12012,7 +12399,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         symbol: "circle",
         symbolSize: 6,
         clip: false,
-        lineStyle: { ...styled(color), width: config.line_width ?? 2 },
+        lineStyle: { ...styled(color), width: config.line_width ?? SURVIVAL_DEFAULTS.line_width },
         // Transparent symbols are the hover targets of each step.
         itemStyle: { ...styled(color), opacity: c.time.length === 1 ? 1 : 0 },
         emphasis: { itemStyle: { opacity: 1 } },
@@ -12020,7 +12407,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         encode,
         z: 3
       });
-      if ((config.show_ci ?? true) && c.lower && c.upper) {
+      if ((config.show_ci ?? SURVIVAL_DEFAULTS.show_ci) && c.lower && c.upper) {
         const lower = c.lower;
         const upper = c.upper;
         const known = c.time.map((_, j) => lower[j] != null && upper[j] != null);
@@ -12047,13 +12434,13 @@ ${rate(r.balancedAccuracy)}`, summary2) }
             lineStyle: { opacity: 0 },
             areaStyle: {
               ...styled(color),
-              opacity: band === "lower" ? 0 : config.ci_opacity ?? 0.15
+              opacity: band === "lower" ? 0 : config.ci_opacity ?? SURVIVAL_DEFAULTS.ci_opacity
             },
             z: 1
           });
         }
       }
-      if ((config.show_censors ?? true) && c.n_censor) {
+      if ((config.show_censors ?? SURVIVAL_DEFAULTS.show_censors) && c.n_censor) {
         const censored = values.filter((_, j) => (c.n_censor?.[j] ?? 0) > 0);
         if (censored.length > 0) {
           series.push({
@@ -12061,7 +12448,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
             name,
             data: censored,
             symbol: "rect",
-            symbolSize: [1.5, config.censor_size ?? 8],
+            symbolSize: [1.5, config.censor_size ?? SURVIVAL_DEFAULTS.censor_size],
             clip: false,
             itemStyle: styled(color),
             dimensions: dimensions2,
@@ -12173,8 +12560,9 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         }
       });
     }
-    const risk = config.risk_table ? data.risk : null;
-    if (config.risk_table && !risk) {
+    const riskTable = config.risk_table ?? SURVIVAL_DEFAULTS.risk_table;
+    const risk = riskTable ? data.risk : null;
+    if (riskTable && !risk) {
       throw new Error("Supply risk records to draw the number-at-risk table.");
     }
     const grid = withAutoTop({
@@ -12200,7 +12588,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         headingOffset: 0,
         textColor: appearance.textColor ?? (appearance.dark ? darkThemeTokens() : lightThemeTokens()).fg_color
       };
-      const isNamed = config.show_risk_names === true && (curves.length > 1 || curves[0]?.name != null);
+      const isNamed = (config.show_risk_names ?? SURVIVAL_DEFAULTS.show_risk_names) && (curves.length > 1 || curves[0]?.name != null);
       curves.forEach((_, i) => {
         const payload = {
           ...base,
@@ -12232,7 +12620,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         z: 5
       });
     }
-    const legendShown = (config.legend ?? true) && !(curves.length === 1 && curves[0]?.name == null);
+    const legendShown = (config.legend ?? SURVIVAL_DEFAULTS.legend) && !(curves.length === 1 && curves[0]?.name == null);
     const riskTimes = risk ? [...risk.time] : null;
     return layoutSurvivalRisk({
       ...titleAndCaption(config.title ? { text: config.title } : null, config),
@@ -12241,7 +12629,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         type: "value",
         min: domain[0],
         max: domain[1],
-        name: config.xlab ?? "Time",
+        name: config.xlab ?? SURVIVAL_DEFAULTS.xlab,
         nameGap: 30,
         // With the strip, the axis labels exactly the risk times.
         ...riskTimes ? { axisLabel: { customValues: riskTimes }, axisTick: { customValues: riskTimes } } : {}
@@ -12250,7 +12638,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         type: "value",
         min: 0,
         max: 1,
-        name: config.ylab ?? "Survival probability",
+        name: config.ylab ?? SURVIVAL_DEFAULTS.ylab,
         nameGap: Y_NAME_GAP,
         axisLabel: { formatter: probabilityLabel }
       },
@@ -13394,9 +13782,12 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   function buildChoroplethScale(values, config, appearance, interpolators) {
     const dark = appearance.scheme === "dark";
     const missingColor2 = CHOROPLETH_COLORS.missing[dark ? "dark" : "light"];
-    const colormap = config.colormap ?? "blues";
+    const colormap = config.colormap ?? CHOROPLETH_DEFAULTS.colormap;
     const interp = interpolators[INTERPOLATOR[colormap] ?? "interpolateBlues"];
-    const classes = Math.max(2, Math.min(12, Math.round(config.num_classes ?? 5)));
+    const classes = Math.max(
+      2,
+      Math.min(12, Math.round(config.num_classes ?? CHOROPLETH_DEFAULTS.num_classes))
+    );
     const colorsOf = (n) => rampColors(interp, n, dark, DIVERGING.has(colormap));
     const sorted = [...values].filter((v) => typeof v === "number" && Number.isFinite(v)).sort((a, b) => a - b);
     if (sorted.length === 0) {
@@ -13404,7 +13795,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     }
     const min = sorted[0];
     const max = sorted[sorted.length - 1];
-    const method = config.classification ?? "quantile";
+    const method = config.classification ?? CHOROPLETH_DEFAULTS.classification;
     const raw = min === max ? [] : method === "equal" ? equalBreaks(min, max, classes) : method === "jenks" ? jenksBreaks(sorted, classes) : quantileBreaks(sorted, classes);
     const thresholds = [];
     for (const t of raw) {
@@ -13480,7 +13871,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
   function buildNetworkGraph(model, config, libraries) {
     const { Graph, louvain, forceAtlas2, circlepack, random } = libraries;
-    const rng = seededRandom(config.seed ?? 1);
+    const rng = seededRandom(config.seed ?? NETWORK_DEFAULTS.seed);
     const graph = new Graph({ type: model.directed ? "directed" : "undirected" });
     const nodes = model.nodes;
     const maxValue = nodes.reduce((m, n) => Math.max(m, n.value ?? 0), 1);
@@ -13541,11 +13932,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       louvain.assign(graph, {
         nodeCommunityAttribute: "community",
         getEdgeWeight: "louvainWeight",
-        resolution: config.cluster_resolution ?? 1,
+        resolution: config.cluster_resolution ?? NETWORK_DEFAULTS.cluster_resolution,
         rng
       });
     }
-    const layout2 = config.layout ?? "force";
+    const layout2 = config.layout ?? NETWORK_DEFAULTS.layout;
     if (layout2 === "circular") {
       const community = (id) => nodeAttributes(graph, id).community;
       const ids = graph.nodes().sort((a, b) => community(a) - community(b));
@@ -13590,17 +13981,17 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const memberPalette = asArray(config.palette);
     const palette = memberPalette.length > 0 ? memberPalette : appearance.palette && appearance.palette.length > 0 ? appearance.palette : RTEMIS_PALETTE;
     const nodeColor = config.node_color ?? palette[0];
-    const byGroup = config.color_by_group ?? false;
+    const byGroup = config.color_by_group ?? NETWORK_DEFAULTS.color_by_group;
     const colorOf = (community) => byGroup ? palette[(community % palette.length + palette.length) % palette.length] : nodeColor;
     const positive = config.positive_color ?? appearance.positive_color ?? SIGN_COLORS.positive;
     const negative = config.negative_color ?? appearance.negative_color ?? SIGN_COLORS.negative;
     const dark = appearance.scheme === "dark";
     const labelColor = appearance.label_color ?? (dark ? "#e6e6e6" : "#1a1a1a");
-    const nodeSize = config.node_size ?? 10;
-    const byDegree = config.scale_by_degree ?? true;
-    const nodeOpacity = config.node_opacity ?? 0.95;
-    const edgeScale = config.edge_scale ?? 3;
-    const edgeOpacity = config.edge_opacity ?? 0.4;
+    const nodeSize = config.node_size ?? NETWORK_DEFAULTS.node_size;
+    const byDegree = config.scale_by_degree ?? NETWORK_DEFAULTS.scale_by_degree;
+    const nodeOpacity = config.node_opacity ?? NETWORK_DEFAULTS.node_opacity;
+    const edgeScale = config.edge_scale ?? NETWORK_DEFAULTS.edge_scale;
+    const edgeOpacity = config.edge_opacity ?? NETWORK_DEFAULTS.edge_opacity;
     let minX = Number.POSITIVE_INFINITY;
     let maxX = Number.NEGATIVE_INFINITY;
     for (const id of graph.nodes()) {
@@ -13638,7 +14029,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       edgeReducer(edge, data) {
         const attrs = edgeAttributes(graph, edge);
         const [source, target] = graph.extremities(edge);
-        const color = config.blend_edges ? blendColors(
+        const color = config.blend_edges ?? NETWORK_DEFAULTS.blend_edges ? blendColors(
           colorOf(nodeAttributes(graph, source).community),
           colorOf(nodeAttributes(graph, target).community)
         ) : attrs.sign > 0 ? positive : attrs.sign < 0 ? negative : NEUTRAL_EDGE_COLOR;

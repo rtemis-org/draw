@@ -1,3 +1,4 @@
+import { GANTT_DEFAULTS } from "../../options/defaults.ts";
 import { xyZoom } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import {
@@ -112,7 +113,7 @@ export function buildGanttOption(
   config: GanttChartConfig,
   appearance: GanttAppearance = {},
 ): Record<string, unknown> {
-  const labelColumn = config.label ?? "label";
+  const labelColumn = config.label ?? GANTT_DEFAULTS.label;
   const labels = completeText(data, labelColumn, "label", "a label");
   if (labels.length === 0) throw new Error("A Gantt chart needs at least one task.");
   const bound = (member: "start" | "end") => {
@@ -151,10 +152,10 @@ export function buildGanttOption(
   const palette = asArray(config.palette);
   const colors = palette.length > 0 ? palette : (appearance.palette ?? []);
   const payload: GanttPayload = {
-    barHeight: config.bar_height ?? 0.6,
-    barRadius: config.bar_radius ?? 0,
-    borderColor: config.border_color ?? "#E53935",
-    borderWidth: config.border_width ?? 1.5,
+    barHeight: config.bar_height ?? GANTT_DEFAULTS.bar_height,
+    barRadius: config.bar_radius ?? GANTT_DEFAULTS.bar_radius,
+    borderColor: config.border_color ?? GANTT_DEFAULTS.border_color,
+    borderWidth: config.border_width ?? GANTT_DEFAULTS.border_width,
   };
   const series = levels.map((level, k) => {
     const color = colors.length > 0 ? colors[k % colors.length] : undefined;
@@ -176,12 +177,12 @@ export function buildGanttOption(
     };
   });
 
-  const zoom = config.zoom ?? true;
+  const zoom = config.zoom ?? GANTT_DEFAULTS.zoom;
   // Dates have no reading as numbers: their axis is one of times.
   const time =
-    config.axis_type === "time" ||
-    isTime(data, config.start ?? "start") ||
-    isTime(data, config.end ?? "end");
+    (config.axis_type ?? GANTT_DEFAULTS.axis_type) === "time" ||
+    isTime(data, config.start ?? GANTT_DEFAULTS.start) ||
+    isTime(data, config.end ?? GANTT_DEFAULTS.end);
   const controls = zoom ? xyZoom(true) : null;
   return {
     ...(config.title ? { title: { text: config.title } } : {}),
@@ -202,7 +203,7 @@ export function buildGanttOption(
     xAxis: {
       type: time ? "time" : "value",
       ...(config.xlab ? { name: config.xlab, nameGap: 28 } : {}),
-      ...((config.guides ?? true)
+      ...((config.guides ?? GANTT_DEFAULTS.guides)
         ? {
             axisPointer: {
               show: true,

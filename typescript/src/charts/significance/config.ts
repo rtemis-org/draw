@@ -1,3 +1,4 @@
+import { SIGNIFICANCE_DEFAULTS } from "../../options/defaults.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { formatNumber } from "../../shared/format.ts";
 import { axisZoom, withAutoTop, xyZoom } from "../../shared/layout.ts";
@@ -163,11 +164,14 @@ const METHOD_LABELS: Record<PAdjustMethod, string> = {
 export function significanceAxisNames(
   config: Pick<SignificanceChartConfig, "view" | "p_adjust_method" | "p_transform">,
 ): { readonly x: string; readonly y: string } {
-  const method = METHOD_LABELS[config.p_adjust_method ?? "holm"];
+  const method = METHOD_LABELS[config.p_adjust_method ?? SIGNIFICANCE_DEFAULTS.p_adjust_method];
   const p = method ? `${method}-adjusted p` : "p";
-  const transform = config.p_transform ?? "neg_log10";
+  const transform = config.p_transform ?? SIGNIFICANCE_DEFAULTS.p_transform;
   const y = transform === "neg_log10" ? `-log10(${p})` : transform === "one_minus" ? `1 - ${p}` : p;
-  return { x: (config.view ?? "volcano") === "volcano" ? "Coefficient" : "Outcome", y };
+  return {
+    x: (config.view ?? SIGNIFICANCE_DEFAULTS.view) === "volcano" ? "Coefficient" : "Outcome",
+    y,
+  };
 }
 
 /**
@@ -228,15 +232,15 @@ export function buildSignificanceOption(
   if (grouped && (data.group as readonly unknown[]).length !== n) {
     throw new Error("Significance data needs one group per p-value.");
   }
-  const volcano = (config.view ?? "volcano") === "volcano";
-  const transform = config.p_transform ?? "neg_log10";
-  const pThresh = config.p_thresh ?? 0.05;
-  const xThresh = config.x_thresh ?? 0;
-  const annotateN = config.annotate_n ?? 7;
-  const reference = config.reference ?? true;
-  const legend = config.legend ?? true;
-  const alpha = config.alpha ?? 0.8;
-  const pointSize = config.point_size ?? 8;
+  const volcano = (config.view ?? SIGNIFICANCE_DEFAULTS.view) === "volcano";
+  const transform = config.p_transform ?? SIGNIFICANCE_DEFAULTS.p_transform;
+  const pThresh = config.p_thresh ?? SIGNIFICANCE_DEFAULTS.p_thresh;
+  const xThresh = config.x_thresh ?? SIGNIFICANCE_DEFAULTS.x_thresh;
+  const annotateN = config.annotate_n ?? SIGNIFICANCE_DEFAULTS.annotate_n;
+  const reference = config.reference ?? SIGNIFICANCE_DEFAULTS.reference;
+  const legend = config.legend ?? SIGNIFICANCE_DEFAULTS.legend;
+  const alpha = config.alpha ?? SIGNIFICANCE_DEFAULTS.alpha;
+  const pointSize = config.point_size ?? SIGNIFICANCE_DEFAULTS.point_size;
   const apply = (p: number) =>
     transform === "neg_log10" ? -Math.log10(p) : transform === "one_minus" ? 1 - p : p;
   const threshold = apply(pThresh);
@@ -417,7 +421,7 @@ export function buildSignificanceOption(
     bottom: config.margin_bottom ?? (legend ? 68 : 40),
   };
   withAutoTop(grid, config.margin_top == null);
-  const zoom = config.zoom ?? false;
+  const zoom = config.zoom ?? SIGNIFICANCE_DEFAULTS.zoom;
   const xyZoomed = zoom && volcano ? xyZoom(true) : null;
   const dataZoom = zoom ? (volcano ? xyZoomed?.dataZoom : axisZoom("x", grid)) : undefined;
 

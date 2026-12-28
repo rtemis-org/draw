@@ -1,3 +1,4 @@
+import { FUNNEL_DEFAULTS } from "../../options/defaults.ts";
 import { formatNumber, tooltipValue } from "../../shared/format.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { asArray, type ColumnNames, type TabularData } from "../../shared/source.ts";
@@ -84,7 +85,7 @@ export function buildFunnelOption(
     series: [
       {
         type: "funnel",
-        sort: config.sort ?? "descending",
+        sort: config.sort ?? FUNNEL_DEFAULTS.sort,
         left: "10%",
         width: "80%",
         top: config.title ? 70 : 50,
@@ -92,9 +93,9 @@ export function buildFunnelOption(
         minSize: "0%",
         maxSize: "100%",
         label: {
-          show: config.show_labels !== false,
+          show: config.show_labels ?? FUNNEL_DEFAULTS.show_labels,
           position: "inside",
-          formatter: LABEL_TEMPLATES[config.label_format ?? "name"],
+          formatter: LABEL_TEMPLATES[config.label_format ?? FUNNEL_DEFAULTS.label_format],
         },
         data: stages.map((s, i) =>
           palette.length > 0

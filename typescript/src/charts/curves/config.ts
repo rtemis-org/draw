@@ -1,3 +1,4 @@
+import { PR_DEFAULTS, ROC_DEFAULTS } from "../../options/defaults.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { ddSci } from "../../shared/format.ts";
 import { withAutoTop } from "../../shared/layout.ts";
@@ -169,8 +170,8 @@ interface CurveKind {
   readonly summary: string;
   readonly x: string;
   readonly y: string;
-  readonly xlab: string;
-  readonly ylab: string;
+  /** Its axis names differ by chart; every other member that both charts take has one default. */
+  readonly defaults: typeof ROC_DEFAULTS | typeof PR_DEFAULTS;
   readonly step: false | "start";
 }
 
@@ -179,8 +180,7 @@ const ROC: CurveKind = {
   summary: "AUC",
   x: "FPR",
   y: "TPR",
-  xlab: "False positive rate",
-  ylab: "True positive rate",
+  defaults: ROC_DEFAULTS,
   step: false,
 };
 
@@ -189,8 +189,7 @@ const PR: CurveKind = {
   summary: "AP",
   x: "Recall",
   y: "Precision",
-  xlab: "Recall",
-  ylab: "Precision",
+  defaults: PR_DEFAULTS,
   // Precision at a vertex holds back to the previous recall, so the drawn area
   // is the average precision; precision is not linear in recall in between.
   step: "start",
@@ -261,7 +260,9 @@ export function curveLegendTitle(
 ): string {
   if (config.legend_title) return config.legend_title;
   const summary = type === "roc" ? ROC.summary : PR.summary;
-  return (config.variant ?? "aggregate") === "per_resample" ? `${summary}: mean (SD)` : summary;
+  return (config.variant ?? ROC_DEFAULTS.variant) === "per_resample"
+    ? `${summary}: mean (SD)`
+    : summary;
 }
 
 function buildCurveOption(
@@ -280,8 +281,8 @@ function buildCurveOption(
       throw new Error(`A ${kind.name} curve needs one ${kind.y} per ${kind.x}.`);
     }
   }
-  const digits = config.digits ?? 2;
-  const perResample = (config.variant ?? "aggregate") === "per_resample";
+  const digits = config.digits ?? ROC_DEFAULTS.digits;
+  const perResample = (config.variant ?? ROC_DEFAULTS.variant) === "per_resample";
   const fmt = (v: number | null) => ddSci(v, digits);
   const classes = [...new Set(groups.map((g) => g.class))];
   const splits = [...new Set(groups.map((g) => g.split))];
@@ -309,8 +310,8 @@ function buildCurveOption(
       clip: true,
       lineStyle: {
         ...(color ? { color } : {}),
-        width: config.line_width ?? 2,
-        opacity: perResample ? (config.fold_opacity ?? 0.45) : 1,
+        width: config.line_width ?? ROC_DEFAULTS.line_width,
+        opacity: perResample ? (config.fold_opacity ?? ROC_DEFAULTS.fold_opacity) : 1,
         type: lineTypes[splits.indexOf(g.split) % 3],
       },
       z: 3,
@@ -388,8 +389,8 @@ function buildCurveOption(
       });
     }
   }
-  const xlab = config.xlab === undefined ? kind.xlab : config.xlab;
-  const ylab = config.ylab === undefined ? kind.ylab : config.ylab;
+  const xlab = config.xlab === undefined ? kind.defaults.xlab : config.xlab;
+  const ylab = config.ylab === undefined ? kind.defaults.ylab : config.ylab;
   return {
     ...titleAndCaption(config.title ? { text: config.title } : null, config),
     grid: withAutoTop({
@@ -415,7 +416,7 @@ function buildCurveOption(
       nameGap: 45,
     },
     legend: {
-      show: config.legend ?? true,
+      show: config.legend ?? ROC_DEFAULTS.legend,
       orient: "horizontal",
       padding: 0,
       icon: "roundRect",
@@ -444,7 +445,7 @@ export function buildRocOption(
 ): Record<string, unknown> {
   const color = config.diagonal_color ?? appearance.neutral ?? SIGN_COLORS.neutral;
   const diagonal =
-    (config.diagonal ?? true)
+    (config.diagonal ?? ROC_DEFAULTS.diagonal)
       ? [
           {
             type: "line",
@@ -478,7 +479,14 @@ export function buildPrOption(
   config: PrChartConfig,
   appearance: CurveAppearance = {},
 ): Record<string, unknown> {
-  return buildCurveOption(PR, data, config, appearance, [], config.baseline ?? true);
+  return buildCurveOption(
+    PR,
+    data,
+    config,
+    appearance,
+    [],
+    config.baseline ?? PR_DEFAULTS.baseline,
+  );
 }
 
 /** The square plotting box a host fits for a curve chart, or `null` without `square`. */
@@ -486,7 +494,7 @@ export function curveAspect(
   option: Record<string, unknown>,
   config: Pick<RocChartConfig, "square">,
 ): AspectHint | null {
-  if (!(config.square ?? true)) return null;
+  if (!(config.square ?? ROC_DEFAULTS.square)) return null;
   const grid = option.grid as Record<string, number>;
   return {
     ratio: 1,

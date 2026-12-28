@@ -1,3 +1,4 @@
+import { CHOROPLETH_DEFAULTS } from "../../options/defaults.ts";
 import { formatNumber } from "../../shared/format.ts";
 import { type MapResolution, normalizeLocation } from "./locations.ts";
 
@@ -798,9 +799,12 @@ export function buildChoroplethScale(
 ): ChoroplethScale {
   const dark = appearance.scheme === "dark";
   const missingColor = CHOROPLETH_COLORS.missing[dark ? "dark" : "light"];
-  const colormap = config.colormap ?? "blues";
+  const colormap = config.colormap ?? CHOROPLETH_DEFAULTS.colormap;
   const interp = interpolators[INTERPOLATOR[colormap] ?? "interpolateBlues"];
-  const classes = Math.max(2, Math.min(12, Math.round(config.num_classes ?? 5)));
+  const classes = Math.max(
+    2,
+    Math.min(12, Math.round(config.num_classes ?? CHOROPLETH_DEFAULTS.num_classes)),
+  );
   const colorsOf = (n: number) => rampColors(interp, n, dark, DIVERGING.has(colormap));
   const sorted = [...values]
     .filter((v): v is number => typeof v === "number" && Number.isFinite(v))
@@ -810,7 +814,7 @@ export function buildChoroplethScale(
   }
   const min = sorted[0] as number;
   const max = sorted[sorted.length - 1] as number;
-  const method = config.classification ?? "quantile";
+  const method = config.classification ?? CHOROPLETH_DEFAULTS.classification;
   const raw =
     min === max
       ? []

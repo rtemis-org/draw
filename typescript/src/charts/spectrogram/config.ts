@@ -1,3 +1,4 @@
+import { SPECTROGRAM_DEFAULTS } from "../../options/defaults.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { colorRamp, divergingRamp } from "../../shared/color.ts";
 import { COLORMAPS, type ColormapName } from "../../shared/colormaps.ts";
@@ -276,7 +277,7 @@ export function buildSpectrogramOption(
   const byColumn = ascending(time);
   time = byColumn.map((j) => time[j] as number);
   rows = rows.map((row) => byColumn.map((j) => row[j] ?? null));
-  const log = config.freq_scale === "log";
+  const log = (config.freq_scale ?? SPECTROGRAM_DEFAULTS.freq_scale) === "log";
   const keepRows = (keep: boolean[]) => {
     freq = freq.filter((_, i) => keep[i]);
     rows = rows.filter((_, i) => keep[i]);
@@ -321,8 +322,8 @@ export function buildSpectrogramOption(
     rows = logFreq.map((_, i) => cols.map((col) => col[i] ?? null));
     freq = logFreq;
   }
-  const timeUnit = config.time_unit ?? "s";
-  const freqUnit = config.freq_unit ?? "Hz";
+  const timeUnit = config.time_unit ?? SPECTROGRAM_DEFAULTS.time_unit;
+  const freqUnit = config.freq_unit ?? SPECTROGRAM_DEFAULTS.freq_unit;
   const timeShown = time.map((t) => (timeUnit === "ms" ? t * 1000 : t));
   const freqShown = freq.map((f) => (freqUnit === "kHz" ? f / 1000 : f));
   let zlim = range2(config.zlim);
@@ -342,12 +343,12 @@ export function buildSpectrogramOption(
     }
     zlim = [lo, hi];
   }
-  const db = config.db ?? true;
-  const power = config.power ?? true;
+  const db = config.db ?? SPECTROGRAM_DEFAULTS.db;
+  const power = config.power ?? SPECTROGRAM_DEFAULTS.power;
   const colors = spectrogramColors(
-    config.colormap ?? "magma",
-    config.n_colors ?? 256,
-    config.colormap_reverse ?? false,
+    config.colormap ?? SPECTROGRAM_DEFAULTS.colormap,
+    config.n_colors ?? SPECTROGRAM_DEFAULTS.n_colors,
+    config.colormap_reverse ?? SPECTROGRAM_DEFAULTS.colormap_reverse,
     zlim,
     appearance,
   );
@@ -414,7 +415,7 @@ export function buildSpectrogramOption(
       max: zlim[1],
       precision: valueDigits,
       calculable: true,
-      show: config.show_colorbar ?? true,
+      show: config.show_colorbar ?? SPECTROGRAM_DEFAULTS.show_colorbar,
       orient: "vertical",
       // The labels sit right of the bar (`align` names the bar's side), away
       // from the cells.

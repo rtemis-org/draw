@@ -1,3 +1,4 @@
+import { NETWORK_DEFAULTS } from "../../options/defaults.ts";
 import { channelsOf } from "../../shared/color.ts";
 import { asArray, type ColumnNames, isWhole } from "../../shared/source.ts";
 import { RTEMIS_PALETTE, SIGN_COLORS } from "../../theme/tokens.ts";
@@ -225,7 +226,7 @@ export function buildNetworkGraph<G extends NetworkGraph>(
   libraries: NetworkLibraries<G>,
 ): G {
   const { Graph, louvain, forceAtlas2, circlepack, random } = libraries;
-  const rng = seededRandom(config.seed ?? 1);
+  const rng = seededRandom(config.seed ?? NETWORK_DEFAULTS.seed);
   const graph = new Graph({ type: model.directed ? "directed" : "undirected" });
   const nodes = model.nodes;
   const maxValue = nodes.reduce((m, n) => Math.max(m, n.value ?? 0), 1);
@@ -291,11 +292,11 @@ export function buildNetworkGraph<G extends NetworkGraph>(
     louvain.assign(graph, {
       nodeCommunityAttribute: "community",
       getEdgeWeight: "louvainWeight",
-      resolution: config.cluster_resolution ?? 1,
+      resolution: config.cluster_resolution ?? NETWORK_DEFAULTS.cluster_resolution,
       rng,
     });
   }
-  const layout = config.layout ?? "force";
+  const layout = config.layout ?? NETWORK_DEFAULTS.layout;
   if (layout === "circular") {
     const community = (id: string) => nodeAttributes(graph, id).community;
     const ids = graph.nodes().sort((a, b) => community(a) - community(b));
@@ -398,7 +399,7 @@ export function networkReducers(
         ? appearance.palette
         : RTEMIS_PALETTE;
   const nodeColor = config.node_color ?? (palette[0] as string);
-  const byGroup = config.color_by_group ?? false;
+  const byGroup = config.color_by_group ?? NETWORK_DEFAULTS.color_by_group;
   const colorOf = (community: number) =>
     byGroup
       ? (palette[((community % palette.length) + palette.length) % palette.length] as string)
@@ -407,11 +408,11 @@ export function networkReducers(
   const negative = config.negative_color ?? appearance.negative_color ?? SIGN_COLORS.negative;
   const dark = appearance.scheme === "dark";
   const labelColor = appearance.label_color ?? (dark ? "#e6e6e6" : "#1a1a1a");
-  const nodeSize = config.node_size ?? 10;
-  const byDegree = config.scale_by_degree ?? true;
-  const nodeOpacity = config.node_opacity ?? 0.95;
-  const edgeScale = config.edge_scale ?? 3;
-  const edgeOpacity = config.edge_opacity ?? 0.4;
+  const nodeSize = config.node_size ?? NETWORK_DEFAULTS.node_size;
+  const byDegree = config.scale_by_degree ?? NETWORK_DEFAULTS.scale_by_degree;
+  const nodeOpacity = config.node_opacity ?? NETWORK_DEFAULTS.node_opacity;
+  const edgeScale = config.edge_scale ?? NETWORK_DEFAULTS.edge_scale;
+  const edgeOpacity = config.edge_opacity ?? NETWORK_DEFAULTS.edge_opacity;
   let minX = Number.POSITIVE_INFINITY;
   let maxX = Number.NEGATIVE_INFINITY;
   for (const id of graph.nodes()) {
@@ -449,16 +450,17 @@ export function networkReducers(
     edgeReducer(edge, data) {
       const attrs = edgeAttributes(graph, edge);
       const [source, target] = graph.extremities(edge);
-      const color = config.blend_edges
-        ? blendColors(
-            colorOf(nodeAttributes(graph, source).community),
-            colorOf(nodeAttributes(graph, target).community),
-          )
-        : attrs.sign > 0
-          ? positive
-          : attrs.sign < 0
-            ? negative
-            : NEUTRAL_EDGE_COLOR;
+      const color =
+        (config.blend_edges ?? NETWORK_DEFAULTS.blend_edges)
+          ? blendColors(
+              colorOf(nodeAttributes(graph, source).community),
+              colorOf(nodeAttributes(graph, target).community),
+            )
+          : attrs.sign > 0
+            ? positive
+            : attrs.sign < 0
+              ? negative
+              : NEUTRAL_EDGE_COLOR;
       const over = hovered();
       return {
         ...data,

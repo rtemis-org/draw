@@ -1,3 +1,4 @@
+import { TREEMAP_DEFAULTS } from "../../options/defaults.ts";
 import { tooltipValue } from "../../shared/format.ts";
 import { type HierarchyData, type HierarchyMembers, hierarchyOf } from "../../shared/hierarchy.ts";
 import { asArray, type ColumnNames, type TabularData } from "../../shared/source.ts";
@@ -91,13 +92,13 @@ export function buildTreemapOption(
         roam: false,
         nodeClick: false,
         breadcrumb: { show: false },
-        label: { show: config.show_labels !== false, formatter: "{b}" },
+        label: { show: config.show_labels ?? TREEMAP_DEFAULTS.show_labels, formatter: "{b}" },
         upperLabel: { show: false },
         // The border alone separates siblings; a gap would add a second band
         // in the parent's color.
         itemStyle: {
           borderColor: hierarchyBorder(appearance),
-          borderWidth: config.border_width ?? 1,
+          borderWidth: config.border_width ?? TREEMAP_DEFAULTS.border_width,
           gapWidth: 0,
         },
         data: tree,

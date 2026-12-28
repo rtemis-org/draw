@@ -1,3 +1,4 @@
+import { SANKEY_DEFAULTS } from "../../options/defaults.ts";
 import { tooltipValue } from "../../shared/format.ts";
 import type { MarginMembers } from "../../shared/layout.ts";
 import {
@@ -89,10 +90,10 @@ export interface SankeyLink {
  * does a cycle, naming its nodes.
  */
 export function sankeyLinks(data: TabularData, config: SankeyChartConfig): SankeyLink[] {
-  const sourceName = config.source ?? "source";
-  const valueName = config.value ?? "value";
+  const sourceName = config.source ?? SANKEY_DEFAULTS.source;
+  const valueName = config.value ?? SANKEY_DEFAULTS.value;
   const sources = completeText(data, sourceName, "source", "a node");
-  const targets = completeText(data, config.target ?? "target", "target", "a node");
+  const targets = completeText(data, config.target ?? SANKEY_DEFAULTS.target, "target", "a node");
   const values = column(data.columns, valueName, "value");
   const sums = new Map<string, SankeyLink>();
   sources.forEach((source, i) => {
@@ -162,8 +163,8 @@ export function buildSankeyOption(
   const names = [...new Set([...links.map((l) => l.source), ...links.map((l) => l.target)])];
   const memberPalette = asArray(config.palette);
   const palette = memberPalette.length > 0 ? memberPalette : (appearance.palette ?? RTEMIS_PALETTE);
-  const fontSize = config.label_font_size ?? 12;
-  const vertical = config.orient === "vertical";
+  const fontSize = config.label_font_size ?? SANKEY_DEFAULTS.label_font_size;
+  const vertical = (config.orient ?? SANKEY_DEFAULTS.orient) === "vertical";
   // A theme's series item style outranks the option's color list, so each
   // node carries its own color.
   const nodes = names.map((name, i) => ({
@@ -201,8 +202,8 @@ export function buildSankeyOption(
         ...(typeof config.node_gap === "number" ? { nodeGap: config.node_gap } : {}),
         emphasis: { focus: "adjacency" },
         lineStyle: {
-          color: config.link_color ?? "gradient",
-          opacity: config.link_opacity ?? 0.2,
+          color: config.link_color ?? SANKEY_DEFAULTS.link_color,
+          opacity: config.link_opacity ?? SANKEY_DEFAULTS.link_opacity,
           curveness: 0.5,
         },
         label: { fontSize },

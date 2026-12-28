@@ -1,3 +1,4 @@
+import { CONFUSION_DEFAULTS } from "../../options/defaults.ts";
 import { channelsOf } from "../../shared/color.ts";
 import { ddSci } from "../../shared/format.ts";
 import { SIGN_COLORS } from "../../theme/tokens.ts";
@@ -153,9 +154,9 @@ export interface ConfusionLayout {
 /** The render hints of a config. */
 export function confusionLayout(config: ConfusionChartConfig): ConfusionLayout {
   return {
-    metrics: config.show_metrics ?? true,
-    ncol: config.ncol ?? 2,
-    fontSize: config.font_size ?? 12,
+    metrics: config.show_metrics ?? CONFUSION_DEFAULTS.show_metrics,
+    ncol: config.ncol ?? CONFUSION_DEFAULTS.ncol,
+    fontSize: config.font_size ?? CONFUSION_DEFAULTS.font_size,
     ...(config.low_color ? { lowColor: config.low_color } : {}),
     ...(config.summary_color ? { summaryColor: config.summary_color } : {}),
   };
@@ -222,17 +223,17 @@ export function buildConfusionOption(
       throw new Error(`Panel '${p.name}' needs a ${k} by ${k} count matrix.`);
     }
   }
-  const metrics = config.show_metrics ?? true;
-  const digits = config.digits ?? 2;
-  const fontSize = config.font_size ?? 12;
+  const metrics = config.show_metrics ?? CONFUSION_DEFAULTS.show_metrics;
+  const digits = config.digits ?? CONFUSION_DEFAULTS.digits;
+  const fontSize = config.font_size ?? CONFUSION_DEFAULTS.font_size;
   const sign = appearance.signColors ?? SIGN_COLORS;
   const correctColor = config.correct_color ?? sign.negative;
   const incorrectColor = config.incorrect_color ?? sign.positive;
   // A light fallback; `fitConfusion()` resolves both against the render theme.
   const low = config.low_color ?? "#FFFFFF";
   const summary = config.summary_color ?? "#EFEFEF";
-  const xlab = config.xlab === undefined ? "Predicted" : config.xlab;
-  const ylab = config.ylab === undefined ? "Reference" : config.ylab;
+  const xlab = config.xlab === undefined ? CONFUSION_DEFAULTS.xlab : config.xlab;
+  const ylab = config.ylab === undefined ? CONFUSION_DEFAULTS.ylab : config.ylab;
   const rate = (v: number | null) => ddSci(v, digits);
   const label = (text: string, color: string) => ({
     show: true,
@@ -241,7 +242,7 @@ export function buildConfusionOption(
     fontSize,
     color: contrast(color),
   });
-  const cols = Math.min(config.ncol ?? 2, panels.length);
+  const cols = Math.min(config.ncol ?? CONFUSION_DEFAULTS.ncol, panels.length);
   const rows = Math.ceil(panels.length / cols);
   const topOffset = config.title ? 7 : 0;
   const titles: Record<string, unknown>[] = config.title ? [{ text: config.title, top: 0 }] : [];

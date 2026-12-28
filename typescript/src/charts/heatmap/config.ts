@@ -1,9 +1,6 @@
+import { HEATMAP_DEFAULTS } from "../../options/defaults.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
-import {
-  CATEGORY_LABEL_ANGLE,
-  type CategoryLabelMember,
-  categoryLabels,
-} from "../../shared/category.ts";
+import { type CategoryLabelMember, categoryLabels } from "../../shared/category.ts";
 import { colorRamp, dark3, divergingRamp } from "../../shared/color.ts";
 import { ddSci, escapeHtml } from "../../shared/format.ts";
 import { type MarginMembers, withAutoTop } from "../../shared/layout.ts";
@@ -352,10 +349,10 @@ function layout(data: HeatmapData, config: HeatmapChartConfig) {
   const rowNames = labels(data.row_names, config.row_names, nRows, "row");
   const colNames = labels(data.col_names, config.col_names, nCols, "column");
   const longest = (names: readonly string[]) => Math.max(0, ...names.map((s) => s.length));
-  const angle = config.category_label_angle ?? CATEGORY_LABEL_ANGLE;
+  const angle = config.category_label_angle ?? HEATMAP_DEFAULTS.category_label_angle;
   const rotate = longest(colNames) > 4 ? angle : 0;
-  const vertical = (config.colorbar_orient ?? "vertical") === "vertical";
-  const showBar = config.show_colorbar ?? true;
+  const vertical = (config.colorbar_orient ?? HEATMAP_DEFAULTS.colorbar_orient) === "vertical";
+  const showBar = config.show_colorbar ?? HEATMAP_DEFAULTS.show_colorbar;
   const set = (side: "top" | "right" | "bottom" | "left", auto: number) => {
     const v = config[`margin_${side}`];
     return typeof v === "number" ? v : auto;
@@ -375,12 +372,14 @@ function layout(data: HeatmapData, config: HeatmapChartConfig) {
   const bottom = set("bottom", labelPx.bottom + (config.xlab ? NAME_ROOM : 0)) + colTrackPx;
   const rows = axisOrder(nRows, data.row_tree, "row");
   const cols = axisOrder(nCols, data.col_tree, "column");
-  const rowDendro = rows.tree !== null && (config.show_row_dendro ?? true);
-  const colDendro = cols.tree !== null && (config.show_col_dendro ?? true);
-  const rowSide = config.dendro_row_side ?? "right";
-  const colSide = config.dendro_col_side ?? "top";
-  const rowWidth = config.dendro_row_width ?? 60;
-  const colHeight = config.dendro_col_height ?? 60;
+  const rowDendro =
+    rows.tree !== null && (config.show_row_dendro ?? HEATMAP_DEFAULTS.show_row_dendro);
+  const colDendro =
+    cols.tree !== null && (config.show_col_dendro ?? HEATMAP_DEFAULTS.show_col_dendro);
+  const rowSide = config.dendro_row_side ?? HEATMAP_DEFAULTS.dendro_row_side;
+  const colSide = config.dendro_col_side ?? HEATMAP_DEFAULTS.dendro_col_side;
+  const rowWidth = config.dendro_row_width ?? HEATMAP_DEFAULTS.dendro_row_width;
+  const colHeight = config.dendro_col_height ?? HEATMAP_DEFAULTS.dendro_col_height;
   const labelsTop = colDendro && colSide === "bottom";
   const hm = {
     left: left + (rowDendro && rowSide === "left" ? rowWidth : 0),
@@ -418,10 +417,12 @@ function layout(data: HeatmapData, config: HeatmapChartConfig) {
  */
 export function heatmapHints(data: HeatmapData, config: HeatmapChartConfig): HeatmapHints {
   const l = layout(data, config);
-  const vertical = (config.colorbar_orient ?? "vertical") === "vertical";
+  const vertical = (config.colorbar_orient ?? HEATMAP_DEFAULTS.colorbar_orient) === "vertical";
   return {
     legendReserveRight:
-      (config.show_colorbar ?? true) && vertical && typeof config.margin_right !== "number"
+      (config.show_colorbar ?? HEATMAP_DEFAULTS.show_colorbar) &&
+      vertical &&
+      typeof config.margin_right !== "number"
         ? SCALE_ROOM
         : 0,
     squareCells: l.square,
@@ -531,8 +532,8 @@ export function buildHeatmapOption(
   appearance: HeatmapAppearance = {},
 ): Record<string, unknown> {
   const l = layout(data, config);
-  const showValues = config.show_values ?? false;
-  const showNotes = config.show_notes ?? false;
+  const showValues = config.show_values ?? HEATMAP_DEFAULTS.show_values;
+  const showNotes = config.show_notes ?? HEATMAP_DEFAULTS.show_notes;
   const notes = data.cell_notes ?? null;
   if (showNotes && (!notes || showValues)) {
     throw new Error(
@@ -642,7 +643,7 @@ export function buildHeatmapOption(
   const series: Record<string, unknown>[] = [];
   const m = l.margins;
   if (l.rowDendro) {
-    const d = dendrogramData(l.rows, config.dendro_uniform ?? false);
+    const d = dendrogramData(l.rows, config.dendro_uniform ?? HEATMAP_DEFAULTS.dendro_uniform);
     const index = grids.length;
     grids.push(
       l.rowSide === "right"
@@ -673,7 +674,7 @@ export function buildHeatmapOption(
     );
   }
   if (l.colDendro) {
-    const d = dendrogramData(l.cols, config.dendro_uniform ?? false);
+    const d = dendrogramData(l.cols, config.dendro_uniform ?? HEATMAP_DEFAULTS.dendro_uniform);
     const index = grids.length;
     grids.push(
       l.colSide === "top"
@@ -758,7 +759,7 @@ export function buildHeatmapOption(
 
   const rowLabels = rowAxis.data;
   const colLabels = colAxis.data;
-  const vertical = (config.colorbar_orient ?? "vertical") === "vertical";
+  const vertical = (config.colorbar_orient ?? HEATMAP_DEFAULTS.colorbar_orient) === "vertical";
   const single = grids.length === 1;
   const scale = {
     type: "continuous",
@@ -766,7 +767,7 @@ export function buildHeatmapOption(
     max: zlim[1],
     precision: digits,
     calculable: true,
-    show: config.show_colorbar ?? true,
+    show: config.show_colorbar ?? HEATMAP_DEFAULTS.show_colorbar,
     orient: vertical ? "vertical" : "horizontal",
     inRange: { color: colormap },
     // A vertical scale's labels sit right of its bar (`align` names the bar's
