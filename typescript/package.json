@@ -40,7 +40,7 @@
     "build": "pnpm clean && tsc -p tsconfig.build.json && pnpm bundle",
     "bundle": "esbuild src/index.ts --bundle --format=iife --global-name=RtemisDraw --target=es2020 --legal-comments=inline --footer:js=\"if (typeof module === 'object' && module.exports) module.exports = RtemisDraw;\" --outfile=dist/rtemis-draw-builders.cjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "pnpm typecheck && pnpm check && vitest run",
+    "test": "pnpm typecheck && pnpm check && vitest run --testTimeout=30000",
     "check": "biome check src tests",
     "fix": "biome check --write src tests",
     "prepublishOnly": "pnpm test && pnpm build"

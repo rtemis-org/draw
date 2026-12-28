@@ -3885,6 +3885,8 @@ var RtemisDraw = (() => {
         });
         series.push({
           type: "heatmap",
+          // ECharts draws every cell again at each render, and fades each new label in.
+          animation: false,
           name: p.name,
           data: marks,
           xAxisIndex: base,
@@ -3934,6 +3936,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
           });
           series.push({
             type: "heatmap",
+            animation: false,
             data: strip,
             xAxisIndex: base + j + 1,
             yAxisIndex: base + j + 1,
@@ -9778,6 +9781,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
           const id = `${PAIRS_COUNTS_ID}${index}`;
           summaries.push({
             type: "heatmap",
+            // ECharts draws every cell again at each render, and fades each new label in.
+            animation: false,
             id,
             name: ALL_ROWS,
             ...axes,
@@ -9971,6 +9976,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   function textSeries(id, axes, at, association) {
     return {
       type: "scatter",
+      // ECharts fades a new label in, which leaves the cell empty at first.
+      animation: false,
       id,
       ...axes,
       symbolSize: 1,

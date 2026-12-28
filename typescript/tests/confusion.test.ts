@@ -124,6 +124,40 @@ describe("buildConfusionOption", () => {
   });
 });
 
+/** A drawn element: a line of text belongs to the text element that animates. */
+interface Drawn {
+  readonly style?: { readonly text?: string };
+  readonly parent: { readonly animators: readonly unknown[] };
+}
+
+describe("the numbers in the cells", () => {
+  it("stand with the cells, at the first draw and after a resize", () => {
+    const echarts = createRequire(import.meta.url)(
+      "../../r/inst/htmlwidgets/lib/echarts/echarts.min.js",
+    );
+    const chart = echarts.init(null, null, {
+      renderer: "svg",
+      ssr: true,
+      width: 700,
+      height: 600,
+    });
+    const option = buildConfusionOption(data, {});
+    // ECharts fades a label in by an animator of its text element.
+    const animators = () =>
+      chart
+        .getZr()
+        .storage.getDisplayList(true)
+        .filter((el: Drawn) => /\d/.test(el.style?.text ?? ""))
+        .map((el: Drawn) => el.parent.animators.length);
+    chart.setOption(option);
+    // Nine counts, four rates for each of three classes, and two overall ones.
+    expect(animators()).toEqual(Array(23).fill(0));
+    chart.resize({ width: 600, height: 500 });
+    expect(animators()).toEqual(Array(23).fill(0));
+    chart.dispose();
+  });
+});
+
 describe("fitConfusion", () => {
   const echarts = loadECharts();
   it.skipIf(!echarts)("fits square cells and aligned strips to the canvas and theme", () => {

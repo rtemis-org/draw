@@ -66,6 +66,8 @@ Each old name still works in this release, with a warning that states the new on
 
 * The labels of `draw_manhattan()` stand at the axis; they stood about 45 pixels below it.
 
+* The numbers of `draw_confusion()` and the names, counts, and correlations of `draw_pairs()` stand in their cells from the first draw. They faded in within a second, and those of `draw_confusion()` again after every resize.
+
 * The tooltip of a scatter chart whose `xlab` or `ylab` is `""` names the value by its column; it wrote no name.
 
 * The labels of the comparisons in `draw_boxplot()` and of the zeitgeber times in `draw_ts()` follow the text size of the theme.

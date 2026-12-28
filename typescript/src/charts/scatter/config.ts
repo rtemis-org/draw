@@ -10,7 +10,13 @@ import { SCATTER_DEFAULTS } from "../../options/defaults.ts";
 import { membersOf } from "../../options/members.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { colormapColors } from "../../shared/colormaps.ts";
-import { type FitCurve, type FitMembers, type FitTarget, fitSeries, valuesWithFits } from "../../shared/fit.ts";
+import {
+  type FitCurve,
+  type FitMembers,
+  type FitTarget,
+  fitSeries,
+  valuesWithFits,
+} from "../../shared/fit.ts";
 import { escapeHtml, formatNumber } from "../../shared/format.ts";
 import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
 import { type AxisNames, axisName, onlyColumn } from "../../shared/labels.ts";

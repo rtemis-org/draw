@@ -326,6 +326,8 @@ export function buildConfusionOption(
       });
       series.push({
         type: "heatmap",
+        // ECharts draws every cell again at each render, and fades each new label in.
+        animation: false,
         name: p.name,
         data: marks,
         xAxisIndex: base,
@@ -374,6 +376,7 @@ export function buildConfusionOption(
         });
         series.push({
           type: "heatmap",
+          animation: false,
           data: strip,
           xAxisIndex: base + j + 1,
           yAxisIndex: base + j + 1,

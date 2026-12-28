@@ -56,6 +56,8 @@ The builders read the new names alone.
 
 * The y axis of the Manhattan view of a significance chart starts at zero, so the labels of the outcomes stand at its line.
 
+* The labels in the cells of a confusion and a pairs chart stand from the first draw. They faded in, and those of heatmap cells again at every resize.
+
 * `fit()` measures the labels of a vertical Sankey diagram in the global text style, where they have no font of their own. No word breaks before its last letter.
 
 * A label of a vertical Sankey diagram, a class name of a confusion chart, and a line of a caption stay whole where they hold a letter outside ASCII, such as "ü" or an en dash, and on a page that measures fonts slowly.

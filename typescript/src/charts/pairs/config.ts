@@ -370,6 +370,8 @@ export function buildPairsOption(
         const id = `${PAIRS_COUNTS_ID}${index}`;
         summaries.push({
           type: "heatmap",
+          // ECharts draws every cell again at each render, and fades each new label in.
+          animation: false,
           id,
           name: ALL_ROWS,
           ...axes,
@@ -640,6 +642,8 @@ function textSeries(
 ): Record<string, unknown> {
   return {
     type: "scatter",
+    // ECharts fades a new label in, which leaves the cell empty at first.
+    animation: false,
     id,
     ...axes,
     symbolSize: 1,
