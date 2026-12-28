@@ -84,7 +84,7 @@ ChartConfig <- new_class(
     title = prop_string(
       NULL,
       nullable = TRUE,
-      description = "Chart title."
+      description = "Chart title. Unset draws none."
     ),
     # Provenance. Absent on an authored config, present on one an interface
     # wrote out -- and a complete `origin` map is what makes "this document is

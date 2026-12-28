@@ -94,7 +94,7 @@ BoxplotConfig <- new_class(
         NULL,
         nullable = TRUE,
         exclusive_min = 0,
-        description = "Gaussian density bandwidth; unset uses bw.nrd0."
+        description = "Gaussian density bandwidth. Unset uses Silverman's rule of thumb."
       ),
       adjust = prop_number(
         1,
@@ -223,37 +223,55 @@ BoxplotConfig <- new_class(
         NULL,
         min_length = 0L,
         nullable = TRUE,
-        description = "X axis label. An empty string draws no label."
+        description = paste(
+          "X axis label. Unset names what the axis measures, and an empty",
+          "string draws no label."
+        )
       ),
       ylab = prop_string(
         NULL,
         min_length = 0L,
         nullable = TRUE,
-        description = "Y axis label. An empty string draws no label."
+        description = paste(
+          "Y axis label. Unset names what the axis measures, and an empty",
+          "string draws no label."
+        )
       ),
       margin_top = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Top margin in pixels."
+        description = paste(
+          "Top margin in pixels. Unset leaves room for the title, labels, and",
+          "legend at that side."
+        )
       ),
       margin_right = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Right margin in pixels."
+        description = paste(
+          "Right margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       ),
       margin_bottom = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Bottom margin in pixels."
+        description = paste(
+          "Bottom margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       ),
       margin_left = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Left margin in pixels."
+        description = paste(
+          "Left margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       )
     )
   )

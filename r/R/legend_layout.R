@@ -39,7 +39,8 @@ legend_properties <- function(position = "top", placement = "outside") {
       description = paste(
         "Entries of the legend in rows (horizontal) or in a column (vertical),",
         "and the direction of a color scale's bar. Unset follows the position:",
-        "vertical at the left or right, horizontal elsewhere."
+        "vertical at the left or right, horizontal elsewhere. The keys of a",
+        "scatter chart follow the position."
       )
     ),
     legend_title = prop_string(

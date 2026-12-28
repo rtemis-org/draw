@@ -324,32 +324,45 @@ Theme <- S7::new_class(
     ),
     font_family = prop_string(
       nullable = TRUE,
-      description = "Font family name or CSS font stack."
+      description = paste(
+        "Font family name or CSS font stack. Unset uses the system's",
+        "interface font."
+      )
     ),
     base_font_size = prop_number(
       12,
       exclusive_min = 0,
       description = "Size in pixels of all text."
     ),
-    title_font_size = theme_size_property("Title size in pixels."),
-    subtitle_font_size = theme_size_property("Subtitle size in pixels."),
-    axis_label_font_size = theme_size_property("Axis label size in pixels."),
-    legend_font_size = theme_size_property("Legend text size in pixels."),
-    tooltip_font_size = theme_size_property("Tooltip text size in pixels."),
+    title_font_size = theme_size_property(
+      "Title size in pixels. Unset is 1.2 times the size of all text."
+    ),
+    subtitle_font_size = theme_size_property(
+      "Subtitle size in pixels. Unset is the size of all text."
+    ),
+    axis_label_font_size = theme_size_property(
+      "Axis label size in pixels. Unset is the size of all text."
+    ),
+    legend_font_size = theme_size_property(
+      "Legend text size in pixels. Unset is the size of all text."
+    ),
+    tooltip_font_size = theme_size_property(
+      "Tooltip text size in pixels. Unset is the size of all text."
+    ),
     colorbar_font_size = theme_size_property(
-      "Color scale label size in pixels."
+      "Color scale label size in pixels. Unset is the size of all text."
     ),
     font_weight = prop_number(
       nullable = TRUE,
       min = 1,
       max = 1000,
-      description = "Weight of all text."
+      description = "Weight of all text. Unset is 400, normal."
     ),
     title_font_weight = prop_number(
       nullable = TRUE,
       min = 1,
       max = 1000,
-      description = "Weight of titles."
+      description = "Weight of titles. Unset is 700, bold."
     ),
     title_position = prop_string(
       "left",
@@ -368,27 +381,41 @@ Theme <- S7::new_class(
     ),
     bg_color = theme_color_property("#ffffff", "Chart background color."),
     fg_color = theme_color_property("rgba(0, 0, 0, 0.7)", "Text color."),
-    title_color = theme_color_property(description = "Title color."),
-    subtitle_color = theme_color_property(description = "Subtitle color."),
-    legend_color = theme_color_property(description = "Legend text color."),
-    axis_color = theme_color_property(description = "Axis line color."),
-    grid_color = theme_color_property(description = "Gridline color."),
+    title_color = theme_color_property(
+      description = "Title color. Unset is the text color."
+    ),
+    subtitle_color = theme_color_property(
+      description = "Subtitle color. Unset is the text color."
+    ),
+    legend_color = theme_color_property(
+      description = "Legend text color. Unset is the text color."
+    ),
+    axis_color = theme_color_property(
+      description = "Axis line color. Unset uses the chart library's default."
+    ),
+    grid_color = theme_color_property(
+      description = "Gridline color. Unset uses the chart library's default."
+    ),
     grid_opacity = prop_number(
       nullable = TRUE,
       min = 0,
       max = 1,
-      description = "Opacity of gridlines."
+      description = "Opacity of gridlines. Unset uses the chart library's default."
     ),
     grid_style = prop_string(
       nullable = TRUE,
       enum = c("solid", "dashed", "dotted"),
-      description = "Dash style of gridlines."
+      description = "Dash style of gridlines. Unset uses the chart library's default."
     ),
-    tooltip_bg = theme_color_property(description = "Tooltip background."),
+    tooltip_bg = theme_color_property(
+      description = "Tooltip background. Unset uses the chart library's default."
+    ),
     tooltip_border_color = theme_color_property(
-      description = "Tooltip border color."
+      description = "Tooltip border color. Unset uses the chart library's default."
     ),
-    tooltip_color = theme_color_property(description = "Tooltip text color."),
+    tooltip_color = theme_color_property(
+      description = "Tooltip text color. Unset is the text color."
+    ),
     negative_color = theme_color_property(
       SIGN_COLORS[["negative"]],
       "Color of negative values."
@@ -404,26 +431,38 @@ Theme <- S7::new_class(
     axis_label_gap = prop_number(
       nullable = TRUE,
       min = 0,
-      description = "Distance from the plot to the tick labels, in em."
+      description = paste(
+        "Distance from the plot to the tick labels, in em of their size.",
+        "Unset is 8 pixels."
+      )
     ),
     axis_name_gap = prop_number(
       nullable = TRUE,
       min = 0,
-      description = "Margin around an axis name, in em."
+      description = paste(
+        "Margin around an axis name, in em of the size of all text. Unset",
+        "uses the chart library's default."
+      )
     ),
     axis_name_location = prop_string(
       nullable = TRUE,
       enum = c("start", "middle", "end"),
-      description = "Where every axis name sits along its axis."
+      description = paste(
+        "Where every axis name sits along its axis. Unset leaves it to each",
+        "chart."
+      )
     ),
     show_axis_lines = prop_boolean(
       nullable = TRUE,
-      description = "Whether axis lines show."
+      description = "Whether axis lines show. Unset follows the type of each axis."
     ),
     legend_item_gap = prop_number(
       nullable = TRUE,
       min = 0,
-      description = "Gap between legend items, in em of the legend font size."
+      description = paste(
+        "Gap between legend items, in em of the legend font size. Unset is 10",
+        "pixels."
+      )
     ),
     a3 = prop_instance(
       A3Theme,

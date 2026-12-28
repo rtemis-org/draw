@@ -272,16 +272,14 @@ fit_properties <- function() {
       nullable = TRUE,
       description = paste(
         "Arguments of the model: degree for polynomial, span for loess, k and",
-        "engine (mgcv, pygam, statsmodels) for gam, the arguments of glm(),",
-        "or those of the rtemis algorithm's setup function. Unset uses the",
-        "model's defaults."
+        "engine (mgcv, pygam, statsmodels) for gam, those of the generalized",
+        "linear model for glm, or the hyperparameters of an rtemis algorithm.",
+        "Unset uses the model's defaults."
       )
     ),
     fit_per_group = prop_boolean(
       TRUE,
-      description = paste(
-        "Fit each series. False fits one curve over every group of a y column."
-      )
+      description = "Fit each series. False fits one curve over every group of a y column."
     ),
     se = prop_boolean(
       TRUE,

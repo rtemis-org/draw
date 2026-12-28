@@ -66,26 +66,89 @@ TimeSeriesConfig <- new_class(
     )],
     list(
       type = prop_chart_type("timeseries"),
-      x2 = prop_string(NULL, nullable = TRUE),
-      zt = prop_string(NULL, nullable = TRUE),
-      shade_bin = prop_string(NULL, nullable = TRUE),
-      show_zt_every = prop_integer(1L, min = 1L),
+      x2 = prop_string(
+        NULL,
+        nullable = TRUE,
+        description = "Time column of the right axis's series. Unset uses x."
+      ),
+      zt = prop_string(
+        NULL,
+        nullable = TRUE,
+        description = paste(
+          "Column of zeitgeber labels, which replace the labels of the time",
+          "axis."
+        )
+      ),
+      shade_bin = prop_string(
+        NULL,
+        nullable = TRUE,
+        description = "Column of zero/one flags. Runs of ones are shaded."
+      ),
+      show_zt_every = prop_integer(
+        1L,
+        min = 1L,
+        description = paste(
+          "Every how many times a zeitgeber label is written. Phase zero",
+          "always is."
+        )
+      ),
       y2 = prop_array(
         prop_string(),
-        nullable = TRUE
+        nullable = TRUE,
+        description = "Value columns on the right axis."
       ),
-      y2lab = prop_string(NULL, nullable = TRUE),
-      window = prop_integer(7L, min = 1L),
+      y2lab = prop_string(
+        NULL,
+        nullable = TRUE,
+        description = paste(
+          "Name of the right axis. Unset uses the name of its column where it",
+          "has one alone."
+        )
+      ),
+      window = prop_integer(
+        7L,
+        min = 1L,
+        description = "Observations per rolling window."
+      ),
       roll_fn = prop_string(
         "none",
-        enum = c("none", "mean", "median", "min", "max", "sum")
+        enum = c("none", "mean", "median", "min", "max", "sum"),
+        description = "Rolling summary. none draws the observations alone."
       ),
-      align = prop_string("center", enum = c("center", "left", "right")),
-      min_obs = prop_integer(NULL, nullable = TRUE, min = 1L),
-      roll_width = prop_number(2, exclusive_min = 0),
-      roll_color = prop_string(NULL, nullable = TRUE),
-      raw_opacity = prop_number(.5, min = 0, max = 1),
-      points = prop_boolean(TRUE)
+      align = prop_string(
+        "center",
+        enum = c("center", "left", "right"),
+        description = "Position of a summary in its window."
+      ),
+      min_obs = prop_integer(
+        NULL,
+        nullable = TRUE,
+        min = 1L,
+        description = paste(
+          "Fewest values present that a window needs. Unset is a majority,",
+          "and the whole window for sum."
+        )
+      ),
+      roll_width = prop_number(
+        2,
+        exclusive_min = 0,
+        description = "Rolling line width in pixels."
+      ),
+      roll_color = prop_string(
+        NULL,
+        nullable = TRUE,
+        description = "Rolling line color. Unset uses the series' color."
+      ),
+      raw_opacity = prop_number(
+        .5,
+        min = 0,
+        max = 1,
+        description = "Opacity of the observations."
+      ),
+      points = prop_boolean(
+        TRUE,
+        description = "Draw the observations as points; false draws lines."
+      )
     )
   ),
   validator = config_validator(

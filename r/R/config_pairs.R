@@ -88,25 +88,37 @@ PairsConfig <- new_class(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Top margin in pixels."
+        description = paste(
+          "Top margin in pixels. Unset leaves room for the title, labels, and",
+          "legend at that side."
+        )
       ),
       margin_right = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Right margin in pixels."
+        description = paste(
+          "Right margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       ),
       margin_bottom = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Bottom margin in pixels."
+        description = paste(
+          "Bottom margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       ),
       margin_left = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Left margin in pixels."
+        description = paste(
+          "Left margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       )
     )
   )

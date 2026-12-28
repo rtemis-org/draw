@@ -57,12 +57,41 @@ Scatter3DConfig <- new_class(
     limit_properties(c("x", "y", "z")),
     list(
       type = prop_chart_type("scatter3d"),
-      x = prop_string(NULL, nullable = TRUE),
-      y = prop_string(NULL, nullable = TRUE),
-      z = prop_string(NULL, nullable = TRUE),
-      group = prop_string(NULL, nullable = TRUE),
-      alpha = prop_number(20, min = -80, max = 80),
-      beta = prop_number(40, min = -180, max = 180),
+      x = prop_string(
+        NULL,
+        nullable = TRUE,
+        description = "Column of x values."
+      ),
+      y = prop_string(
+        NULL,
+        nullable = TRUE,
+        description = "Column of y values."
+      ),
+      z = prop_string(
+        NULL,
+        nullable = TRUE,
+        description = "Column of z values."
+      ),
+      group = prop_string(
+        NULL,
+        nullable = TRUE,
+        description = paste(
+          "Column whose values split the observations into one series per",
+          "group."
+        )
+      ),
+      alpha = prop_number(
+        20,
+        min = -80,
+        max = 80,
+        description = "Camera elevation in degrees."
+      ),
+      beta = prop_number(
+        40,
+        min = -180,
+        max = 180,
+        description = "Camera azimuth in degrees."
+      ),
       projection = prop_string(
         "perspective",
         enum = c("perspective", "orthographic"),
@@ -74,8 +103,18 @@ Scatter3DConfig <- new_class(
         max = 400,
         description = "Perspective camera distance from the center of the 100-unit cube, increased for narrow and portrait layouts."
       ),
-      view_size = prop_number(190, min = 175, max = 400),
-      point_size = prop_number(8, exclusive_min = 0, max = 100),
+      view_size = prop_number(
+        190,
+        min = 175,
+        max = 400,
+        description = "Orthographic viewing extent for the 100-unit cube."
+      ),
+      point_size = prop_number(
+        8,
+        exclusive_min = 0,
+        max = 100,
+        description = "Marker diameter in pixels."
+      ),
       opacity = prop_number(
         NULL,
         min = 0,
@@ -102,12 +141,28 @@ Scatter3DConfig <- new_class(
         max = 100,
         description = "Path width in pixels."
       ),
-      xlab = prop_string(NULL, nullable = TRUE),
-      ylab = prop_string(NULL, nullable = TRUE),
-      zlab = prop_string(NULL, nullable = TRUE),
+      xlab = prop_string(
+        NULL,
+        nullable = TRUE,
+        description = "X axis name. Unset uses the name of the x column."
+      ),
+      ylab = prop_string(
+        NULL,
+        nullable = TRUE,
+        description = "Y axis name. Unset uses the name of the y column."
+      ),
+      zlab = prop_string(
+        NULL,
+        nullable = TRUE,
+        description = "Z axis name. Unset uses the name of the z column."
+      ),
       palette = prop_array(
         prop_string(),
-        nullable = TRUE
+        nullable = TRUE,
+        description = paste(
+          "Group colors, overriding the theme palette. Unset uses the",
+          "theme's."
+        )
       ),
       fit = prop_string(
         NULL,
@@ -121,9 +176,10 @@ Scatter3DConfig <- new_class(
         prop_any(),
         nullable = TRUE,
         description = paste(
-          "Arguments passed to the learner named in fit: to glm() or gam()",
-          "(k sets each smooth's basis dimension), or to the rtemis",
-          "algorithm's setup function. Unset uses the learner's defaults."
+          "Arguments of the model: those of the generalized linear model for",
+          "glm, those of the additive model for gam, where k sets each",
+          "smooth's basis dimension, or the hyperparameters of an rtemis",
+          "algorithm. Unset uses the model's defaults."
         )
       ),
       n_fit = prop_integer(

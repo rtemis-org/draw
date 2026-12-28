@@ -54,9 +54,15 @@ PieConfig <- new_class(
       ),
       label_format = prop_string(
         "name",
-        enum = c("name", "value", "percent", "name_value", "name_percent")
+        enum = c("name", "value", "percent", "name_value", "name_percent"),
+        description = "What the label of a slice holds."
       ),
-      percent_digits = prop_integer(1L, min = 0L, max = 6L),
+      percent_digits = prop_integer(
+        1L,
+        min = 0L,
+        max = 6L,
+        description = "Decimal places of the percents."
+      ),
       show_labels = prop_boolean(
         TRUE,
         description = "Whether each slice carries its label."

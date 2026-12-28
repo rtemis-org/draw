@@ -65,7 +65,7 @@ A3Config <- new_class(
       10L,
       min = 1L,
       nullable = TRUE,
-      description = "Label every nth position; null draws no position labels."
+      description = "Label every nth position. Unset draws no position labels."
     ),
     ptm_placement = prop_string(
       "radial",
@@ -114,32 +114,32 @@ A3Config <- new_class(
     residue_fill = prop_string(
       NULL,
       nullable = TRUE,
-      description = "Residue marker fill."
+      description = "Residue marker fill. Unset uses the theme's."
     ),
     residue_stroke = prop_string(
       NULL,
       nullable = TRUE,
-      description = "Residue marker outline."
+      description = "Residue marker outline. Unset uses the theme's."
     ),
     label_color = prop_string(
       NULL,
       nullable = TRUE,
-      description = "Residue label color."
+      description = "Residue label color. Unset uses the theme's."
     ),
     pos_label_color = prop_string(
       NULL,
       nullable = TRUE,
-      description = "Position label color."
+      description = "Position label color. Unset uses the theme's."
     ),
     variant_color = prop_string(
       NULL,
       nullable = TRUE,
-      description = "Variant marker color."
+      description = "Variant marker color. Unset uses the theme's."
     ),
     disease_variant_color = prop_string(
       NULL,
       nullable = TRUE,
-      description = "Disease-variant marker color."
+      description = "Disease-variant marker color. Unset uses the theme's."
     )
   )
 ) # /rtemis.draw::A3Config

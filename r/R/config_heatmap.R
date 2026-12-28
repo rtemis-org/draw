@@ -82,19 +82,22 @@ HeatmapConfig <- new_class(
       row_names = prop_array(
         prop_string(),
         nullable = TRUE,
-        description = "Row labels overriding the matrix dimnames."
+        description = "Row labels. Unset uses the names of the matrix's rows."
       ),
       col_names = prop_array(
         prop_string(),
         nullable = TRUE,
-        description = "Column labels overriding the matrix dimnames."
+        description = "Column labels. Unset uses the names of the matrix's columns."
       ),
       # -- semantics ---------------------------------------------------------
       triangle = prop_string(
         NULL,
         enum = c("lower", "upper"),
         nullable = TRUE,
-        description = "Show only one triangle, for a symmetric matrix."
+        description = paste(
+          "Show only one triangle of a symmetric matrix. Unset shows every",
+          "cell."
+        )
       ),
       cluster_rows = prop_boolean(
         FALSE,
@@ -115,7 +118,10 @@ HeatmapConfig <- new_class(
       square_cells = prop_boolean(
         NULL,
         nullable = TRUE,
-        description = "Force square cells, sizing the container to match."
+        description = paste(
+          "Force square cells, sizing the container to match. Unset does so",
+          "where the matrix has as many rows as columns."
+        )
       ),
       # -- appearance --------------------------------------------------------
       show_row_dendro = prop_boolean(
@@ -139,7 +145,7 @@ HeatmapConfig <- new_class(
       dendro_color = prop_string(
         NULL,
         nullable = TRUE,
-        description = "Dendrogram line color."
+        description = "Dendrogram line color. Unset uses a neutral gray."
       ),
       dendro_uniform = prop_boolean(
         FALSE,
@@ -172,7 +178,7 @@ HeatmapConfig <- new_class(
         prop_number(),
         nullable = TRUE,
         min_items = 2L,
-        description = "Color-scale limits."
+        description = "Limits of the color scale. Unset spans the values drawn."
       ),
       show_notes = prop_boolean(
         FALSE,
@@ -182,13 +188,19 @@ HeatmapConfig <- new_class(
         NULL,
         min = 1L,
         nullable = TRUE,
-        description = "Number of clusters for row-tree branch coloring."
+        description = paste(
+          "Number of clusters whose branches of the row tree take a color",
+          "each. Unset draws one color."
+        )
       ),
       col_cut = prop_integer(
         NULL,
         min = 1L,
         nullable = TRUE,
-        description = "Number of clusters for column-tree branch coloring."
+        description = paste(
+          "Number of clusters whose branches of the column tree take a color",
+          "each. Unset draws one color."
+        )
       ),
       show_values = prop_boolean(
         FALSE,
@@ -220,25 +232,37 @@ HeatmapConfig <- new_class(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Top margin override in pixels."
+        description = paste(
+          "Top margin in pixels. Unset leaves room for the title, labels, and",
+          "legend at that side."
+        )
       ),
       margin_right = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Right margin override in pixels."
+        description = paste(
+          "Right margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       ),
       margin_bottom = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Bottom margin override in pixels."
+        description = paste(
+          "Bottom margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       ),
       margin_left = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Left margin override in pixels."
+        description = paste(
+          "Left margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       )
     )
   )

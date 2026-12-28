@@ -189,43 +189,75 @@ SignificanceConfig <- new_class(
         exclusive_min = 0,
         description = "Scatter symbol size in pixels."
       ),
-      xlab = prop_string(NULL, nullable = TRUE, description = "X-axis label."),
-      ylab = prop_string(NULL, nullable = TRUE, description = "Y-axis label."),
+      xlab = prop_string(
+        NULL,
+        nullable = TRUE,
+        description = paste(
+          "X axis label. Unset names what the axis measures, and an empty",
+          "string draws no label."
+        )
+      ),
+      ylab = prop_string(
+        NULL,
+        nullable = TRUE,
+        description = paste(
+          "Y axis label. Unset names what the axis measures, and an empty",
+          "string draws no label."
+        )
+      ),
       xlim = prop_array(
         prop_number(),
         nullable = TRUE,
         min_items = 2L,
-        description = "Exactly two increasing finite volcano x-axis limits. Not used by the categorical view."
+        description = paste(
+          "X axis limits of the volcano view, two increasing numbers. Unset",
+          "derives them from the data."
+        )
       ),
       ylim = prop_array(
         prop_number(),
         nullable = TRUE,
         min_items = 2L,
-        description = "Exactly two increasing finite y-axis limits."
+        description = paste(
+          "Y axis limits, two increasing numbers. Unset derives them from the",
+          "data."
+        )
       ),
       margin_top = prop_integer(
         NULL,
         nullable = TRUE,
         min = 0L,
-        description = "Top plot margin in pixels."
+        description = paste(
+          "Top margin in pixels. Unset leaves room for the title, labels, and",
+          "legend at that side."
+        )
       ),
       margin_right = prop_integer(
         NULL,
         nullable = TRUE,
         min = 0L,
-        description = "Right plot margin in pixels."
+        description = paste(
+          "Right margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       ),
       margin_bottom = prop_integer(
         NULL,
         nullable = TRUE,
         min = 0L,
-        description = "Bottom plot margin in pixels."
+        description = paste(
+          "Bottom margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       ),
       margin_left = prop_integer(
         NULL,
         nullable = TRUE,
         min = 0L,
-        description = "Left plot margin in pixels."
+        description = paste(
+          "Left margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       )
     )
   ),

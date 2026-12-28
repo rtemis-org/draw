@@ -75,7 +75,7 @@ NetworkConfig <- new_class(
     threshold = prop_number(
       NULL,
       nullable = TRUE,
-      description = "Drop edges weaker than this."
+      description = "Drop edges weaker than this. Unset keeps every edge."
     ),
     self_loops = prop_boolean(FALSE, description = "Keep self-edges."),
     layout = prop_string(

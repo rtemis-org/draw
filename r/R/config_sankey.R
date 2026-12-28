@@ -74,20 +74,23 @@ SankeyConfig <- new_class(
       NULL,
       enum = c("left", "right", "justify"),
       nullable = TRUE,
-      description = "How nodes are aligned along the flow."
+      description = paste(
+        "How nodes are aligned along the flow. Unset stretches the flow over",
+        "the whole extent."
+      )
     ),
     # -- appearance --------------------------------------------------------
     node_width = prop_number(
       NULL,
       min = 0,
       nullable = TRUE,
-      description = "Node thickness in pixels."
+      description = "Node thickness in pixels. Unset is 20."
     ),
     node_gap = prop_number(
       NULL,
       min = 0,
       nullable = TRUE,
-      description = "Gap between nodes in pixels."
+      description = "Gap between nodes in pixels. Unset is 8."
     ),
     palette = prop_array(
       prop_string(),
@@ -116,25 +119,37 @@ SankeyConfig <- new_class(
       NULL,
       min = 0L,
       nullable = TRUE,
-      description = "Top margin in pixels."
+      description = paste(
+        "Top margin in pixels. Unset leaves room for the title, labels, and",
+        "legend at that side."
+      )
     ),
     margin_right = prop_integer(
       NULL,
       min = 0L,
       nullable = TRUE,
-      description = "Right margin in pixels."
+      description = paste(
+        "Right margin in pixels. Unset leaves room for the title, labels, and",
+        "legend at that side."
+      )
     ),
     margin_bottom = prop_integer(
       NULL,
       min = 0L,
       nullable = TRUE,
-      description = "Bottom margin in pixels."
+      description = paste(
+        "Bottom margin in pixels. Unset leaves room for the title, labels,",
+        "and legend at that side."
+      )
     ),
     margin_left = prop_integer(
       NULL,
       min = 0L,
       nullable = TRUE,
-      description = "Left margin in pixels."
+      description = paste(
+        "Left margin in pixels. Unset leaves room for the title, labels, and",
+        "legend at that side."
+      )
     )
   )
 ) # /rtemis.draw::SankeyConfig

@@ -142,9 +142,7 @@ ScatterConfig <- new_class(
       color = prop_string(
         NULL,
         nullable = TRUE,
-        description = paste(
-          "Numeric column mapped to a continuous color scale. Excludes group."
-        )
+        description = "Numeric column mapped to a continuous color scale. Excludes group."
       ),
       hover = prop_string(
         NULL,
@@ -237,8 +235,8 @@ ScatterConfig <- new_class(
       equal_axes = prop_boolean(
         FALSE,
         description = paste(
-          "Give one data unit the same size in pixels on both axes. Combined",
-          "with `square`, both axes are made to span the same interval."
+          "Give one data unit the same size in pixels on both axes. In a",
+          "square plotting box, both axes span the same interval."
         )
       ),
       pad = prop_number(
@@ -265,37 +263,55 @@ ScatterConfig <- new_class(
         NULL,
         min_length = 0L,
         nullable = TRUE,
-        description = "X axis label. Unset derives it from the data, and an empty string draws no label."
+        description = paste(
+          "X axis label. Unset names what the axis measures, and an empty",
+          "string draws no label."
+        )
       ),
       ylab = prop_string(
         NULL,
         min_length = 0L,
         nullable = TRUE,
-        description = "Y axis label. Unset derives it from the data, and an empty string draws no label."
+        description = paste(
+          "Y axis label. Unset names what the axis measures, and an empty",
+          "string draws no label."
+        )
       ),
       margin_top = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Top margin in pixels."
+        description = paste(
+          "Top margin in pixels. Unset leaves room for the title, labels, and",
+          "legend at that side."
+        )
       ),
       margin_right = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Right margin in pixels."
+        description = paste(
+          "Right margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       ),
       margin_bottom = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Bottom margin in pixels."
+        description = paste(
+          "Bottom margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       ),
       margin_left = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Left margin in pixels."
+        description = paste(
+          "Left margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       )
     )
   ),

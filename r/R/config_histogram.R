@@ -80,7 +80,7 @@ HistogramConfig <- new_class(
         nullable = TRUE,
         enum = c("Sturges", "Scott", "FD", "Freedman-Diaconis"),
         description = paste(
-          "Class-count rule. Null puts the edges at multiples of a round",
+          "Class-count rule. Unset puts the edges at multiples of a round",
           "width, 1, 2, or 5 times a power of ten, in at most 20 bins."
         )
       ),
@@ -152,89 +152,110 @@ HistogramConfig <- new_class(
         NULL,
         min_length = 0L,
         nullable = TRUE,
-        description = "X axis label. Unset derives it from the data, and an empty string draws no label."
+        description = paste(
+          "X axis label. Unset names what the axis measures, and an empty",
+          "string draws no label."
+        )
       ),
       ylab = prop_string(
         NULL,
         min_length = 0L,
         nullable = TRUE,
-        description = "Y axis label. Unset derives it from the data, and an empty string draws no label."
+        description = paste(
+          "Y axis label. Unset names what the axis measures, and an empty",
+          "string draws no label."
+        )
       ),
       margin_top = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Top margin in pixels."
+        description = paste(
+          "Top margin in pixels. Unset leaves room for the title, labels, and",
+          "legend at that side."
+        )
       ),
       margin_right = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Right margin in pixels."
+        description = paste(
+          "Right margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       ),
       margin_bottom = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Bottom margin in pixels."
+        description = paste(
+          "Bottom margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       ),
       margin_left = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Left margin in pixels."
+        description = paste(
+          "Left margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       )
     )
   ),
   validator = config_validator(
-    c(CONFIG_LIMIT_RULES, list(
+    c(
+      CONFIG_LIMIT_RULES,
       list(
-        schema = list(
-          `if` = list(
-            required = list("bin_stat"),
-            properties = list(
-              bin_stat = list(not = list(const = "count"))
+        list(
+          schema = list(
+            `if` = list(
+              required = list("bin_stat"),
+              properties = list(
+                bin_stat = list(not = list(const = "count"))
+              )
+            ),
+            then = list(
+              properties = list(
+                normalization = list(const = "count"),
+                density = list(const = FALSE)
+              )
             )
           ),
-          then = list(
-            properties = list(
-              normalization = list(const = "count"),
-              density = list(const = FALSE)
-            )
-          )
+          message = "Use normalization = 'count' and density = FALSE with non-count bin statistics."
         ),
-        message = "Use normalization = 'count' and density = FALSE with non-count bin statistics."
-      ),
-      list(
-        schema = list(
-          `if` = list(
-            required = list("bar_mode"),
-            properties = list(
-              bar_mode = list(not = list(const = "overlay"))
+        list(
+          schema = list(
+            `if` = list(
+              required = list("bar_mode"),
+              properties = list(
+                bar_mode = list(not = list(const = "overlay"))
+              )
+            ),
+            then = list(
+              properties = list(
+                mode = list(not = list(const = "ridge")),
+                density = list(const = FALSE)
+              )
             )
           ),
-          then = list(
-            properties = list(
-              mode = list(not = list(const = "ridge")),
-              density = list(const = FALSE)
-            )
-          )
+          message = "Use overlay bars with ridgelines or density curves."
         ),
-        message = "Use overlay bars with ridgelines or density curves."
-      ),
-      list(
-        schema = list(
-          not = list(
-            required = list("bins", "bin_edges"),
-            properties = list(
-              bins = list(not = list(type = "null")),
-              bin_edges = list(not = list(type = "null"))
+        list(
+          schema = list(
+            not = list(
+              required = list("bins", "bin_edges"),
+              properties = list(
+                bins = list(not = list(type = "null")),
+                bin_edges = list(not = list(type = "null"))
+              )
             )
-          )
-        ),
-        message = "Supply bins or bin_edges, not both."
+          ),
+          message = "Supply bins or bin_edges, not both."
+        )
       )
-    )),
+    ),
     extra = function(self) {
       edges <- if (
         !is.null(self@bin_edges) &&

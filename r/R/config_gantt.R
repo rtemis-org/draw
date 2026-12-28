@@ -73,7 +73,7 @@ GanttConfig <- new_class(
       border = prop_string(
         NULL,
         nullable = TRUE,
-        description = "Logical column; a true value outlines the bar."
+        description = "Column of true and false values; a true value outlines the bar."
       ),
       # -- semantics ---------------------------------------------------------
       axis_type = prop_string(
@@ -118,7 +118,7 @@ GanttConfig <- new_class(
       xlab = prop_string(
         NULL,
         nullable = TRUE,
-        description = "Time axis label."
+        description = "Time axis label. Unset draws none."
       )
     )
   )
