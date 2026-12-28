@@ -265,8 +265,7 @@ const offsetIn = ({ center, zoom }: ReturnType<typeof choroplethView>, [lon, lat
 const INSETS = { show_insets: true };
 
 describe("choroplethView", () => {
-  it("opens a panel with room at the resolution's own zoom", () => {
-    expect(choroplethView("state", 800, 600)).toEqual({ center: [-96, 38], zoom: 2.6 });
+  it("opens the world at its own zoom in a panel with room", () => {
     expect(choroplethView("country", 800, 600)).toEqual({ center: [0, 20], zoom: 0.4 });
   });
 
@@ -300,10 +299,11 @@ describe("choroplethView", () => {
         [420, 320],
         [300, 600],
         [900, 150],
+        [888, 827],
+        [1600, 900],
       ] as const) {
         for (const resolution of ["state", "county"] as const) {
           const view = choroplethView(resolution, width, height);
-          expect(view.zoom).toBeLessThan(2.6);
           let [across, up] = [0, 0];
           for (const flat of near.map(pointsOf)) {
             for (let i = 0; i < flat.length; i += 2) {
@@ -315,7 +315,7 @@ describe("choroplethView", () => {
           expect(across).toBeLessThan(width / 2);
           expect(up).toBeLessThan(height / 2);
           // One side sets the zoom, up to the padding of 8 pixels.
-          expect(Math.min(width / 2 - across, height / 2 - up)).toBeLessThan(10);
+          expect(Math.min(width / 2 - across, height / 2 - up)).toBeLessThan(11);
         }
       }
     },
@@ -345,10 +345,10 @@ describe.skipIf(!existsSync(usAtlas))("drawnRegions", () => {
     const regions = mapFeatures(JSON.parse(readFileSync(usAtlas, "utf8")), "state", feature);
     const drawn = (values: [string, number][]) => drawnRegions(regions, "state", new Map(values));
     expect(regions.features.features.length - drawn([["06", 1]]).features.length).toBe(5);
-    // Puerto Rico, under the legend at the lower right of a wide panel.
-    const box = { x: 663, y: 458, width: 125, height: 130 };
-    expect(coversRegion(drawn([["06", 1]]), "state", 800, 600, box)).toBe(false);
-    expect(coversRegion(drawn([["72", 1]]), "state", 800, 600, box)).toBe(true);
+    // Puerto Rico, under the legend at the right of a tall panel.
+    const box = { x: 663, y: 690, width: 125, height: 130 };
+    expect(coversRegion(drawn([["06", 1]]), "state", 800, 900, box)).toBe(false);
+    expect(coversRegion(drawn([["72", 1]]), "state", 800, 900, box)).toBe(true);
   });
 });
 

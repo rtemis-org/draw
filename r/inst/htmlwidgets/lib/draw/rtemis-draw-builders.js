@@ -11455,7 +11455,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     return (t[i] + end) / 2;
   }
   var RISK_GAP = 12;
-  var NAME_GAP = 8;
+  var NAME_GAP = 1.5;
   var Y_NAME_GAP = 45;
   var RISK_PAD = 10;
   function buildSurvivalOption(data, config, appearance = {}) {
@@ -11812,7 +11812,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const header = first.name === null ? 0 : lineHeight;
     const start = strips[0]?.data?.[0]?.[0];
     const digits = start === x?.min ? Math.max(...payloads.map((p) => p.labels[0]?.length ?? 0)) : 0;
-    const riskNameGap = NAME_GAP + Math.ceil(digits * 0.6 * fontSize / 2);
+    const riskNameGap = Math.ceil((NAME_GAP + digits * 0.6 / 2) * fontSize);
     strips.forEach((s, i) => {
       s.itemPayload = {
         ...payloads[i],
@@ -12568,7 +12568,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       world = Math.min((width / 2 - VIEW_PADDING) / across, (height / 2 - VIEW_PADDING) / up);
     }
     const fitted = world > 0 ? Math.log2(world / WORLD_SIZE) : zoom;
-    return { center: [x, y], zoom: Math.min(zoom, fitted) };
+    return { center: [x, y], zoom: resolution === "country" ? Math.min(zoom, fitted) : fitted };
   }
   function coversRegion({ features }, resolution, width, height, box) {
     const { center, zoom } = choroplethView(resolution, width, height);

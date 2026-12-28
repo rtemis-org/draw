@@ -194,8 +194,11 @@ export function survivalMedian(curve: Pick<SurvivalCurve, "time" | "survival">):
 // The strip's space: a gap under the time axis name, rows 1.6 times the
 // axis label font, and a pad at the canvas bottom.
 const RISK_GAP = 12;
-/** Gap in pixels between a row's name and its first count. */
-const NAME_GAP = 8;
+/**
+ * Gap between a row's name and its first count, in em of the counts' font: wide
+ * enough that a name that is a number stays apart from the count.
+ */
+const NAME_GAP = 1.5;
 /** The builder's gap between the plot's left edge and the y axis name. */
 const Y_NAME_GAP = 45;
 const RISK_PAD = 10;
@@ -569,7 +572,7 @@ function firstMargin(margin: unknown, fallback: number): number {
  * size, and any `textMargin` above and below it),
  * and the grid's bottom margin holds the axis band and the rows. Where the rows
  * have names, the heading "At risk" takes a row of its own over them, and the
- * names end 8 pixels left of the first counts, whose width is estimated at 0.6
+ * names end 1.5 em left of the first counts, whose width is estimated at 0.6
  * em per character. Without names, the heading is centered where a centered y
  * axis name is: `nameGap` plus half the name's font size left of the plot, the gap at least the builder's 45
  * pixels, since ECharts moves a name with a smaller gap clear of the tick
@@ -646,7 +649,7 @@ export function layoutSurvivalRisk<T extends Record<string, unknown>>(
   // The counts at the plot's left edge are centered on it.
   const start = (strips[0]?.data as number[][] | undefined)?.[0]?.[0];
   const digits = start === x?.min ? Math.max(...payloads.map((p) => p.labels[0]?.length ?? 0)) : 0;
-  const riskNameGap = NAME_GAP + Math.ceil((digits * 0.6 * fontSize) / 2);
+  const riskNameGap = Math.ceil((NAME_GAP + (digits * 0.6) / 2) * fontSize);
   strips.forEach((s, i) => {
     s.itemPayload = {
       ...(payloads[i] as RiskPayload),

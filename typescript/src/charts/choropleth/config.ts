@@ -124,7 +124,7 @@ export interface MapGeometry {
   readonly object: string;
   /** The initial center (longitude, latitude). */
   readonly center: readonly [number, number];
-  /** The initial zoom, the closest at which {@link choroplethView} opens the map. */
+  /** The zoom of a panel without a size, and the closest at which the world opens. */
   readonly zoom: number;
   /** West, south, east, and north of the regions that open in view. */
   readonly bounds: readonly [number, number, number, number];
@@ -161,10 +161,12 @@ const mercator = (latitude: number) =>
   Math.asinh(Math.tan((latitude * Math.PI) / 180)) / (2 * Math.PI);
 
 /**
- * The initial view of a map in a panel of `width` by `height` pixels: the
- * center and the zoom of the resolution, zoomed out where the panel would cut
- * the regions of its bounds. The world is fitted to the width alone, since a
- * view of its whole height would repeat countries beside it.
+ * The initial view of a map in a panel of `width` by `height` pixels, at the
+ * center of the resolution. The contiguous United States, with the insets of
+ * Alaska and Hawaii inside its bounds, fills the panel up to
+ * {@link VIEW_PADDING}. The world opens at its own zoom, or fitted to the width
+ * of a panel that would cut it, since a view of its whole height would repeat
+ * countries beside it.
  */
 export function choroplethView(
   resolution: MapResolution,
@@ -183,7 +185,7 @@ export function choroplethView(
   }
   // A panel without a size, such as one of a hidden tab, takes the initial zoom.
   const fitted = world > 0 ? Math.log2(world / WORLD_SIZE) : zoom;
-  return { center: [x, y], zoom: Math.min(zoom, fitted) };
+  return { center: [x, y], zoom: resolution === "country" ? Math.min(zoom, fitted) : fitted };
 }
 
 /** A rectangle in pixels of a panel. */

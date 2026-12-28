@@ -131,7 +131,7 @@ describe("buildSurvivalOption", () => {
       lineHeight: 19,
       fontSize: 12,
       name: "A",
-      nameGap: 8 + Math.ceil(0.6 * 12),
+      nameGap: Math.ceil((1.5 + 0.6) * 12),
     });
     // The row's name follows its counts, at the plot's left edge.
     expect(rows[0]?.data).toEqual([
