@@ -13850,6 +13850,68 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     });
   }
 
+  // src/charts/radar/fit.ts
+  var LEAST_RADIUS = 16;
+  function widestRadius(ends, from, to) {
+    let radius = Number.POSITIVE_INFINITY;
+    for (const a of ends) {
+      for (const b of ends) {
+        const apart = b.direction - a.direction;
+        if (apart > 1e-9) radius = Math.min(radius, (to - from + a.near - b.far) / apart);
+      }
+    }
+    return radius;
+  }
+  function centerWithin(ends, radius, center, from, to) {
+    const least = Math.max(...ends.map((e) => from - radius * e.direction - e.near));
+    const most = Math.min(...ends.map((e) => to - radius * e.direction - e.far));
+    return least > most ? (least + most) / 2 : Math.min(most, Math.max(least, center));
+  }
+  function resetRadar(chart, { option }) {
+    const { center, radius } = [option.radar].flat()[0] ?? {};
+    const model = chart.getModel().getComponent("radar");
+    if (!model || !center || String(model.get("center")) === String(center)) return;
+    chart.setOption({ radar: { center, radius } });
+  }
+  function fitRadar(chart, room) {
+    const model = chart.getModel().getComponent("radar");
+    const radar = model?.coordinateSystem;
+    if (!radar) return false;
+    const names = paintedExtents(chart.getViewOfComponentModel(model).group, "text");
+    const axes = radar.getIndicatorAxes();
+    if (names.length !== axes.length) return false;
+    const { cx, cy, r } = radar;
+    const ends = axes.map(({ angle }, i) => {
+      const box = names[i];
+      const [x, y] = [Math.cos(angle), -Math.sin(angle)];
+      const span = (start, length, end) => ({
+        near: Math.min(0, start - end),
+        far: Math.max(0, start + length - end)
+      });
+      return {
+        x: { direction: x, ...span(box.x, box.width, cx + r * x) },
+        y: { direction: y, ...span(box.y, box.height, cy + r * y) }
+      };
+    });
+    const [across, down] = [ends.map((end) => end.x), ends.map((end) => end.y)];
+    const radius = Math.max(
+      Math.min(LEAST_RADIUS, r),
+      Math.min(
+        r,
+        widestRadius(across, room.left, room.right),
+        widestRadius(down, room.top, room.bottom)
+      )
+    );
+    const center = [
+      centerWithin(across, radius, cx, room.left, room.right),
+      centerWithin(down, radius, cy, room.top, room.bottom)
+    ];
+    const moves = [radius - r, center[0] - cx, center[1] - cy];
+    if (moves.every((by) => Math.abs(by) < 0.5)) return false;
+    chart.setOption({ radar: { center, radius } });
+    return true;
+  }
+
   // src/layout/wrap.ts
   function wrapWords(text, measure, maxWidth) {
     const lines = [];
@@ -14458,20 +14520,37 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       }
       if (Object.keys(update).length > 0) chart.setOption(update);
     };
+    const above = () => [
+      top === null ? null : boxOf("title"),
+      ...isAbove ? [boxOf("legend"), graphicBox(chart, LEGEND_TITLE_ID)] : []
+    ].filter((box) => box !== null);
     return {
       reset: () => move(top, isAbove && !isPlaced ? authored?.top : null),
+      room: () => {
+        const [width, height] = [chart.getWidth(), chart.getHeight()];
+        const room = {
+          left: CAPTION_MARGIN,
+          right: width - CAPTION_MARGIN,
+          top: Math.max(CAPTION_MARGIN, ...above().map((box) => bottomOf(box) + HEADER_GAP)),
+          bottom: height - CAPTION_MARGIN
+        };
+        const beside = unionOf([boxOf("legend"), graphicBox(chart, LEGEND_TITLE_ID)]);
+        const position = isPlaced ? String(members?.position) : "bottom";
+        const isOutside = isPlaced ? members?.placement === "outside" : typeof authored?.bottom === "number";
+        if (!beside || !isOutside || isAbove) return room;
+        if (position.startsWith("bottom")) room.bottom = beside.y - HEADER_GAP;
+        if (position === "left") room.left = beside.x + beside.width + HEADER_GAP;
+        if (position === "right") room.right = beside.x - HEADER_GAP;
+        return room;
+      },
       drop: () => {
         const legend = isAbove ? boxOf("legend") : null;
-        const boxes = [
-          top === null ? null : boxOf("title"),
-          legend,
-          legend ? graphicBox(chart, LEGEND_TITLE_ID) : null
-        ].filter((box) => box !== null);
+        const boxes = above();
         if (boxes.length === 0) return;
         const by = contentTop(chart) - HEADER_GAP - Math.max(...boxes.map(bottomOf));
         if (!(by > TOLERANCE) || !Number.isFinite(by)) return;
-        const above = legend ? component("legend").get("top") : null;
-        move(top === null ? null : top + by, typeof above === "number" ? above + by : null, by);
+        const at = legend ? component("legend").get("top") : null;
+        move(top === null ? null : top + by, typeof at === "number" ? at + by : null, by);
       }
     };
   }
@@ -15066,13 +15145,22 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const context = legendPlace(chart) ? withoutPosition(chart, given) : given;
     const isBox = !hasPlotEdges(chart, context.type) && !OWN_LAYOUT.has(context.type ?? "") && !context.option.grid3D && typeof chart.getViewOfSeriesModel === "function";
     const header = isBox ? boxHeader(chart, context) : null;
+    const isRadar = isBox && context.type === "radar";
+    if (isRadar) resetRadar(chart, context);
     header?.reset();
     const { height } = holdSeries(chart, () => layOut(echarts, chart, context));
     if (!hasPlotEdges(chart, context.type)) {
-      titleAndLegend(echarts, chart, context, false);
-      if (isTitleMet(chart, context)) {
-        holdSeries(chart, () => layOut(echarts, chart, context));
+      const placeHeader = () => {
         titleAndLegend(echarts, chart, context, false);
+        if (isTitleMet(chart, context)) {
+          holdSeries(chart, () => layOut(echarts, chart, context));
+          titleAndLegend(echarts, chart, context, false);
+        }
+      };
+      placeHeader();
+      for (let pass = 0; isRadar && header && pass < MAX_PASSES; pass++) {
+        if (!fitRadar(chart, header.room())) break;
+        placeHeader();
       }
       header?.drop();
     }

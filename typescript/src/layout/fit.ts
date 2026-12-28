@@ -13,6 +13,7 @@ import { fitBinTicks } from "../charts/histogram/fit.ts";
 import type { AspectHint } from "../charts/line/config.ts";
 import { fitPairs } from "../charts/pairs/fit.ts";
 import { fitPieLabels } from "../charts/pie/fit.ts";
+import { fitRadar, resetRadar } from "../charts/radar/fit.ts";
 import { fitSankey } from "../charts/sankey/fit.ts";
 import { fitRiskNames, fitSurvivalLabels } from "../charts/survival/fit.ts";
 import { HEADER_GAP } from "../shared/layout.ts";
@@ -140,7 +141,9 @@ const OWN_HEADER = new Set(["gantt"]);
  * middle of the plotting area (`fitTitle()`), and the plot the top margin of its
  * header (`fitHeader()`). Call after `setOption` and after a
  * resize, outside ECharts' own render pass. Without members, an A3 diagram's
- * hints run the A3 fit and nothing else.
+ * hints run the A3 fit and nothing else. A radar takes the largest radius at
+ * which the names of its indicators clear the title, the legend, and the edges
+ * of the surface (`fitRadar()`).
  */
 export function fit(echarts: FitECharts, chart: FitChart, given: FitContext): FitResult {
   const context = legendPlace(chart) ? withoutPosition(chart, given) : given;
@@ -150,14 +153,24 @@ export function fit(echarts: FitECharts, chart: FitChart, given: FitContext): Fi
     !context.option.grid3D &&
     typeof (chart as { getViewOfSeriesModel?: unknown }).getViewOfSeriesModel === "function";
   const header = isBox ? boxHeader(chart, context) : null;
+  const isRadar = isBox && context.type === "radar";
+  if (isRadar) resetRadar(chart, context);
   header?.reset();
   const { height } = holdSeries(chart, () => layOut(echarts, chart, context));
   if (!hasPlotEdges(chart, context.type)) {
-    titleAndLegend(echarts, chart, context, false);
-    // The layout placed a legend of the members by a title at the edge of the surface.
-    if (isTitleMet(chart, context)) {
-      holdSeries(chart, () => layOut(echarts, chart, context));
+    const placeHeader = () => {
       titleAndLegend(echarts, chart, context, false);
+      // The layout placed a legend of the members by a title at the edge of the surface.
+      if (isTitleMet(chart, context)) {
+        holdSeries(chart, () => layOut(echarts, chart, context));
+        titleAndLegend(echarts, chart, context, false);
+      }
+    };
+    placeHeader();
+    // The title begins at the names of a radar, which move with its radius.
+    for (let pass = 0; isRadar && header && pass < MAX_PASSES; pass++) {
+      if (!fitRadar(chart, header.room())) break;
+      placeHeader();
     }
     header?.drop();
   }

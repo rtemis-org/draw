@@ -6,7 +6,8 @@
  * inside the plot or at its left or right takes no part in it. A legend below
  * the plot stands as far under the names of the axes.
  */
-import { CAPTION_ID } from "../shared/caption.ts";
+import type { Room } from "../charts/radar/fit.ts";
+import { CAPTION_ID, CAPTION_MARGIN } from "../shared/caption.ts";
 import {
   DEFAULT_MARGIN,
   endMargin,
@@ -22,7 +23,7 @@ import type { EChartsInstance, LooseOption } from "./instance.ts";
 import { COLOR_KEY_TITLE_ID, hasKeys, keyPlacement, SIZE_KEY_ID } from "./keys.ts";
 import { LEGEND_SHARE, LEGEND_TITLE_ID } from "./legend.ts";
 import { type LayoutRect, paintedExtent, paintedExtents } from "./measure.ts";
-import { graphicBox, legendPlace, titlePlace } from "./place.ts";
+import { graphicBox, legendPlace, titlePlace, unionOf } from "./place.ts";
 import { contentTop } from "./title.ts";
 
 /** What a host's user sets of the header, beside the title and the legend members. */
@@ -153,12 +154,13 @@ function titleTop(chart: EChartsInstance, option: LooseOption): number | null {
  * The header of a chart without a plotting area, such as a pie, a radar, or a
  * treemap: `reset()` takes the title back to the place of the built option before
  * a layout, and `drop()` moves the title and a legend at the top down to
- * {@link HEADER_GAP} pixels above what the chart draws.
+ * {@link HEADER_GAP} pixels above what the chart draws. `room()` is the part of
+ * the surface that the title and a legend outside the chart leave.
  */
 export function boxHeader(
   chart: EChartsInstance,
   { option, members }: Pick<FitContext, "option" | "members">,
-): { reset(): void; drop(): void } {
+): { reset(): void; drop(): void; room(): Room } {
   const top = titleTop(chart, option);
   const [authored] = list(option.legend);
   const isPlaced = members?.position != null;
@@ -184,20 +186,41 @@ export function boxHeader(
     }
     if (Object.keys(update).length > 0) chart.setOption(update);
   };
+  /** The title, and the legend with its title where it stands above the chart. */
+  const above = () =>
+    [
+      top === null ? null : boxOf("title"),
+      ...(isAbove ? [boxOf("legend"), graphicBox(chart, LEGEND_TITLE_ID)] : []),
+    ].filter((box) => box !== null);
   return {
     reset: () => move(top, isAbove && !isPlaced ? authored?.top : null),
+    room: () => {
+      const [width, height] = [chart.getWidth(), chart.getHeight()];
+      const room = {
+        left: CAPTION_MARGIN,
+        right: width - CAPTION_MARGIN,
+        top: Math.max(CAPTION_MARGIN, ...above().map((box) => bottomOf(box) + HEADER_GAP)),
+        bottom: height - CAPTION_MARGIN,
+      };
+      const beside = unionOf([boxOf("legend"), graphicBox(chart, LEGEND_TITLE_ID)]);
+      const position = isPlaced ? String(members?.position) : "bottom";
+      const isOutside = isPlaced
+        ? members?.placement === "outside"
+        : typeof authored?.bottom === "number";
+      if (!beside || !isOutside || isAbove) return room;
+      if (position.startsWith("bottom")) room.bottom = beside.y - HEADER_GAP;
+      if (position === "left") room.left = beside.x + beside.width + HEADER_GAP;
+      if (position === "right") room.right = beside.x - HEADER_GAP;
+      return room;
+    },
     drop: () => {
       const legend = isAbove ? boxOf("legend") : null;
-      const boxes = [
-        top === null ? null : boxOf("title"),
-        legend,
-        legend ? graphicBox(chart, LEGEND_TITLE_ID) : null,
-      ].filter((box) => box !== null);
+      const boxes = above();
       if (boxes.length === 0) return;
       const by = contentTop(chart) - HEADER_GAP - Math.max(...boxes.map(bottomOf));
       if (!(by > TOLERANCE) || !Number.isFinite(by)) return;
-      const above = legend ? component("legend").get("top") : null;
-      move(top === null ? null : top + by, typeof above === "number" ? above + by : null, by);
+      const at = legend ? component("legend").get("top") : null;
+      move(top === null ? null : top + by, typeof at === "number" ? at + by : null, by);
     },
   };
 }
