@@ -652,6 +652,14 @@
       "rtemis-draw-builders.js"
     ],
     "md5": [
+      "b34aeece91c197cdeab56d759459ffaf"
+    ]
+  },
+  "rtemis-draw-builders-0.16.0": {
+    "scripts": [
+      "rtemis-draw-builders.js"
+    ],
+    "md5": [
       "ff8590dba00c8db29d3dbe0b414934d0"
     ]
   },
