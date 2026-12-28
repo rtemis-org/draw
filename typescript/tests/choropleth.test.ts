@@ -17,6 +17,8 @@ import {
   type MapFeature,
   type MapModel,
   mapFeatures,
+  mapInsetLayers,
+  mapInsets,
 } from "../src/charts/choropleth/config.ts";
 import { type MapResolution, normalizeLocation } from "../src/charts/choropleth/locations.ts";
 
@@ -303,9 +305,12 @@ describe("choroplethView", () => {
         [1600, 900],
       ] as const) {
         for (const resolution of ["state", "county"] as const) {
-          const view = choroplethView(resolution, width, height);
+          const view = choroplethView(resolution, width, height, INSETS);
           let [across, up] = [0, 0];
-          for (const flat of near.map(pointsOf)) {
+          const frames = mapInsets(resolution, INSETS).features.map(
+            ({ geometry }) => geometry.coordinates.flat() as number[],
+          );
+          for (const flat of [...near.map(pointsOf), ...frames]) {
             for (let i = 0; i < flat.length; i += 2) {
               const [x, y] = offsetIn(view, flat.slice(i, i + 2));
               across = Math.max(across, Math.abs(x));
@@ -329,6 +334,53 @@ const boxOf = ({ geometry }: MapFeature) => {
   return [Math.min(...lon), Math.min(...lat), Math.max(...lon), Math.max(...lat)] as const;
 };
 
+/** The points of a region. */
+const pointsIn = ({ geometry }: MapFeature) => {
+  const flat = (geometry as { coordinates: unknown[] }).coordinates.flat(3) as number[];
+  return flat.flatMap((lon, i) => (i % 2 === 0 ? [[lon, flat[i + 1] as number]] : []));
+};
+
+/** The closed lines of a map's insets: Alaska's, then Hawaii's. */
+const framesOf = (resolution: "state" | "county") =>
+  mapInsets(resolution, INSETS)
+    .features.filter((f) => f.geometry.type === "LineString")
+    .map((f) => f.geometry.coordinates as unknown as number[][]);
+
+/** A latitude in radians of the plane of the map. */
+const upward = (lat: number) => Math.asinh(Math.tan((lat * Math.PI) / 180));
+
+/** Whether a point lies in a closed line whose sides are straight on the map. */
+const isInside = ([x, lat]: number[], frame: number[][]) => {
+  const y = upward(lat as number);
+  let inside = false;
+  frame.slice(1).forEach(([x1, lat1], i) => {
+    const [x0, lat0] = frame[i] as [number, number];
+    const [y0, y1] = [upward(lat0), upward(lat1 as number)];
+    if (y0 > y === y1 > y) return;
+    const crossing = x0 + ((y - y0) / (y1 - y0)) * ((x1 as number) - x0);
+    if ((x as number) < crossing) inside = !inside;
+  });
+  return inside;
+};
+
+/** The area of a ring whose points `up` places by their latitude, longitudes counted west of 180°. */
+const ringArea = (ring: number[][], up: (lat: number) => number) => {
+  const plane = ring.map(([lon, lat]) => {
+    const west = (lon as number) > 0 ? (lon as number) - 360 : (lon as number);
+    return [(west * Math.PI) / 180, up(lat as number)] as const;
+  });
+  let twice = 0;
+  plane.slice(1).forEach(([x1, y1], i) => {
+    const [x0, y0] = plane[i] as readonly [number, number];
+    twice += (x1 - x0) * (y0 + y1);
+  });
+  return Math.abs(twice) / 2;
+};
+/** The area of a ring on the map, in squares of its equator's radius. */
+const mapArea = (ring: number[][]) => ringArea(ring, upward);
+/** The area of a ring on the ground, in squares of the Earth's radius. */
+const groundArea = (ring: number[][]) => ringArea(ring, (lat) => Math.sin((lat * Math.PI) / 180));
+
 describe.skipIf(!existsSync(usAtlas))("coversRegion", () => {
   it("finds Florida under the legend of a narrow panel, and no state under that of a wide one", () => {
     const topology = JSON.parse(readFileSync(usAtlas, "utf8"));
@@ -337,6 +389,19 @@ describe.skipIf(!existsSync(usAtlas))("coversRegion", () => {
       coversRegion(features, "state", width, height, { x, y, width: 125, height: 130 });
     expect(covers(420, 320, 283, 178)).toBe(true);
     expect(covers(720, 420, 583, 278)).toBe(false);
+  });
+
+  it("finds the frame of an inset under a legend that covers no state", () => {
+    const topology = JSON.parse(readFileSync(usAtlas, "utf8"));
+    const features = mapFeatures(topology, "state", feature, INSETS).features;
+    // The corner that Alaska leaves empty, by its place in the panel.
+    const view = choroplethView("state", 900, 500, INSETS);
+    const [x, y] = offsetIn(view, [-124.5, 27]);
+    const box = { x: 450 + x, y: 250 + y, width: 20, height: 20 };
+    expect(coversRegion(features, "state", 900, 500, box, INSETS)).toBe(true);
+    expect(coversRegion(features, "state", 900, 500, { ...box, x: 700, y: 440 }, INSETS)).toBe(
+      false,
+    );
   });
 });
 
@@ -353,34 +418,78 @@ describe.skipIf(!existsSync(usAtlas))("drawnRegions", () => {
 });
 
 describe.skipIf(!existsSync(usAtlas))("mapFeatures", () => {
-  it("draws Alaska and Hawaii as insets that cover no other state", () => {
+  it("draws Alaska and Hawaii inside their frames, clear of each other and of every state", () => {
     const topology = JSON.parse(readFileSync(usAtlas, "utf8"));
     for (const resolution of ["state", "county"] as const) {
       const { features } = mapFeatures(topology, resolution, feature, INSETS).features;
-      const isInset = (f: MapFeature) => /^(02|15)/.test(f.properties.joinId);
-      const insets = features.filter(isInset);
-      expect(insets).toHaveLength(resolution === "state" ? 2 : 34);
-      for (const [west, south, east, north] of insets.map(boxOf)) {
-        expect(west).toBeGreaterThan(-124.8);
-        expect(south).toBeGreaterThan(24.5);
-        expect(east).toBeLessThan(-107.5);
-        expect(north).toBeLessThan(31.5);
-      }
-      const points = features
-        .filter((f) => !isInset(f))
-        .flatMap((f) => (f.geometry as { coordinates: unknown[] }).coordinates.flat(3) as number[]);
-      const covered = points.some(
-        (lon, i) => i % 2 === 0 && lon < -107.5 && lon > -124.8 && (points[i + 1] as number) < 31.3,
-      );
-      expect(covered).toBe(false);
+      const frames = framesOf(resolution);
+      expect(frames).toHaveLength(2);
+      const idOf = (f: MapFeature) => f.properties.joinId.slice(0, 2);
+      ["02", "15"].forEach((state, i) => {
+        const parts = features.filter((f) => idOf(f) === state);
+        expect(parts.length > 1).toBe(resolution === "county");
+        const inside = parts.flatMap(pointsIn).every((p) => isInside(p, frames[i] as number[][]));
+        expect(inside).toBe(true);
+      });
+      const others = features
+        .filter((f) => !["02", "15", "60", "66", "69", "72", "78"].includes(idOf(f)))
+        .flatMap(pointsIn);
+      expect(others.some((p) => frames.some((frame) => isInside(p, frame)))).toBe(false);
+      const [alaska, hawaii] = frames as [number[][], number[][]];
+      expect(hawaii.some((p) => isInside(p, alaska))).toBe(false);
     }
-    // Each keeps its shape: Hawaii at its size, and Alaska with the Aleutian
-    // Islands beyond the antimeridian at its western end.
-    const [alaska, hawaii] = mapFeatures(topology, "state", feature, INSETS)
-      .features.features.filter((f) => /^(02|15)$/.test(f.properties.joinId))
-      .map(boxOf);
-    expect((hawaii?.[2] ?? 0) - (hawaii?.[0] ?? 0)).toBeCloseTo(5.4, 1);
-    expect((alaska?.[2] ?? 0) - (alaska?.[0] ?? 0)).toBeCloseTo(0.17 * 57.5, 1);
+  });
+
+  it("draws each inset at the share of the map's scale that its frame states", () => {
+    const topology = JSON.parse(readFileSync(usAtlas, "utf8"));
+    const areaOf = (id: string, area: (ring: number[][]) => number, config = {}) => {
+      const { features } = mapFeatures(topology, "state", feature, config).features;
+      const { geometry } = features.find((f) => f.properties.joinId === id) as MapFeature;
+      const { coordinates } = geometry as { coordinates: number[][][][] };
+      return coordinates.reduce(
+        (sum, [outer, ...holes]) =>
+          sum +
+          area(outer as number[][]) -
+          holes.reduce((holed, hole) => holed + area(hole as number[][]), 0),
+        0,
+      );
+    };
+    const labels = mapInsets("state", INSETS).features.flatMap((f) => f.properties.label ?? []);
+    expect(labels).toEqual(["Alaska\n1/2 scale", "Hawaii"]);
+    ["02", "15"].forEach((id, i) => {
+      const [, share = 1] = /1\/(\d+) scale/.exec(labels[i] as string)?.map(Number) ?? [];
+      // A length at 38° N is drawn 1 / cos(38°) times as long as at the equator.
+      const drawn = areaOf(id, mapArea, INSETS) * Math.cos((38 * Math.PI) / 180) ** 2;
+      expect(Math.sqrt(drawn / areaOf(id, groundArea)) * share).toBeCloseTo(1, 2);
+    });
+  });
+
+  it("has no inset without the member, nor in a map of the world", () => {
+    expect(mapInsets("state").features).toEqual([]);
+    expect(mapInsets("country", INSETS).features).toEqual([]);
+    for (const resolution of ["state", "country"] as const) {
+      expect(choroplethView(resolution, 700, 400, { show_insets: false })).toEqual(
+        choroplethView(resolution, 700, 400),
+      );
+    }
+    expect(choroplethView("country", 700, 400, INSETS)).toEqual(
+      choroplethView("country", 700, 400),
+    );
+  });
+
+  it("names the insets in the fonts and the colors of the theme", () => {
+    const theme = {
+      background: "#ffffff",
+      foreground: "#1a1a1a",
+      font_family: "Inter, sans-serif",
+    };
+    const [frame, label] = mapInsetLayers("insets", theme);
+    expect(frame).toMatchObject({ type: "line", paint: { "line-color": "#1a1a1a" } });
+    expect(label).toMatchObject({
+      type: "symbol",
+      layout: { "text-font": ["Inter", "sans-serif"] },
+      paint: { "text-color": "#1a1a1a", "text-halo-color": "#ffffff" },
+    });
   });
 
   it("leaves Alaska and Hawaii at their places by default", () => {

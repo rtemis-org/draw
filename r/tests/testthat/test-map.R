@@ -388,3 +388,28 @@ test_that("a map opens inside its panel and stays where the reader moves it", {
   expect_null(attr(output, "status"), info = paste(output, collapse = "\n"))
   expect_match(paste(output, collapse = "\n"), "Map view checks passed")
 })
+
+test_that("an exported map draws the frames of the insets with their names and scale", {
+  skip_if_no_node()
+  path <- tempfile(fileext = ".svg")
+  on.exit(unlink(path), add = TRUE)
+  states <- data.frame(st = c("AK", "HI", "CA"), v = 1:3)
+  export <- function(show_insets) {
+    w <- suppressMessages(draw_choropleth(
+      states,
+      location = "st",
+      value = "v",
+      resolution = "state",
+      show_insets = show_insets
+    ))
+    save_drawing(w, path, width = 800, height = 500)
+    paste(readLines(path, warn = FALSE), collapse = "")
+  }
+  svg <- export(TRUE)
+  expect_length(gregexpr('data-inset="frame"', svg, fixed = TRUE)[[1L]], 2L)
+  for (text in c(">Alaska<", ">1/2 scale<", ">Hawaii<")) {
+    expect_match(svg, text, fixed = TRUE)
+  }
+  expect_false(grepl("NaN", svg, fixed = TRUE))
+  expect_false(grepl("data-inset", export(FALSE), fixed = TRUE))
+})

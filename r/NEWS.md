@@ -164,7 +164,7 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * The legend of a map stands in a row above or below the map where it would cover a region in its corner, as it covered Florida in a panel narrower than about 560 pixels. A legend in a corner at the top stands under the title. Its bounds separate thousands with a comma, as the axes of other charts do. A map of the United States draws a territory, such as Puerto Rico, where it has a value.
 
-* `show_insets = TRUE` of `draw_choropleth()`, `draw_map()`, and `setup_ChoroplethConfig()` draws Alaska, reduced in size, and Hawaii as insets at the lower left of a map of the United States, in the browser and in an exported file. By default each stands at its own place, outside the view on which the map opens.
+* `show_insets = TRUE` of `draw_choropleth()`, `draw_map()`, and `setup_ChoroplethConfig()` draws Alaska and Hawaii as insets below the other states of a map of the United States, in the browser and in an exported file. Each stands in a frame with its name: Hawaii at the scale of the map, and Alaska at half of it, which its frame states. By default each stands at its own place, outside the view on which the map opens.
 
 * The labels of the medians and the landmarks of a survival chart have an outline in the color of the background, so they are legible where a curve crosses them.
 

@@ -58,8 +58,11 @@ export interface ChoroplethChartConfig {
   /** Outline width in pixels. Default 0.2. */
   readonly outline_width?: number;
   /**
-   * Draw Alaska, reduced in size, and Hawaii as insets at the lower left of a
-   * map of states or counties, and not at their own places. Default `false`.
+   * Draw Alaska and Hawaii as insets below the other states of a map of states
+   * or counties, and not at their own places. Each stands in a frame that names
+   * it, in an equal-area projection of its own. Lengths on the ground are drawn
+   * at the scale of the map at 38° N in Hawaii, and at half of it in Alaska,
+   * whose frame says "1/2 scale". Default `false`.
    */
   readonly show_insets?: boolean;
   /** Draw the legend. Default `true`. */
@@ -130,8 +133,7 @@ export interface MapGeometry {
   readonly bounds: readonly [number, number, number, number];
 }
 
-// The bounds are those of the contiguous United States, within which the
-// insets of Alaska and Hawaii lie as well (`US_INSETS`).
+// The bounds are those of the contiguous United States.
 const UNITED_STATES = {
   center: [-96, 38],
   zoom: 2.6,
@@ -160,11 +162,17 @@ const VIEW_PADDING = 8;
 const mercator = (latitude: number) =>
   Math.asinh(Math.tan((latitude * Math.PI) / 180)) / (2 * Math.PI);
 
+/** A share of the world's width north of the equator as a latitude, {@link mercator} inverted. */
+const latitudeOf = (share: number) => (Math.atan(Math.sinh(2 * Math.PI * share)) * 180) / Math.PI;
+
+/** The member of the config that moves Alaska and Hawaii into insets. */
+type InsetMember = Pick<ChoroplethChartConfig, "show_insets">;
+
 /**
  * The initial view of a map in a panel of `width` by `height` pixels, at the
  * center of the resolution. The contiguous United States, with the insets of
- * Alaska and Hawaii inside its bounds, fills the panel up to
- * {@link VIEW_PADDING}. The world opens at its own zoom, or fitted to the width
+ * Alaska and Hawaii below it where `show_insets` draws them, fills the panel up
+ * to {@link VIEW_PADDING}. The world opens at its own zoom, or fitted to the width
  * of a panel that would cut it, since a view of its whole height would repeat
  * countries beside it.
  */
@@ -172,13 +180,18 @@ export function choroplethView(
   resolution: MapResolution,
   width: number,
   height: number,
+  config: InsetMember = {},
 ): { center: [number, number]; zoom: number } {
   const { center, zoom, bounds } = CHOROPLETH_GEOMETRY[resolution];
-  const [x, y] = center;
+  let [x, y] = center;
   // The largest world, in pixels, that leaves the regions in the panel.
   let world = width;
   if (resolution !== "country") {
-    const [west, south, east, north] = bounds;
+    let [west, south, east, north] = bounds;
+    if (insetsOf(resolution, config).length > 0) {
+      south = INSETS_SOUTH;
+      y = latitudeOf((mercator(north) + mercator(south)) / 2);
+    }
     const across = Math.max(x - west, east - x) / 360;
     const up = Math.max(mercator(north) - mercator(y), mercator(y) - mercator(south));
     world = Math.min((width / 2 - VIEW_PADDING) / across, (height / 2 - VIEW_PADDING) / up);
@@ -200,8 +213,8 @@ export interface PanelBox {
  * Whether `box`, such as that of a legend, covers a region of a map as it
  * opens in a panel of `width` by `height` pixels ({@link choroplethView}). A
  * region counts by the points of its boundary, which lie closer together than
- * the sides of a legend. Antarctica, south of the bounds of the world, does not
- * count.
+ * the sides of a legend, and the inset of a state by its frame. Antarctica,
+ * south of the bounds of the world, does not count.
  */
 export function coversRegion(
   { features }: MapFeatures["features"],
@@ -209,53 +222,236 @@ export function coversRegion(
   width: number,
   height: number,
   box: PanelBox,
+  config: InsetMember = {},
 ): boolean {
-  const { center, zoom } = choroplethView(resolution, width, height);
+  const { center, zoom } = choroplethView(resolution, width, height, config);
   const south = resolution === "country" ? CHOROPLETH_GEOMETRY.country.bounds[1] : -90;
   // MapLibre fills the height of a panel with the world.
   const world = Math.max(WORLD_SIZE * 2 ** zoom, height);
+  /** The pixels of a place right of and below the corner of the box. */
+  const inBox = ([lon, lat]: readonly [number, number]) =>
+    [
+      width / 2 + ((lon - center[0]) / 360) * world - box.x,
+      height / 2 + (mercator(center[1]) - mercator(lat)) * world - box.y,
+    ] as const;
   const covers = (coordinates: unknown[]): boolean => {
     if (typeof coordinates[0] !== "number") return (coordinates as unknown[][]).some(covers);
-    const [lon, lat] = coordinates as [number, number];
-    if (lat < south) return false;
-    const x = width / 2 + ((lon - center[0]) / 360) * world - box.x;
-    const y = height / 2 + (mercator(center[1]) - mercator(lat)) * world - box.y;
+    const place = coordinates as [number, number];
+    if (place[1] < south) return false;
+    const [x, y] = inBox(place);
     return x > 0 && x < box.width && y > 0 && y < box.height;
   };
+  const coversFrame = ({ frame }: Inset) => {
+    const corners = frame.map(inBox);
+    const [xs, ys] = [corners.map(([x]) => x), corners.map(([, y]) => y)];
+    return (
+      Math.max(...xs) > 0 &&
+      Math.min(...xs) < box.width &&
+      Math.max(...ys) > 0 &&
+      Math.min(...ys) < box.height
+    );
+  };
+  if (insetsOf(resolution, config).some(coversFrame)) return true;
   return features.some((f) => covers((f.geometry as { coordinates: unknown[] }).coordinates));
 }
 
-/** The latitude of a share of the world's width north of the equator, {@link mercator} inverted. */
-const latitudeOf = (share: number) => (Math.atan(Math.sinh(2 * Math.PI * share)) * 180) / Math.PI;
-
-/** Where a map of the United States draws a state that lies far from the others. */
+/** Where and how large a map of the United States draws a state that lies far from the others. */
 interface Inset {
-  /** The size on the map, as a share of that at the state's own place. */
-  readonly scale: number;
-  /** The north-west corner of the state (longitude, latitude), west of -180 beyond the antimeridian. */
+  /** The FIPS code of the state, with which the id of a county begins. */
+  readonly id: string;
+  readonly name: string;
+  /**
+   * A length on the ground in the inset, as a share of the same length at the
+   * center of the map, 38° N. The frame states a share below 1, as "1/2 scale".
+   */
+  readonly share: number;
+  /** The center of the state's equal-area projection (longitude, latitude). */
   readonly from: readonly [number, number];
-  /** The north-west corner of the inset. */
+  /** Where the map draws that center. */
   readonly to: readonly [number, number];
+  /** The corners of the frame, each joined to the next by a straight line. */
+  readonly frame: readonly (readonly [number, number])[];
+  /** The corner of the frame that holds the name, which the state leaves empty. */
+  readonly corner: "top-left" | "bottom-left";
 }
 
-// Alaska and Hawaii, by FIPS code, south of California and Arizona and west of
-// Texas, as in d3's `geoAlbersUsa()`.
-const US_INSETS: Readonly<Record<string, Inset>> = {
-  "02": { scale: 0.17, from: [-188, 71.5], to: [-124.6, 31.4] },
-  "15": { scale: 1, from: [-160.4, 22.3], to: [-113.4, 28.3] },
-};
+/** The southern edge of the frames of both insets, in degrees north. */
+const INSETS_SOUTH = 19.6;
 
-/** Moves and scales GeoJSON coordinates of any depth in the plane of the map. */
+// Alaska stands south of California, Arizona,
+// and New Mexico, its frame cut at the north-east, where Texas is near and the
+// state leaves the corner empty. Hawaii stands south of Texas.
+const US_INSETS: readonly Inset[] = [
+  {
+    id: "02",
+    name: "Alaska",
+    share: 1 / 2,
+    from: [-152, 62],
+    to: [-111.15, 24.9],
+    frame: [
+      [-124.8, INSETS_SOUTH],
+      [-124.8, 30.8],
+      [-107.6, 30.8],
+      [-102.6, 26.05],
+      [-102.6, INSETS_SOUTH],
+    ],
+    corner: "top-left",
+  },
+  {
+    id: "15",
+    name: "Hawaii",
+    share: 1,
+    from: [-157.5, 20.5],
+    to: [-97.99, 22.1],
+    frame: [
+      [-101.9, INSETS_SOUTH],
+      [-101.9, 24.85],
+      [-94.1, 24.85],
+      [-94.1, INSETS_SOUTH],
+    ],
+    corner: "bottom-left",
+  },
+];
+
+/** The insets of a map: none of the world, nor without `show_insets`. */
+const insetsOf = (resolution: MapResolution, { show_insets = false }: InsetMember) =>
+  show_insets && resolution !== "country" ? US_INSETS : [];
+
+const RADIANS = Math.PI / 180;
+
+/**
+ * Moves GeoJSON coordinates of any depth to an inset: by Lambert's azimuthal
+ * equal-area projection about `from` to a plane, which the map holds about `to`.
+ * The projection keeps the areas of a state, and nearly its lengths, where one
+ * factor in the plane of the map would draw the north of Alaska at twice the
+ * scale of its south.
+ */
 function moveToInset(coordinates: unknown[], inset: Inset): unknown[] {
   if (typeof coordinates[0] !== "number") {
     return coordinates.map((part) => moveToInset(part as unknown[], inset));
   }
+  const { share, from, to } = inset;
   const [longitude, latitude] = coordinates as [number, number];
-  const { scale, from, to } = inset;
-  // The western Aleutian Islands lie beyond the antimeridian.
-  const east = (longitude > 0 ? longitude - 360 : longitude) - from[0];
-  const south = mercator(from[1]) - mercator(latitude);
-  return [to[0] + scale * east, latitudeOf(mercator(to[1]) - scale * south)];
+  const east = (longitude - from[0]) * RADIANS;
+  const [north, middle] = [latitude * RADIANS, from[1] * RADIANS];
+  const ahead = Math.cos(north) * Math.cos(east);
+  const k = Math.sqrt(2 / (1 + Math.sin(middle) * Math.sin(north) + Math.cos(middle) * ahead));
+  // A radian on the ground at the center of the map, as a share of the world's width.
+  const radian = share / (2 * Math.PI * Math.cos(UNITED_STATES.center[1] * RADIANS));
+  const x = k * Math.cos(north) * Math.sin(east);
+  const y = k * (Math.cos(middle) * Math.sin(north) - Math.sin(middle) * ahead);
+  return [to[0] + 360 * radian * x, latitudeOf(mercator(to[1]) + radian * y)];
+}
+
+/** A line or a name of the insets' frames, as a GeoJSON feature. */
+export interface MapInsetFeature {
+  readonly type: "Feature";
+  /** `label` and the `anchor` of the text at its point; none for a line. */
+  readonly properties: { readonly label?: string; readonly anchor?: string };
+  readonly geometry:
+    | { readonly type: "LineString"; readonly coordinates: readonly (readonly [number, number])[] }
+    | { readonly type: "Point"; readonly coordinates: readonly [number, number] };
+}
+
+/**
+ * The frames of the insets of a map as GeoJSON: per inset its closed line, and a
+ * point in a corner with the name of the state and, below 1, its share of the
+ * map's scale. A map without insets has none. {@link mapInsetLayers} draws them.
+ */
+export function mapInsets(
+  resolution: MapResolution,
+  config: InsetMember = {},
+): { type: "FeatureCollection"; features: MapInsetFeature[] } {
+  const features = insetsOf(resolution, config).flatMap(
+    ({ name, share, frame, corner }): MapInsetFeature[] => {
+      const [south, north] = frame as [[number, number], [number, number]];
+      return [
+        {
+          type: "Feature",
+          properties: {},
+          geometry: { type: "LineString", coordinates: [...frame, south] },
+        },
+        {
+          type: "Feature",
+          properties: {
+            label: share === 1 ? name : `${name}\n1/${Math.round(1 / share)} scale`,
+            anchor: corner,
+          },
+          geometry: { type: "Point", coordinates: corner === "top-left" ? north : south },
+        },
+      ];
+    },
+  );
+  return { type: "FeatureCollection", features };
+}
+
+/** The look of the insets' frames, in pixels and in shares of the font size. */
+export const MAP_INSET_STYLE = Object.freeze({
+  lineWidth: 1,
+  lineOpacity: 0.65,
+  fontSize: 11,
+  lineHeight: 1.2,
+  /** Pixels between the name and the lines of its corner. */
+  offset: 5,
+  /** Width of the background's color around the letters. */
+  halo: 1.5,
+});
+
+/**
+ * The MapLibre layers of a source that holds {@link mapInsets}: the lines and
+ * the names, in the theme's foreground. MapLibre draws the letters from the
+ * fonts of the page, since the style names no `glyphs`.
+ */
+export function mapInsetLayers(
+  source: string,
+  theme: {
+    readonly background: string;
+    readonly foreground: string;
+    readonly font_family: string;
+  },
+): Record<string, unknown>[] {
+  const { lineWidth, lineOpacity, fontSize, lineHeight, offset, halo } = MAP_INSET_STYLE;
+  const aside = offset / fontSize;
+  return [
+    {
+      id: `${source}-frame`,
+      type: "line",
+      source,
+      paint: {
+        "line-color": theme.foreground,
+        "line-width": lineWidth,
+        "line-opacity": lineOpacity,
+      },
+    },
+    {
+      id: `${source}-label`,
+      type: "symbol",
+      source,
+      filter: ["has", "label"],
+      layout: {
+        "text-field": ["get", "label"],
+        "text-font": theme.font_family.split(",").map((name) => name.trim()),
+        "text-size": fontSize,
+        "text-line-height": lineHeight,
+        "text-justify": "left",
+        "text-anchor": ["get", "anchor"],
+        "text-offset": [
+          "match",
+          ["get", "anchor"],
+          "top-left",
+          ["literal", [aside, aside]],
+          ["literal", [aside, -aside]],
+        ],
+        "text-allow-overlap": true,
+        "text-ignore-placement": true,
+      },
+      paint: {
+        "text-color": theme.foreground,
+        "text-halo-color": theme.background,
+        "text-halo-width": halo,
+      },
+    },
+  ];
 }
 
 /** A GeoJSON feature of the map, its geometry id copied to `properties.joinId`. */
@@ -276,17 +472,17 @@ export interface MapFeatures {
  * The regions of a resolution from a TopoJSON topology, decoded by the host's
  * `feature` from `topojson-client`. Each feature carries its geometry id as
  * `properties.joinId`, the key a MapLibre source promotes and a join matches.
- * With `show_insets` of `config`, Alaska and Hawaii are insets at the lower left
- * of a map of states or counties: their coordinates are those of the inset and
- * not of the state.
+ * With `show_insets` of `config`, Alaska and Hawaii are insets of a map of
+ * states or counties: their coordinates are those of the inset and not of the
+ * state. {@link mapInsets} gives the frames.
  */
 export function mapFeatures(
   topology: { readonly objects: Readonly<Record<string, unknown>> },
   resolution: MapResolution,
   feature: (topology: never, object: never) => unknown,
-  { show_insets = false }: Pick<ChoroplethChartConfig, "show_insets"> = {},
+  config: InsetMember = {},
 ): MapFeatures {
-  const hasInsets = show_insets && resolution !== "country";
+  const insets = insetsOf(resolution, config);
   const name = CHOROPLETH_GEOMETRY[resolution].object;
   const object = topology.objects[name];
   if (!object) throw new Error(`The map geometry has no object '${name}'.`);
@@ -299,8 +495,7 @@ export function mapFeatures(
     const id = f.id === undefined || f.id === null ? "" : String(f.id);
     f.properties = { ...(f.properties ?? {}), joinId: id };
     if (id) ids.add(id);
-    // A county's id begins with that of its state.
-    const inset = hasInsets ? US_INSETS[id.slice(0, 2)] : undefined;
+    const inset = insets.find((state) => id.startsWith(state.id));
     if (inset) {
       const geometry = f.geometry as { coordinates: unknown[] };
       geometry.coordinates = moveToInset(geometry.coordinates, inset);

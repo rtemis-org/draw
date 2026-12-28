@@ -92,6 +92,7 @@ export type {
   MapFeature,
   MapFeatures,
   MapGeometry,
+  MapInsetFeature,
   MapModel,
   MapResolution,
   MapRow,
@@ -110,7 +111,10 @@ export {
   coversRegion,
   drawnRegions,
   joinChoropleth,
+  MAP_INSET_STYLE,
   mapFeatures,
+  mapInsetLayers,
+  mapInsets,
   normalizeLocation,
 } from "./charts/choropleth/index.ts";
 export type {

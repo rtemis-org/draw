@@ -213,10 +213,13 @@ S7::method(to_list, MapModel) <- function(x, ...) {
 #' @param opacity Numeric \[0, 1\]: Region fill opacity.
 #' @param show_boundaries Logical: Whether to draw region outlines.
 #' @param outline_width Numeric \[0, Inf): Region outline width in pixels.
-#' @param show_insets Logical: Whether a map of states or counties draws Alaska,
-#'   reduced in size, and Hawaii as insets at the lower left, which move and grow
-#'   with the rest of the map. Without them, each is drawn at its own place,
-#'   outside the view on which the map opens.
+#' @param show_insets Logical: Whether a map of states or counties draws Alaska and
+#'   Hawaii as insets below the other states, which move and grow with the rest of
+#'   the map. Each stands in a frame with its name, in an equal-area projection of
+#'   its own. Lengths on the ground are drawn at the scale of the map at 38 degrees
+#'   north in Hawaii, and at half of it in Alaska, whose frame says "1/2 scale".
+#'   Without them, each state is drawn at its own place, outside the view on which
+#'   the map opens.
 #' @param show_legend Logical: Whether to show the legend.
 #' @param legend_position Character \{"top-left", "top-right", "bottom-left",
 #'   "bottom-right"\}: Legend corner. Where the legend would cover a region
@@ -606,9 +609,9 @@ map_option <- function(
 #' through [draw()]. Most users call [draw_choropleth()] instead.
 #'
 #' A map of states or counties opens on the 48 contiguous states and Washington,
-#' D.C. `show_insets = TRUE` draws Alaska and Hawaii in that view, as insets at the
-#' lower left. A territory, such as Puerto Rico, or a county of one, is drawn where
-#' it has a value. The panel can leave out what lies outside the view: a message
+#' D.C. `show_insets = TRUE` draws Alaska and Hawaii in that view, as insets below
+#' them. A territory, such as Puerto Rico, or a county of one, is drawn where it has
+#' a value. The panel can leave out what lies outside the view: a message
 #' names each state and territory there with values, a reader drags the map to see
 #' it, and an exported file holds the map as it opens.
 #'
@@ -693,9 +696,9 @@ draw_map <- function(
 #' browser's console names the keys without a region.
 #'
 #' A map of states or counties opens on the 48 contiguous states and Washington,
-#' D.C. `show_insets = TRUE` draws Alaska and Hawaii in that view, as insets at the
-#' lower left. A territory, such as Puerto Rico, or a county of one, is drawn where
-#' it has a value. The panel can leave out what lies outside the view: a message
+#' D.C. `show_insets = TRUE` draws Alaska and Hawaii in that view, as insets below
+#' them. A territory, such as Puerto Rico, or a county of one, is drawn where it has
+#' a value. The panel can leave out what lies outside the view: a message
 #' names each state and territory there with values, a reader drags the map to see
 #' it, and an exported file holds the map as it opens.
 #'

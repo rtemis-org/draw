@@ -45,10 +45,13 @@ schemes \code{"rdbu"}, \code{"rdylgn"}, \code{"spectral"}, \code{"brbg"}.}
 
 \item{outline_width}{Numeric [0, Inf): Region outline width in pixels.}
 
-\item{show_insets}{Logical: Whether a map of states or counties draws Alaska,
-reduced in size, and Hawaii as insets at the lower left, which move and grow
-with the rest of the map. Without them, each is drawn at its own place,
-outside the view on which the map opens.}
+\item{show_insets}{Logical: Whether a map of states or counties draws Alaska and
+Hawaii as insets below the other states, which move and grow with the rest of
+the map. Each stands in a frame with its name, in an equal-area projection of
+its own. Lengths on the ground are drawn at the scale of the map at 38 degrees
+north in Hawaii, and at half of it in Alaska, whose frame says "1/2 scale".
+Without them, each state is drawn at its own place, outside the view on which
+the map opens.}
 
 \item{show_legend}{Logical: Whether to show the legend.}
 

@@ -88,6 +88,22 @@ same(maps[2].options, view(700, 320));
 resized();
 assert.equal(maps[2].jumps.length, 1);
 
+// With insets, the view holds their frames, which are a source and two layers
+// of their own over the regions.
+const inset = {...payload, config: {show_insets: true}};
+widget.renderValue(inset);
+const drawnMap = maps.at(-1), sources = {}, layers = [];
+same(drawnMap.options, builders.choroplethView('state', 700, 320, inset.config));
+assert(drawnMap.options.zoom < view(700, 320).zoom);
+Object.assign(drawnMap, {
+  addSource: (id, source) => {sources[id] = source.data;},
+  addLayer: layer => layers.push(layer),
+});
+drawnMap.handlers.load();
+assert.deepEqual(layers.map(layer => layer.source), ['regions', 'regions', 'insets', 'insets']);
+assert.deepEqual(sources.insets.features.map(f => f.properties.label).filter(Boolean), ['Alaska\n1/2 scale', 'Hawaii']);
+widget.renderValue(payload);
+
 // A legend over a state becomes a row, and the map ends above it.
 const container = el.children[0], legend = el.children[1];
 Object.assign(legend, {offsetLeft: 180, offsetTop: 90, offsetWidth: 108, offsetHeight: 34});

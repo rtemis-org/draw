@@ -86,7 +86,7 @@ function graphSVG(x) {
 // The view is that of the widget, `choroplethView()`.
 function mapCamera(x) {
   const resolution=(x.model || {}).resolution || (x.config || {}).resolution || 'country';
-  const {center,zoom}=builders.choroplethView(resolution,x.width,x.height);
+  const {center,zoom}=builders.choroplethView(resolution,x.width,x.height,x.config || {});
   const world=Math.max(x.height,512*2**zoom);
   const lat=Math.max(-85.051129,Math.min(85.051129,center[1]));
   const cy=(180-180/Math.PI*Math.log(Math.tan(Math.PI/4+lat*Math.PI/360)))/360;
@@ -127,6 +127,21 @@ function mapLegend(x, t, scale, covers) {
   }).join('');
   return {content:`<g>${content}</g>`,top:isTop?taken+4:under,bottom:isTop?0:taken+4};
 }
+// A line or a name of the insets' frames, as `mapInsetLayers()` draws them.
+function insetSVG({geometry, properties}, projection, t) {
+  const {lineWidth,lineOpacity,fontSize,lineHeight,offset,halo}=builders.MAP_INSET_STYLE;
+  if (geometry.type==='LineString') {
+    const points=geometry.coordinates.map(at=>projection(at).map(number).join(',')).join('L');
+    return `<path data-inset="frame" d="M${points}Z" fill="none" stroke="${esc(t.fg)}" stroke-width="${lineWidth}" stroke-opacity="${lineOpacity}"/>`;
+  }
+  const lines=properties.label.split('\n'), step=fontSize*lineHeight;
+  const [left,edge]=projection(geometry.coordinates);
+  // The baseline of the first line, by the height of the capitals.
+  const top=properties.anchor==='top-left' ? edge+offset+0.8*fontSize
+    : edge-offset-0.1*fontSize-(lines.length-1)*step;
+  const spans=lines.map((line,i)=>`<tspan x="${number(left+offset)}" y="${number(top+i*step)}">${esc(line)}</tspan>`).join('');
+  return `<text data-inset="label" font-size="${fontSize}" fill="${esc(t.fg)}" stroke="${esc(t.bg)}" stroke-width="${2*halo}" stroke-linejoin="round" paint-order="stroke">${spans}</text>`;
+}
 function mapSVG(x) {
   const t=themeUtils.resolve(x.theme), s=x.config || {}, model=x.model || {};
   const resolution=model.resolution || s.resolution || 'country';
@@ -134,8 +149,9 @@ function mapSVG(x) {
   const joined=builders.joinChoropleth({...model, resolution}, regions.ids, s.aggregate);
   const drawn=builders.drawnRegions(regions, resolution, joined.values);
   const scale=builders.buildChoroplethScale(joined.values.values(), s, {scheme: t.dark ? 'dark' : 'light'}, mapDeps.chromatic);
-  const legend=mapLegend(x,t,scale,box=>builders.coversRegion(drawn,resolution,x.width,x.height,box));
+  const legend=mapLegend(x,t,scale,box=>builders.coversRegion(drawn,resolution,x.width,x.height,box,s));
   const height=x.height-legend.top-legend.bottom;
+  const insets=builders.mapInsets(resolution,s).features;
   const camera=mapCamera({...x,height});
   const {world,cx,cy}=camera;
   // d3-geo's spherical winding convention is the reverse of GeoJSON. Reverse
@@ -160,6 +176,7 @@ function mapSVG(x) {
       const id=f.properties.joinId, color=builders.choroplethColor(scale,joined.values.get(id));
       content+=`<path data-region-id="${esc(id)}" d="${d}" fill="${esc(color)}" fill-opacity="${s.opacity ?? 1}" fill-rule="evenodd" stroke="${s.show_boundaries===false?'none':builders.CHOROPLETH_COLORS.outline[t.dark?'dark':'light']}" stroke-width="${s.outline_width ?? 0.2}"/>`;
     }
+    for (const f of insets) content+=insetSVG(f,projection,t);
   }
   content+='</g>';
   content+=legend.content;

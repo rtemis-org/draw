@@ -31,9 +31,12 @@
 #' @param opacity Numeric `[0, 1]`: Fill opacity.
 #' @param outline_width Numeric `[0, Inf)`: Boundary line width.
 #' @param show_boundaries,show_legend Logical: Whether to draw each.
-#' @param show_insets Logical: Whether a map of states or counties draws Alaska,
-#'   reduced in size, and Hawaii as insets at the lower left, and not at their own
-#'   places, outside the view on which the map opens.
+#' @param show_insets Logical: Whether a map of states or counties draws Alaska and
+#'   Hawaii as insets below the other states, and not at their own places, outside
+#'   the view on which the map opens. Each stands in a frame with its name, in an
+#'   equal-area projection of its own. Lengths on the ground are drawn at the scale
+#'   of the map at 38 degrees north in Hawaii, and at half of it in Alaska, whose
+#'   frame says "1/2 scale".
 #' @param legend_position,tooltip_position Character: Corner
 #'   each overlay is anchored to.
 #' @param value_label Optional Character: Label for the value in the legend and

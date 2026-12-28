@@ -12,6 +12,7 @@ export type {
   MapFeature,
   MapFeatures,
   MapGeometry,
+  MapInsetFeature,
   MapModel,
   MapRow,
   MapTooltipField,
@@ -29,7 +30,10 @@ export {
   coversRegion,
   drawnRegions,
   joinChoropleth,
+  MAP_INSET_STYLE,
   mapFeatures,
+  mapInsetLayers,
+  mapInsets,
 } from "./config.ts";
 export type { MapResolution } from "./locations.ts";
 export { normalizeLocation } from "./locations.ts";

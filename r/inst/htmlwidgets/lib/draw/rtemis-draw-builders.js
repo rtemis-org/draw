@@ -52,6 +52,7 @@ var RtemisDraw = (() => {
     KEY_GAP: () => KEY_GAP,
     LEGEND_TITLE_ID: () => LEGEND_TITLE_ID,
     LINE_CHART_CONFIG_MEMBERS: () => LINE_CHART_CONFIG_MEMBERS,
+    MAP_INSET_STYLE: () => MAP_INSET_STYLE,
     MAX_SYMBOL_SIZE: () => MAX_SYMBOL_SIZE,
     NETWORK_CHART_CONFIG_MEMBERS: () => NETWORK_CHART_CONFIG_MEMBERS,
     NEUTRAL_EDGE_COLOR: () => NEUTRAL_EDGE_COLOR,
@@ -183,6 +184,8 @@ var RtemisDraw = (() => {
     lightThemeTokens: () => lightThemeTokens,
     lineAspect: () => lineAspect,
     mapFeatures: () => mapFeatures,
+    mapInsetLayers: () => mapInsetLayers,
+    mapInsets: () => mapInsets,
     measureLayout: () => measureLayout,
     measureLegendTitle: () => measureLegendTitle,
     mergePatch: () => mergePatch,
@@ -12557,12 +12560,17 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   var WORLD_SIZE = 512;
   var VIEW_PADDING = 8;
   var mercator = (latitude) => Math.asinh(Math.tan(latitude * Math.PI / 180)) / (2 * Math.PI);
-  function choroplethView(resolution, width, height) {
+  var latitudeOf = (share) => Math.atan(Math.sinh(2 * Math.PI * share)) * 180 / Math.PI;
+  function choroplethView(resolution, width, height, config = {}) {
     const { center, zoom, bounds } = CHOROPLETH_GEOMETRY[resolution];
-    const [x, y] = center;
+    let [x, y] = center;
     let world = width;
     if (resolution !== "country") {
-      const [west, south, east, north] = bounds;
+      let [west, south, east, north] = bounds;
+      if (insetsOf(resolution, config).length > 0) {
+        south = INSETS_SOUTH;
+        y = latitudeOf((mercator(north) + mercator(south)) / 2);
+      }
       const across = Math.max(x - west, east - x) / 360;
       const up = Math.max(mercator(north) - mercator(y), mercator(y) - mercator(south));
       world = Math.min((width / 2 - VIEW_PADDING) / across, (height / 2 - VIEW_PADDING) / up);
@@ -12570,37 +12578,158 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const fitted = world > 0 ? Math.log2(world / WORLD_SIZE) : zoom;
     return { center: [x, y], zoom: resolution === "country" ? Math.min(zoom, fitted) : fitted };
   }
-  function coversRegion({ features }, resolution, width, height, box) {
-    const { center, zoom } = choroplethView(resolution, width, height);
+  function coversRegion({ features }, resolution, width, height, box, config = {}) {
+    const { center, zoom } = choroplethView(resolution, width, height, config);
     const south = resolution === "country" ? CHOROPLETH_GEOMETRY.country.bounds[1] : -90;
     const world = Math.max(WORLD_SIZE * 2 ** zoom, height);
+    const inBox = ([lon, lat]) => [
+      width / 2 + (lon - center[0]) / 360 * world - box.x,
+      height / 2 + (mercator(center[1]) - mercator(lat)) * world - box.y
+    ];
     const covers = (coordinates2) => {
       if (typeof coordinates2[0] !== "number") return coordinates2.some(covers);
-      const [lon, lat] = coordinates2;
-      if (lat < south) return false;
-      const x = width / 2 + (lon - center[0]) / 360 * world - box.x;
-      const y = height / 2 + (mercator(center[1]) - mercator(lat)) * world - box.y;
+      const place = coordinates2;
+      if (place[1] < south) return false;
+      const [x, y] = inBox(place);
       return x > 0 && x < box.width && y > 0 && y < box.height;
     };
+    const coversFrame = ({ frame }) => {
+      const corners = frame.map(inBox);
+      const [xs, ys] = [corners.map(([x]) => x), corners.map(([, y]) => y)];
+      return Math.max(...xs) > 0 && Math.min(...xs) < box.width && Math.max(...ys) > 0 && Math.min(...ys) < box.height;
+    };
+    if (insetsOf(resolution, config).some(coversFrame)) return true;
     return features.some((f) => covers(f.geometry.coordinates));
   }
-  var latitudeOf = (share) => Math.atan(Math.sinh(2 * Math.PI * share)) * 180 / Math.PI;
-  var US_INSETS = {
-    "02": { scale: 0.17, from: [-188, 71.5], to: [-124.6, 31.4] },
-    "15": { scale: 1, from: [-160.4, 22.3], to: [-113.4, 28.3] }
-  };
+  var INSETS_SOUTH = 19.6;
+  var US_INSETS = [
+    {
+      id: "02",
+      name: "Alaska",
+      share: 1 / 2,
+      from: [-152, 62],
+      to: [-111.15, 24.9],
+      frame: [
+        [-124.8, INSETS_SOUTH],
+        [-124.8, 30.8],
+        [-107.6, 30.8],
+        [-102.6, 26.05],
+        [-102.6, INSETS_SOUTH]
+      ],
+      corner: "top-left"
+    },
+    {
+      id: "15",
+      name: "Hawaii",
+      share: 1,
+      from: [-157.5, 20.5],
+      to: [-97.99, 22.1],
+      frame: [
+        [-101.9, INSETS_SOUTH],
+        [-101.9, 24.85],
+        [-94.1, 24.85],
+        [-94.1, INSETS_SOUTH]
+      ],
+      corner: "bottom-left"
+    }
+  ];
+  var insetsOf = (resolution, { show_insets = false }) => show_insets && resolution !== "country" ? US_INSETS : [];
+  var RADIANS = Math.PI / 180;
   function moveToInset(coordinates2, inset) {
     if (typeof coordinates2[0] !== "number") {
       return coordinates2.map((part) => moveToInset(part, inset));
     }
+    const { share, from, to } = inset;
     const [longitude, latitude] = coordinates2;
-    const { scale, from, to } = inset;
-    const east = (longitude > 0 ? longitude - 360 : longitude) - from[0];
-    const south = mercator(from[1]) - mercator(latitude);
-    return [to[0] + scale * east, latitudeOf(mercator(to[1]) - scale * south)];
+    const east = (longitude - from[0]) * RADIANS;
+    const [north, middle] = [latitude * RADIANS, from[1] * RADIANS];
+    const ahead = Math.cos(north) * Math.cos(east);
+    const k = Math.sqrt(2 / (1 + Math.sin(middle) * Math.sin(north) + Math.cos(middle) * ahead));
+    const radian = share / (2 * Math.PI * Math.cos(UNITED_STATES.center[1] * RADIANS));
+    const x = k * Math.cos(north) * Math.sin(east);
+    const y = k * (Math.cos(middle) * Math.sin(north) - Math.sin(middle) * ahead);
+    return [to[0] + 360 * radian * x, latitudeOf(mercator(to[1]) + radian * y)];
   }
-  function mapFeatures(topology, resolution, feature, { show_insets = false } = {}) {
-    const hasInsets = show_insets && resolution !== "country";
+  function mapInsets(resolution, config = {}) {
+    const features = insetsOf(resolution, config).flatMap(
+      ({ name, share, frame, corner }) => {
+        const [south, north] = frame;
+        return [
+          {
+            type: "Feature",
+            properties: {},
+            geometry: { type: "LineString", coordinates: [...frame, south] }
+          },
+          {
+            type: "Feature",
+            properties: {
+              label: share === 1 ? name : `${name}
+1/${Math.round(1 / share)} scale`,
+              anchor: corner
+            },
+            geometry: { type: "Point", coordinates: corner === "top-left" ? north : south }
+          }
+        ];
+      }
+    );
+    return { type: "FeatureCollection", features };
+  }
+  var MAP_INSET_STYLE = Object.freeze({
+    lineWidth: 1,
+    lineOpacity: 0.65,
+    fontSize: 11,
+    lineHeight: 1.2,
+    /** Pixels between the name and the lines of its corner. */
+    offset: 5,
+    /** Width of the background's color around the letters. */
+    halo: 1.5
+  });
+  function mapInsetLayers(source, theme) {
+    const { lineWidth, lineOpacity, fontSize, lineHeight, offset, halo } = MAP_INSET_STYLE;
+    const aside = offset / fontSize;
+    return [
+      {
+        id: `${source}-frame`,
+        type: "line",
+        source,
+        paint: {
+          "line-color": theme.foreground,
+          "line-width": lineWidth,
+          "line-opacity": lineOpacity
+        }
+      },
+      {
+        id: `${source}-label`,
+        type: "symbol",
+        source,
+        filter: ["has", "label"],
+        layout: {
+          "text-field": ["get", "label"],
+          "text-font": theme.font_family.split(",").map((name) => name.trim()),
+          "text-size": fontSize,
+          "text-line-height": lineHeight,
+          "text-justify": "left",
+          "text-anchor": ["get", "anchor"],
+          "text-offset": [
+            "match",
+            ["get", "anchor"],
+            "top-left",
+            ["literal", [aside, aside]],
+            ["literal", [aside, -aside]]
+          ],
+          "text-allow-overlap": true,
+          "text-ignore-placement": true
+        },
+        paint: {
+          "text-color": theme.foreground,
+          "text-halo-color": theme.background,
+          "text-halo-width": halo
+        }
+      }
+    ];
+  }
+  function mapFeatures(topology, resolution, feature, config = {}) {
+    const insets = insetsOf(resolution, config);
     const name = CHOROPLETH_GEOMETRY[resolution].object;
     const object = topology.objects[name];
     if (!object) throw new Error(`The map geometry has no object '${name}'.`);
@@ -12610,7 +12739,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       const id = f.id === void 0 || f.id === null ? "" : String(f.id);
       f.properties = { ...f.properties ?? {}, joinId: id };
       if (id) ids.add(id);
-      const inset = hasInsets ? US_INSETS[id.slice(0, 2)] : void 0;
+      const inset = insets.find((state) => id.startsWith(state.id));
       if (inset) {
         const geometry = f.geometry;
         geometry.coordinates = moveToInset(geometry.coordinates, inset);

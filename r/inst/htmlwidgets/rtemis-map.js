@@ -25,6 +25,7 @@ HTMLWidgets.widget({
     const FILL_LAYER = "regions-fill";
     const LINE_LAYER = "regions-outline";
     const BG_LAYER = "bg";
+    const INSET_SOURCE_ID = "insets";
 
 
     // The payload last rendered, and the color scheme it was rendered in, so a
@@ -147,11 +148,11 @@ HTMLWidgets.widget({
       // The map opens with its regions inside the panel, and is fitted again
       // when the panel changes size, until the reader moves it.
       const fitted = () =>
-        draw.choroplethView(resolution, container.clientWidth, container.clientHeight);
+        draw.choroplethView(resolution, container.clientWidth, container.clientHeight, s);
       if (!view) isMoved = false;
       renderLegend(s, valueLabel, scale, oc);
       const place = () => placeLegend(s, oc, x.title, (box) => draw.coversRegion(
-        drawn, resolution, el.clientWidth, el.clientHeight, box
+        drawn, resolution, el.clientWidth, el.clientHeight, box, s
       ));
       place();
       map = new maplibregl.Map({
@@ -201,6 +202,14 @@ HTMLWidgets.widget({
           },
           layout: { visibility: s.show_boundaries === false ? "none" : "visible" },
         });
+        // The frames and the names of the insets, which move with the map.
+        const insets = draw.mapInsets(resolution, s);
+        if (insets.features.length) {
+          map.addSource(INSET_SOURCE_ID, { type: "geojson", data: insets });
+          for (const layer of draw.mapInsetLayers(INSET_SOURCE_ID, {
+            background: theme.bg, foreground: theme.fg, font_family: theme.fontFamily,
+          })) map.addLayer(layer);
+        }
         for (const [id, v] of valueById) {
           map.setFeatureState({ source: SOURCE_ID, id: id }, { v: v });
         }
