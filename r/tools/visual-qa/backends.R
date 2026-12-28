@@ -293,6 +293,44 @@ tryCatch(
         }
       }
     }
+    # A network starts below its title, of one line or of several, and under a
+    # title at a free place it takes the whole widget.
+    title <- "Correlations of the bill, the flippers, and the mass of the penguins"
+    places <- list(side = NULL, free = c(0.5, 0.9))
+    for (name in names(places)) {
+      html <- file.path(out, paste0("title-", name, ".html"))
+      theme <- theme_light(title_coordinates = places[[name]])
+      widget <- draw_network(edges, title = title, theme = theme)
+      widget[["width"]] <- "100%"
+      widget[["height"]] <- 600L
+      htmlwidgets::saveWidget(widget, html, selfcontained = FALSE)
+      for (width in c(1100L, 390L)) {
+        b$Emulation$setDeviceMetricsOverride(
+          width = width,
+          height = 650L,
+          deviceScaleFactor = 1,
+          mobile = FALSE
+        )
+        b$go_to(paste0("file://", html))
+        wait_for("backendQA.ready()")
+        at <- evaluate(paste0(
+          "backendQA.title(",
+          jsonlite::toJSON(title, auto_unbox = TRUE),
+          ")"
+        ))
+        box <- at[["title"]]
+        top <- at[["surface"]][["top"]]
+        stopifnot(
+          box[["left"]] >= 0,
+          box[["right"]] <= width,
+          abs(top - if (name == "side") max(30, box[["bottom"]]) else 0) < 1,
+          name == "free" || width > 390L || box[["bottom"]] > 40
+        )
+        key <- paste("title", name, width, sep = "-")
+        manifest[["titles"]][[key]] <- at
+        cat(key, "passed\n")
+      }
+    }
   },
   finally = b$close()
 )

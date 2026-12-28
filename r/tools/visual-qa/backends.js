@@ -22,5 +22,10 @@ window.backendQA={
     return {x:rect.x+p.x,y:rect.y+p.y};
   },
   tooltip(){const el=this.el();return [...el.children].filter(e=>e.style.pointerEvents==='none'&&getComputedStyle(e).display!=='none'&&e.innerText).map(e=>e.innerText).filter(t=>!t.includes('Trait network')).join('\n');},
+  // The edges of a network's title and of the surface it is drawn on, from the widget's upper left corner.
+  title(text){const el=this.el(),from=el.getBoundingClientRect();
+    const edges=e=>{const box=e.getBoundingClientRect();return {left:box.left-from.left,right:box.right-from.left,top:box.top-from.top,bottom:box.bottom-from.top};};
+    return {title:edges([...el.children].find(e=>e.textContent===text)),surface:edges(this.renderer().getContainer())};
+  },
   zoom(){const r=this.renderer();return this.isMap()?r.getZoom():r.getCamera().getState().ratio;}
 };
