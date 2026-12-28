@@ -22,8 +22,6 @@
       "showMaxLine": false
     },
     "axisLabel": {
-      "showMinLabel": false,
-      "showMaxLabel": false,
       "hideOverlap": true
     },
     "axisLine": {

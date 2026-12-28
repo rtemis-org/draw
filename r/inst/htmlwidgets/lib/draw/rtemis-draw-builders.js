@@ -1211,11 +1211,7 @@ var RtemisDraw = (() => {
   function endMargin(height) {
     return marginBetween(height, SHORT_HEIGHT, FULL_HEIGHT);
   }
-  var TIME_AXIS_LABEL = Object.freeze({
-    showMinLabel: false,
-    showMaxLabel: false,
-    hideOverlap: true
-  });
+  var TIME_AXIS_LABEL = Object.freeze({ hideOverlap: true });
   var AXIS_LABEL_INSET_EM = 0.09;
   function axisLabelInset(fontSize) {
     return fontSize * AXIS_LABEL_INSET_EM;

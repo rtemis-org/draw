@@ -106,7 +106,7 @@ describe("buildLineOption", () => {
     expect(option.useUTC).toBe(true);
     expect(axis(option, "xAxis")).toMatchObject({
       type: "time",
-      axisLabel: { showMinLabel: false, showMaxLabel: false },
+      axisLabel: { hideOverlap: true },
     });
     expect(seriesOf(option)[0]?.data).toEqual([
       [ten, 1],

@@ -322,6 +322,26 @@ describe.skipIf(!echarts)("a narrow chart", () => {
     }
   });
 
+  it("labels the first date of a chart where it is a tick, and leaves it out where not", () => {
+    const months = (day: number) => {
+      const dates = Array.from({ length: 153 }, (_, i) =>
+        new Date(Date.UTC(2025, 4, day + i)).toISOString().slice(0, 10),
+      );
+      const data = {
+        columns: { date: dates, value: dates.map((_, i) => i % 7) },
+        types: { date: "time" as const },
+      };
+      const option = buildTimeSeriesOption(data, { x: "date", y: ["value"] });
+      const chart = narrow(option, 700);
+      fitChart(echarts, chart, { type: "timeseries", option, members: members("top") });
+      const labels = tickLabels(chart).map((label) => label.text);
+      chart.dispose();
+      return labels;
+    };
+    expect(months(1)).toEqual(["May", "Jun", "Jul", "Aug", "Sep"]);
+    expect(months(12)[0]).toBe("Jun");
+  });
+
   const ages = Array.from({ length: 60 }, (_, i) => i);
   const aged = {
     columns: {
