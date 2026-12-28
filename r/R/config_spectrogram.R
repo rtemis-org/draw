@@ -29,7 +29,7 @@
 #'   colors defining one.
 #' @param reverse_colormap Logical: Reverse the color scheme.
 #' @param n_colors Integer `[2, Inf)`: Number of discrete colors.
-#' @param zlim Optional Numeric: Color-scale limits, length 2.
+#' @param value_limits Optional Numeric: Color-scale limits, length 2.
 #' @param show_colorbar Logical: Draw the color bar.
 #' @param colorbar_title Optional Character: Color bar title.
 #' @param xlab,ylab Optional Character: Axis labels.
@@ -125,7 +125,7 @@ SpectrogramConfig <- new_class(
         min = 2L,
         description = "Number of discrete colors."
       ),
-      zlim = prop_array(
+      value_limits = prop_array(
         prop_number(),
         nullable = TRUE,
         min_items = 2L,
@@ -213,6 +213,8 @@ SPECTROGRAM_ORIGIN_NAMES <- setdiff(
 #' @param colormap_reverse Deprecated Logical: Old name of `reverse_colormap`,
 #'   which the next release removes. The next release also removes `"diverging"`,
 #'   the old name of the colormap `"theme"`.
+#' @param zlim Deprecated Numeric: Old name of `value_limits`, which the next
+#'   release removes.
 #'
 #' @return [SpectrogramConfig] object.
 #'
@@ -240,7 +242,7 @@ setup_SpectrogramConfig <- function(
   colormap = "magma",
   reverse_colormap = FALSE,
   n_colors = 256L,
-  zlim = NULL,
+  value_limits = NULL,
   show_colorbar = TRUE,
   colorbar_title = NULL,
   xlab = NULL,
@@ -258,7 +260,8 @@ setup_SpectrogramConfig <- function(
   legend_orientation = NULL,
   legend_title = NULL,
   caption = NULL,
-  colormap_reverse = NULL
+  colormap_reverse = NULL,
+  zlim = NULL
 ) {
   clean_integer_args(SpectrogramConfig)
   if (!is.null(colormap_reverse)) {
@@ -267,6 +270,14 @@ setup_SpectrogramConfig <- function(
       "colormap_reverse",
       "reverse_colormap",
       !missing(reverse_colormap)
+    )
+  }
+  if (!is.null(zlim)) {
+    value_limits <- renamed_argument(
+      zlim,
+      "zlim",
+      "value_limits",
+      !missing(value_limits)
     )
   }
   colormap <- renamed_diverging(colormap)
@@ -287,7 +298,7 @@ setup_SpectrogramConfig <- function(
     colormap = colormap,
     reverse_colormap = reverse_colormap,
     n_colors = n_colors,
-    zlim = zlim,
+    value_limits = value_limits,
     show_colorbar = show_colorbar,
     colorbar_title = colorbar_title,
     xlab = xlab,

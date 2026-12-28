@@ -4,11 +4,11 @@
 
 # The arguments that 0.6.0 takes by their old names as well, with a warning.
 RENAMED <- list(
-  draw_heatmap = "colorbar_orient",
-  draw_spectrogram = "colormap_reverse",
+  draw_heatmap = c("colorbar_orient", "zlim"),
+  draw_spectrogram = c("colormap_reverse", "zlim"),
   draw_sankey = "orient",
-  setup_HeatmapConfig = "colorbar_orient",
-  setup_SpectrogramConfig = "colormap_reverse",
+  setup_HeatmapConfig = c("colorbar_orient", "zlim"),
+  setup_SpectrogramConfig = c("colormap_reverse", "zlim"),
   setup_SankeyConfig = "orient",
   theme_light = "color",
   theme_dark = "color"
@@ -101,6 +101,37 @@ test_that("colorbar_orient places a horizontal scale below the cells", {
   expect_identical(sent_config(beside)[["legend_position"]], "right")
 })
 
+test_that("zlim sets the limits of a color scale", {
+  x <- matrix(1:4, 2L)
+  warned <- "`zlim` is now `value_limits`"
+  expect_warning(old <- draw_heatmap(x, zlim = c(0, 5)), warned, fixed = TRUE)
+  expect_identical(
+    sent_config(old),
+    sent_config(draw_heatmap(x, value_limits = c(0, 5)))
+  )
+  expect_warning(
+    old <- draw_spectrogram(
+      signal,
+      sample_rate = 1000,
+      verbosity = 0L,
+      zlim = c(-60, 0)
+    ),
+    warned,
+    fixed = TRUE
+  )
+  expect_equal(unlist(sent_config(old)[["value_limits"]]), c(-60, 0))
+  for (setup in list(setup_HeatmapConfig, setup_SpectrogramConfig)) {
+    expect_warning(config <- setup(zlim = c(0, 5)), warned, fixed = TRUE)
+    expect_identical(config, setup(value_limits = c(0, 5)))
+    expect_error(
+      setup(value_limits = c(0, 5), zlim = c(0, 5)),
+      "must not be given together"
+    )
+  }
+  # The 3D scatter chart has a z axis.
+  expect_no_warning(setup_Scatter3DConfig(zlim = c(0, 5)))
+})
+
 test_that("the setup functions take the old names, and record them as given", {
   expect_warning(
     config <- setup_SankeyConfig(orient = "vertical"),
@@ -161,13 +192,14 @@ test_that("an argument given by both names stops the call", {
   expect_error(theme_dark(palette = "#112233", color = "#112233"), both)
 })
 
-test_that("each old name stands last, and none stands after 0.6.0", {
+test_that("the old names stand last, and none stands after 0.6.0", {
   standing <- character()
   for (name in names(RENAMED)) {
     arguments <- names(formals(get(name, envir = asNamespace("rtemis.draw"))))
-    if (RENAMED[[name]] %in% arguments) {
-      expect_identical(arguments[[length(arguments)]], RENAMED[[name]])
-      standing <- c(standing, paste0("`", RENAMED[[name]], "` of ", name, "()"))
+    old <- intersect(RENAMED[[name]], arguments)
+    expect_identical(utils::tail(arguments, length(old)), old)
+    if (length(old) > 0L) {
+      standing <- c(standing, paste0("`", old, "` of ", name, "()"))
     }
   }
   is_later <- utils::packageVersion("rtemis.draw") > "0.6.0"

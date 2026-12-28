@@ -23,7 +23,7 @@ draw_spectrogram(
   colormap = "magma",
   reverse_colormap = FALSE,
   n_colors = 256L,
-  zlim = NULL,
+  value_limits = NULL,
   show_colorbar = TRUE,
   colorbar_title = NULL,
   title = NULL,
@@ -41,7 +41,8 @@ draw_spectrogram(
   legend_orientation = NULL,
   legend_title = NULL,
   caption = NULL,
-  colormap_reverse = NULL
+  colormap_reverse = NULL,
+  zlim = NULL
 )
 }
 \arguments{
@@ -112,7 +113,7 @@ next release removes.}
 \item{n_colors}{Integer \verb{[2, Inf)}: Number of discrete colors in the
 generated palette.}
 
-\item{zlim}{Optional Numeric[2]: Color-scale limits after all
+\item{value_limits}{Optional Numeric[2]: Color-scale limits after all
 transformations (dB clipping, unit conversion). Defaults to the data range.}
 
 \item{show_colorbar}{Logical: Show the continuous visual-map colorbar.}
@@ -177,6 +178,9 @@ chart, and the bottom margin grows by its height. \code{NULL} draws none.}
 
 \item{colormap_reverse}{Deprecated Logical: Old name of \code{reverse_colormap},
 which the next release removes.}
+
+\item{zlim}{Deprecated Numeric: Old name of \code{value_limits}, which the next
+release removes.}
 }
 \value{
 htmlwidget

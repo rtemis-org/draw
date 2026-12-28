@@ -8,6 +8,8 @@ The builders read the new names alone.
 
 * Spectrogram: `colormap_reverse` is `reverse_colormap`, and the colormap `"diverging"` is `"theme"`.
 
+* Heatmap and spectrogram: `zlim` is `value_limits`. `zlim` of the 3D scatter stays, the limits of its z axis.
+
 * Sankey: `orient` is `orientation`.
 
 * Scatter: `color_scale` is `color_scale_type`.

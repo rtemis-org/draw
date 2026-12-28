@@ -42,6 +42,8 @@ Each old name still works in this release, with a warning that states the new on
 
 * `draw_spectrogram()` and `setup_SpectrogramConfig()` take `reverse_colormap` for `colormap_reverse`, and `colormap = "theme"` for `colormap = "diverging"`.
 
+* `draw_heatmap()`, `setup_HeatmapConfig()`, `draw_spectrogram()`, and `setup_SpectrogramConfig()` take `value_limits` for `zlim`, the limits of the color scale. `zlim` of `draw_scatter3d()` stays: it sets the limits of the z axis.
+
 * `draw_sankey()` and `setup_SankeyConfig()` take `orientation` for `orient`.
 
 * `theme_light()` and `theme_dark()` take `palette` for `color`.

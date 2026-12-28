@@ -76,18 +76,18 @@ export function colorRamp(colors: readonly string[], n: number): string[] {
 
 /**
  * A diverging scale of `n` colors whose midpoint color falls at zero of
- * `zlim` (minimum below zero, maximum above): the negative side takes
+ * `limits` (minimum below zero, maximum above): the negative side takes
  * |min| / span of the stops, as rtemis.draw's `diverging_palette()` builds it.
  */
 export function divergingRamp(
   negative: string,
   mid: string,
   positive: string,
-  zlim: readonly [number, number],
+  limits: readonly [number, number],
   n = 101,
 ): string[] {
-  const span = zlim[1] - zlim[0];
-  const nNeg = Math.max(2, Math.min(n - 1, Math.round((Math.abs(zlim[0]) / span) * (n - 1)) + 1));
+  const span = limits[1] - limits[0];
+  const nNeg = Math.max(2, Math.min(n - 1, Math.round((Math.abs(limits[0]) / span) * (n - 1)) + 1));
   const nPos = Math.max(2, n - nNeg + 1);
   return [...colorRamp([negative, mid], nNeg), ...colorRamp([mid, positive], nPos).slice(1)];
 }

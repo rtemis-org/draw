@@ -489,7 +489,7 @@ var RtemisDraw = (() => {
     dendro_col_side: "top",
     colormap: null,
     reverse_colormap: false,
-    zlim: null,
+    value_limits: null,
     show_notes: false,
     row_cut: null,
     col_cut: null,
@@ -885,7 +885,7 @@ var RtemisDraw = (() => {
     colormap: ["magma"],
     reverse_colormap: false,
     n_colors: 256,
-    zlim: null,
+    value_limits: null,
     show_colorbar: true,
     colorbar_title: null,
     xlab: null,
@@ -1623,9 +1623,9 @@ var RtemisDraw = (() => {
       return `#${[0, 1, 2].map((c) => hex2(channel(c), Math.trunc)).join("")}`;
     });
   }
-  function divergingRamp(negative, mid, positive, zlim, n = 101) {
-    const span = zlim[1] - zlim[0];
-    const nNeg = Math.max(2, Math.min(n - 1, Math.round(Math.abs(zlim[0]) / span * (n - 1)) + 1));
+  function divergingRamp(negative, mid, positive, limits, n = 101) {
+    const span = limits[1] - limits[0];
+    const nNeg = Math.max(2, Math.min(n - 1, Math.round(Math.abs(limits[0]) / span * (n - 1)) + 1));
     const nPos = Math.max(2, n - nNeg + 1);
     return [...colorRamp([negative, mid], nNeg), ...colorRamp([mid, positive], nPos).slice(1)];
   }
@@ -7410,8 +7410,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       }
     }
     if (lo > hi) throw new Error("A heatmap needs at least one finite value.");
-    const zlim = config.zlim && config.zlim.length === 2 ? [config.zlim[0], config.zlim[1]] : [lo, hi];
-    const digits = config.value_digits ?? (whole && zlim.every(Number.isInteger) ? 0 : 2);
+    const limits = config.value_limits && config.value_limits.length === 2 ? [config.value_limits[0], config.value_limits[1]] : [lo, hi];
+    const digits = config.value_digits ?? (whole && limits.every(Number.isInteger) ? 0 : 2);
     const memberColors = colormapColors(config.colormap);
     const isReversed = config.reverse_colormap ?? HEATMAP_DEFAULTS.reverse_colormap;
     const bg = appearance.background ?? (appearance.dark ? darkThemeTokens() : lightThemeTokens()).bg_color;
@@ -7421,7 +7421,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     } else {
       const sign = appearance.signColors ?? SIGN_COLORS;
       const [negative, positive] = isReversed ? [sign.positive, sign.negative] : [sign.negative, sign.positive];
-      colormap = zlim[0] < 0 && zlim[1] > 0 ? divergingRamp(negative, bg, positive, zlim) : zlim[0] === 0 && zlim[1] === 0 ? [bg, bg] : zlim[1] <= 0 ? colorRamp([negative, bg], 101) : colorRamp([bg, positive], 101);
+      colormap = limits[0] < 0 && limits[1] > 0 ? divergingRamp(negative, bg, positive, limits) : limits[0] === 0 && limits[1] === 0 ? [bg, bg] : limits[1] <= 0 ? colorRamp([negative, bg], 101) : colorRamp([bg, positive], 101);
     }
     const labelled = showValues || notes !== null;
     const cells = [];
@@ -7592,8 +7592,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const single = grids.length === 1;
     const scale = {
       type: "continuous",
-      min: zlim[0],
-      max: zlim[1],
+      min: limits[0],
+      max: limits[1],
       precision: digits,
       calculable: true,
       show: config.show_colorbar ?? HEATMAP_DEFAULTS.show_colorbar,
@@ -11390,15 +11390,15 @@ ${rate(r.balancedAccuracy)}`, summary2) }
 
   // src/charts/spectrogram/config.ts
   var SPECTROGRAM_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(SPECTROGRAM_DEFAULTS);
-  function spectrogramColors(colormap, n, reverse, zlim, appearance = {}) {
+  function spectrogramColors(colormap, n, reverse, limits, appearance = {}) {
     let colors;
     const name = typeof colormap === "string" ? colormap : colormap.length === 1 ? colormap[0] : null;
     if (name !== null && name !== void 0) {
       if (name === "theme") {
-        const sym = zlim[0] < 0 && zlim[1] > 0 ? [
-          -Math.max(Math.abs(zlim[0]), Math.abs(zlim[1])),
-          Math.max(Math.abs(zlim[0]), Math.abs(zlim[1]))
-        ] : zlim[0] === zlim[1] ? [-1, 1] : [zlim[0], zlim[1]];
+        const sym = limits[0] < 0 && limits[1] > 0 ? [
+          -Math.max(Math.abs(limits[0]), Math.abs(limits[1])),
+          Math.max(Math.abs(limits[0]), Math.abs(limits[1]))
+        ] : limits[0] === limits[1] ? [-1, 1] : [limits[0], limits[1]];
         const sign = appearance.signColors ?? SIGN_COLORS;
         const bg = appearance.background ?? (appearance.dark ? darkThemeTokens() : lightThemeTokens()).bg_color;
         colors = divergingRamp(sign.negative, bg, sign.positive, sym, n);
@@ -11539,8 +11539,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const freqUnit = config.freq_unit ?? SPECTROGRAM_DEFAULTS.freq_unit;
     const timeShown = time.map((t) => timeUnit === "ms" ? t * 1e3 : t);
     const freqShown = freq.map((f) => freqUnit === "kHz" ? f / 1e3 : f);
-    let zlim = range2(config.zlim);
-    if (!zlim) {
+    let limits = range2(config.value_limits);
+    if (!limits) {
       let lo = Number.POSITIVE_INFINITY;
       let hi = Number.NEGATIVE_INFINITY;
       for (const row of rows) {
@@ -11552,9 +11552,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         }
       }
       if (!Number.isFinite(lo)) {
-        throw new Error("A spectrogram needs a finite value, or zlim, for its color scale.");
+        throw new Error(
+          "A spectrogram needs a finite value, or `value_limits`, for its color scale."
+        );
       }
-      zlim = [lo, hi];
+      limits = [lo, hi];
     }
     const db = config.db ?? SPECTROGRAM_DEFAULTS.db;
     const power = config.power ?? SPECTROGRAM_DEFAULTS.power;
@@ -11562,12 +11564,12 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       config.colormap ?? SPECTROGRAM_DEFAULTS.colormap,
       config.n_colors ?? SPECTROGRAM_DEFAULTS.n_colors,
       config.reverse_colormap ?? SPECTROGRAM_DEFAULTS.reverse_colormap,
-      zlim,
+      limits,
       appearance
     );
     const timeDigits = timeUnit === "ms" ? 1 : 3;
     const freqDigits = freqUnit === "kHz" ? 3 : 1;
-    const valueDigits = db ? 1 : niceAxis(zlim[0], zlim[1]).decimals + 1;
+    const valueDigits = db ? 1 : niceAxis(limits[0], limits[1]).decimals + 1;
     const xlab = config.xlab ?? `Time (${timeUnit})`;
     const ylab = config.ylab ?? `Frequency (${freqUnit})`;
     const valueName = config.colorbar_title ?? (db ? "dB" : power ? "Power" : "Amplitude");
@@ -11619,8 +11621,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       yAxis: axis(ylab, freqLabels, niceBinTicks(freqShown, log)),
       visualMap: {
         type: "continuous",
-        min: zlim[0],
-        max: zlim[1],
+        min: limits[0],
+        max: limits[1],
         precision: valueDigits,
         calculable: true,
         show: config.show_colorbar ?? SPECTROGRAM_DEFAULTS.show_colorbar,

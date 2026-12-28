@@ -1998,17 +1998,17 @@ draw_histogram <- function(
 #' @param colormap Optional Character: The name of a color scheme (`"magma"`,
 #'   `"inferno"`, `"plasma"`, `"viridis"`, `"cividis"`, `"rocket"`, `"mako"`,
 #'   `"turbo"`), or a vector of 2 or more colors, which defines
-#'   the continuous color scale from `zlim[1]` to `zlim[2]`. When `NULL`
-#'   (default) a diverging negative-background-positive palette in the theme's
-#'   sign colors is used when data spans zero (with the theme's background
-#'   pinned exactly at 0, even for asymmetric ranges), otherwise the half of
-#'   that scale matching the sign of the data: negative to background when no
-#'   value is positive, background to positive when no value is negative. Two
-#'   variants (light / dark) are computed automatically and the JS binding
-#'   selects the correct one based on the active theme.
+#'   the continuous color scale from `value_limits[1]` to `value_limits[2]`.
+#'   When `NULL` (default) a diverging negative-background-positive palette in
+#'   the theme's sign colors is used when data spans zero (with the theme's
+#'   background pinned exactly at 0, even for asymmetric ranges), otherwise the
+#'   half of that scale matching the sign of the data: negative to background
+#'   when no value is positive, background to positive when no value is
+#'   negative. Two variants (light / dark) are computed automatically and the JS
+#'   binding selects the correct one based on the active theme.
 #' @param reverse_colormap Logical: Reverse the color scale. Without a
 #'   `colormap`, negative and positive values exchange their colors.
-#' @param zlim Optional Numeric: Length-2 vector `c(min, max)` for the color scale.
+#' @param value_limits Optional Numeric: Length-2 vector `c(min, max)` for the color scale.
 #'   Defaults to the observed data range. For correlation matrices, `c(-1, 1)` is
 #'   recommended.
 #' @param row_tree,col_tree Optional hclust, dendrogram, or List: Supplied trees.
@@ -2056,6 +2056,8 @@ draw_histogram <- function(
 #'   name of `legend_orientation`, which the next release removes.
 #'   `"horizontal"` also sets `legend_position = "bottom"`, unless the call gives
 #'   a position.
+#' @param zlim Deprecated Numeric: Old name of `value_limits`, which the next
+#'   release removes.
 #' @return htmlwidget: Widget object.
 #' @export
 #'
@@ -2091,7 +2093,7 @@ draw_heatmap <- function(
   square_cells = NULL,
   colormap = NULL,
   reverse_colormap = FALSE,
-  zlim = NULL,
+  value_limits = NULL,
   show_values = FALSE,
   value_digits = NULL,
   show_colorbar = TRUE,
@@ -2118,7 +2120,8 @@ draw_heatmap <- function(
   xlab = NULL,
   ylab = NULL,
   category_label_angle = 90,
-  colorbar_orient = NULL
+  colorbar_orient = NULL,
+  zlim = NULL
 ) {
   if (!is.null(colorbar_orient)) {
     placed <- renamed_colorbar_orient(
@@ -2128,6 +2131,14 @@ draw_heatmap <- function(
     )
     legend_orientation <- placed[["legend_orientation"]]
     legend_position <- placed[["legend_position"]] %||% legend_position
+  }
+  if (!is.null(zlim)) {
+    value_limits <- renamed_argument(
+      zlim,
+      "zlim",
+      "value_limits",
+      !missing(value_limits)
+    )
   }
   x <- as_doubles(x)
   margin <- pixel_margins(margins)
@@ -2150,7 +2161,7 @@ draw_heatmap <- function(
     dendro_col_side = dendro_col_side,
     colormap = colormap,
     reverse_colormap = reverse_colormap,
-    zlim = zlim,
+    value_limits = value_limits,
     show_notes = show_notes,
     row_cut = row_cut,
     col_cut = col_cut,

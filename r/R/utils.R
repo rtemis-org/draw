@@ -1072,7 +1072,8 @@ renamed_diverging <- function(colormap) {
 RENAMED_MEMBERS <- c(
   colorbar_orient = "legend_orientation",
   colormap_reverse = "reverse_colormap",
-  orient = "orientation"
+  orient = "orientation",
+  zlim = "value_limits"
 )
 
 # Warns that `old`, the code of an argument's name or value, has the new form `new`.

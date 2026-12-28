@@ -35,7 +35,7 @@ HeatmapConfig(
   dendro_col_side = "top",
   colormap = NULL,
   reverse_colormap = FALSE,
-  zlim = NULL,
+  value_limits = NULL,
   show_notes = FALSE,
   row_cut = NULL,
   col_cut = NULL,
@@ -140,7 +140,7 @@ derives a theme-aware diverging or sequential scale.}
 \item{reverse_colormap}{Logical: Reverse the color scale. Without a
 \code{colormap}, negative and positive values exchange their colors.}
 
-\item{zlim}{Optional Numeric: Color-scale limits, length 2.}
+\item{value_limits}{Optional Numeric: Color-scale limits, length 2.}
 
 \item{show_notes}{Logical: Print supplied cell notes instead of numeric values.}
 

@@ -44,7 +44,7 @@
 #'   derives a theme-aware diverging or sequential scale.
 #' @param reverse_colormap Logical: Reverse the color scale. Without a
 #'   `colormap`, negative and positive values exchange their colors.
-#' @param zlim Optional Numeric: Color-scale limits, length 2.
+#' @param value_limits Optional Numeric: Color-scale limits, length 2.
 #' @param show_notes Logical: Print supplied cell notes instead of numeric values.
 #' @param row_cut,col_cut Optional Integer: Number of clusters for branch coloring,
 #'   requiring a computed or supplied tree.
@@ -174,7 +174,7 @@ HeatmapConfig <- new_class(
         FALSE,
         description = "Reverse the color scale, one from the theme as well."
       ),
-      zlim = prop_array(
+      value_limits = prop_array(
         prop_number(),
         nullable = TRUE,
         min_items = 2L,
@@ -292,6 +292,8 @@ HEATMAP_ORIGIN_NAMES <- setdiff(
 #'   name of `legend_orientation`, which the next release removes.
 #'   `"horizontal"` also sets `legend_position = "bottom"`, unless the call gives
 #'   a position.
+#' @param zlim Deprecated Numeric: Old name of `value_limits`, which the next
+#'   release removes.
 #'
 #' @return [HeatmapConfig] object.
 #'
@@ -319,7 +321,7 @@ setup_HeatmapConfig <- function(
   dendro_col_side = "top",
   colormap = NULL,
   reverse_colormap = FALSE,
-  zlim = NULL,
+  value_limits = NULL,
   show_notes = FALSE,
   row_cut = NULL,
   col_cut = NULL,
@@ -342,7 +344,8 @@ setup_HeatmapConfig <- function(
   xlab = NULL,
   ylab = NULL,
   category_label_angle = 90,
-  colorbar_orient = NULL
+  colorbar_orient = NULL,
+  zlim = NULL
 ) {
   clean_integer_args(HeatmapConfig)
   placed <- NULL
@@ -354,6 +357,14 @@ setup_HeatmapConfig <- function(
     )
     legend_orientation <- placed[["legend_orientation"]]
     legend_position <- placed[["legend_position"]] %||% legend_position
+  }
+  if (!is.null(zlim)) {
+    value_limits <- renamed_argument(
+      zlim,
+      "zlim",
+      "value_limits",
+      !missing(value_limits)
+    )
   }
   origin <- origin %||%
     chart_origin(
@@ -380,7 +391,7 @@ setup_HeatmapConfig <- function(
     dendro_col_side = dendro_col_side,
     colormap = colormap,
     reverse_colormap = reverse_colormap,
-    zlim = zlim,
+    value_limits = value_limits,
     show_notes = show_notes,
     row_cut = row_cut,
     col_cut = col_cut,

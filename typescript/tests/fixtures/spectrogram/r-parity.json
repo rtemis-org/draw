@@ -970,7 +970,7 @@
         "title": "Signal",
         "colormap": "viridis",
         "reverse_colormap": true,
-        "zlim": [0, 500]
+        "value_limits": [0, 500]
       },
       "data": {
         "time": [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8],

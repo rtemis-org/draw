@@ -20,7 +20,7 @@ setup_SpectrogramConfig(
   colormap = "magma",
   reverse_colormap = FALSE,
   n_colors = 256L,
-  zlim = NULL,
+  value_limits = NULL,
   show_colorbar = TRUE,
   colorbar_title = NULL,
   xlab = NULL,
@@ -38,7 +38,8 @@ setup_SpectrogramConfig(
   legend_orientation = NULL,
   legend_title = NULL,
   caption = NULL,
-  colormap_reverse = NULL
+  colormap_reverse = NULL,
+  zlim = NULL
 )
 }
 \arguments{
@@ -69,7 +70,7 @@ colors defining one.}
 
 \item{n_colors}{Integer \verb{[2, Inf)}: Number of discrete colors.}
 
-\item{zlim}{Optional Numeric: Color-scale limits, length 2.}
+\item{value_limits}{Optional Numeric: Color-scale limits, length 2.}
 
 \item{show_colorbar}{Logical: Draw the color bar.}
 
@@ -123,6 +124,9 @@ chart, and the bottom margin grows by its height. \code{NULL} draws none.}
 \item{colormap_reverse}{Deprecated Logical: Old name of \code{reverse_colormap},
 which the next release removes. The next release also removes \code{"diverging"},
 the old name of the colormap \code{"theme"}.}
+
+\item{zlim}{Deprecated Numeric: Old name of \code{value_limits}, which the next
+release removes.}
 }
 \value{
 \link{SpectrogramConfig} object.

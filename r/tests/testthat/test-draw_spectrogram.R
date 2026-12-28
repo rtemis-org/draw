@@ -115,10 +115,10 @@ test_that("draw_spectrogram errors on bad time_range", {
   )
 })
 
-test_that("draw_spectrogram errors on bad zlim", {
+test_that("draw_spectrogram errors on bad value_limits", {
   sig <- rnorm(1000)
   expect_error(
-    draw_spectrogram(sig, sample_rate = 1000, zlim = c(10, 5)),
+    draw_spectrogram(sig, sample_rate = 1000, value_limits = c(10, 5)),
     class = "rtemis_error"
   )
 })

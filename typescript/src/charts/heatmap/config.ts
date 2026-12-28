@@ -65,7 +65,7 @@ export interface HeatmapChartConfig
   /** Reverse the color scale, one from the theme as well. Default `false`. */
   readonly reverse_colormap?: boolean;
   /** Color scale limits; unset is the range of the values. */
-  readonly zlim?: readonly number[] | null;
+  readonly value_limits?: readonly number[] | null;
   /** Write each cell's note in place of its value. Default `false`. */
   readonly show_notes?: boolean;
   /** Number of row clusters whose branches are colored. */
@@ -528,11 +528,11 @@ export function buildHeatmapOption(
     }
   }
   if (lo > hi) throw new Error("A heatmap needs at least one finite value.");
-  const zlim: [number, number] =
-    config.zlim && config.zlim.length === 2
-      ? [config.zlim[0] as number, config.zlim[1] as number]
+  const limits: [number, number] =
+    config.value_limits && config.value_limits.length === 2
+      ? [config.value_limits[0] as number, config.value_limits[1] as number]
       : [lo, hi];
-  const digits = config.value_digits ?? (whole && zlim.every(Number.isInteger) ? 0 : 2);
+  const digits = config.value_digits ?? (whole && limits.every(Number.isInteger) ? 0 : 2);
   const memberColors = colormapColors(config.colormap);
   const isReversed = config.reverse_colormap ?? HEATMAP_DEFAULTS.reverse_colormap;
   const bg =
@@ -547,11 +547,11 @@ export function buildHeatmapOption(
       ? [sign.positive, sign.negative]
       : [sign.negative, sign.positive];
     colormap =
-      zlim[0] < 0 && zlim[1] > 0
-        ? divergingRamp(negative, bg, positive, zlim)
-        : zlim[0] === 0 && zlim[1] === 0
+      limits[0] < 0 && limits[1] > 0
+        ? divergingRamp(negative, bg, positive, limits)
+        : limits[0] === 0 && limits[1] === 0
           ? [bg, bg]
-          : zlim[1] <= 0
+          : limits[1] <= 0
             ? colorRamp([negative, bg], 101)
             : colorRamp([bg, positive], 101);
   }
@@ -736,8 +736,8 @@ export function buildHeatmapOption(
   const single = grids.length === 1;
   const scale = {
     type: "continuous",
-    min: zlim[0],
-    max: zlim[1],
+    min: limits[0],
+    max: limits[1],
     precision: digits,
     calculable: true,
     show: config.show_colorbar ?? HEATMAP_DEFAULTS.show_colorbar,

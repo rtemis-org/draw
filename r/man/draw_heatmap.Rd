@@ -24,7 +24,7 @@ draw_heatmap(
   square_cells = NULL,
   colormap = NULL,
   reverse_colormap = FALSE,
-  zlim = NULL,
+  value_limits = NULL,
   show_values = FALSE,
   value_digits = NULL,
   show_colorbar = TRUE,
@@ -51,7 +51,8 @@ draw_heatmap(
   xlab = NULL,
   ylab = NULL,
   category_label_angle = 90,
-  colorbar_orient = NULL
+  colorbar_orient = NULL,
+  zlim = NULL
 )
 }
 \arguments{
@@ -122,19 +123,19 @@ override.}
 \item{colormap}{Optional Character: The name of a color scheme (\code{"magma"},
 \code{"inferno"}, \code{"plasma"}, \code{"viridis"}, \code{"cividis"}, \code{"rocket"}, \code{"mako"},
 \code{"turbo"}), or a vector of 2 or more colors, which defines
-the continuous color scale from \code{zlim[1]} to \code{zlim[2]}. When \code{NULL}
-(default) a diverging negative-background-positive palette in the theme's
-sign colors is used when data spans zero (with the theme's background
-pinned exactly at 0, even for asymmetric ranges), otherwise the half of
-that scale matching the sign of the data: negative to background when no
-value is positive, background to positive when no value is negative. Two
-variants (light / dark) are computed automatically and the JS binding
-selects the correct one based on the active theme.}
+the continuous color scale from \code{value_limits[1]} to \code{value_limits[2]}.
+When \code{NULL} (default) a diverging negative-background-positive palette in
+the theme's sign colors is used when data spans zero (with the theme's
+background pinned exactly at 0, even for asymmetric ranges), otherwise the
+half of that scale matching the sign of the data: negative to background
+when no value is positive, background to positive when no value is
+negative. Two variants (light / dark) are computed automatically and the JS
+binding selects the correct one based on the active theme.}
 
 \item{reverse_colormap}{Logical: Reverse the color scale. Without a
 \code{colormap}, negative and positive values exchange their colors.}
 
-\item{zlim}{Optional Numeric: Length-2 vector \code{c(min, max)} for the color scale.
+\item{value_limits}{Optional Numeric: Length-2 vector \code{c(min, max)} for the color scale.
 Defaults to the observed data range. For correlation matrices, \code{c(-1, 1)} is
 recommended.}
 
@@ -231,6 +232,9 @@ labels" in \code{\link[=draw_bar]{draw_bar()}}.}
 name of \code{legend_orientation}, which the next release removes.
 \code{"horizontal"} also sets \code{legend_position = "bottom"}, unless the call gives
 a position.}
+
+\item{zlim}{Deprecated Numeric: Old name of \code{value_limits}, which the next
+release removes.}
 }
 \value{
 htmlwidget: Widget object.

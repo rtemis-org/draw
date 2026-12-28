@@ -48,7 +48,7 @@ export interface SpectrogramChartConfig extends CaptionMember, MarginMembers, Le
   /** Number of colors of the scale. Default 256. */
   readonly n_colors?: number;
   /** Color scale limits; unset is the range of the values. */
-  readonly zlim?: readonly number[] | null;
+  readonly value_limits?: readonly number[] | null;
   readonly show_colorbar?: boolean;
   /** Color bar title; unset is "dB", "Power", or "Amplitude". */
   readonly colorbar_title?: string | null;
@@ -90,7 +90,7 @@ export function spectrogramColors(
   colormap: string | readonly string[],
   n: number,
   reverse: boolean,
-  zlim: readonly [number, number],
+  limits: readonly [number, number],
   appearance: SpectrogramAppearance = {},
 ): string[] {
   let colors: string[];
@@ -98,14 +98,14 @@ export function spectrogramColors(
   if (name !== null && name !== undefined) {
     if (name === "theme") {
       const sym: [number, number] =
-        zlim[0] < 0 && zlim[1] > 0
+        limits[0] < 0 && limits[1] > 0
           ? [
-              -Math.max(Math.abs(zlim[0]), Math.abs(zlim[1])),
-              Math.max(Math.abs(zlim[0]), Math.abs(zlim[1])),
+              -Math.max(Math.abs(limits[0]), Math.abs(limits[1])),
+              Math.max(Math.abs(limits[0]), Math.abs(limits[1])),
             ]
-          : zlim[0] === zlim[1]
+          : limits[0] === limits[1]
             ? [-1, 1]
-            : [zlim[0], zlim[1]];
+            : [limits[0], limits[1]];
       const sign = appearance.signColors ?? SIGN_COLORS;
       const bg =
         appearance.background ??
@@ -213,7 +213,7 @@ function ascending(values: readonly number[]): number[] {
  * scale drops bins at or below 0 Hz and resamples the values onto as many
  * log-spaced bins; `freq_range` and `time_range` keep the bins and frames
  * within them; the axes read in `freq_unit` and `time_unit`. The continuous
- * color scale spans `zlim`, or the range of the finite values.
+ * color scale spans `value_limits`, or the range of the finite values.
  */
 export function buildSpectrogramOption(
   data: SpectrogramData,
@@ -285,8 +285,8 @@ export function buildSpectrogramOption(
   const freqUnit = config.freq_unit ?? SPECTROGRAM_DEFAULTS.freq_unit;
   const timeShown = time.map((t) => (timeUnit === "ms" ? t * 1000 : t));
   const freqShown = freq.map((f) => (freqUnit === "kHz" ? f / 1000 : f));
-  let zlim = range2(config.zlim);
-  if (!zlim) {
+  let limits = range2(config.value_limits);
+  if (!limits) {
     let lo = Number.POSITIVE_INFINITY;
     let hi = Number.NEGATIVE_INFINITY;
     for (const row of rows) {
@@ -298,9 +298,11 @@ export function buildSpectrogramOption(
       }
     }
     if (!Number.isFinite(lo)) {
-      throw new Error("A spectrogram needs a finite value, or zlim, for its color scale.");
+      throw new Error(
+        "A spectrogram needs a finite value, or `value_limits`, for its color scale.",
+      );
     }
-    zlim = [lo, hi];
+    limits = [lo, hi];
   }
   const db = config.db ?? SPECTROGRAM_DEFAULTS.db;
   const power = config.power ?? SPECTROGRAM_DEFAULTS.power;
@@ -308,14 +310,14 @@ export function buildSpectrogramOption(
     config.colormap ?? SPECTROGRAM_DEFAULTS.colormap,
     config.n_colors ?? SPECTROGRAM_DEFAULTS.n_colors,
     config.reverse_colormap ?? SPECTROGRAM_DEFAULTS.reverse_colormap,
-    zlim,
+    limits,
     appearance,
   );
   const timeDigits = timeUnit === "ms" ? 1 : 3;
   const freqDigits = freqUnit === "kHz" ? 3 : 1;
   // dB values take one decimal; other values one more than the decimals of a
   // nice interval of the color scale.
-  const valueDigits = db ? 1 : niceAxis(zlim[0], zlim[1]).decimals + 1;
+  const valueDigits = db ? 1 : niceAxis(limits[0], limits[1]).decimals + 1;
   const xlab = config.xlab ?? `Time (${timeUnit})`;
   const ylab = config.ylab ?? `Frequency (${freqUnit})`;
   const valueName = config.colorbar_title ?? (db ? "dB" : power ? "Power" : "Amplitude");
@@ -370,8 +372,8 @@ export function buildSpectrogramOption(
     yAxis: axis(ylab, freqLabels, niceBinTicks(freqShown, log)),
     visualMap: {
       type: "continuous",
-      min: zlim[0],
-      max: zlim[1],
+      min: limits[0],
+      max: limits[1],
       precision: valueDigits,
       calculable: true,
       show: config.show_colorbar ?? SPECTROGRAM_DEFAULTS.show_colorbar,

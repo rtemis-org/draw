@@ -31,7 +31,7 @@ SpectrogramConfig(
   colormap = "magma",
   reverse_colormap = FALSE,
   n_colors = 256L,
-  zlim = NULL,
+  value_limits = NULL,
   show_colorbar = TRUE,
   colorbar_title = NULL,
   xlab = NULL,
@@ -117,7 +117,7 @@ colors defining one.}
 
 \item{n_colors}{Integer \verb{[2, Inf)}: Number of discrete colors.}
 
-\item{zlim}{Optional Numeric: Color-scale limits, length 2.}
+\item{value_limits}{Optional Numeric: Color-scale limits, length 2.}
 
 \item{show_colorbar}{Logical: Draw the color bar.}
 

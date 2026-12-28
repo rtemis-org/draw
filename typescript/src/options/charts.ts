@@ -1639,12 +1639,12 @@ export const CHART_OPTIONS: ChartOptions = {
       description: "Reverse the color scale, one from the theme as well.",
       default: HEATMAP_DEFAULTS.reverse_colormap,
     },
-    zlim: {
+    value_limits: {
       type: ["array", "null"],
       items: { type: "number" },
       minItems: 2,
       description: "Limits of the color scale. Unset spans the values drawn.",
-      default: HEATMAP_DEFAULTS.zlim,
+      default: HEATMAP_DEFAULTS.value_limits,
     },
     show_notes: {
       type: "boolean",
@@ -4082,12 +4082,12 @@ export const CHART_OPTIONS: ChartOptions = {
       description: "Number of discrete colors.",
       default: SPECTROGRAM_DEFAULTS.n_colors,
     },
-    zlim: {
+    value_limits: {
       type: ["array", "null"],
       items: { type: "number" },
       minItems: 2,
       description: "Limits of the color scale. Unset spans the values drawn.",
-      default: SPECTROGRAM_DEFAULTS.zlim,
+      default: SPECTROGRAM_DEFAULTS.value_limits,
     },
     show_colorbar: {
       type: "boolean",

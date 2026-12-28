@@ -92,7 +92,7 @@ spectrogram_data <- function(
   time_range = NULL,
   colormap = "magma",
   n_colors = 256L,
-  zlim = NULL,
+  value_limits = NULL,
   verbosity = 1L
 ) {
   if (!is.numeric(x) && !is.complex(x)) {
@@ -179,7 +179,7 @@ spectrogram_data <- function(
   }
   validate_range(freq_range, "freq_range")
   validate_range(time_range, "time_range")
-  validate_range(zlim, "zlim")
+  validate_range(value_limits, "value_limits")
 
   if (is_raw_signal) {
     if (
@@ -366,10 +366,10 @@ spectrogram_data <- function(
       )
     }
   }
-  if (is.null(zlim) && !any(is.finite(spec))) {
+  if (is.null(value_limits) && !any(is.finite(spec))) {
     abort(
       "Cannot determine color-scale limits: spectrogram contains no finite values. ",
-      "Check the input signal, or supply `zlim` explicitly.",
+      "Check the input signal, or supply `value_limits` explicitly.",
       class = c("rtemis_value_error", "rtemis_input_error")
     )
   }
@@ -456,7 +456,7 @@ spectrogram_request <- function(
       time_range = config@time_range,
       colormap = config@colormap,
       n_colors = config@n_colors,
-      zlim = config@zlim,
+      value_limits = config@value_limits,
       verbosity = verbosity
     )
   appearance <- list()
@@ -546,7 +546,7 @@ spectrogram_request <- function(
 #' @param reverse_colormap Logical: Reverse the colormap direction.
 #' @param n_colors Integer `[2, Inf)`: Number of discrete colors in the
 #'   generated palette.
-#' @param zlim Optional Numeric\[2\]: Color-scale limits after all
+#' @param value_limits Optional Numeric\[2\]: Color-scale limits after all
 #'   transformations (dB clipping, unit conversion). Defaults to the data range.
 #' @param show_colorbar Logical: Show the continuous visual-map colorbar.
 #' @param colorbar_title Optional Character: Colorbar label. Default: `"dB"`,
@@ -571,6 +571,8 @@ spectrogram_request <- function(
 #'   [save_drawing()].
 #' @param colormap_reverse Deprecated Logical: Old name of `reverse_colormap`,
 #'   which the next release removes.
+#' @param zlim Deprecated Numeric: Old name of `value_limits`, which the next
+#'   release removes.
 #' @return htmlwidget
 #' @examples
 #' if (requireNamespace("signal", quietly = TRUE)) {
@@ -599,7 +601,7 @@ draw_spectrogram <- function(
   colormap = "magma",
   reverse_colormap = FALSE,
   n_colors = 256L,
-  zlim = NULL,
+  value_limits = NULL,
   show_colorbar = TRUE,
   colorbar_title = NULL,
   title = NULL,
@@ -617,7 +619,8 @@ draw_spectrogram <- function(
   legend_orientation = NULL,
   legend_title = NULL,
   caption = NULL,
-  colormap_reverse = NULL
+  colormap_reverse = NULL,
+  zlim = NULL
 ) {
   if (!is.null(colormap_reverse)) {
     reverse_colormap <- renamed_argument(
@@ -625,6 +628,14 @@ draw_spectrogram <- function(
       "colormap_reverse",
       "reverse_colormap",
       !missing(reverse_colormap)
+    )
+  }
+  if (!is.null(zlim)) {
+    value_limits <- renamed_argument(
+      zlim,
+      "zlim",
+      "value_limits",
+      !missing(value_limits)
     )
   }
   colormap <- renamed_diverging(colormap)
@@ -650,7 +661,7 @@ draw_spectrogram <- function(
     time_range = time_range,
     colormap = colormap,
     n_colors = n_colors,
-    zlim = zlim,
+    value_limits = value_limits,
     verbosity = verbosity
   )
   config <- setup_SpectrogramConfig(
@@ -669,7 +680,7 @@ draw_spectrogram <- function(
     colormap = colormap,
     reverse_colormap = reverse_colormap,
     n_colors = n_colors,
-    zlim = zlim,
+    value_limits = value_limits,
     show_colorbar = show_colorbar,
     colorbar_title = colorbar_title,
     xlab = xlab,
