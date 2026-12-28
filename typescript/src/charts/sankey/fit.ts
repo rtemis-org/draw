@@ -27,6 +27,9 @@ const NODE_GAP = 8;
 /** The most of the diagram's width that the gaps of one layer take. */
 const MOST_GAPS = 0.5;
 
+/** Pixels that a gap or a margin grows beyond the need, which the passes otherwise only approach. */
+const SPARE = 1;
+
 /** Passes over the layout: a wider gap narrows the nodes, which can widen a need. */
 const MOST_PASSES = 4;
 
@@ -102,12 +105,18 @@ export function fitSankey(
         ? (Number.parseFloat(value) * whole) / 100
         : Number(value) || 0;
     const model = () => chart.getModel().getSeriesByIndex(index);
-    const fontSize = model().getModel("label").get("fontSize") || 12;
-    const fontFamily = model().getModel("label").get("fontFamily") || "sans-serif";
+    // ECharts draws a label in the global text style where its own leaves a member unset.
+    const styles = [model().getModel("label"), chart.getModel().getModel("textStyle")];
+    const styleOf = (key: string) => styles[0].getShallow(key) || styles[1].getShallow(key);
+    const fontSize = styleOf("fontSize") || 12;
+    const font = {
+      fontSize,
+      fontFamily: styleOf("fontFamily") || "sans-serif",
+      fontStyle: styleOf("fontStyle"),
+      fontWeight: styleOf("fontWeight"),
+    };
     const sizeOf = (text: string, style: LooseOption = {}) =>
-      new echarts.graphic.Text({
-        style: { text, fontSize, fontFamily, ...style },
-      }).getBoundingRect();
+      new echarts.graphic.Text({ style: { text, ...font, ...style } }).getBoundingRect();
     const all = source.data as LooseOption[];
     const origins = new Set(source.links.map((edge: LooseOption) => edge.source));
     const targets = new Set(source.links.map((edge: LooseOption) => edge.target));
@@ -154,28 +163,29 @@ export function fitSankey(
       const labels = rows.map((row) => row.map(({ label }) => label));
       const most = Math.max(...labels.map((row) => row.length)) - 1;
       const widest = (MOST_GAPS * (width - box.left - box.right)) / Math.max(1, most);
+      const grown = (side: number, lacks: readonly number[]) => {
+        const lack = Math.max(...lacks);
+        return lack > 0 ? side + lack + SPARE : side;
+      };
       const wider = {
         nodeGap:
           source.nodeGap == null
-            ? Math.max(
-                box.nodeGap,
-                Math.min(widest, box.nodeGap + Math.max(...labels.map(shortage))),
-              )
+            ? Math.max(box.nodeGap, Math.min(widest, grown(box.nodeGap, labels.map(shortage))))
             : box.nodeGap,
-        left: Math.max(
+        left: grown(
           box.left,
-          ...labels.map(([a]) => (a ? box.left + a.wanted / 2 + EDGE_GAP - a.center : 0)),
+          labels.map(([a]) => (a ? a.wanted / 2 + EDGE_GAP - a.center : 0)),
         ),
-        right: Math.max(
+        right: grown(
           box.right,
-          ...labels.map((row) => {
+          labels.map((row) => {
             const b = row[row.length - 1];
-            return b ? box.right + b.center + b.wanted / 2 + EDGE_GAP - width : 0;
+            return b ? b.center + b.wanted / 2 + EDGE_GAP - width : 0;
           }),
         ),
       };
-      const grown = Object.keys(box) as (keyof typeof box)[];
-      if (grown.every((side) => wider[side] - box[side] < 0.5)) break;
+      const sides = Object.keys(box) as (keyof typeof box)[];
+      if (sides.every((side) => wider[side] - box[side] < 0.5)) break;
       Object.assign(box, wider);
       update(box);
       rows = rowsOf();

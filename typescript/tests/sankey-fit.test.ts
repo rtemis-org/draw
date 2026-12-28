@@ -35,7 +35,10 @@ describe("labelWidths", () => {
 function loadECharts(): any {
   const path = new URL("../../r/inst/htmlwidgets/lib/echarts/echarts.min.js", import.meta.url)
     .pathname;
-  return existsSync(path) ? createRequire(import.meta.url)(path) : null;
+  if (!existsSync(path)) return null;
+  const require = createRequire(import.meta.url);
+  delete require.cache[path];
+  return require(path);
 }
 const echarts = loadECharts();
 
@@ -59,9 +62,14 @@ describe.skipIf(!echarts)("fitSankey", () => {
     to: ["Continued", "Transferred", "Discontinued", "Unclassifiable"],
     n: [200, 200, 3, 3],
   };
-  const draw = (columns: Record<string, unknown[]>, width: number, config = {}) => {
+  const draw = (
+    columns: Record<string, unknown[]>,
+    width: number,
+    config = {},
+    lib: typeof echarts = echarts,
+  ) => {
     const option = buildSankeyOption({ columns }, { ...members, ...config });
-    const chart = echarts.init(null, themeOption(lightThemeTokens({})), {
+    const chart = lib.init(null, themeOption(lightThemeTokens({})), {
       renderer: "svg",
       ssr: true,
       width,
@@ -69,7 +77,7 @@ describe.skipIf(!echarts)("fitSankey", () => {
     });
     chart.setOption({ ...option, animation: false });
     const refit = () => {
-      fitChart(echarts, chart, { type: "sankey", option, members: {} });
+      fitChart(lib, chart, { type: "sankey", option, members: {} });
       chart.renderToSVGString();
     };
     refit();
@@ -122,6 +130,20 @@ describe.skipIf(!echarts)("fitSankey", () => {
 
   it("breaks no word over nodes narrower than their words", () => {
     const { chart } = draw(trial, 900);
+    expect(isWhole(chart, ["Screened", "Eligible", ...trial.to])).toBe(true);
+    expectClear(chart);
+  });
+
+  it("breaks no word in a font of the theme that is wider than the default one", () => {
+    // Node measures every font alike, so a copy of ECharts takes its widths from here.
+    const lib = loadECharts();
+    lib.setPlatformAPI({
+      measureText: (text: string, font: string) => {
+        const size = Number.parseFloat(font.match(/([\d.]+)px/)?.[1] ?? "12");
+        return { width: text.length * size * (font.includes("system-ui") ? 0.62 : 0.5) };
+      },
+    });
+    const { chart } = draw(trial, 1400, {}, lib);
     expect(isWhole(chart, ["Screened", "Eligible", ...trial.to])).toBe(true);
     expectClear(chart);
   });

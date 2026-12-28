@@ -10694,6 +10694,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   var EDGE_GAP = 4;
   var NODE_GAP = 8;
   var MOST_GAPS = 0.5;
+  var SPARE = 1;
   var MOST_PASSES = 4;
   var WORD_END = /(?<=[,&?/;\] ])/;
   function labelWidths(labels, width) {
@@ -10728,11 +10729,16 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       const update = (series) => chart.setOption({ series: sources.map((_, i) => i === index ? series : {}) });
       const pixels = (value, whole) => typeof value === "string" && value.endsWith("%") ? Number.parseFloat(value) * whole / 100 : Number(value) || 0;
       const model = () => chart.getModel().getSeriesByIndex(index);
-      const fontSize = model().getModel("label").get("fontSize") || 12;
-      const fontFamily = model().getModel("label").get("fontFamily") || "sans-serif";
-      const sizeOf = (text, style = {}) => new echarts.graphic.Text({
-        style: { text, fontSize, fontFamily, ...style }
-      }).getBoundingRect();
+      const styles = [model().getModel("label"), chart.getModel().getModel("textStyle")];
+      const styleOf = (key) => styles[0].getShallow(key) || styles[1].getShallow(key);
+      const fontSize = styleOf("fontSize") || 12;
+      const font = {
+        fontSize,
+        fontFamily: styleOf("fontFamily") || "sans-serif",
+        fontStyle: styleOf("fontStyle"),
+        fontWeight: styleOf("fontWeight")
+      };
+      const sizeOf = (text, style = {}) => new echarts.graphic.Text({ style: { text, ...font, ...style } }).getBoundingRect();
       const all = source.data;
       const origins = new Set(source.links.map((edge) => edge.source));
       const targets = new Set(source.links.map((edge) => edge.target));
@@ -10775,25 +10781,26 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         const labels = rows.map((row) => row.map(({ label }) => label));
         const most = Math.max(...labels.map((row) => row.length)) - 1;
         const widest = MOST_GAPS * (width - box.left - box.right) / Math.max(1, most);
+        const grown = (side, lacks) => {
+          const lack = Math.max(...lacks);
+          return lack > 0 ? side + lack + SPARE : side;
+        };
         const wider = {
-          nodeGap: source.nodeGap == null ? Math.max(
-            box.nodeGap,
-            Math.min(widest, box.nodeGap + Math.max(...labels.map(shortage)))
-          ) : box.nodeGap,
-          left: Math.max(
+          nodeGap: source.nodeGap == null ? Math.max(box.nodeGap, Math.min(widest, grown(box.nodeGap, labels.map(shortage)))) : box.nodeGap,
+          left: grown(
             box.left,
-            ...labels.map(([a]) => a ? box.left + a.wanted / 2 + EDGE_GAP - a.center : 0)
+            labels.map(([a]) => a ? a.wanted / 2 + EDGE_GAP - a.center : 0)
           ),
-          right: Math.max(
+          right: grown(
             box.right,
-            ...labels.map((row) => {
+            labels.map((row) => {
               const b = row[row.length - 1];
-              return b ? box.right + b.center + b.wanted / 2 + EDGE_GAP - width : 0;
+              return b ? b.center + b.wanted / 2 + EDGE_GAP - width : 0;
             })
           )
         };
-        const grown = Object.keys(box);
-        if (grown.every((side) => wider[side] - box[side] < 0.5)) break;
+        const sides = Object.keys(box);
+        if (sides.every((side) => wider[side] - box[side] < 0.5)) break;
         Object.assign(box, wider);
         update(box);
         rows = rowsOf();
