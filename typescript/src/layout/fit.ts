@@ -19,7 +19,7 @@ import { HEADER_GAP } from "../shared/layout.ts";
 import { aspectGrid, fitAspectAxes } from "./aspect.ts";
 import { fitCategoryLabels, fitEndpointLabels, fitTimeTicks, fitValueTicks } from "./axes.ts";
 import { fitCaption } from "./caption.ts";
-import { boxHeader, fitHeader, type HeaderHint, wrapLegend } from "./header.ts";
+import { boxHeader, fitHeader, graphicBox, type HeaderHint, wrapLegend } from "./header.ts";
 import { heatmapLabels } from "./heatmap.ts";
 import { holdSeries } from "./hold.ts";
 import {
@@ -31,7 +31,7 @@ import {
   placeColorScale,
   withoutKeyColumn,
 } from "./keys.ts";
-import { layoutLegend } from "./legend.ts";
+import { LEGEND_TITLE_ID, layoutLegend } from "./legend.ts";
 import { fitMargins, narrowedAspect } from "./margins.ts";
 import { paintedExtent } from "./measure.ts";
 import { centerColorScales, layoutColorScale } from "./scales.ts";
@@ -211,7 +211,7 @@ function layOut(
   return { height };
 }
 
-/** Whether the title of a chart without a plotting area runs into a legend that the members place. */
+/** Whether the title of a chart without a plotting area runs into a legend that the members place, or into its title. */
 function isTitleMet(chart: FitChart, { members }: FitContext): boolean {
   // biome-ignore lint/suspicious/noExplicitAny: the steps read ECharts' untyped model API.
   const instance = chart as any;
@@ -220,13 +220,14 @@ function isTitleMet(chart: FitChart, { members }: FitContext): boolean {
     const model = instance.getModel().getComponent(type);
     return model ? paintedExtent(instance.getViewOfComponentModel(model).group) : null;
   });
-  return Boolean(
-    title &&
-      legend &&
-      title.x < legend.x + legend.width + HEADER_GAP &&
-      legend.x < title.x + title.width + HEADER_GAP &&
-      title.y < legend.y + legend.height &&
-      legend.y < title.y + title.height,
+  return [legend, graphicBox(instance, LEGEND_TITLE_ID)].some(
+    (box) =>
+      title &&
+      box &&
+      title.x < box.x + box.width + HEADER_GAP &&
+      box.x < title.x + title.width + HEADER_GAP &&
+      title.y < box.y + box.height &&
+      box.y < title.y + title.height,
   );
 }
 

@@ -1,6 +1,8 @@
 import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { describe, expect, it, vi } from "vitest";
+import { confusionLayout } from "../src/charts/confusion/config.ts";
+import { fitConfusion } from "../src/charts/confusion/fit.ts";
 import { type HeatmapHints, heatmapHints } from "../src/charts/heatmap/config.ts";
 import type { AspectHint } from "../src/charts/line/config.ts";
 import { aspectHints, builders, fitAspectBox } from "../src/index.ts";
@@ -162,6 +164,52 @@ describe.skipIf(!echarts)("fitHeader", () => {
     }
   });
 
+  it.each([46, 52, 60])(
+    "sets a legend below a title of %i letters that the aspect box moves to it",
+    (letters) => {
+      // In a wide chart, the square plot ends far from the right edge of the surface.
+      const text = "Observed and predicted values of ".repeat(2).slice(0, letters);
+      const config = { title: text, group: "g", equal_axes: true, square: true };
+      const option = scatter(config);
+      const aspect = aspectHints.scatter(option, config) as AspectHint;
+      const members = { position: "top-right", placement: "outside" };
+      const context = { type: "scatter", hints: { aspect }, members };
+      const drawn = draw(option, context, "left", { width: 662, height: 463 });
+      const [title, legend] = [drawn.title as LayoutRect, drawn.legend as LayoutRect];
+      expect(title.x + title.width).toBeGreaterThan(legend.x);
+      expect(legend.y).toBeGreaterThan(bottom(title));
+      expect(Math.abs(space(drawn) - HEADER_GAP)).toBeLessThan(1);
+    },
+  );
+
+  it("stands above the names of the panels of confusion matrices", () => {
+    const counts = [
+      [27, 4],
+      [0, 29],
+    ];
+    const size = { width: 760, height: 900 };
+    const place = (names: string[], title: string | null) => {
+      const panels = names.map((name) => ({ name, counts }));
+      const config = { title, panel: "set" };
+      const option = builders.confusion({ classes: ["a", "b"], panels }, config as never) as Option;
+      const payload = { option, confusion: confusionLayout(config as never) };
+      fitConfusion(echarts, payload, undefined, size.width, size.height);
+      const { chart } = draw(option, { type: "confusion", members: {} }, "left", size);
+      const boxes = (option.title as unknown[]).map((_, i) => {
+        const model = chart.getModel().getComponent("title", i);
+        return paintedExtent(chart.getViewOfComponentModel(model).group) as LayoutRect;
+      });
+      chart.dispose();
+      return boxes;
+    };
+    const [title, first, second] = place(["Training", "Test"], "Classifications") as LayoutRect[];
+    expect(second?.y).toBe(first?.y);
+    expect((first?.y ?? 0) - bottom(title as LayoutRect)).toBeCloseTo(HEADER_GAP, 0);
+    // Without a title of the chart, the names keep one line.
+    const names = place(["Training", "Test"], null);
+    expect(names.map((box) => box.y)).toEqual([first?.y, second?.y].map(() => names[0]?.y));
+  });
+
   it("stands above square cells centered in a high chart", () => {
     const data = {
       values: [
@@ -222,6 +270,68 @@ describe.skipIf(!echarts)("fitHeader", () => {
     expect(title.x + title.width).toBeLessThan(legend.x);
     expect(place()).toEqual({ title, legend, top });
     chart.dispose();
+  });
+
+  it.each(["radar", "pie"])("moves the title of the legend of a %s with the legend", (type) => {
+    const option = (
+      type === "pie"
+        ? builders.pie({ columns: { k: ["a", "b"], v: [3, 4] } }, {
+            labels: "k",
+            values: "v",
+          } as never)
+        : builders.radar({ columns: { ...columns, z: columns.y } }, {
+            indicators: ["x", "y", "z"],
+            group: "g",
+            aggregate: "mean",
+          } as never)
+    ) as Option;
+    const size = { renderer: "svg", ssr: true, width: 420, height: 900 };
+    const chart = echarts.init(null, themeOption(lightThemeTokens()), size);
+    chart.setOption({ ...option, animation: false });
+    const members = { position: "top-right", placement: "outside", title: "Group" };
+    const middles = () => {
+      fitChart(echarts, chart, { type, option, members });
+      const viewOf = (name: string) =>
+        chart.getViewOfComponentModel(chart.getModel().getComponent(name));
+      const boxes = [viewOf("legend").group, viewOf("graphic")._elMap.get("rtemis-legend-title")];
+      return boxes.map((el) => {
+        const box = paintedExtent(el) as LayoutRect;
+        return box.y + box.height / 2;
+      });
+    };
+    const [legend, title] = middles() as [number, number];
+    expect(legend).toBeGreaterThan(60);
+    expect(Math.abs(title - legend)).toBeLessThan(2);
+    expect(middles()).toEqual([legend, title]);
+    chart.dispose();
+  });
+
+  it("sets a legend below the title of a radar that meets the title of the legend", () => {
+    const config = { indicators: ["x", "y", "z"], group: "g", aggregate: "mean", title: "Short" };
+    const data = { columns: { ...columns, z: columns.y } };
+    const option = builders.radar(data, config as never) as Option;
+    const members = { position: "top", placement: "outside", title: "Species" };
+    for (const [width, height] of [
+      [463, 463],
+      [350, 700],
+      [1000, 420],
+    ]) {
+      const size = { renderer: "svg", ssr: true, width, height };
+      const chart = echarts.init(null, themeOption(lightThemeTokens()), size);
+      chart.setOption({ ...option, animation: false });
+      const place = () => {
+        fitChart(echarts, chart, { type: "radar", option, members });
+        const viewOf = (name: string) =>
+          chart.getViewOfComponentModel(chart.getModel().getComponent(name));
+        const heading = viewOf("graphic")._elMap.get("rtemis-legend-title");
+        return [viewOf("title").group, heading].map((el) => paintedExtent(el) as LayoutRect);
+      };
+      const [title, heading] = place() as [LayoutRect, LayoutRect];
+      const isBeside = title.x + title.width < heading.x || heading.x + heading.width < title.x;
+      expect(isBeside || bottom(title) < heading.y, `${width} px`).toBe(true);
+      expect(place()).toEqual([title, heading]);
+      chart.dispose();
+    }
   });
 
   it.each([

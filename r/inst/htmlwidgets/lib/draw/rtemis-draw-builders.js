@@ -13347,14 +13347,23 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       height: null
     };
   }
+  function aspectRect(rect, { ratio: ratio2 }) {
+    const width = Math.min(rect.width, rect.height / ratio2);
+    const height = width * ratio2;
+    return {
+      x: rect.x + (rect.width - width) / 2,
+      y: rect.y + (rect.height - height) / 2,
+      width,
+      height
+    };
+  }
   function fitAspectAxes(chart, aspect) {
-    const rect = chart.getModel().getComponent("grid").coordinateSystem.getRect();
-    const width = Math.min(rect.width, rect.height / aspect.ratio);
-    const height = width * aspect.ratio;
+    const drawn = chart.getModel().getComponent("grid").coordinateSystem.getRect();
+    const { x, y, width, height } = aspectRect(drawn, aspect);
     chart.setOption({
       grid: {
-        left: rect.x + (rect.width - width) / 2,
-        top: rect.y + (rect.height - height) / 2,
+        left: x,
+        top: y,
         width,
         height,
         containLabel: false,
@@ -13614,7 +13623,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const rowX = (w, grid2) => vertical ? inside ? right ? grid2.x + grid2.width - w - gap : grid2.x + gap : right ? width - gap - w : gap : right ? grid2.x + grid2.width - w - (inside ? gap : 0) : left ? grid2.x + (inside ? gap : 0) : grid2.x + (grid2.width - w) / 2;
     const pad = [].concat(models[0].get("padding") ?? 5)[0];
     const upperTop = () => {
-      const x = rowX(legendWidth, area());
+      const x = rowX(legendWidth, aspect ? aspectRect(area(), aspect) : area());
       const met = above.filter((b) => b.x < x + legendWidth + gap && x < b.x + b.width + gap);
       if (met.length > 0) return Math.max(...met.map((b) => b.y + b.height)) + gap - pad + offset;
       if (titleLine === null) return HEADER_TOP + offset;
@@ -13891,6 +13900,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const top = list3(option.title)[0]?.top ?? model.getTheme?.().get(["title", "top"]) ?? model.getComponent("title")?.getDefaultOption?.().top;
     return typeof top === "number" ? top : null;
   }
+  function graphicBox(chart, id) {
+    const graphic = chart.getModel().getComponent("graphic");
+    const element = graphic && chart.getViewOfComponentModel(graphic)?._elMap?.get(id);
+    return element ? paintedExtent(element) : null;
+  }
   function boxHeader(chart, { option, members }) {
     const top = titleTop(chart, option);
     const [authored] = list3(option.legend);
@@ -13901,23 +13915,31 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       const model = component(type);
       return model ? paintedExtent(chart.getViewOfComponentModel(model).group) : null;
     };
-    const move = (title, legend) => {
+    const move = (title, legend, by = 0) => {
       const isMoved = (type, top2) => top2 !== null && component(type) && component(type).get("top") !== top2;
       const update = {};
       if (isMoved("title", title)) update.title = [{ top: title }];
       if (isMoved("legend", legend)) update.legend = [{ top: legend }];
+      const heading = by !== 0 && legend !== null ? graphicBox(chart, LEGEND_TITLE_ID) : null;
+      if (heading) {
+        update.graphic = { elements: [{ id: LEGEND_TITLE_ID, top: heading.y + by }] };
+      }
       if (Object.keys(update).length > 0) chart.setOption(update);
     };
     return {
       reset: () => move(top, isAbove && !isPlaced ? authored?.top : null),
       drop: () => {
         const legend = isAbove ? boxOf("legend") : null;
-        const boxes = [top === null ? null : boxOf("title"), legend].filter((box) => box !== null);
+        const boxes = [
+          top === null ? null : boxOf("title"),
+          legend,
+          legend ? graphicBox(chart, LEGEND_TITLE_ID) : null
+        ].filter((box) => box !== null);
         if (boxes.length === 0) return;
         const by = contentTop(chart) - HEADER_GAP - Math.max(...boxes.map(bottomOf));
         if (!(by > TOLERANCE) || !Number.isFinite(by)) return;
         const above = legend ? component("legend").get("top") : null;
-        move((top ?? 0) + by, typeof above === "number" ? above + by : null);
+        move((top ?? 0) + by, typeof above === "number" ? above + by : null, by);
       }
     };
   }
@@ -13927,7 +13949,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const grids = list3(option.grid);
     const [first] = grids;
     if (!first || !(members || hint)) return null;
-    const isAuto = hint != null || grids.some(hasAutoTop);
+    const titles = list3(option.title);
+    const hasOneTitle = titles.filter((title) => title.id !== CAPTION_ID).length < 2;
+    const isPanelTitle = (title) => !hasOneTitle && title?.id !== CAPTION_ID && title?.textAlign != null && Boolean(title.text);
+    const hasPanelTitles = titles.some(isPanelTitle);
+    const isAuto = !hasPanelTitles && (hint != null || grids.some(hasAutoTop));
     const gap = hint?.gap ?? HEADER_GAP;
     const model = () => chart.getModel();
     const position = members?.position ?? "";
@@ -13957,18 +13983,13 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       const view = component && chart.getViewOfComponentModel(component);
       return view ? paintedExtent(view.group) : null;
     };
-    const isTitled = list3(option.title)[0]?.id !== CAPTION_ID;
+    const isTitled = titles[0]?.id !== CAPTION_ID && !isPanelTitle(titles[0]);
     const titleModel = () => isTitled ? model().getComponent("title") : null;
-    const graphicBox = (id) => {
-      const graphic = model().getComponent("graphic");
-      const element = graphic && chart.getViewOfComponentModel(graphic)?._elMap?.get(id);
-      return element ? paintedExtent(element) : null;
-    };
-    const legendTitle = () => graphicBox(LEGEND_TITLE_ID);
+    const legendTitle = () => graphicBox(chart, LEGEND_TITLE_ID);
     const keyBoxes = () => [
       boxOf(model().getComponent("visualMap")),
-      graphicBox(COLOR_KEY_TITLE_ID),
-      graphicBox(SIZE_KEY_ID)
+      graphicBox(chart, COLOR_KEY_TITLE_ID),
+      graphicBox(chart, SIZE_KEY_ID)
     ];
     const plot = () => {
       const rects = [];
@@ -13987,6 +14008,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
           if (view && axis.get("show") !== false) texts.push(...paintedExtents(view.group, "text"));
         });
       }
+      titles.forEach((title, i) => {
+        const box = isPanelTitle(title) ? boxOf(model().getComponent("title", i)) : null;
+        if (box) texts.push(box);
+      });
       const above = texts.filter((box) => bottomOf(box) <= top + 1).map((box) => box.y);
       const below = texts.filter((box) => box.y >= bottom - 1).map(bottomOf);
       model().eachComponent({ mainType: "dataZoom", subType: "slider" }, (zoom) => {
@@ -14537,8 +14562,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       const model = instance.getModel().getComponent(type);
       return model ? paintedExtent(instance.getViewOfComponentModel(model).group) : null;
     });
-    return Boolean(
-      title && legend && title.x < legend.x + legend.width + HEADER_GAP && legend.x < title.x + title.width + HEADER_GAP && title.y < legend.y + legend.height && legend.y < title.y + title.height
+    return [legend, graphicBox(instance, LEGEND_TITLE_ID)].some(
+      (box) => title && box && title.x < box.x + box.width + HEADER_GAP && box.x < title.x + title.width + HEADER_GAP && title.y < box.y + box.height && box.y < title.y + title.height
     );
   }
   function titleAndLegend(echarts, chart, { option, type, members }, byPlot) {
