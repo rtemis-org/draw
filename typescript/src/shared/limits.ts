@@ -4,11 +4,13 @@
  * runs to record the limits in a config.
  */
 
+import { SCATTER_DEFAULTS } from "../options/defaults.ts";
+
 /** An axis's `[min, max]`. */
 export type AxisLimits = readonly [number, number];
 
 /** Fraction of the data range each axis extends by when its limits are unset. */
-export const DEFAULT_PAD = 0.04;
+export const DEFAULT_PAD: number = SCATTER_DEFAULTS.pad;
 
 /** The lowest and the highest of the finite values, or `null` without one. */
 export function finiteRange(values: readonly unknown[]): AxisLimits | null {

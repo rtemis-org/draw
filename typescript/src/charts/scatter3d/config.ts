@@ -1,3 +1,4 @@
+import { SCATTER3D_DEFAULTS } from "../../options/defaults.ts";
 import type { FitMembers } from "../../shared/fit.ts";
 import { escapeHtml, formatNumber, tickLabel } from "../../shared/format.ts";
 import { type NiceAxis, niceAxis } from "../../shared/limits.ts";
@@ -256,7 +257,7 @@ export function buildScatter3DOption(
     group.filter((g, i): g is string => keep[i] === true && g !== null),
     config.group ? levelsOf(data, config.group) : undefined,
   );
-  const mode = config.mode ?? "points";
+  const mode = config.mode ?? SCATTER3D_DEFAULTS.mode;
   const opacity = config.opacity ?? (mode === "lines" ? 1 : autoAlpha(complete));
   const series: Record<string, unknown>[] = [];
   for (const g of groups) {
@@ -274,14 +275,16 @@ export function buildScatter3DOption(
     if (run.length > 0) runs.push(run);
     const points = runs.map((r) => {
       const rows =
-        config.order === "x" ? [...r].sort((a, b) => (xs[a] as number) - (xs[b] as number)) : r;
+        (config.order ?? SCATTER3D_DEFAULTS.order) === "x"
+          ? [...r].sort((a, b) => (xs[a] as number) - (xs[b] as number))
+          : r;
       return rows.map((i) => [xs[i], ys[i], zs[i]]);
     });
     if (mode === "points" || mode === "both") {
       series.push({
         type: "scatter3D",
         name: g,
-        symbolSize: config.point_size ?? 8,
+        symbolSize: config.point_size ?? SCATTER3D_DEFAULTS.point_size,
         itemStyle: { opacity },
         data: points.flat(),
       });
@@ -292,7 +295,7 @@ export function buildScatter3DOption(
         series.push({
           type: "line3D",
           name: g,
-          lineStyle: { width: config.line_width ?? 2, opacity },
+          lineStyle: { width: config.line_width ?? SCATTER3D_DEFAULTS.line_width, opacity },
           data: path,
         });
       }
@@ -304,7 +307,8 @@ export function buildScatter3DOption(
   const surfaces = (data.surfaces ?? []).map((s) => ({ ...s, name: categoryText(s.name) }));
   // A surface named after a group shares its entry; any other adds one.
   const legendNames = [...new Set([...groups, ...surfaces.map((surface) => surface.name)])];
-  for (const surface of surfaces) series.push(surfaceSeries(surface, config.fit_alpha ?? 0.35));
+  for (const surface of surfaces)
+    series.push(surfaceSeries(surface, config.fit_alpha ?? SCATTER3D_DEFAULTS.fit_alpha));
   const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
   const values = [xs, ys, zs].map((col, d) => [
     ...col.filter((v, i): v is number => keep[i] === true && v !== null),
@@ -325,8 +329,8 @@ export function buildScatter3DOption(
   });
   const memberPalette = asArray(config.palette);
   const palette = memberPalette.length > 0 ? memberPalette : appearance.palette;
-  const viewSize = config.view_size ?? 190;
-  const distance = config.distance ?? 250;
+  const viewSize = config.view_size ?? SCATTER3D_DEFAULTS.view_size;
+  const distance = config.distance ?? SCATTER3D_DEFAULTS.distance;
   return {
     ...(config.title ? { title: { text: config.title } } : {}),
     ...(palette && palette.length > 0 ? { color: [...palette] } : {}),
@@ -349,12 +353,12 @@ export function buildScatter3DOption(
       left: 12,
       right: 12,
       viewControl: {
-        projection: config.projection ?? "perspective",
+        projection: config.projection ?? SCATTER3D_DEFAULTS.projection,
         distance,
         minDistance: 100,
         maxDistance: 1000,
-        alpha: config.alpha ?? 20,
-        beta: config.beta ?? 40,
+        alpha: config.alpha ?? SCATTER3D_DEFAULTS.alpha,
+        beta: config.beta ?? SCATTER3D_DEFAULTS.beta,
         orthographicSize: viewSize - 1,
         minOrthographicSize: 20,
         maxOrthographicSize: 1000,

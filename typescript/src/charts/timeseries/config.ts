@@ -1,3 +1,4 @@
+import { TIMESERIES_DEFAULTS } from "../../options/defaults.ts";
 import { escapeHtml, tooltipValue } from "../../shared/format.ts";
 import { axisZoom, cartesianGrid, TIME_AXIS_LABEL } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
@@ -177,11 +178,11 @@ export function rollingValues(
   values: readonly (number | null)[],
   config: RollingMembers,
 ): (number | null)[] {
-  const fn = config.roll_fn ?? "none";
+  const fn = config.roll_fn ?? TIMESERIES_DEFAULTS.roll_fn;
   if (fn === "none") return values.map(() => null);
-  const width = config.window ?? 7;
+  const width = config.window ?? TIMESERIES_DEFAULTS.window;
   const required = config.min_obs ?? (fn === "sum" ? width : Math.floor(width / 2) + 1);
-  const align = config.align ?? "center";
+  const align = config.align ?? TIMESERIES_DEFAULTS.align;
   const offset = align === "right" ? width - 1 : align === "left" ? 0 : Math.floor((width - 1) / 2);
   if (fn === "median") return rollingMedian(values, width, offset, required);
   return values.map((_, i) => {
@@ -332,12 +333,12 @@ export function buildTimeSeriesOption(
 ): Record<string, unknown> {
   const neutral = appearance.neutral ?? SIGN_COLORS.neutral;
   const { primary, secondary, time } = samples(data, config);
-  const points = config.points ?? true;
-  const rawOpacity = config.raw_opacity ?? 0.5;
+  const points = config.points ?? TIMESERIES_DEFAULTS.points;
+  const rawOpacity = config.raw_opacity ?? TIMESERIES_DEFAULTS.raw_opacity;
   const pair = (xs: readonly number[], ys: readonly (number | null)[]) =>
     xs.map((t, i) => [t, ys[i] ?? null]);
   const series: Record<string, unknown>[] = [];
-  const rolling = config.roll_fn ?? "none";
+  const rolling = config.roll_fn ?? TIMESERIES_DEFAULTS.roll_fn;
   // Series indices of the rolling lines, which the tooltip writes beside
   // their observations.
   const rolledIndices = new Set<number>();
@@ -367,7 +368,7 @@ export function buildTimeSeriesOption(
         data: pair(s.x, rolled),
         showSymbol: false,
         lineStyle: {
-          width: config.roll_width ?? 2,
+          width: config.roll_width ?? TIMESERIES_DEFAULTS.roll_width,
           ...(config.roll_color ? { color: config.roll_color } : {}),
         },
         itemStyle: { opacity: 1 },
@@ -393,7 +394,7 @@ export function buildTimeSeriesOption(
       );
   const order = sortedRows(xs);
   if (config.zt) {
-    const every = config.show_zt_every ?? 1;
+    const every = config.show_zt_every ?? TIMESERIES_DEFAULTS.show_zt_every;
     const labels = column(data.columns, config.zt, "zt");
     labels.forEach((v, i) => {
       if (typeof v !== "number" || !Number.isFinite(v)) {
@@ -468,7 +469,7 @@ export function buildTimeSeriesOption(
     });
   }
   const grid = cartesianGrid({}, Boolean(config.xlab || config.ylab || config.y2lab));
-  const dataZoom = config.zoom ? axisZoom("x", grid) : undefined;
+  const dataZoom = (config.zoom ?? TIMESERIES_DEFAULTS.zoom) ? axisZoom("x", grid) : undefined;
   const palette = asArray(config.palette);
   return {
     ...(config.title ? { title: { text: config.title } } : {}),

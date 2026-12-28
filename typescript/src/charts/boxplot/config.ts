@@ -1,3 +1,4 @@
+import { BOXPLOT_DEFAULTS } from "../../options/defaults.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { type CategoryLabelMember, categoryLabels } from "../../shared/category.ts";
 import { withAlpha } from "../../shared/color.ts";
@@ -250,13 +251,14 @@ export function buildBoxplotOption(
   }
   const name = (variable: string) => labels[variables.indexOf(variable)] ?? variable;
   const levels = data.levels && data.levels.length > 0 ? data.levels : null;
+  const groupLayout = config.group_layout ?? BOXPLOT_DEFAULTS.group_layout;
   const layout = !levels
     ? "none"
-    : (config.group_layout ?? "auto") === "auto"
+    : groupLayout === "auto"
       ? variables.length === 1
         ? "x-axis"
         : "legend"
-      : config.group_layout;
+      : groupLayout;
   // One map per variable: names are free text, so a joined key could be that of
   // two pairs. The first of two cells of one pair is drawn.
   const cells = new Map<string, Map<string | null, BoxplotCell>>();
@@ -296,14 +298,18 @@ export function buildBoxplotOption(
   const single = series.length === 1;
   // One series is one color, unless its boxes are colored by category: on
   // request, or when the palette member lists several colors.
-  const perBox = single && (config.color_by_group === true || memberPalette.length > 1);
+  const perBox =
+    single &&
+    ((config.color_by_group ?? BOXPLOT_DEFAULTS.color_by_group) || memberPalette.length > 1);
   const colorOf = (s: number, j: number) =>
     (perBox ? palette[j % palette.length] : palette[s % palette.length]) as string;
-  const fillAlpha = config.fill_alpha ?? 0.25;
-  const geometry = config.geometry ?? "box";
-  const boxpoints = config.boxpoints ?? (geometry === "violin" ? "none" : "outliers");
-  const horizontal = config.horizontal ?? false;
-  const spread = config.point_spread ?? 0.5;
+  const fillAlpha = config.fill_alpha ?? BOXPLOT_DEFAULTS.fill_alpha;
+  const geometry = config.geometry ?? BOXPLOT_DEFAULTS.geometry;
+  const boxpoints =
+    config.boxpoints ?? (geometry === "violin" ? "none" : BOXPLOT_DEFAULTS.boxpoints);
+  const horizontal = config.horizontal ?? BOXPLOT_DEFAULTS.horizontal;
+  const spread = config.point_spread ?? BOXPLOT_DEFAULTS.point_spread;
+  const paired = config.paired ?? BOXPLOT_DEFAULTS.paired;
   const boxSeries = series.map((_, s) => s);
 
   const visible: number[] = [];
@@ -348,7 +354,10 @@ export function buildBoxplotOption(
         visible.push(p.value);
         return {
           value: [j, p.value, p.id, offsetOf(p.index)],
-          itemStyle: { color: colorOf(si, j), opacity: config.point_alpha ?? 0.6 },
+          itemStyle: {
+            color: colorOf(si, j),
+            opacity: config.point_alpha ?? BOXPLOT_DEFAULTS.point_alpha,
+          },
         };
       }),
     );
@@ -365,14 +374,14 @@ export function buildBoxplotOption(
         horizontal,
         boxSeries,
         boxIndex: si,
-        pointSize: config.point_size ?? 5,
-        pointAlpha: config.point_alpha ?? 0.6,
+        pointSize: config.point_size ?? BOXPLOT_DEFAULTS.point_size,
+        pointAlpha: config.point_alpha ?? BOXPLOT_DEFAULTS.point_alpha,
       },
       data: points,
     });
   });
 
-  if (config.mean_marker) {
+  if (config.mean_marker ?? BOXPLOT_DEFAULTS.mean_marker) {
     series.forEach((s, si) => {
       const means = s.cells.flatMap((c, j) =>
         typeof c?.mean === "number"
@@ -421,7 +430,7 @@ export function buildBoxplotOption(
         }),
       });
     }
-    if (config.paired) {
+    if (paired) {
       const pairs: unknown[][] = [];
       s.cells.forEach((from, j) => {
         const to = s.cells[j + 1];
@@ -463,8 +472,8 @@ export function buildBoxplotOption(
         encode: horizontal ? { x: [1, 4], y: [0, 3] } : { x: [0, 3], y: [1, 4] },
         itemPayload: {
           ...payload,
-          alpha: config.pair_alpha ?? 0.35,
-          width: config.pair_width ?? 1,
+          alpha: config.pair_alpha ?? BOXPLOT_DEFAULTS.pair_alpha,
+          width: config.pair_width ?? BOXPLOT_DEFAULTS.pair_width,
         },
         itemStyle: { color: s.name === null ? neutral : colorOf(si, 0) },
         data: pairs,
@@ -473,7 +482,7 @@ export function buildBoxplotOption(
   });
 
   // Violins and paired lines span every value, not only the box statistics.
-  if (geometry !== "box" || config.paired) {
+  if (geometry !== "box" || paired) {
     for (const s of series)
       for (const c of s.cells) for (const v of rangeOf(c) ?? []) visible.push(v);
   }
@@ -500,7 +509,7 @@ export function buildBoxplotOption(
   const padded =
     overlays.some((o) => o.renderItem === BOXPLOT_POINTS) ||
     geometry !== "box" ||
-    config.paired ||
+    paired ||
     comparisons.length > 0;
   const valueLimits = config.ylim ?? (padded ? calcLimits(limits, 0.05) : null);
   const axisLimits = valueLimits ?? limits;
@@ -524,7 +533,8 @@ export function buildBoxplotOption(
   if (config.ylab) Object.assign(yAxis, { name: config.ylab });
 
   const grid = cartesianGrid(config, Boolean(config.xlab || config.ylab));
-  const dataZoom = config.zoom ? axisZoom(horizontal ? "y" : "x", grid) : undefined;
+  const dataZoom =
+    (config.zoom ?? BOXPLOT_DEFAULTS.zoom) ? axisZoom(horizontal ? "y" : "x", grid) : undefined;
   const named = series.filter((s) => s.name !== null);
 
   return {

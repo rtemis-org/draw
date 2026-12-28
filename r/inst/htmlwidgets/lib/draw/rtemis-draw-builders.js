@@ -1801,8 +1801,332 @@ var RtemisDraw = (() => {
     });
   }
 
+  // src/options/defaults.ts
+  var BAR_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "bar",
+    title: null,
+    legend_position: "top",
+    legend_placement: "outside",
+    legend_title: null,
+    caption: null,
+    category_label_angle: 90,
+    x: null,
+    y: null,
+    group: null,
+    aggregate: "none",
+    order: "input",
+    stack: false,
+    horizontal: false,
+    zoom: false,
+    bar_width: null,
+    palette: null,
+    ylim: null,
+    xlab: null,
+    ylab: null,
+    margin_top: null,
+    margin_right: null,
+    margin_bottom: null,
+    margin_left: null
+  });
+  var BOXPLOT_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "boxplot",
+    title: null,
+    legend_position: "top",
+    legend_placement: "outside",
+    legend_title: null,
+    caption: null,
+    category_label_angle: 90,
+    x: null,
+    group: null,
+    observation: null,
+    order: "input",
+    transform: "none",
+    geometry: "box",
+    bandwidth: null,
+    adjust: 1,
+    density_points: 512,
+    paired: false,
+    pair_alpha: 0.35,
+    pair_width: 1,
+    comparisons: null,
+    quartiles: "linear",
+    whisker: 1.5,
+    boxpoints: "outliers",
+    point_size: 5,
+    point_alpha: 0.6,
+    point_spread: 0.5,
+    mean_marker: false,
+    horizontal: false,
+    zoom: false,
+    na_rm: true,
+    labels: null,
+    palette: null,
+    fill_alpha: 0.25,
+    group_layout: "auto",
+    color_by_group: false,
+    ylim: null,
+    xlab: null,
+    ylab: null,
+    margin_top: null,
+    margin_right: null,
+    margin_bottom: null,
+    margin_left: null
+  });
+  var DENSITY_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "density",
+    title: null,
+    legend_position: "top",
+    legend_placement: "outside",
+    legend_title: null,
+    caption: null,
+    x: null,
+    group: null,
+    mode: "overlap",
+    order: "input",
+    zoom: false,
+    n: 512,
+    bw: "nrd0",
+    bandwidth: null,
+    kernel: "gaussian",
+    adjust: 1,
+    fill_alpha: 0.25,
+    na_rm: true,
+    palette: null,
+    xlab: null,
+    ylab: null,
+    margin_top: null,
+    margin_right: null,
+    margin_bottom: null,
+    margin_left: null
+  });
+  var HISTOGRAM_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "histogram",
+    title: null,
+    legend_position: "top",
+    legend_placement: "outside",
+    legend_title: null,
+    caption: null,
+    mode: "overlap",
+    order: "input",
+    n: 512,
+    bw: "nrd0",
+    bandwidth: null,
+    kernel: "gaussian",
+    adjust: 1,
+    na_rm: true,
+    x: null,
+    group: null,
+    breaks: null,
+    bins: null,
+    bin_edges: null,
+    normalization: "count",
+    bin_stat: "count",
+    bar_mode: "overlay",
+    zoom: false,
+    density: false,
+    fill_alpha: null,
+    border_alpha: 1,
+    palette: null,
+    xlab: null,
+    ylab: null,
+    margin_top: null,
+    margin_right: null,
+    margin_bottom: null,
+    margin_left: null
+  });
+  var LINE_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "line",
+    title: null,
+    legend_position: "top",
+    legend_placement: "outside",
+    legend_title: null,
+    caption: null,
+    category_label_angle: 90,
+    fit: null,
+    fit_params: null,
+    fit_per_group: true,
+    se: true,
+    se_times: null,
+    rsq: false,
+    n_fit: 200,
+    fit_alpha: 0.25,
+    fit_name: null,
+    x: null,
+    y: null,
+    group: null,
+    aggregate: "none",
+    blocks: null,
+    smooth: false,
+    area: false,
+    points: false,
+    stack: false,
+    zoom: false,
+    palette: null,
+    line_style: null,
+    block_color: null,
+    block_opacity: 0.2,
+    square: false,
+    equal_axes: false,
+    pad: 0.04,
+    xlim: null,
+    ylim: null,
+    xlab: null,
+    ylab: null,
+    margin_top: null,
+    margin_right: null,
+    margin_bottom: null,
+    margin_left: null
+  });
+  var PAIRS_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "pairs",
+    title: null,
+    legend_position: "top",
+    legend_placement: "outside",
+    legend_title: null,
+    variables: null,
+    group: null,
+    upper_panel: "association",
+    cor_method: "pearson",
+    point_size: 3,
+    point_alpha: null,
+    palette: null,
+    pad: 0.04,
+    margin_top: null,
+    margin_right: null,
+    margin_bottom: null,
+    margin_left: null
+  });
+  var PIE_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "pie",
+    title: null,
+    legend_position: "top",
+    legend_placement: "outside",
+    legend_title: null,
+    values: null,
+    labels: null,
+    label_format: "name",
+    percent_digits: 1,
+    show_labels: true,
+    rose_type: null,
+    radius: "75%",
+    inner_radius: null,
+    palette: null
+  });
+  var RADAR_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "radar",
+    title: null,
+    legend_position: "top",
+    legend_placement: "outside",
+    legend_title: null,
+    indicators: null,
+    group: null,
+    aggregate: "none",
+    area_opacity: 0.12,
+    line_width: 2,
+    palette: null
+  });
+  var SCATTER_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "scatter",
+    title: null,
+    legend_position: "top",
+    legend_placement: "outside",
+    legend_title: null,
+    caption: null,
+    fit: null,
+    fit_params: null,
+    fit_per_group: true,
+    se: true,
+    se_times: null,
+    rsq: false,
+    n_fit: 200,
+    fit_alpha: 0.25,
+    fit_name: null,
+    x: null,
+    y: null,
+    size: null,
+    group: null,
+    color: null,
+    hover: null,
+    rug: false,
+    diagonal: false,
+    diagonal_color: null,
+    zoom: false,
+    color_scale: "sequential",
+    colormap: null,
+    color_title: null,
+    size_title: null,
+    point_size: 6,
+    point_alpha: null,
+    palette: null,
+    square: false,
+    equal_axes: false,
+    pad: 0.04,
+    xlim: null,
+    ylim: null,
+    xlab: null,
+    ylab: null,
+    margin_top: null,
+    margin_right: null,
+    margin_bottom: null,
+    margin_left: null
+  });
+  var SCATTER3D_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "scatter3d",
+    title: null,
+    x: null,
+    y: null,
+    z: null,
+    group: null,
+    alpha: 20,
+    beta: 40,
+    projection: "perspective",
+    distance: 250,
+    view_size: 190,
+    point_size: 8,
+    opacity: null,
+    mode: "points",
+    order: "input",
+    line_width: 2,
+    xlab: null,
+    ylab: null,
+    zlab: null,
+    palette: null,
+    fit: null,
+    fit_params: null,
+    n_fit: 25,
+    fit_alpha: 0.35
+  });
+  var TIMESERIES_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "timeseries",
+    title: null,
+    legend_position: "top",
+    legend_placement: "outside",
+    legend_title: null,
+    x: null,
+    y: null,
+    group: null,
+    xlab: null,
+    ylab: null,
+    palette: null,
+    zoom: false,
+    x2: null,
+    zt: null,
+    shade_bin: null,
+    show_zt_every: 1,
+    y2: null,
+    y2lab: null,
+    window: 7,
+    roll_fn: "none",
+    align: "center",
+    min_obs: null,
+    roll_width: 2,
+    roll_color: null,
+    raw_opacity: 0.5,
+    points: true
+  });
+
   // src/shared/category.ts
-  var CATEGORY_LABEL_ANGLE = 90;
+  var CATEGORY_LABEL_ANGLE = BAR_DEFAULTS.category_label_angle;
   function categoryLabels({ category_label_angle: angle }) {
     return angle == null || angle === CATEGORY_LABEL_ANGLE ? {} : { rtemisLabelAngle: angle };
   }
@@ -1941,7 +2265,7 @@ var RtemisDraw = (() => {
     );
     const kept = (values) => rows.map((row) => values[row]);
     const xs = kept(allX);
-    const aggregate = config.aggregate ?? "none";
+    const aggregate = config.aggregate ?? BAR_DEFAULTS.aggregate;
     const counting = yColumns.length === 0;
     if (counting && aggregate !== "none") {
       throw new Error(
@@ -1978,11 +2302,11 @@ var RtemisDraw = (() => {
       categories = xs;
       series = measures.map((y) => ({ name: y, data: valuesOf(y) }));
     }
-    const permutation = order(categories, series, config.order ?? "input");
+    const permutation = order(categories, series, config.order ?? BAR_DEFAULTS.order);
     categories = permutation.map((i) => categories[i]);
     series = series.map((s) => ({ ...s, data: permutation.map((i) => s.data[i] ?? null) }));
     const palette = asArray(config.palette);
-    const stack = config.stack ? "total" : void 0;
+    const stack = config.stack ?? BAR_DEFAULTS.stack ? "total" : void 0;
     const barWidth = typeof config.bar_width === "number" ? config.bar_width : void 0;
     const builtSeries = series.map((s, i) => {
       const single = series.length === 1;
@@ -2000,7 +2324,7 @@ var RtemisDraw = (() => {
         ...color === void 0 ? {} : { itemStyle: { color } }
       };
     });
-    const horizontal = config.horizontal ?? false;
+    const horizontal = config.horizontal ?? BAR_DEFAULTS.horizontal;
     const category = {
       type: "category",
       data: categories,
@@ -2016,7 +2340,7 @@ var RtemisDraw = (() => {
     if (config.xlab) Object.assign(xAxis, { name: config.xlab });
     if (config.ylab) Object.assign(yAxis, { name: config.ylab });
     const grid = cartesianGrid(config, Boolean(config.xlab || config.ylab));
-    const dataZoom = config.zoom ? axisZoom(horizontal ? "y" : "x", grid) : void 0;
+    const dataZoom = config.zoom ?? BAR_DEFAULTS.zoom ? axisZoom(horizontal ? "y" : "x", grid) : void 0;
     return {
       ...titleAndCaption(config.title ? { text: config.title } : null, config),
       tooltip: { trigger: "axis", valueFormatter: tooltipValue },
@@ -2051,7 +2375,7 @@ var RtemisDraw = (() => {
   }
 
   // src/shared/limits.ts
-  var DEFAULT_PAD = 0.04;
+  var DEFAULT_PAD = SCATTER_DEFAULTS.pad;
   function finiteRange(values) {
     let min = Number.POSITIVE_INFINITY;
     let max = Number.NEGATIVE_INFINITY;
@@ -2384,7 +2708,8 @@ var RtemisDraw = (() => {
     }
     const name = (variable) => labels[variables.indexOf(variable)] ?? variable;
     const levels = data.levels && data.levels.length > 0 ? data.levels : null;
-    const layout2 = !levels ? "none" : (config.group_layout ?? "auto") === "auto" ? variables.length === 1 ? "x-axis" : "legend" : config.group_layout;
+    const groupLayout = config.group_layout ?? BOXPLOT_DEFAULTS.group_layout;
+    const layout2 = !levels ? "none" : groupLayout === "auto" ? variables.length === 1 ? "x-axis" : "legend" : groupLayout;
     const cells = /* @__PURE__ */ new Map();
     for (const c of data.cells) {
       const own = cells.get(c.variable) ?? /* @__PURE__ */ new Map();
@@ -2418,13 +2743,14 @@ var RtemisDraw = (() => {
     const neutral = appearance.neutral ?? SIGN_COLORS.neutral;
     const palette = memberPalette.length > 0 ? memberPalette : appearance.palette ?? RTEMIS_PALETTE;
     const single = series.length === 1;
-    const perBox = single && (config.color_by_group === true || memberPalette.length > 1);
+    const perBox = single && ((config.color_by_group ?? BOXPLOT_DEFAULTS.color_by_group) || memberPalette.length > 1);
     const colorOf = (s, j) => perBox ? palette[j % palette.length] : palette[s % palette.length];
-    const fillAlpha = config.fill_alpha ?? 0.25;
-    const geometry = config.geometry ?? "box";
-    const boxpoints = config.boxpoints ?? (geometry === "violin" ? "none" : "outliers");
-    const horizontal = config.horizontal ?? false;
-    const spread = config.point_spread ?? 0.5;
+    const fillAlpha = config.fill_alpha ?? BOXPLOT_DEFAULTS.fill_alpha;
+    const geometry = config.geometry ?? BOXPLOT_DEFAULTS.geometry;
+    const boxpoints = config.boxpoints ?? (geometry === "violin" ? "none" : BOXPLOT_DEFAULTS.boxpoints);
+    const horizontal = config.horizontal ?? BOXPLOT_DEFAULTS.horizontal;
+    const spread = config.point_spread ?? BOXPLOT_DEFAULTS.point_spread;
+    const paired = config.paired ?? BOXPLOT_DEFAULTS.paired;
     const boxSeries2 = series.map((_, s) => s);
     const visible = [];
     const boxes = series.map((s, si) => {
@@ -2467,7 +2793,10 @@ var RtemisDraw = (() => {
           visible.push(p.value);
           return {
             value: [j, p.value, p.id, offsetOf(p.index)],
-            itemStyle: { color: colorOf(si, j), opacity: config.point_alpha ?? 0.6 }
+            itemStyle: {
+              color: colorOf(si, j),
+              opacity: config.point_alpha ?? BOXPLOT_DEFAULTS.point_alpha
+            }
           };
         })
       );
@@ -2484,13 +2813,13 @@ var RtemisDraw = (() => {
           horizontal,
           boxSeries: boxSeries2,
           boxIndex: si,
-          pointSize: config.point_size ?? 5,
-          pointAlpha: config.point_alpha ?? 0.6
+          pointSize: config.point_size ?? BOXPLOT_DEFAULTS.point_size,
+          pointAlpha: config.point_alpha ?? BOXPLOT_DEFAULTS.point_alpha
         },
         data: points
       });
     });
-    if (config.mean_marker) {
+    if (config.mean_marker ?? BOXPLOT_DEFAULTS.mean_marker) {
       series.forEach((s, si) => {
         const means = s.cells.flatMap(
           (c, j) => typeof c?.mean === "number" ? [{ value: [j, c.mean], itemStyle: { color: colorOf(si, j) } }] : []
@@ -2536,7 +2865,7 @@ var RtemisDraw = (() => {
           })
         });
       }
-      if (config.paired) {
+      if (paired) {
         const pairs = [];
         s.cells.forEach((from, j) => {
           const to = s.cells[j + 1];
@@ -2578,15 +2907,15 @@ var RtemisDraw = (() => {
           encode: horizontal ? { x: [1, 4], y: [0, 3] } : { x: [0, 3], y: [1, 4] },
           itemPayload: {
             ...payload,
-            alpha: config.pair_alpha ?? 0.35,
-            width: config.pair_width ?? 1
+            alpha: config.pair_alpha ?? BOXPLOT_DEFAULTS.pair_alpha,
+            width: config.pair_width ?? BOXPLOT_DEFAULTS.pair_width
           },
           itemStyle: { color: s.name === null ? neutral : colorOf(si, 0) },
           data: pairs
         });
       }
     });
-    if (geometry !== "box" || config.paired) {
+    if (geometry !== "box" || paired) {
       for (const s of series)
         for (const c of s.cells) for (const v of rangeOf(c) ?? []) visible.push(v);
     }
@@ -2609,7 +2938,7 @@ var RtemisDraw = (() => {
         data: resolved.records
       });
     }
-    const padded = overlays.some((o) => o.renderItem === BOXPLOT_POINTS) || geometry !== "box" || config.paired || comparisons.length > 0;
+    const padded = overlays.some((o) => o.renderItem === BOXPLOT_POINTS) || geometry !== "box" || paired || comparisons.length > 0;
     const valueLimits = config.ylim ?? (padded ? calcLimits(limits, 0.05) : null);
     const axisLimits = valueLimits ?? limits;
     const categoryAxis2 = {
@@ -2630,7 +2959,7 @@ var RtemisDraw = (() => {
     if (config.xlab) Object.assign(xAxis, { name: config.xlab });
     if (config.ylab) Object.assign(yAxis, { name: config.ylab });
     const grid = cartesianGrid(config, Boolean(config.xlab || config.ylab));
-    const dataZoom = config.zoom ? axisZoom(horizontal ? "y" : "x", grid) : void 0;
+    const dataZoom = config.zoom ?? BOXPLOT_DEFAULTS.zoom ? axisZoom(horizontal ? "y" : "x", grid) : void 0;
     const named = series.filter((s) => s.name !== null);
     return {
       ...titleAndCaption(config.title ? { text: config.title } : null, config),
@@ -2705,8 +3034,8 @@ var RtemisDraw = (() => {
     const finite2 = values.filter((v) => Number.isFinite(v));
     if (finite2.length === 0) return null;
     const sorted = [...finite2].sort((a, b) => a - b);
-    const [q1, q2, q3] = (options.quartiles ?? "linear") === "hinges" ? hinges(sorted) : linear(sorted);
-    const whisker = options.whisker ?? 1.5;
+    const [q1, q2, q3] = (options.quartiles ?? BOXPLOT_DEFAULTS.quartiles) === "hinges" ? hinges(sorted) : linear(sorted);
+    const whisker = options.whisker ?? BOXPLOT_DEFAULTS.whisker;
     const iqr = q3 - q1;
     const inside = (v) => whisker === 0 || v >= q1 - whisker * iqr && v <= q3 + whisker * iqr;
     let low = Math.min(q1, q3);
@@ -3797,7 +4126,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       symbol: "circle",
       name: names[i],
       showSymbol: false,
-      areaStyle: { opacity: config.fill_alpha ?? 0.25 },
+      areaStyle: { opacity: config.fill_alpha ?? DENSITY_DEFAULTS.fill_alpha },
       data: s.x.map((x, j) => [x, s.y[j]])
     }));
     const xs = samples2.flatMap((s) => s.x);
@@ -3812,7 +4141,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       ...colors && colors.length > 0 ? { color: [...colors] } : {},
       ...appearance.animation === void 0 ? {} : { animation: appearance.animation }
     };
-    if ((config.mode ?? "overlap") === "ridge" && samples2.length > 1) {
+    if ((config.mode ?? DENSITY_DEFAULTS.mode) === "ridge" && samples2.length > 1) {
       return ridgeOption({
         common,
         series,
@@ -3820,7 +4149,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         x: extent(xs),
         y: extent(ys, 0, 0),
         xlab,
-        zoom: config.zoom ?? false
+        zoom: config.zoom ?? DENSITY_DEFAULTS.zoom
       });
     }
     const xAxis = {
@@ -3834,7 +4163,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       ...ylab ? { name: ylab } : {}
     };
     const grid = cartesianGrid(config, Boolean(xlab || ylab));
-    const dataZoom = config.zoom ? axisZoom("x", grid, { filterMode: "none" }) : void 0;
+    const dataZoom = config.zoom ?? DENSITY_DEFAULTS.zoom ? axisZoom("x", grid, { filterMode: "none" }) : void 0;
     return {
       ...common,
       ...samples2.length > 1 ? { legend: { data: names } } : {},
@@ -3847,7 +4176,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
 
   // src/charts/density/kde.ts
-  function ruleBandwidth(summary2, rule = "nrd0") {
+  function ruleBandwidth(summary2, rule = DENSITY_DEFAULTS.bw) {
     const sd = summary2.sd ?? 0;
     const iqr = ((summary2.q3 ?? 0) - (summary2.q1 ?? 0)) / 1.34;
     const scale = summary2.n ** -0.2;
@@ -3899,10 +4228,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const { n: size, min, max } = summary2;
     const explicit = options.bandwidth ?? null;
     if (!(size > 0) || explicit === null && (size < 2 || max === min)) return null;
-    const bw = (explicit ?? ruleBandwidth(summary2, options.bw)) * (options.adjust ?? 1);
+    const bw = (explicit ?? ruleBandwidth(summary2, options.bw ?? DENSITY_DEFAULTS.bw)) * (options.adjust ?? DENSITY_DEFAULTS.adjust);
     if (!(bw > 0) || !Number.isFinite(bw)) return null;
-    const kernel = options.kernel ?? "gaussian";
-    const points = options.n ?? 512;
+    const kernel = options.kernel ?? DENSITY_DEFAULTS.kernel;
+    const points = options.n ?? DENSITY_DEFAULTS.n;
     const cut = options.cut ?? 3;
     const lo = min - cut * bw;
     const hi = max + cut * bw;
@@ -3983,7 +4312,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const items = slices.map(
       (slice, i) => palette.length > 0 ? { ...slice, itemStyle: { color: palette[i % palette.length] } } : { ...slice }
     );
-    const outer = config.radius ?? "75%";
+    const outer = config.radius ?? PIE_DEFAULTS.radius;
     return {
       ...config.title ? { title: { text: config.title } } : {},
       tooltip: { trigger: "item", valueFormatter: tooltipValue },
@@ -3994,14 +4323,14 @@ ${rate(r.balancedAccuracy)}`, summary2) }
           data: items,
           radius: config.inner_radius ? [config.inner_radius, outer] : outer,
           ...config.rose_type ? { roseType: config.rose_type } : {},
-          percentPrecision: config.percent_digits ?? 1,
+          percentPrecision: config.percent_digits ?? PIE_DEFAULTS.percent_digits,
           avoidLabelOverlap: true,
           // Edge alignment keeps outside labels within the chart at narrow widths.
           label: {
-            show: config.show_labels !== false,
+            show: config.show_labels ?? PIE_DEFAULTS.show_labels,
             alignTo: "edge",
             edgeDistance: 8,
-            formatter: LABEL_TEMPLATES[config.label_format ?? "name"]
+            formatter: LABEL_TEMPLATES[config.label_format ?? PIE_DEFAULTS.label_format]
           }
         }
       ]
@@ -4991,9 +5320,9 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     "legend_title"
   ]);
   function heightName(config) {
-    const stat = config.bin_stat ?? "count";
+    const stat = config.bin_stat ?? HISTOGRAM_DEFAULTS.bin_stat;
     if (stat !== "count") return stat;
-    switch (config.normalization ?? "count") {
+    switch (config.normalization ?? HISTOGRAM_DEFAULTS.normalization) {
       case "count":
         return "Height";
       case "probability":
@@ -5009,7 +5338,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   function histogramValueLabel(config, name = (column2) => column2) {
     const xs = asArray(config.x);
     const only = xs.length === 1 ? name(xs[0]) : null;
-    switch (config.bin_stat ?? "count") {
+    switch (config.bin_stat ?? HISTOGRAM_DEFAULTS.bin_stat) {
       case "sum":
         return only === null ? "Sum" : `Sum of ${only}`;
       case "mean":
@@ -5033,7 +5362,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         "The columns of `x` must all be times or all be numbers, not both. Draw them in two charts."
       );
     }
-    if (config.density) {
+    if (config.density ?? HISTOGRAM_DEFAULTS.density) {
       throw new Error("`density` must be false for a time column, not true. Leave it out.");
     }
     const { normalization = "count", bin_stat: stat = "count" } = config;
@@ -5086,11 +5415,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       }
     }
     const time = isTimeColumn(data, config);
-    const normalization = config.normalization ?? "count";
-    const binStat = config.bin_stat ?? "count";
-    const barMode = config.bar_mode ?? "overlay";
-    const ridge = (config.mode ?? "overlap") === "ridge";
-    const density = config.density ?? false;
+    const normalization = config.normalization ?? HISTOGRAM_DEFAULTS.normalization;
+    const binStat = config.bin_stat ?? HISTOGRAM_DEFAULTS.bin_stat;
+    const barMode = config.bar_mode ?? HISTOGRAM_DEFAULTS.bar_mode;
+    const ridge = (config.mode ?? HISTOGRAM_DEFAULTS.mode) === "ridge";
+    const density = config.density ?? HISTOGRAM_DEFAULTS.density;
     if (binStat !== "count" && (normalization !== "count" || density)) {
       throw new Error(
         'A `bin_stat` other than count takes `normalization = "count"` and no `density`.'
@@ -5108,7 +5437,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const names = samples2.map((s, i) => s.name ?? `Series ${i + 1}`);
     const nonempty = samples2.filter((s) => s.n > 0).length;
     const fillAlpha = config.fill_alpha ?? (barMode === "overlay" && !ridge && nonempty > 1 ? 0.5 : 0.75);
-    const borderAlpha = config.border_alpha ?? 1;
+    const borderAlpha = config.border_alpha ?? HISTOGRAM_DEFAULTS.border_alpha;
     const height = heightName(config);
     const dimensions2 = ["Lower", "Upper", height, "Count"];
     const shown = normalization === "count" && binStat === "count" ? [0, 1, 3] : [0, 1, 2, 3];
@@ -5204,7 +5533,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         y: [low, high],
         xlab,
         ...time ? { xAxis: timeAxis } : {},
-        zoom: config.zoom ?? false
+        zoom: config.zoom ?? HISTOGRAM_DEFAULTS.zoom
       });
     }
     const xAxis = {
@@ -5218,7 +5547,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       ...ylab ? { name: ylab } : {}
     };
     const grid = cartesianGrid(config, Boolean(xlab || ylab));
-    const dataZoom = config.zoom ? axisZoom("x", grid, { filterMode: "none" }) : void 0;
+    const dataZoom = config.zoom ?? HISTOGRAM_DEFAULTS.zoom ? axisZoom("x", grid, { filterMode: "none" }) : void 0;
     return {
       ...common,
       ...samples2.length > 1 ? { legend: { data: names, itemStyle: { opacity: 1 } } } : {},
@@ -5389,14 +5718,14 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   function fitLabel(base, config, rsq) {
     let name = base;
     if (config.fit_name) name = [base, config.fit_name].filter(Boolean).join(" - ");
-    if (config.rsq && rsq !== void 0) {
+    if ((config.rsq ?? SCATTER_DEFAULTS.rsq) && rsq !== void 0) {
       const value = ddSci(rsq, 3);
       name = `${name ?? "Fit"} (R\xB2 = ${value})`;
     }
     return name;
   }
   function fitRenames(config) {
-    return Boolean(config.fit) && Boolean(config.fit_name || config.rsq);
+    return Boolean(config.fit) && Boolean(config.fit_name || (config.rsq ?? SCATTER_DEFAULTS.rsq));
   }
   function checkCurve(curve, at) {
     const n = curve.x.length;
@@ -5414,7 +5743,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     }
   }
   function fitSeries(curves, targets, config, lineType = "solid") {
-    const pooled = config.fit_per_group === false;
+    const pooled = !(config.fit_per_group ?? SCATTER_DEFAULTS.fit_per_group);
     const names = /* @__PURE__ */ new Map();
     const series = [];
     const multiY = new Set(targets.map((t) => t.y)).size > 1;
@@ -5435,7 +5764,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       if (owned && fitRenames(config)) names.set(target, name);
       const color = owned ? target.color : POOLED_FIT_COLOR;
       const named = name === null ? {} : { name };
-      if (config.se !== false && curve.lower && curve.upper) {
+      if ((config.se ?? SCATTER_DEFAULTS.se) && curve.lower && curve.upper) {
         const upper = curve.x.map((x, i) => [x, curve.upper?.[i] ?? null]);
         const lower = curve.x.map((x, i) => [x, curve.lower?.[i] ?? null]).reverse();
         series.push({
@@ -5445,7 +5774,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
           data: [...upper, ...lower],
           showSymbol: false,
           lineStyle: { opacity: 0 },
-          areaStyle: { color, opacity: config.fit_alpha ?? 0.25 },
+          areaStyle: { color, opacity: config.fit_alpha ?? SCATTER_DEFAULTS.fit_alpha },
           // The legend key of a series sharing the fit's name takes this color.
           itemStyle: { color },
           silent: true,
@@ -5514,12 +5843,16 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       throw new Error("A line chart needs both `x` and `y` set to draw.");
     }
     const xType = xAxisType(data, config.x);
+    const stack = config.stack ?? LINE_DEFAULTS.stack;
+    const area = config.area ?? LINE_DEFAULTS.area;
+    const showPoints = config.points ?? LINE_DEFAULTS.points;
+    const equalAxes = config.equal_axes ?? LINE_DEFAULTS.equal_axes;
     if (config.group && config.blocks) {
       throw new Error(
         "`blocks` shades runs along `x`, and with `group` each x repeats once per group: bind one of the two."
       );
     }
-    if (config.equal_axes && xType !== "value") {
+    if (equalAxes && xType !== "value") {
       throw new Error(
         `\`equal_axes\` compares the two axes' scales, which needs a numeric x. This chart's x is ${xType === "time" ? "a date or time" : "categorical"}.`
       );
@@ -5527,12 +5860,12 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     if (config.xlim && xType === "category") {
       throw new Error("`xlim` only applies when `x` is numeric or a date.");
     }
-    if (config.stack && config.equal_axes) {
+    if (stack && equalAxes) {
       throw new Error(
         "A stacked y axis shows sums, so `equal_axes` cannot apply: unset one of the two."
       );
     }
-    if (config.fit && (config.aggregate ?? "none") !== "none") {
+    if (config.fit && (config.aggregate ?? LINE_DEFAULTS.aggregate) !== "none") {
       throw new Error(
         "A fit models observations, and with `aggregate` each point is a summary of several: set `aggregate` to none, or unset `fit`."
       );
@@ -5542,10 +5875,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         "A fit needs a numeric x; this chart's x is " + (xType === "time" ? "a date or time." : "categorical.")
       );
     }
-    if (config.fit && config.area) {
+    if (config.fit && area) {
       throw new Error("A fit is drawn over lines, and `area` fills them: unset one of the two.");
     }
-    if (config.stack && !config.area) {
+    if (stack && !area) {
       throw new Error(
         "`stack` draws each line on the sum of those below it, which only filled bands show: set `area` too."
       );
@@ -5557,11 +5890,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const xKey = (row) => (xNum ? xNum[row] : xText?.[row]) ?? null;
     const series = lineSeries(data, config, yColumns, xKey);
     for (const s of series) requireOneRowPerX(s, xKey, xType);
-    if (config.stack) {
+    if (stack) {
       if (xNum) alignRows(series, xNum);
       stackOnKnownSums(series, xKey);
     }
-    const pad = config.pad ?? DEFAULT_PAD;
+    const pad = config.pad ?? LINE_DEFAULTS.pad;
     const yValues = series.flatMap((s) => s.y);
     const limits = equalAxisLimits(
       xNum,
@@ -5569,12 +5902,12 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       config.xlim ?? null,
       config.ylim ?? null,
       pad,
-      config.square ?? false,
-      config.equal_axes ?? false
+      config.square ?? LINE_DEFAULTS.square,
+      equalAxes
     );
     const xLim = xNum ? limits.xlim ?? calcLimits(xNum, pad) : null;
-    const yDerive = config.area ? calcLimitsFromZero : calcLimits;
-    const yLim = limits.ylim ?? yDerive(config.stack ? stackedValues(series, xKey) : yValues, pad);
+    const yDerive = area ? calcLimitsFromZero : calcLimits;
+    const yLim = limits.ylim ?? yDerive(stack ? stackedValues(series, xKey) : yValues, pad);
     const memberPalette = asArray(config.palette);
     const palette = memberPalette.length > 0 || !config.fit ? memberPalette : appearance.palette ?? RTEMIS_PALETTE;
     const targets = series.map((s, i) => ({
@@ -5594,7 +5927,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         if (at && xText) return [at.get(xText[row]) ?? null, y];
         return [xNum?.[row] ?? null, y];
       });
-      const isolated = new Set(config.points || s.joined ? [] : isolatedPoints(s.y));
+      const isolated = new Set(showPoints || s.joined ? [] : isolatedPoints(s.y));
       const marked = isolated.size > 0;
       const values = marked ? points.map((value, j) => isolated.has(j) ? value : { value, symbol: "none" }) : points;
       const color = palette.length > 0 ? palette[i % palette.length] : void 0;
@@ -5605,11 +5938,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         symbol: "circle",
         ...name === null ? {} : { name },
         data: values,
-        ...config.smooth ? { smooth: true } : {},
-        ...config.points || marked ? {} : { showSymbol: false },
-        ...config.stack ? { stack: "total" } : {},
+        ...config.smooth ?? LINE_DEFAULTS.smooth ? { smooth: true } : {},
+        ...showPoints || marked ? {} : { showSymbol: false },
+        ...stack ? { stack: "total" } : {},
         ...s.joined ? { connectNulls: true } : {},
-        ...config.area ? { areaStyle: {} } : {},
+        ...area ? { areaStyle: {} } : {},
         ...color === void 0 ? {} : { itemStyle: { color } },
         ...dash === void 0 ? {} : { lineStyle: { type: dash } }
       };
@@ -5637,7 +5970,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       ...xLim ? { axisLine: zeroAxisLine(xLim) } : {}
     };
     const grid = cartesianGrid(config, Boolean(config.xlab || config.ylab));
-    const dataZoom = config.zoom ? axisZoom("x", grid) : void 0;
+    const dataZoom = config.zoom ?? LINE_DEFAULTS.zoom ? axisZoom("x", grid) : void 0;
     const legendNames = [
       ...new Set(
         [...builtSeries, ...fits?.series ?? []].map((s) => s.name).filter((n) => typeof n === "string")
@@ -5805,7 +6138,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
             name: run.key,
             itemStyle: {
               color: colorOf.get(run.key),
-              opacity: config.block_opacity ?? 0.2
+              opacity: config.block_opacity ?? LINE_DEFAULTS.block_opacity
             }
           },
           { xAxis: position(end) }
@@ -5822,8 +6155,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     return unique.map(String).sort((a, b) => a.localeCompare(b));
   }
   function lineAspect(option, config) {
-    const square = config.square ?? false;
-    const equal = config.equal_axes ?? false;
+    const square = config.square ?? LINE_DEFAULTS.square;
+    const equal = config.equal_axes ?? LINE_DEFAULTS.equal_axes;
     if (!square && !equal) return null;
     const request = square ? "square" : "equal_axes";
     const span = (axis, which) => {
@@ -6545,7 +6878,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     "legend_title",
     ...FIT_MEMBERS
   ]);
-  var DEFAULT_POINT_SIZE = 6;
+  var DEFAULT_POINT_SIZE = SCATTER_DEFAULTS.point_size;
   function autoAlpha(n) {
     return Math.min(0.9, Math.max(0.15, 0.9 - 0.15 * Math.log10(Math.max(n, 1))));
   }
@@ -6564,7 +6897,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     }
     const time = isTime(data, config.x);
     const xValues2 = time ? column(data.columns, config.x, "x").map(timeMs) : numberColumn(data, config.x, "x");
-    if (config.equal_axes && time) {
+    if ((config.equal_axes ?? SCATTER_DEFAULTS.equal_axes) && time) {
       throw new Error("`equal_axes` compares the two axes' scales, which needs a numeric x.");
     }
     const ys = new Map(yColumns.map((y) => [y, numberColumn(data, y, "y")]));
@@ -6584,7 +6917,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     if (series.every((s) => s.rows.length === 0)) {
       throw new Error("A scatter chart needs at least one row with every bound column set.");
     }
-    const pad = config.pad ?? DEFAULT_PAD;
+    const pad = config.pad ?? SCATTER_DEFAULTS.pad;
     const drawnX = series.flatMap((s) => s.rows.map((row) => xValues2[row]));
     const drawnY = series.flatMap((s) => s.rows.map((row) => ys.get(s.y)?.[row] ?? null));
     const limits = equalAxisLimits(
@@ -6593,8 +6926,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       config.xlim ?? null,
       config.ylim ?? null,
       pad,
-      config.square ?? false,
-      config.equal_axes ?? false
+      config.square ?? SCATTER_DEFAULTS.square,
+      config.equal_axes ?? SCATTER_DEFAULTS.equal_axes
     );
     const xLim = limits.xlim ?? calcLimits(drawnX, pad);
     const yLim = limits.ylim ?? calcLimits(drawnY, pad);
@@ -6605,7 +6938,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       size ? series.flatMap((s) => s.rows.map((r) => size[r] ?? 0)) : []
     );
     const maxSize = Math.max(0, largestSize);
-    const largestSymbol = MAX_SYMBOL_SIZE * (config.point_size ?? DEFAULT_POINT_SIZE) / DEFAULT_POINT_SIZE;
+    const largestSymbol = MAX_SYMBOL_SIZE * (config.point_size ?? SCATTER_DEFAULTS.point_size) / DEFAULT_POINT_SIZE;
     const symbolSize = (row) => {
       const v = size?.[row] ?? 0;
       return maxSize > 0 ? largestSymbol * Math.sqrt(v / maxSize) : 0;
@@ -6632,11 +6965,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         type: "scatter",
         ...name === null ? {} : { name },
         data: values,
-        ...symbols ? { symbolSize: symbolSizer(symbols, MAX_SYMBOL_SIZE) } : size ? {} : { symbolSize: config.point_size ?? DEFAULT_POINT_SIZE },
+        ...symbols ? { symbolSize: symbolSizer(symbols, MAX_SYMBOL_SIZE) } : size ? {} : { symbolSize: config.point_size ?? SCATTER_DEFAULTS.point_size },
         itemStyle: { ...colorValues ? {} : { color: s.color }, opacity: alpha }
       };
     });
-    const rugs = config.rug ? series.map((s) => {
+    const rugs = config.rug ?? SCATTER_DEFAULTS.rug ? series.map((s) => {
       const y = ys.get(s.y) ?? [];
       const name = nameOf(s);
       return {
@@ -6650,7 +6983,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         encode: { x: 0, y: 1 }
       };
     }) : [];
-    const diagonal = config.diagonal && xLim && yLim ? diagonalSeries(xLim, yLim, config) : [];
+    const diagonal = (config.diagonal ?? SCATTER_DEFAULTS.diagonal) && xLim && yLim ? diagonalSeries(xLim, yLim, config) : [];
     const legendNames = [
       ...new Set(
         [...points, ...fits?.series ?? []].map((s) => s.name).filter((n) => typeof n === "string")
@@ -6688,7 +7021,9 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       reserveKeyColumn(grid);
     }
     const keysTop = typeof grid.top === "number" ? grid.top : 36;
-    const zoom = config.zoom ? xyZoom(!(config.square || config.equal_axes)) : null;
+    const zoom = config.zoom ?? SCATTER_DEFAULTS.zoom ? xyZoom(
+      !((config.square ?? SCATTER_DEFAULTS.square) || (config.equal_axes ?? SCATTER_DEFAULTS.equal_axes))
+    ) : null;
     return {
       ...titleAndCaption(config.title ? { text: config.title } : null, config),
       tooltip: {
@@ -6783,7 +7118,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
   function colorScale(config, values, pointSeriesCount, top) {
     const finite2 = values.filter((v) => v !== null);
-    const diverging = config.color_scale === "diverging";
+    const diverging = (config.color_scale ?? SCATTER_DEFAULTS.color_scale) === "diverging";
     let [min, max] = extent(finite2);
     if (diverging) {
       const m = Math.max(Math.abs(min), Math.abs(max)) || 1;
@@ -6860,7 +7195,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     eta: "\u03B7",
     cramer: "V"
   });
-  var DEFAULT_PAIRS_POINT_SIZE = 3;
+  var DEFAULT_PAIRS_POINT_SIZE = PAIRS_DEFAULTS.point_size;
   var PAIRS_CELL_GAP = 10;
   var PAIRS_NAME_ID = "rtemis-pairs-name-";
   var PAIRS_ASSOCIATION_ID = "rtemis-pairs-association-";
@@ -6884,7 +7219,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     if (k < 2) {
       throw new Error("A pairs chart needs `variables` set to two or more columns.");
     }
-    const mirror = config.upper_panel === "mirror";
+    const mirror = (config.upper_panel ?? PAIRS_DEFAULTS.upper_panel) === "mirror";
     const columns = variables.map((name) => column(data.columns, name, "variables"));
     const levels = variables.map((name) => levelsOf(data, name) ?? null);
     const values = columns.map((cells, i) => {
@@ -6910,8 +7245,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     );
     const drawn = rowsOf.reduce((sum, rows) => sum + rows.length, 0);
     const alpha = config.point_alpha ?? autoAlpha(drawn);
-    const size = config.point_size ?? DEFAULT_PAIRS_POINT_SIZE;
-    const pad = config.pad ?? DEFAULT_PAD;
+    const size = config.point_size ?? PAIRS_DEFAULTS.point_size;
+    const pad = config.pad ?? PAIRS_DEFAULTS.pad;
     const everyRow = levels.some((l) => l !== null);
     const limits = values.map(
       (v, i) => levels[i] ? null : calcLimits(everyRow ? v : rowsOf.flatMap((rows) => rows.map((row) => v[row])), pad)
@@ -7823,7 +8158,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       const name = groups ? groups[i] : RADAR_ALL_ROWS;
       if (typeof name === "string") rowsOf.get(name)?.push(i);
     }
-    const aggregate = config.aggregate ?? "none";
+    const aggregate = config.aggregate ?? RADAR_DEFAULTS.aggregate;
     return names.map((name) => {
       const rows = rowsOf.get(name);
       if (aggregate === "none" && rows.length > 1) {
@@ -7884,8 +8219,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
             return {
               name: s.name,
               value: [...s.values],
-              areaStyle: { opacity: config.area_opacity ?? 0.12 },
-              lineStyle: { ...c ? { color: c } : {}, width: config.line_width ?? 2 },
+              areaStyle: { opacity: config.area_opacity ?? RADAR_DEFAULTS.area_opacity },
+              lineStyle: {
+                ...c ? { color: c } : {},
+                width: config.line_width ?? RADAR_DEFAULTS.line_width
+              },
               ...c ? { itemStyle: { color: c } } : {}
             };
           })
@@ -8267,7 +8605,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       group.filter((g, i) => keep[i] === true && g !== null),
       config.group ? levelsOf(data, config.group) : void 0
     );
-    const mode = config.mode ?? "points";
+    const mode = config.mode ?? SCATTER3D_DEFAULTS.mode;
     const opacity = config.opacity ?? (mode === "lines" ? 1 : autoAlpha(complete));
     const series = [];
     for (const g of groups) {
@@ -8283,14 +8621,14 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       });
       if (run.length > 0) runs.push(run);
       const points = runs.map((r) => {
-        const rows = config.order === "x" ? [...r].sort((a, b) => xs[a] - xs[b]) : r;
+        const rows = (config.order ?? SCATTER3D_DEFAULTS.order) === "x" ? [...r].sort((a, b) => xs[a] - xs[b]) : r;
         return rows.map((i) => [xs[i], ys[i], zs[i]]);
       });
       if (mode === "points" || mode === "both") {
         series.push({
           type: "scatter3D",
           name: g,
-          symbolSize: config.point_size ?? 8,
+          symbolSize: config.point_size ?? SCATTER3D_DEFAULTS.point_size,
           itemStyle: { opacity },
           data: points.flat()
         });
@@ -8301,7 +8639,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
           series.push({
             type: "line3D",
             name: g,
-            lineStyle: { width: config.line_width ?? 2, opacity },
+            lineStyle: { width: config.line_width ?? SCATTER3D_DEFAULTS.line_width, opacity },
             data: path
           });
         }
@@ -8312,7 +8650,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     }
     const surfaces = (data.surfaces ?? []).map((s) => ({ ...s, name: categoryText(s.name) }));
     const legendNames = [.../* @__PURE__ */ new Set([...groups, ...surfaces.map((surface) => surface.name)])];
-    for (const surface of surfaces) series.push(surfaceSeries(surface, config.fit_alpha ?? 0.35));
+    for (const surface of surfaces)
+      series.push(surfaceSeries(surface, config.fit_alpha ?? SCATTER3D_DEFAULTS.fit_alpha));
     const finite2 = (v) => typeof v === "number" && Number.isFinite(v);
     const values = [xs, ys, zs].map((col, d) => [
       ...col.filter((v, i) => keep[i] === true && v !== null),
@@ -8333,8 +8672,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     });
     const memberPalette = asArray(config.palette);
     const palette = memberPalette.length > 0 ? memberPalette : appearance.palette;
-    const viewSize = config.view_size ?? 190;
-    const distance = config.distance ?? 250;
+    const viewSize = config.view_size ?? SCATTER3D_DEFAULTS.view_size;
+    const distance = config.distance ?? SCATTER3D_DEFAULTS.distance;
     return {
       ...config.title ? { title: { text: config.title } } : {},
       ...palette && palette.length > 0 ? { color: [...palette] } : {},
@@ -8357,12 +8696,12 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         left: 12,
         right: 12,
         viewControl: {
-          projection: config.projection ?? "perspective",
+          projection: config.projection ?? SCATTER3D_DEFAULTS.projection,
           distance,
           minDistance: 100,
           maxDistance: 1e3,
-          alpha: config.alpha ?? 20,
-          beta: config.beta ?? 40,
+          alpha: config.alpha ?? SCATTER3D_DEFAULTS.alpha,
+          beta: config.beta ?? SCATTER3D_DEFAULTS.beta,
           orthographicSize: viewSize - 1,
           minOrthographicSize: 20,
           maxOrthographicSize: 1e3,
@@ -12075,11 +12414,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     });
   }
   function rollingValues(values, config) {
-    const fn = config.roll_fn ?? "none";
+    const fn = config.roll_fn ?? TIMESERIES_DEFAULTS.roll_fn;
     if (fn === "none") return values.map(() => null);
-    const width = config.window ?? 7;
+    const width = config.window ?? TIMESERIES_DEFAULTS.window;
     const required = config.min_obs ?? (fn === "sum" ? width : Math.floor(width / 2) + 1);
-    const align = config.align ?? "center";
+    const align = config.align ?? TIMESERIES_DEFAULTS.align;
     const offset = align === "right" ? width - 1 : align === "left" ? 0 : Math.floor((width - 1) / 2);
     if (fn === "median") return rollingMedian(values, width, offset, required);
     return values.map((_, i) => {
@@ -12179,11 +12518,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   function buildTimeSeriesOption(data, config, appearance = {}) {
     const neutral = appearance.neutral ?? SIGN_COLORS.neutral;
     const { primary, secondary, time } = samples(data, config);
-    const points = config.points ?? true;
-    const rawOpacity = config.raw_opacity ?? 0.5;
+    const points = config.points ?? TIMESERIES_DEFAULTS.points;
+    const rawOpacity = config.raw_opacity ?? TIMESERIES_DEFAULTS.raw_opacity;
     const pair = (xs2, ys) => xs2.map((t, i) => [t, ys[i] ?? null]);
     const series = [];
-    const rolling = config.roll_fn ?? "none";
+    const rolling = config.roll_fn ?? TIMESERIES_DEFAULTS.roll_fn;
     const rolledIndices = /* @__PURE__ */ new Set();
     for (const s of [...primary, ...secondary]) {
       const raw = {
@@ -12211,7 +12550,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
           data: pair(s.x, rolled),
           showSymbol: false,
           lineStyle: {
-            width: config.roll_width ?? 2,
+            width: config.roll_width ?? TIMESERIES_DEFAULTS.roll_width,
             ...config.roll_color ? { color: config.roll_color } : {}
           },
           itemStyle: { opacity: 1 }
@@ -12234,7 +12573,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     );
     const order2 = sortedRows(xs);
     if (config.zt) {
-      const every = config.show_zt_every ?? 1;
+      const every = config.show_zt_every ?? TIMESERIES_DEFAULTS.show_zt_every;
       const labels = column(data.columns, config.zt, "zt");
       labels.forEach((v, i) => {
         if (typeof v !== "number" || !Number.isFinite(v)) {
@@ -12307,7 +12646,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       });
     }
     const grid = cartesianGrid({}, Boolean(config.xlab || config.ylab || config.y2lab));
-    const dataZoom = config.zoom ? axisZoom("x", grid) : void 0;
+    const dataZoom = config.zoom ?? TIMESERIES_DEFAULTS.zoom ? axisZoom("x", grid) : void 0;
     const palette = asArray(config.palette);
     return {
       ...config.title ? { title: { text: config.title } } : {},
@@ -14674,7 +15013,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const ys = asArray(config.y);
     if (ys.length === 0) return "Count";
     const only = ys.length === 1 ? name(ys[0]) : null;
-    switch (config.aggregate ?? "none") {
+    switch (config.aggregate ?? BAR_DEFAULTS.aggregate) {
       case "mean":
         return only === null ? "Mean" : `Mean ${only}`;
       case "median":

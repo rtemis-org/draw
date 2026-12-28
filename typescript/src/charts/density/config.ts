@@ -1,3 +1,4 @@
+import { DENSITY_DEFAULTS } from "../../options/defaults.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { tooltipValue } from "../../shared/format.ts";
 import { axisZoom, cartesianGrid, type MarginMembers } from "../../shared/layout.ts";
@@ -143,7 +144,7 @@ export function buildDensityOption(
     symbol: "circle",
     name: names[i],
     showSymbol: false,
-    areaStyle: { opacity: config.fill_alpha ?? 0.25 },
+    areaStyle: { opacity: config.fill_alpha ?? DENSITY_DEFAULTS.fill_alpha },
     data: s.x.map((x, j) => [x, s.y[j]]),
   }));
   const xs = samples.flatMap((s) => s.x);
@@ -159,7 +160,7 @@ export function buildDensityOption(
     ...(appearance.animation === undefined ? {} : { animation: appearance.animation }),
   };
 
-  if ((config.mode ?? "overlap") === "ridge" && samples.length > 1) {
+  if ((config.mode ?? DENSITY_DEFAULTS.mode) === "ridge" && samples.length > 1) {
     return ridgeOption({
       common,
       series,
@@ -167,7 +168,7 @@ export function buildDensityOption(
       x: extent(xs),
       y: extent(ys, 0, 0),
       xlab,
-      zoom: config.zoom ?? false,
+      zoom: config.zoom ?? DENSITY_DEFAULTS.zoom,
     });
   }
 
@@ -182,7 +183,10 @@ export function buildDensityOption(
     ...(ylab ? { name: ylab } : {}),
   };
   const grid = cartesianGrid(config, Boolean(xlab || ylab));
-  const dataZoom = config.zoom ? axisZoom("x", grid, { filterMode: "none" }) : undefined;
+  const dataZoom =
+    (config.zoom ?? DENSITY_DEFAULTS.zoom)
+      ? axisZoom("x", grid, { filterMode: "none" })
+      : undefined;
   return {
     ...common,
     ...(samples.length > 1 ? { legend: { data: names } } : {}),

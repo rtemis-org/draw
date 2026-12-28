@@ -1,3 +1,4 @@
+import { RADAR_DEFAULTS } from "../../options/defaults.ts";
 import { tooltipValue } from "../../shared/format.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import {
@@ -107,7 +108,7 @@ export function radarSeries(data: TabularData, config: RadarChartConfig): RadarS
     const name = groups ? groups[i] : RADAR_ALL_ROWS;
     if (typeof name === "string") rowsOf.get(name)?.push(i);
   }
-  const aggregate = config.aggregate ?? "none";
+  const aggregate = config.aggregate ?? RADAR_DEFAULTS.aggregate;
   return names.map((name) => {
     const rows = rowsOf.get(name) as number[];
     if (aggregate === "none" && rows.length > 1) {
@@ -183,8 +184,11 @@ export function buildRadarOption(
           return {
             name: s.name,
             value: [...s.values],
-            areaStyle: { opacity: config.area_opacity ?? 0.12 },
-            lineStyle: { ...(c ? { color: c } : {}), width: config.line_width ?? 2 },
+            areaStyle: { opacity: config.area_opacity ?? RADAR_DEFAULTS.area_opacity },
+            lineStyle: {
+              ...(c ? { color: c } : {}),
+              width: config.line_width ?? RADAR_DEFAULTS.line_width,
+            },
             ...(c ? { itemStyle: { color: c } } : {}),
           };
         }),

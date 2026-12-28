@@ -1,3 +1,4 @@
+import { BAR_DEFAULTS } from "../../options/defaults.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { type CategoryLabelMember, categoryLabels } from "../../shared/category.ts";
 import { tooltipValue } from "../../shared/format.ts";
@@ -133,7 +134,7 @@ export function buildBarOption(
   );
   const kept = <T>(values: readonly unknown[]) => rows.map((row) => values[row] as T);
   const xs = kept<string>(allX);
-  const aggregate = config.aggregate ?? "none";
+  const aggregate = config.aggregate ?? BAR_DEFAULTS.aggregate;
   const counting = yColumns.length === 0;
   if (counting && aggregate !== "none") {
     throw new Error(
@@ -186,12 +187,12 @@ export function buildBarOption(
     series = measures.map((y) => ({ name: y as string, data: valuesOf(y) }));
   }
 
-  const permutation = order(categories, series, config.order ?? "input");
+  const permutation = order(categories, series, config.order ?? BAR_DEFAULTS.order);
   categories = permutation.map((i) => categories[i] as string);
   series = series.map((s) => ({ ...s, data: permutation.map((i) => s.data[i] ?? null) }));
 
   const palette = asArray(config.palette);
-  const stack = config.stack ? "total" : undefined;
+  const stack = (config.stack ?? BAR_DEFAULTS.stack) ? "total" : undefined;
   const barWidth = typeof config.bar_width === "number" ? config.bar_width : undefined;
   const builtSeries = series.map((s, i) => {
     const single = series.length === 1;
@@ -212,7 +213,7 @@ export function buildBarOption(
     };
   });
 
-  const horizontal = config.horizontal ?? false;
+  const horizontal = config.horizontal ?? BAR_DEFAULTS.horizontal;
   // A horizontal chart lists its categories top to bottom, in reading order.
   const category: Record<string, unknown> = {
     type: "category",
@@ -230,7 +231,8 @@ export function buildBarOption(
   if (config.ylab) Object.assign(yAxis, { name: config.ylab });
 
   const grid = cartesianGrid(config, Boolean(config.xlab || config.ylab));
-  const dataZoom = config.zoom ? axisZoom(horizontal ? "y" : "x", grid) : undefined;
+  const dataZoom =
+    (config.zoom ?? BAR_DEFAULTS.zoom) ? axisZoom(horizontal ? "y" : "x", grid) : undefined;
 
   return {
     ...titleAndCaption(config.title ? { text: config.title } : null, config),

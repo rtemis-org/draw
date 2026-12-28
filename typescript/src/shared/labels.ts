@@ -1,6 +1,7 @@
 /**
  * Axis names a host derives from a config when the author sets none.
  */
+import { BAR_DEFAULTS } from "../options/defaults.ts";
 import { asArray, type ColumnNames } from "./source.ts";
 
 /** The value-axis members a measure is named from. */
@@ -25,7 +26,7 @@ export function valueLabel(
   const ys = asArray(config.y);
   if (ys.length === 0) return "Count";
   const only = ys.length === 1 ? name(ys[0] as string) : null;
-  switch (config.aggregate ?? "none") {
+  switch (config.aggregate ?? BAR_DEFAULTS.aggregate) {
     case "mean":
       return only === null ? "Mean" : `Mean ${only}`;
     case "median":

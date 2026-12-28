@@ -1,7 +1,8 @@
+import { PAIRS_DEFAULTS } from "../../options/defaults.ts";
 import { escapeHtml, formatNumber } from "../../shared/format.ts";
 import { DEFAULT_MARGIN, type MarginMembers, withAutoTop } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
-import { type AxisLimits, calcLimits, DEFAULT_PAD } from "../../shared/limits.ts";
+import { type AxisLimits, calcLimits } from "../../shared/limits.ts";
 import { progressive } from "../../shared/progressive.ts";
 import {
   asArray,
@@ -143,7 +144,7 @@ export interface PairsAppearance {
 }
 
 /** Default symbol diameter in pixels. */
-export const DEFAULT_PAIRS_POINT_SIZE = 3;
+export const DEFAULT_PAIRS_POINT_SIZE: number = PAIRS_DEFAULTS.point_size;
 
 /** Pixels between neighboring cells. */
 export const PAIRS_CELL_GAP = 10;
@@ -214,7 +215,7 @@ export function buildPairsOption(
   if (k < 2) {
     throw new Error("A pairs chart needs `variables` set to two or more columns.");
   }
-  const mirror = config.upper_panel === "mirror";
+  const mirror = (config.upper_panel ?? PAIRS_DEFAULTS.upper_panel) === "mirror";
   const columns = variables.map((name) => column(data.columns, name, "variables"));
   const levels = variables.map((name) => levelsOf(data, name) ?? null);
   // A categorical variable's values are the indices of its categories.
@@ -246,8 +247,8 @@ export function buildPairsOption(
   );
   const drawn = rowsOf.reduce((sum, rows) => sum + rows.length, 0);
   const alpha = config.point_alpha ?? autoAlpha(drawn);
-  const size = config.point_size ?? DEFAULT_PAIRS_POINT_SIZE;
-  const pad = config.pad ?? DEFAULT_PAD;
+  const size = config.point_size ?? PAIRS_DEFAULTS.point_size;
+  const pad = config.pad ?? PAIRS_DEFAULTS.pad;
   // Boxplots hold the rows without a group too.
   const everyRow = levels.some((l) => l !== null);
   const limits = values.map((v, i) =>

@@ -6,6 +6,7 @@ import {
   sizeKeyValues,
 } from "../../layout/keys.ts";
 import { MAX_SYMBOL_SIZE, type SymbolScale, symbolSizer } from "../../layout/symbols.ts";
+import { SCATTER_DEFAULTS } from "../../options/defaults.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import {
   FIT_MEMBERS,
@@ -17,13 +18,7 @@ import {
 import { escapeHtml, formatNumber } from "../../shared/format.ts";
 import { cartesianGrid, type MarginMembers, TIME_AXIS_LABEL, xyZoom } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
-import {
-  type AxisLimits,
-  calcLimits,
-  DEFAULT_PAD,
-  equalAxisLimits,
-  extent,
-} from "../../shared/limits.ts";
+import { type AxisLimits, calcLimits, equalAxisLimits, extent } from "../../shared/limits.ts";
 import { progressive } from "../../shared/progressive.ts";
 import {
   asArray,
@@ -177,7 +172,7 @@ const _everyMember: MissingMember extends never ? true : never = true;
 void _everyMember;
 
 /** Default symbol diameter in pixels of points without `size`. */
-export const DEFAULT_POINT_SIZE = 6;
+export const DEFAULT_POINT_SIZE: number = SCATTER_DEFAULTS.point_size;
 
 /**
  * Point opacity from the number of points drawn, a guard against
@@ -222,7 +217,7 @@ export function buildScatterOption(
   const xValues = time
     ? column(data.columns, config.x, "x").map(timeMs)
     : numberColumn(data, config.x, "x");
-  if (config.equal_axes && time) {
+  if ((config.equal_axes ?? SCATTER_DEFAULTS.equal_axes) && time) {
     throw new Error("`equal_axes` compares the two axes' scales, which needs a numeric x.");
   }
   const ys = new Map(yColumns.map((y) => [y, numberColumn(data, y, "y")]));
@@ -246,7 +241,7 @@ export function buildScatterOption(
     throw new Error("A scatter chart needs at least one row with every bound column set.");
   }
 
-  const pad = config.pad ?? DEFAULT_PAD;
+  const pad = config.pad ?? SCATTER_DEFAULTS.pad;
   const drawnX = series.flatMap((s) => s.rows.map((row) => xValues[row]));
   const drawnY = series.flatMap((s) => s.rows.map((row) => ys.get(s.y)?.[row] ?? null));
   const limits = equalAxisLimits(
@@ -255,8 +250,8 @@ export function buildScatterOption(
     config.xlim ?? null,
     config.ylim ?? null,
     pad,
-    config.square ?? false,
-    config.equal_axes ?? false,
+    config.square ?? SCATTER_DEFAULTS.square,
+    config.equal_axes ?? SCATTER_DEFAULTS.equal_axes,
   );
   const xLim = limits.xlim ?? calcLimits(drawnX, pad);
   const yLim = limits.ylim ?? calcLimits(drawnY, pad);
@@ -272,7 +267,7 @@ export function buildScatterOption(
   // MAX_SYMBOL_SIZE / DEFAULT_POINT_SIZE (5) times it, 30 pixels at 6. Without
   // it, a fit sets the largest diameter by the plot's width.
   const largestSymbol =
-    (MAX_SYMBOL_SIZE * (config.point_size ?? DEFAULT_POINT_SIZE)) / DEFAULT_POINT_SIZE;
+    (MAX_SYMBOL_SIZE * (config.point_size ?? SCATTER_DEFAULTS.point_size)) / DEFAULT_POINT_SIZE;
   const symbolSize = (row: number) => {
     const v = size?.[row] ?? 0;
     return maxSize > 0 ? largestSymbol * Math.sqrt(v / maxSize) : 0;
@@ -308,28 +303,32 @@ export function buildScatterOption(
         ? { symbolSize: symbolSizer(symbols, MAX_SYMBOL_SIZE) }
         : size
           ? {}
-          : { symbolSize: config.point_size ?? DEFAULT_POINT_SIZE }),
+          : { symbolSize: config.point_size ?? SCATTER_DEFAULTS.point_size }),
       itemStyle: { ...(colorValues ? {} : { color: s.color }), opacity: alpha },
     };
   });
 
-  const rugs = config.rug
-    ? series.map((s) => {
-        const y = ys.get(s.y) ?? [];
-        const name = nameOf(s);
-        return {
-          type: "custom",
-          ...(name === null ? {} : { name }),
-          renderItem: RUG,
-          silent: true,
-          clip: true,
-          itemStyle: { color: s.color },
-          data: s.rows.map((row) => [xValues[row], y[row]]),
-          encode: { x: 0, y: 1 },
-        };
-      })
-    : [];
-  const diagonal = config.diagonal && xLim && yLim ? diagonalSeries(xLim, yLim, config) : [];
+  const rugs =
+    (config.rug ?? SCATTER_DEFAULTS.rug)
+      ? series.map((s) => {
+          const y = ys.get(s.y) ?? [];
+          const name = nameOf(s);
+          return {
+            type: "custom",
+            ...(name === null ? {} : { name }),
+            renderItem: RUG,
+            silent: true,
+            clip: true,
+            itemStyle: { color: s.color },
+            data: s.rows.map((row) => [xValues[row], y[row]]),
+            encode: { x: 0, y: 1 },
+          };
+        })
+      : [];
+  const diagonal =
+    (config.diagonal ?? SCATTER_DEFAULTS.diagonal) && xLim && yLim
+      ? diagonalSeries(xLim, yLim, config)
+      : [];
 
   const legendNames = [
     ...new Set(
@@ -377,7 +376,15 @@ export function buildScatterOption(
     reserveKeyColumn(grid);
   }
   const keysTop = typeof grid.top === "number" ? grid.top : 36;
-  const zoom = config.zoom ? xyZoom(!(config.square || config.equal_axes)) : null;
+  const zoom =
+    (config.zoom ?? SCATTER_DEFAULTS.zoom)
+      ? xyZoom(
+          !(
+            (config.square ?? SCATTER_DEFAULTS.square) ||
+            (config.equal_axes ?? SCATTER_DEFAULTS.equal_axes)
+          ),
+        )
+      : null;
 
   return {
     ...titleAndCaption(config.title ? { text: config.title } : null, config),
@@ -514,7 +521,7 @@ function colorScale(
   top: number,
 ): Record<string, unknown> {
   const finite = values.filter((v): v is number => v !== null);
-  const diverging = config.color_scale === "diverging";
+  const diverging = (config.color_scale ?? SCATTER_DEFAULTS.color_scale) === "diverging";
   let [min, max] = extent(finite);
   if (diverging) {
     const m = Math.max(Math.abs(min), Math.abs(max)) || 1;

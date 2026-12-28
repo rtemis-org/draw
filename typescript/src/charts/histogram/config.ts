@@ -1,3 +1,4 @@
+import { HISTOGRAM_DEFAULTS } from "../../options/defaults.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { escapeHtml, formatNumber, tooltipValue } from "../../shared/format.ts";
 import { axisZoom, cartesianGrid, type MarginMembers } from "../../shared/layout.ts";
@@ -176,9 +177,9 @@ export interface HistogramAppearance {
 
 /** The name of a bin's height in the tooltip, by normalization and statistic. */
 function heightName(config: HistogramChartConfig): string {
-  const stat = config.bin_stat ?? "count";
+  const stat = config.bin_stat ?? HISTOGRAM_DEFAULTS.bin_stat;
   if (stat !== "count") return stat;
-  switch (config.normalization ?? "count") {
+  switch (config.normalization ?? HISTOGRAM_DEFAULTS.normalization) {
     case "count":
       return "Height";
     case "probability":
@@ -206,7 +207,7 @@ export function histogramValueLabel(
 ): string {
   const xs = asArray(config.x);
   const only = xs.length === 1 ? name(xs[0] as string) : null;
-  switch (config.bin_stat ?? "count") {
+  switch (config.bin_stat ?? HISTOGRAM_DEFAULTS.bin_stat) {
     case "sum":
       return only === null ? "Sum" : `Sum of ${only}`;
     case "mean":
@@ -236,7 +237,7 @@ function isTimeColumn(data: HistogramData, config: HistogramChartConfig): boolea
       "The columns of `x` must all be times or all be numbers, not both. Draw them in two charts.",
     );
   }
-  if (config.density) {
+  if (config.density ?? HISTOGRAM_DEFAULTS.density) {
     throw new Error("`density` must be false for a time column, not true. Leave it out.");
   }
   const { normalization = "count", bin_stat: stat = "count" } = config;
@@ -316,11 +317,11 @@ export function buildHistogramOption(
     }
   }
   const time = isTimeColumn(data, config);
-  const normalization = config.normalization ?? "count";
-  const binStat = config.bin_stat ?? "count";
-  const barMode = config.bar_mode ?? "overlay";
-  const ridge = (config.mode ?? "overlap") === "ridge";
-  const density = config.density ?? false;
+  const normalization = config.normalization ?? HISTOGRAM_DEFAULTS.normalization;
+  const binStat = config.bin_stat ?? HISTOGRAM_DEFAULTS.bin_stat;
+  const barMode = config.bar_mode ?? HISTOGRAM_DEFAULTS.bar_mode;
+  const ridge = (config.mode ?? HISTOGRAM_DEFAULTS.mode) === "ridge";
+  const density = config.density ?? HISTOGRAM_DEFAULTS.density;
   if (binStat !== "count" && (normalization !== "count" || density)) {
     throw new Error(
       'A `bin_stat` other than count takes `normalization = "count"` and no `density`.',
@@ -346,7 +347,7 @@ export function buildHistogramOption(
   const nonempty = samples.filter((s) => s.n > 0).length;
   const fillAlpha =
     config.fill_alpha ?? (barMode === "overlay" && !ridge && nonempty > 1 ? 0.5 : 0.75);
-  const borderAlpha = config.border_alpha ?? 1;
+  const borderAlpha = config.border_alpha ?? HISTOGRAM_DEFAULTS.border_alpha;
   const height = heightName(config);
   const dimensions = ["Lower", "Upper", height, "Count"];
   const shown = normalization === "count" && binStat === "count" ? [0, 1, 3] : [0, 1, 2, 3];
@@ -469,7 +470,7 @@ export function buildHistogramOption(
       y: [low, high],
       xlab,
       ...(time ? { xAxis: timeAxis } : {}),
-      zoom: config.zoom ?? false,
+      zoom: config.zoom ?? HISTOGRAM_DEFAULTS.zoom,
     });
   }
 
@@ -484,7 +485,10 @@ export function buildHistogramOption(
     ...(ylab ? { name: ylab } : {}),
   };
   const grid = cartesianGrid(config, Boolean(xlab || ylab));
-  const dataZoom = config.zoom ? axisZoom("x", grid, { filterMode: "none" }) : undefined;
+  const dataZoom =
+    (config.zoom ?? HISTOGRAM_DEFAULTS.zoom)
+      ? axisZoom("x", grid, { filterMode: "none" })
+      : undefined;
   return {
     ...common,
     ...(samples.length > 1 ? { legend: { data: names, itemStyle: { opacity: 1 } } } : {}),
