@@ -178,7 +178,7 @@ setup_GanttConfig <- function(
   dat_path = NULL,
   origin = NULL,
   writer = NULL,
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
   legend_orientation = NULL,
   legend_title = NULL,

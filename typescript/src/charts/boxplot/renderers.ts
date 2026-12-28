@@ -14,7 +14,8 @@ interface Api {
   size(value: number[]): number[];
   value(dimension: number): number;
   visual(name: string): string;
-  font(style: { fontSize: number }): string;
+  /** A CSS font of the theme, where `style` leaves a member out. */
+  font(style: { fontSize?: number }): string;
 }
 interface Params {
   readonly itemPayload: Record<string, unknown>;
@@ -217,7 +218,7 @@ export const boxplotRenderers: Readonly<Record<string, Renderer>> = {
             y: center[1],
             text: String(api.value(5)),
             fill: api.visual("color"),
-            font: api.font({ fontSize: 12 }),
+            font: api.font({}),
             align: "center",
             verticalAlign: "bottom",
           },

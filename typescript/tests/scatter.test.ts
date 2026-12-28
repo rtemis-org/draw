@@ -379,6 +379,8 @@ describe("keys", () => {
     expect(keyPlacement("bottom-right", "inside", false)).toEqual({ side: "right", inside: true });
     expect(keyPlacement("right", "outside", true)).toEqual({ side: "left", inside: false });
     expect(keyPlacement("top", "outside", true)).toEqual({ side: "right", inside: false });
+    expect(keyPlacement("top-right", "outside", false)).toEqual({ side: "right", inside: false });
+    expect(keyPlacement("top-right", "outside", true)).toEqual({ side: "right", inside: false });
   });
 });
 

@@ -41,7 +41,7 @@ export interface SankeyChartConfig extends MarginMembers {
   readonly link_color?: string;
   /** Link opacity. Default 0.2. */
   readonly link_opacity?: number;
-  /** Node label font size in pixels. Default 12. */
+  /** Node label font size in pixels. Default 14. */
   readonly label_font_size?: number;
   readonly title?: string | null;
 }

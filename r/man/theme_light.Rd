@@ -5,7 +5,7 @@
 \title{Light Theme}
 \usage{
 theme_light(
-  base_font_size = 12,
+  base_font_size = 14,
   title_font_size = NULL,
   subtitle_font_size = NULL,
   axis_label_font_size = NULL,
@@ -160,7 +160,7 @@ colors. Title text defaults to 1.2 times \code{base_font_size}; all other text t
 clear of the tick labels, and axis names are centered on their axis.
 }
 \examples{
-theme_light(base_font_size = 14)
+theme_light(base_font_size = 16)
 }
 \author{
 EDG

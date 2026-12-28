@@ -549,7 +549,7 @@ draw_pairs <- function(
   height = NULL,
   element_id = NULL,
   filename = NULL,
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
   legend_orientation = NULL,
   legend_title = NULL,

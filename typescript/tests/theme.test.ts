@@ -120,7 +120,7 @@ describe("themeOption's weight, gridline, and axis spacing tokens", () => {
 
   it("projects axis line visibility and the color scale text size", () => {
     const hidden = themeOption(
-      darkThemeTokens({ show_axis_lines: false, colorbar_font_size: 14 }),
+      darkThemeTokens({ show_axis_lines: false, colorbar_font_size: 12 }),
     ) as Record<string, Record<string, unknown>>;
     for (const key of ["categoryAxis", "valueAxis", "logAxis", "timeAxis", "radar"]) {
       expect(hidden[key]).toMatchObject({ axisLine: { show: false } });
@@ -129,10 +129,10 @@ describe("themeOption's weight, gridline, and axis spacing tokens", () => {
     expect(hidden.valueAxis).toMatchObject({
       axisLine: { lineStyle: { color: "rgba(255, 255, 255, 0.3)" } },
     });
-    expect(hidden.visualMap).toMatchObject({ textStyle: { fontSize: 14 } });
+    expect(hidden.visualMap).toMatchObject({ textStyle: { fontSize: 12 } });
     const plain = themeOption(lightThemeTokens()) as Record<string, Record<string, unknown>>;
     expect(plain.valueAxis).not.toHaveProperty("axisLine");
-    expect(plain.visualMap).toMatchObject({ textStyle: { fontSize: 12 } });
+    expect(plain.visualMap).toMatchObject({ textStyle: { fontSize: 14 } });
   });
 
   it("leaves the spacing to ECharts when the tokens are unset", () => {

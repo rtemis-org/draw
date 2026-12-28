@@ -122,7 +122,7 @@ setup_RadarConfig <- function(
   dat_path = NULL,
   origin = NULL,
   writer = NULL,
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
   legend_orientation = NULL,
   legend_title = NULL
@@ -289,7 +289,7 @@ setup_FunnelConfig <- function(
   dat_path = NULL,
   origin = NULL,
   writer = NULL,
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
   legend_orientation = NULL,
   legend_title = NULL

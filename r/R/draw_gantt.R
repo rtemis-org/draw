@@ -44,7 +44,7 @@ gantt_height <- function(rows) {
 #' @param axis_type Character \{"value", "time"\}: Type of the x-axis. Use
 #'   `"value"` for numeric offsets (e.g. milliseconds from start) and `"time"`
 #'   for absolute timestamps in milliseconds. `POSIXct` and `Date` `start` and
-#'   `end` columns take a time axis with either, placed and labeled in UTC.
+#'   `end` columns take a time axis in UTC with either.
 #' @param bar_height Numeric `(0, 1]`: Bar thickness as a fraction of one
 #'   category band.
 #' @param bar_radius Numeric `[0, Inf)`: Bar corner radius in pixels.
@@ -108,7 +108,7 @@ draw_gantt <- function(
   height = NULL,
   element_id = NULL,
   filename = NULL,
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
   legend_orientation = NULL,
   legend_title = NULL,

@@ -20,7 +20,7 @@ LEGEND_ORIENTATIONS <- c("horizontal", "vertical")
 #' @return Named list of validated S7 properties with schema metadata.
 #' @keywords internal
 #' @noRd
-legend_properties <- function(position = "top", placement = "outside") {
+legend_properties <- function(position = "top-right", placement = "outside") {
   list(
     legend_position = prop_string(
       position,
@@ -156,7 +156,7 @@ LegendLayout <- new_class(
 #' @keywords internal
 #' @noRd
 legend_meta <- function(
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
   legend_orientation = NULL,
   legend_title = NULL

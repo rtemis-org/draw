@@ -21,7 +21,7 @@
   "textStyle": {
     "color": "rgba(0, 0, 0, 0.7)",
     "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
-    "fontSize": 12
+    "fontSize": 14
   },
   "title": {
     "left": "left",
@@ -31,19 +31,19 @@
     "textStyle": {
       "color": "rgba(0, 0, 0, 0.7)",
       "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
-      "fontSize": 14
+      "fontSize": 17
     },
     "subtextStyle": {
       "color": "rgba(0, 0, 0, 0.54)",
       "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
-      "fontSize": 12
+      "fontSize": 14
     }
   },
   "legend": {
     "textStyle": {
       "color": "rgba(0, 0, 0, 0.7)",
       "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
-      "fontSize": 12
+      "fontSize": 14
     }
   },
   "axisPointer": {
@@ -58,14 +58,14 @@
     "textStyle": {
       "color": "rgba(0, 0, 0, 0.7)",
       "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
-      "fontSize": 12
+      "fontSize": 14
     }
   },
   "visualMap": {
     "textStyle": {
       "color": "rgba(0, 0, 0, 0.7)",
       "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
-      "fontSize": 12
+      "fontSize": 14
     }
   },
   "dataZoom": {
@@ -111,7 +111,7 @@
       }
     },
     "textStyle": {
-      "fontSize": 12,
+      "fontSize": 14,
       "color": "rgba(0, 0, 0, 0.7)"
     }
   },
@@ -121,19 +121,19 @@
   "radar": {
     "symbol": "circle",
     "axisName": {
-      "fontSize": 12,
+      "fontSize": 14,
       "color": "rgba(0, 0, 0, 0.7)"
     }
   },
   "categoryAxis": {
     "nameLocation": "middle",
     "nameTextStyle": {
-      "textMargin": [7.5, 3, 7.5, 3]
+      "textMargin": [8.75, 3, 8.75, 3]
     },
     "axisLabel": {
-      "fontSize": 12,
+      "fontSize": 14,
       "color": "rgba(0, 0, 0, 0.7)",
-      "margin": 8
+      "margin": 9.333333333333332
     },
     "axisTick": {
       "show": false
@@ -145,12 +145,12 @@
   "valueAxis": {
     "nameLocation": "middle",
     "nameTextStyle": {
-      "textMargin": [7.5, 3, 7.5, 3]
+      "textMargin": [8.75, 3, 8.75, 3]
     },
     "axisLabel": {
-      "fontSize": 12,
+      "fontSize": 14,
       "color": "rgba(0, 0, 0, 0.7)",
-      "margin": 8
+      "margin": 9.333333333333332
     },
     "axisTick": {
       "show": false
@@ -158,14 +158,14 @@
   },
   "valueAxis3D": {
     "axisLabel": {
-      "fontSize": 12,
+      "fontSize": 14,
       "color": "rgba(0, 0, 0, 0.7)",
       "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
     },
     "nameTextStyle": {
       "color": "rgba(0, 0, 0, 0.7)",
       "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
-      "fontSize": 12
+      "fontSize": 14
     },
     "axisLine": {
       "lineStyle": {
@@ -175,14 +175,14 @@
   },
   "categoryAxis3D": {
     "axisLabel": {
-      "fontSize": 12,
+      "fontSize": 14,
       "color": "rgba(0, 0, 0, 0.7)",
       "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
     },
     "nameTextStyle": {
       "color": "rgba(0, 0, 0, 0.7)",
       "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
-      "fontSize": 12
+      "fontSize": 14
     },
     "axisLine": {
       "lineStyle": {
@@ -192,14 +192,14 @@
   },
   "logAxis3D": {
     "axisLabel": {
-      "fontSize": 12,
+      "fontSize": 14,
       "color": "rgba(0, 0, 0, 0.7)",
       "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
     },
     "nameTextStyle": {
       "color": "rgba(0, 0, 0, 0.7)",
       "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
-      "fontSize": 12
+      "fontSize": 14
     },
     "axisLine": {
       "lineStyle": {
@@ -209,14 +209,14 @@
   },
   "timeAxis3D": {
     "axisLabel": {
-      "fontSize": 12,
+      "fontSize": 14,
       "color": "rgba(0, 0, 0, 0.7)",
       "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
     },
     "nameTextStyle": {
       "color": "rgba(0, 0, 0, 0.7)",
       "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
-      "fontSize": 12
+      "fontSize": 14
     },
     "axisLine": {
       "lineStyle": {

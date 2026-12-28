@@ -250,7 +250,7 @@ var RtemisDraw = (() => {
   var BAR_DEFAULTS = /* @__PURE__ */ Object.freeze({
     type: "bar",
     title: null,
-    legend_position: "top",
+    legend_position: "top-right",
     legend_placement: "outside",
     legend_orientation: null,
     legend_title: null,
@@ -279,7 +279,7 @@ var RtemisDraw = (() => {
   var BOXPLOT_DEFAULTS = /* @__PURE__ */ Object.freeze({
     type: "boxplot",
     title: null,
-    legend_position: "top",
+    legend_position: "top-right",
     legend_placement: "outside",
     legend_orientation: null,
     legend_title: null,
@@ -326,7 +326,7 @@ var RtemisDraw = (() => {
   var CALIBRATION_DEFAULTS = /* @__PURE__ */ Object.freeze({
     type: "calibration",
     title: null,
-    legend_position: "top",
+    legend_position: "top-right",
     legend_placement: "outside",
     legend_orientation: null,
     legend_title: null,
@@ -390,14 +390,14 @@ var RtemisDraw = (() => {
     incorrect_color: null,
     low_color: null,
     summary_color: null,
-    font_size: 12,
+    font_size: 14,
     xlab: "Predicted",
     ylab: "Reference"
   });
   var DENSITY_DEFAULTS = /* @__PURE__ */ Object.freeze({
     type: "density",
     title: null,
-    legend_position: "top",
+    legend_position: "top-right",
     legend_placement: "outside",
     legend_orientation: null,
     legend_title: null,
@@ -429,7 +429,7 @@ var RtemisDraw = (() => {
   var FUNNEL_DEFAULTS = /* @__PURE__ */ Object.freeze({
     type: "funnel",
     title: null,
-    legend_position: "top",
+    legend_position: "top-right",
     legend_placement: "outside",
     legend_orientation: null,
     legend_title: null,
@@ -443,7 +443,7 @@ var RtemisDraw = (() => {
   var GANTT_DEFAULTS = /* @__PURE__ */ Object.freeze({
     type: "gantt",
     title: null,
-    legend_position: "top",
+    legend_position: "top-right",
     legend_placement: "outside",
     legend_orientation: null,
     legend_title: null,
@@ -509,7 +509,7 @@ var RtemisDraw = (() => {
   var HISTOGRAM_DEFAULTS = /* @__PURE__ */ Object.freeze({
     type: "histogram",
     title: null,
-    legend_position: "top",
+    legend_position: "top-right",
     legend_placement: "outside",
     legend_orientation: null,
     legend_title: null,
@@ -549,7 +549,7 @@ var RtemisDraw = (() => {
   var LINE_DEFAULTS = /* @__PURE__ */ Object.freeze({
     type: "line",
     title: null,
-    legend_position: "top",
+    legend_position: "top-right",
     legend_placement: "outside",
     legend_orientation: null,
     legend_title: null,
@@ -610,14 +610,14 @@ var RtemisDraw = (() => {
     node_opacity: 0.95,
     edge_opacity: 0.4,
     palette: null,
-    node_color: "#6CA3A0",
+    node_color: null,
     positive_color: null,
     negative_color: null
   });
   var PAIRS_DEFAULTS = /* @__PURE__ */ Object.freeze({
     type: "pairs",
     title: null,
-    legend_position: "top",
+    legend_position: "top-right",
     legend_placement: "outside",
     legend_orientation: null,
     legend_title: null,
@@ -639,7 +639,7 @@ var RtemisDraw = (() => {
   var PIE_DEFAULTS = /* @__PURE__ */ Object.freeze({
     type: "pie",
     title: null,
-    legend_position: "top",
+    legend_position: "top-right",
     legend_placement: "outside",
     legend_orientation: null,
     legend_title: null,
@@ -656,7 +656,7 @@ var RtemisDraw = (() => {
   var PR_DEFAULTS = /* @__PURE__ */ Object.freeze({
     type: "pr",
     title: null,
-    legend_position: "top",
+    legend_position: "top-right",
     legend_placement: "outside",
     legend_orientation: null,
     legend_title: null,
@@ -685,7 +685,7 @@ var RtemisDraw = (() => {
   var RADAR_DEFAULTS = /* @__PURE__ */ Object.freeze({
     type: "radar",
     title: null,
-    legend_position: "top",
+    legend_position: "top-right",
     legend_placement: "outside",
     legend_orientation: null,
     legend_title: null,
@@ -699,7 +699,7 @@ var RtemisDraw = (() => {
   var ROC_DEFAULTS = /* @__PURE__ */ Object.freeze({
     type: "roc",
     title: null,
-    legend_position: "top",
+    legend_position: "top-right",
     legend_placement: "outside",
     legend_orientation: null,
     legend_title: null,
@@ -738,7 +738,7 @@ var RtemisDraw = (() => {
     palette: null,
     link_color: "gradient",
     link_opacity: 0.2,
-    label_font_size: 12,
+    label_font_size: 14,
     margin_top: null,
     margin_right: null,
     margin_bottom: null,
@@ -747,7 +747,7 @@ var RtemisDraw = (() => {
   var SCATTER_DEFAULTS = /* @__PURE__ */ Object.freeze({
     type: "scatter",
     title: null,
-    legend_position: "top",
+    legend_position: "top-right",
     legend_placement: "outside",
     legend_orientation: null,
     legend_title: null,
@@ -828,7 +828,7 @@ var RtemisDraw = (() => {
   var SIGNIFICANCE_DEFAULTS = /* @__PURE__ */ Object.freeze({
     type: "significance",
     title: null,
-    legend_position: "top",
+    legend_position: "top-right",
     legend_placement: "outside",
     legend_orientation: null,
     legend_title: null,
@@ -914,7 +914,7 @@ var RtemisDraw = (() => {
   var SURVIVAL_DEFAULTS = /* @__PURE__ */ Object.freeze({
     type: "survival",
     title: null,
-    legend_position: "top",
+    legend_position: "top-right",
     legend_placement: "outside",
     legend_orientation: null,
     legend_title: null,
@@ -950,7 +950,7 @@ var RtemisDraw = (() => {
   var TIMESERIES_DEFAULTS = /* @__PURE__ */ Object.freeze({
     type: "timeseries",
     title: null,
-    legend_position: "top",
+    legend_position: "top-right",
     legend_placement: "outside",
     legend_orientation: null,
     legend_title: null,
@@ -976,7 +976,7 @@ var RtemisDraw = (() => {
     y2: null,
     y2lab: null,
     window: 7,
-    roll_fn: "none",
+    roll_fn: "mean",
     align: "center",
     min_obs: null,
     roll_width: 2,
@@ -996,7 +996,7 @@ var RtemisDraw = (() => {
   var LIGHT_THEME_DEFAULTS = /* @__PURE__ */ Object.freeze({
     scheme: "light",
     font_family: null,
-    base_font_size: 12,
+    base_font_size: 14,
     title_font_size: null,
     subtitle_font_size: null,
     axis_label_font_size: null,
@@ -1078,7 +1078,7 @@ var RtemisDraw = (() => {
   var DARK_THEME_DEFAULTS = /* @__PURE__ */ Object.freeze({
     scheme: "dark",
     font_family: null,
-    base_font_size: 12,
+    base_font_size: 14,
     title_font_size: null,
     subtitle_font_size: null,
     axis_label_font_size: null,
@@ -3102,7 +3102,7 @@ var RtemisDraw = (() => {
               y: center[1],
               text: String(api.value(5)),
               fill: api.visual("color"),
-              font: api.font({ fontSize: 12 }),
+              font: api.font({}),
               align: "center",
               verticalAlign: "bottom"
             }
@@ -8754,7 +8754,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const position = legendPosition ?? "right";
     const side = position.endsWith("right") ? "right" : position.endsWith("left") ? "left" : position === "bottom" ? "bottom" : "top";
     if (!hasLegend) return { side, inside: legendPlacement === "inside" };
-    return { side: side === "right" ? "left" : "right", inside: false };
+    return { side: position === "right" ? "left" : "right", inside: false };
   }
   function keyText(chart, titleGap) {
     const global = chart.getModel().getModel?.("textStyle");
@@ -11507,7 +11507,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       boundaryGap: true,
       splitArea: { show: false },
       axisLine: { show: false },
-      // Labels and ticks sit at the bins nearest the axis's nice values.
+      // Labels and ticks sit at the bins nearest the round values of the axis.
       axisLabel: {
         interval: (index) => ticks.has(index),
         formatter: (_value, index) => ticks.get(index) ?? ""
@@ -12462,7 +12462,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
           align: "center",
           verticalAlign: "top",
           fill: api.visual("color"),
-          font: api.font({ fontSize: 12 })
+          font: api.font({})
         }
       };
     }
@@ -14396,7 +14396,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const position = members?.position ?? "";
     const isOutside = members?.placement === "outside";
     const [authored] = list3(option.legend);
-    const hasKeysAbove = hasKeys(option) && members?.target !== "visualMap" && (context.placement ? context.placement.side === "top" && !context.placement.inside : isOutside && position.startsWith("top") && drawnLegends().length === 0);
+    const hasKeysAbove = hasKeys(option) && members?.target !== "visualMap" && (context.placement ? context.placement.side === "top" && !context.placement.inside : isOutside && keyPlacement(members?.position, members?.placement, false).side === "top" && drawnLegends().length === 0);
     const isAbove = members ? isOutside && position.startsWith("top") && members.target !== "visualMap" : typeof authored?.top === "number";
     const hasSlider = list3(option.dataZoom).some((zoom) => zoom.type === "slider");
     const isBelow = !hasSlider && (members ? isOutside && position.startsWith("bottom") && members.target !== "visualMap" && (hint ? hint.bottom !== void 0 : hasDefaultMargins(first)) : typeof authored?.bottom === "number" && hint?.bottom !== void 0);

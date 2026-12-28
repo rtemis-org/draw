@@ -339,7 +339,7 @@ a3_theme_tokens <- function(scheme, a3 = NULL) {
 #' @export
 #'
 #' @examples
-#' Theme(palette = c("#16a085", "#e67e22"), base_font_size = 14)
+#' Theme(palette = c("#16a085", "#e67e22"), base_font_size = 16)
 Theme <- S7::new_class(
   "Theme",
   properties = list(
@@ -556,7 +556,7 @@ Theme <- S7::new_class(
   constructor = function(
     scheme = "light",
     font_family = NULL,
-    base_font_size = 12,
+    base_font_size = 14,
     title_font_size = NULL,
     subtitle_font_size = NULL,
     axis_label_font_size = NULL,
@@ -986,9 +986,9 @@ theme_record <- function(theme = NULL) {
 #' @export
 #'
 #' @examples
-#' theme_light(base_font_size = 14)
+#' theme_light(base_font_size = 16)
 theme_light <- function(
-  base_font_size = 12,
+  base_font_size = 14,
   title_font_size = NULL,
   subtitle_font_size = NULL,
   axis_label_font_size = NULL,
@@ -1086,9 +1086,9 @@ theme_light <- function(
 #' @export
 #'
 #' @examples
-#' theme_dark(base_font_size = 14)
+#' theme_dark(base_font_size = 16)
 theme_dark <- function(
-  base_font_size = 12,
+  base_font_size = 14,
   title_font_size = NULL,
   subtitle_font_size = NULL,
   axis_label_font_size = NULL,

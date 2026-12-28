@@ -284,7 +284,7 @@ setup_BarConfig <- function(
   writer = NULL,
   bar_width = NULL,
   order = "input",
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
   legend_orientation = NULL,
   legend_title = NULL,

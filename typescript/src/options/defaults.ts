@@ -63,7 +63,7 @@ export const A3_DEFAULTS = /* @__PURE__ */ Object.freeze({
 export const BAR_DEFAULTS = /* @__PURE__ */ Object.freeze({
   type: "bar",
   title: null,
-  legend_position: "top",
+  legend_position: "top-right",
   legend_placement: "outside",
   legend_orientation: null,
   legend_title: null,
@@ -94,7 +94,7 @@ export const BAR_DEFAULTS = /* @__PURE__ */ Object.freeze({
 export const BOXPLOT_DEFAULTS = /* @__PURE__ */ Object.freeze({
   type: "boxplot",
   title: null,
-  legend_position: "top",
+  legend_position: "top-right",
   legend_placement: "outside",
   legend_orientation: null,
   legend_title: null,
@@ -143,7 +143,7 @@ export const BOXPLOT_DEFAULTS = /* @__PURE__ */ Object.freeze({
 export const CALIBRATION_DEFAULTS = /* @__PURE__ */ Object.freeze({
   type: "calibration",
   title: null,
-  legend_position: "top",
+  legend_position: "top-right",
   legend_placement: "outside",
   legend_orientation: null,
   legend_title: null,
@@ -211,7 +211,7 @@ export const CONFUSION_DEFAULTS = /* @__PURE__ */ Object.freeze({
   incorrect_color: null,
   low_color: null,
   summary_color: null,
-  font_size: 12,
+  font_size: 14,
   xlab: "Predicted",
   ylab: "Reference",
 } as const satisfies Defaults<ConfusionChartConfig>);
@@ -220,7 +220,7 @@ export const CONFUSION_DEFAULTS = /* @__PURE__ */ Object.freeze({
 export const DENSITY_DEFAULTS = /* @__PURE__ */ Object.freeze({
   type: "density",
   title: null,
-  legend_position: "top",
+  legend_position: "top-right",
   legend_placement: "outside",
   legend_orientation: null,
   legend_title: null,
@@ -254,7 +254,7 @@ export const DENSITY_DEFAULTS = /* @__PURE__ */ Object.freeze({
 export const FUNNEL_DEFAULTS = /* @__PURE__ */ Object.freeze({
   type: "funnel",
   title: null,
-  legend_position: "top",
+  legend_position: "top-right",
   legend_placement: "outside",
   legend_orientation: null,
   legend_title: null,
@@ -270,7 +270,7 @@ export const FUNNEL_DEFAULTS = /* @__PURE__ */ Object.freeze({
 export const GANTT_DEFAULTS = /* @__PURE__ */ Object.freeze({
   type: "gantt",
   title: null,
-  legend_position: "top",
+  legend_position: "top-right",
   legend_placement: "outside",
   legend_orientation: null,
   legend_title: null,
@@ -340,7 +340,7 @@ export const HEATMAP_DEFAULTS = /* @__PURE__ */ Object.freeze({
 export const HISTOGRAM_DEFAULTS = /* @__PURE__ */ Object.freeze({
   type: "histogram",
   title: null,
-  legend_position: "top",
+  legend_position: "top-right",
   legend_placement: "outside",
   legend_orientation: null,
   legend_title: null,
@@ -382,7 +382,7 @@ export const HISTOGRAM_DEFAULTS = /* @__PURE__ */ Object.freeze({
 export const LINE_DEFAULTS = /* @__PURE__ */ Object.freeze({
   type: "line",
   title: null,
-  legend_position: "top",
+  legend_position: "top-right",
   legend_placement: "outside",
   legend_orientation: null,
   legend_title: null,
@@ -445,7 +445,7 @@ export const NETWORK_DEFAULTS = /* @__PURE__ */ Object.freeze({
   node_opacity: 0.95,
   edge_opacity: 0.4,
   palette: null,
-  node_color: "#6CA3A0",
+  node_color: null,
   positive_color: null,
   negative_color: null,
 } as const satisfies Defaults<NetworkChartConfig>);
@@ -454,7 +454,7 @@ export const NETWORK_DEFAULTS = /* @__PURE__ */ Object.freeze({
 export const PAIRS_DEFAULTS = /* @__PURE__ */ Object.freeze({
   type: "pairs",
   title: null,
-  legend_position: "top",
+  legend_position: "top-right",
   legend_placement: "outside",
   legend_orientation: null,
   legend_title: null,
@@ -478,7 +478,7 @@ export const PAIRS_DEFAULTS = /* @__PURE__ */ Object.freeze({
 export const PIE_DEFAULTS = /* @__PURE__ */ Object.freeze({
   type: "pie",
   title: null,
-  legend_position: "top",
+  legend_position: "top-right",
   legend_placement: "outside",
   legend_orientation: null,
   legend_title: null,
@@ -497,7 +497,7 @@ export const PIE_DEFAULTS = /* @__PURE__ */ Object.freeze({
 export const PR_DEFAULTS = /* @__PURE__ */ Object.freeze({
   type: "pr",
   title: null,
-  legend_position: "top",
+  legend_position: "top-right",
   legend_placement: "outside",
   legend_orientation: null,
   legend_title: null,
@@ -528,7 +528,7 @@ export const PR_DEFAULTS = /* @__PURE__ */ Object.freeze({
 export const RADAR_DEFAULTS = /* @__PURE__ */ Object.freeze({
   type: "radar",
   title: null,
-  legend_position: "top",
+  legend_position: "top-right",
   legend_placement: "outside",
   legend_orientation: null,
   legend_title: null,
@@ -544,7 +544,7 @@ export const RADAR_DEFAULTS = /* @__PURE__ */ Object.freeze({
 export const ROC_DEFAULTS = /* @__PURE__ */ Object.freeze({
   type: "roc",
   title: null,
-  legend_position: "top",
+  legend_position: "top-right",
   legend_placement: "outside",
   legend_orientation: null,
   legend_title: null,
@@ -585,7 +585,7 @@ export const SANKEY_DEFAULTS = /* @__PURE__ */ Object.freeze({
   palette: null,
   link_color: "gradient",
   link_opacity: 0.2,
-  label_font_size: 12,
+  label_font_size: 14,
   margin_top: null,
   margin_right: null,
   margin_bottom: null,
@@ -596,7 +596,7 @@ export const SANKEY_DEFAULTS = /* @__PURE__ */ Object.freeze({
 export const SCATTER_DEFAULTS = /* @__PURE__ */ Object.freeze({
   type: "scatter",
   title: null,
-  legend_position: "top",
+  legend_position: "top-right",
   legend_placement: "outside",
   legend_orientation: null,
   legend_title: null,
@@ -681,7 +681,7 @@ export const SCATTER3D_DEFAULTS = /* @__PURE__ */ Object.freeze({
 export const SIGNIFICANCE_DEFAULTS = /* @__PURE__ */ Object.freeze({
   type: "significance",
   title: null,
-  legend_position: "top",
+  legend_position: "top-right",
   legend_placement: "outside",
   legend_orientation: null,
   legend_title: null,
@@ -773,7 +773,7 @@ export const SUNBURST_DEFAULTS = /* @__PURE__ */ Object.freeze({
 export const SURVIVAL_DEFAULTS = /* @__PURE__ */ Object.freeze({
   type: "survival",
   title: null,
-  legend_position: "top",
+  legend_position: "top-right",
   legend_placement: "outside",
   legend_orientation: null,
   legend_title: null,
@@ -811,7 +811,7 @@ export const SURVIVAL_DEFAULTS = /* @__PURE__ */ Object.freeze({
 export const TIMESERIES_DEFAULTS = /* @__PURE__ */ Object.freeze({
   type: "timeseries",
   title: null,
-  legend_position: "top",
+  legend_position: "top-right",
   legend_placement: "outside",
   legend_orientation: null,
   legend_title: null,
@@ -837,7 +837,7 @@ export const TIMESERIES_DEFAULTS = /* @__PURE__ */ Object.freeze({
   y2: null,
   y2lab: null,
   window: 7,
-  roll_fn: "none",
+  roll_fn: "mean",
   align: "center",
   min_obs: null,
   roll_width: 2,
@@ -861,7 +861,7 @@ export const TREEMAP_DEFAULTS = /* @__PURE__ */ Object.freeze({
 export const LIGHT_THEME_DEFAULTS = /* @__PURE__ */ Object.freeze({
   scheme: "light",
   font_family: null,
-  base_font_size: 12,
+  base_font_size: 14,
   title_font_size: null,
   subtitle_font_size: null,
   axis_label_font_size: null,
@@ -945,7 +945,7 @@ export const LIGHT_THEME_DEFAULTS = /* @__PURE__ */ Object.freeze({
 export const DARK_THEME_DEFAULTS = /* @__PURE__ */ Object.freeze({
   scheme: "dark",
   font_family: null,
-  base_font_size: 12,
+  base_font_size: 14,
   title_font_size: null,
   subtitle_font_size: null,
   axis_label_font_size: null,

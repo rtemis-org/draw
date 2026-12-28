@@ -2374,9 +2374,10 @@ export const CHART_OPTIONS: ChartOptions = {
       default: NETWORK_DEFAULTS.palette,
     },
     node_color: {
-      type: "string",
+      type: ["string", "null"],
       minLength: 1,
-      description: "Node color when not colored by group.",
+      description:
+        "Node color when not colored by group. Unset uses the first color of the palette.",
       default: NETWORK_DEFAULTS.node_color,
     },
     positive_color: {

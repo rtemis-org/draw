@@ -62,7 +62,7 @@ export interface TimeSeriesChartConfig
   readonly show_zt_every?: number;
   /** Observations per rolling window. Default 7. */
   readonly window?: number;
-  /** Rolling summary. Default `"none"`. */
+  /** Rolling summary. Default `"mean"`. */
   readonly roll_fn?: RollFn;
   /** Window alignment. Default `"center"`. */
   readonly align?: "center" | "left" | "right";

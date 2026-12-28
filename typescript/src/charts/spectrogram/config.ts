@@ -348,7 +348,7 @@ export function buildSpectrogramOption(
     boundaryGap: true,
     splitArea: { show: false },
     axisLine: { show: false },
-    // Labels and ticks sit at the bins nearest the axis's nice values.
+    // Labels and ticks sit at the bins nearest the round values of the axis.
     axisLabel: {
       interval: (index: number) => ticks.has(index),
       formatter: (_value: unknown, index: number) => ticks.get(index) ?? "",

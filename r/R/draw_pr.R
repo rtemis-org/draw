@@ -116,7 +116,7 @@ draw_pr <- function(
   predicted_prob = NULL,
   positive = NULL,
   ...,
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
   legend_orientation = NULL,
   legend_title = NULL,

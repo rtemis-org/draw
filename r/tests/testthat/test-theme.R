@@ -37,7 +37,7 @@ test_that("Theme() holds the light theme's tokens", {
   expect_true(S7::S7_inherits(th, Theme))
   out <- to_list(th)
   expect_identical(out[["scheme"]], "light")
-  expect_identical(out[["base_font_size"]], 12)
+  expect_identical(out[["base_font_size"]], 14)
   expect_identical(out[["bg_color"]], "#ffffff")
   expect_identical(out[["fg_color"]], "rgba(0, 0, 0, 0.7)")
   expect_identical(as.character(out[["palette"]]), unname(rtemis_colors))
@@ -174,8 +174,8 @@ test_that("@rtemis/draw projects R's theme documents to ECharts themes", {
     light[["textStyle"]][["fontFamily"]],
     paste0("Geist, ", DEFAULT_FONT_FAMILY)
   )
-  expect_identical(light[["textStyle"]][["fontSize"]], 12L)
-  expect_identical(light[["title"]][["textStyle"]][["fontSize"]], 14L)
+  expect_identical(light[["textStyle"]][["fontSize"]], 14L)
+  expect_identical(light[["title"]][["textStyle"]][["fontSize"]], 17L)
   expect_false(light[["categoryAxis"]][["splitLine"]][["show"]])
   # Neutral zoom sliders, by scheme.
   expect_identical(light[["dataZoom"]][["handleStyle"]][["color"]], "#ffffff")

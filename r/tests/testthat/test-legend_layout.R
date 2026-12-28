@@ -10,7 +10,7 @@ test_that("legend properties share validation, schema, and provenance", {
   )
   expect_identical(
     to_list(LegendLayout()),
-    list(legend_position = "top", legend_placement = "outside")
+    list(legend_position = "top-right", legend_placement = "outside")
   )
   expect_error(legend_meta("outside"))
   expect_error(legend_meta("top", "beside"))
@@ -250,7 +250,7 @@ test_that("legend_title is a nullable shared property and an optional render hin
   expect_identical(
     to_list(LegendLayout(legend_title = "Species")),
     list(
-      legend_position = "top",
+      legend_position = "top-right",
       legend_placement = "outside",
       legend_title = "Species"
     )

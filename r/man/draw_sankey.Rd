@@ -15,7 +15,7 @@ draw_sankey(
   link_color = "gradient",
   link_opacity = 0.2,
   margins = NULL,
-  label_font_size = 12,
+  label_font_size = 14,
   theme = NULL,
   width = NULL,
   height = NULL,

@@ -215,7 +215,7 @@ test_that("3D inputs require complete coordinates and finite axis spans", {
   expect_error(draw_scatter3d(matrix(1:6, 2L), y = 1:2), "columns alone")
   expect_identical(
     render_meta(setup_Scatter3DConfig(), NULL),
-    legend_meta("top", "outside")
+    legend_meta()
   )
 })
 

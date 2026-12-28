@@ -6,7 +6,7 @@ export type LegendOrientation = "horizontal" | "vertical";
  * the legend from them after the option is built.
  */
 export interface LegendMembers {
-  /** Edge or corner of the plotting area the legend anchors to. Default `"top"`. */
+  /** Edge or corner of the plotting area the legend anchors to. Default `"top-right"`. */
   readonly legend_position?:
     | "top"
     | "bottom"

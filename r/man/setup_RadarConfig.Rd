@@ -15,7 +15,7 @@ setup_RadarConfig(
   dat_path = NULL,
   origin = NULL,
   writer = NULL,
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
   legend_orientation = NULL,
   legend_title = NULL
@@ -57,8 +57,9 @@ authored config; written by the interface that resolved it.}
 \item{legend_position}{Character \{"top", "bottom", "left", "right",
 "top-left", "top-right", "bottom-left", "bottom-right"\}: Legend anchor.
 Corner anchors align the legend with a side of the plotting area, above or
-below the plot. \code{legend_coordinates} of the theme places the legend anywhere
-on the chart instead.}
+below the plot, and the color and size keys of \code{draw_scatter()} stand
+beside it there. \code{legend_coordinates} of the theme places the legend
+anywhere on the chart instead.}
 
 \item{legend_placement}{Character \{"outside", "inside"\}: Relation to the
 plotting area. Outside placement reserves space for the complete legend;

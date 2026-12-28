@@ -48,6 +48,16 @@ Each old name still works in this release, with a warning that states the new on
 
 ## Changes
 
+* The text of a chart is 14 pixels by default, and the title 17; it was 12 and 14. `theme_light(base_font_size = 12)` draws the earlier sizes. The labels of `draw_sankey()` and the cells of `draw_confusion()` are 14 pixels as well, by `label_font_size` and `font_size`.
+
+* `legend_position` is `"top-right"` by default, so that a title at the left and the legend share one line; it was `"top"`, centered. The color and size keys of `draw_scatter()` stand at the right of the plot. A map's legend stays at the bottom right, and the color scale of a heatmap or a spectrogram at the right.
+
+* `node_color` of `draw_graph()` and `draw_network()` is `NULL` by default, which takes the first color of `palette` or of the theme. A network without communities ignored a `palette` and drew its nodes in teal.
+
+* `setup_TimeSeriesConfig()` draws the rolling mean by default, as `draw_ts()` does; `roll_fn = "none"` draws the observations alone. `draw_xt()` has the argument `roll_fn`, `"none"` by default, and draws what it drew.
+
+* The labels of the comparisons in `draw_boxplot()` and of the zeitgeber times in `draw_ts()` follow the text size of the theme.
+
 * Every chart with `legend_position` gains `legend_orientation`: `"vertical"` stacks the entries of a legend in one column, also above or below the plot, and `"horizontal"` sets them in rows, also beside it. It sets the direction of a heatmap's or a spectrogram's color scale as well.
 
 * Every chart with axes but the heatmaps gains `show_x_grid` and `show_y_grid`, and `draw_scatter3d()` `show_z_grid` as well, which draw or hide the gridlines at the ticks of one axis. `NULL` follows the type of the axis: drawn for numbers, and not for categories or times.

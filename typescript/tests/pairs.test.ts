@@ -342,7 +342,7 @@ describe.skipIf(!echarts)("fitPairs", () => {
       const { svg } = drawn(data, { variables: ["p", "q"] }, size);
       return levels.filter((level) => svg.includes(`>${level}<`)).length;
     };
-    expect(labeled(["FALSE", "TRUE"], [180, 180])).toBe(2);
+    expect(labeled(["FALSE", "TRUE"], [200, 200])).toBe(2);
     const many = Array.from({ length: 20 }, (_, i) => `level ${i}`);
     expect(labeled(many, [1000, 1000])).toBe(20);
     expect(labeled(many, [300, 300])).toBeLessThan(20);

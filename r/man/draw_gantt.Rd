@@ -24,7 +24,7 @@ draw_gantt(
   height = NULL,
   element_id = NULL,
   filename = NULL,
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
   legend_orientation = NULL,
   legend_title = NULL,
@@ -44,7 +44,7 @@ appearance for other columns. When \code{NULL}, all bars share one color.}
 \item{axis_type}{Character \{"value", "time"\}: Type of the x-axis. Use
 \code{"value"} for numeric offsets (e.g. milliseconds from start) and \code{"time"}
 for absolute timestamps in milliseconds. \code{POSIXct} and \code{Date} \code{start} and
-\code{end} columns take a time axis with either, placed and labeled in UTC.}
+\code{end} columns take a time axis in UTC with either.}
 
 \item{bar_height}{Numeric \verb{(0, 1]}: Bar thickness as a fraction of one
 category band.}
@@ -93,8 +93,9 @@ via \code{\link[=save_drawing]{save_drawing()}}.}
 \item{legend_position}{Character \{"top", "bottom", "left", "right",
 "top-left", "top-right", "bottom-left", "bottom-right"\}: Legend anchor.
 Corner anchors align the legend with a side of the plotting area, above or
-below the plot. \code{legend_coordinates} of the theme places the legend anywhere
-on the chart instead.}
+below the plot, and the color and size keys of \code{draw_scatter()} stand
+beside it there. \code{legend_coordinates} of the theme places the legend
+anywhere on the chart instead.}
 
 \item{legend_placement}{Character \{"outside", "inside"\}: Relation to the
 plotting area. Outside placement reserves space for the complete legend;

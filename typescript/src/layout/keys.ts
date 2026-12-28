@@ -314,8 +314,8 @@ export interface KeyReserve {
 /**
  * The keys' placement for a legend position: a side for `left` and `right`
  * and the corners on them, a row for `top` and `bottom`. With a categorical
- * legend, the keys take the right side, or the left when the legend is on the
- * right, outside the plot. At a free place, a categorical legend takes it, and
+ * legend, the keys take the right side, or the left when the legend is beside
+ * the plot on the right; a legend at a corner is above or below the plot. At a free place, a categorical legend takes it, and
  * the keys of a chart without one.
  */
 export function keyPlacement(
@@ -338,7 +338,7 @@ export function keyPlacement(
         ? "bottom"
         : "top";
   if (!hasLegend) return { side, inside: legendPlacement === "inside" };
-  return { side: side === "right" ? "left" : "right", inside: false };
+  return { side: position === "right" ? "left" : "right", inside: false };
 }
 
 /**

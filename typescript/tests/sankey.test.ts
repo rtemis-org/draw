@@ -103,7 +103,7 @@ describe("buildSankeyOption", () => {
 
   it("holds the longest target-only label in a horizontal diagram's right margin", () => {
     const long = { columns: { source: ["a"], target: ["a much longer target"], value: [1] } };
-    expect(seriesOf(buildSankeyOption(long, {})).right).toBe(Math.ceil(20 * 0.52 * 12) + 24);
-    expect(seriesOf(buildSankeyOption(flows, {})).right).toBe(Math.ceil(1 * 0.52 * 12) + 24);
+    expect(seriesOf(buildSankeyOption(long, {})).right).toBe(Math.ceil(20 * 0.52 * 14) + 24);
+    expect(seriesOf(buildSankeyOption(flows, {})).right).toBe(Math.ceil(1 * 0.52 * 14) + 24);
   });
 });

@@ -23,7 +23,7 @@ test_that("Sankey margins keep unspecified sides derived", {
     1L
   ]]
   expect_equal(series[["left"]], 30)
-  expect_equal(series[["right"]], ceiling(0.52 * 12) + 24)
+  expect_equal(series[["right"]], ceiling(0.52 * 14) + 24)
   expect_equal(series[["top"]], 48)
   expect_error(draw_sankey(links, margins = list(other = 20)), "other")
 })

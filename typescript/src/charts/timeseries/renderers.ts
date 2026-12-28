@@ -7,7 +7,8 @@
 interface Api {
   coord(value: number[]): number[];
   value(dimension: number): number | string;
-  font(style: { fontSize: number }): string;
+  /** A CSS font of the theme, where `style` leaves a member out. */
+  font(style: { fontSize?: number }): string;
   visual(name: string): string;
 }
 interface Params {
@@ -36,7 +37,7 @@ export const timeSeriesRenderers: Readonly<Record<string, (params: Params, api: 
           align: "center",
           verticalAlign: "top",
           fill: api.visual("color"),
-          font: api.font({ fontSize: 12 }),
+          font: api.font({}),
         },
       };
     },

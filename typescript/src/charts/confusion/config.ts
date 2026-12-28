@@ -36,7 +36,7 @@ export interface ConfusionChartConfig {
   readonly low_color?: string | null;
   /** Fill of metric cells; unset uses a faint neutral tint of the theme background. */
   readonly summary_color?: string | null;
-  /** Cell-label font size in pixels. Default 12. */
+  /** Cell-label font size in pixels. Default 14. */
   readonly font_size?: number;
   /** Predicted-class axis name. Default `"Predicted"`. */
   readonly xlab?: string | null;

@@ -7,7 +7,7 @@
 Theme(
   scheme = "light",
   font_family = NULL,
-  base_font_size = 12,
+  base_font_size = 14,
   title_font_size = NULL,
   subtitle_font_size = NULL,
   axis_label_font_size = NULL,
@@ -199,7 +199,7 @@ The arguments \code{color}, \code{background_color}, \code{text_style}, \code{ti
 set the matching key of \code{echarts}, with a warning.
 }
 \examples{
-Theme(palette = c("#16a085", "#e67e22"), base_font_size = 14)
+Theme(palette = c("#16a085", "#e67e22"), base_font_size = 16)
 }
 \author{
 EDG

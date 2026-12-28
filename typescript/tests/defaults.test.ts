@@ -67,9 +67,6 @@ const EXCEPTIONS: Record<string, string[]> = {
   "charts/boxplot/config.ts": [
     'config.boxpoints ?? (geometry === "violin" ? "none" : BOXPLOT_DEFAULTS.boxpoints);',
   ],
-  // Unset takes the first color of the host's palette, which the R class states
-  // as the first color of rtemis.draw's.
-  "charts/network/config.ts": ["config.node_color ?? (palette[0] as string);"],
   // Whether the host set a diameter: unset, `fit()` scales the mapped symbols.
   "charts/scatter/config.ts": ['config.point_size !== "number"'],
 };

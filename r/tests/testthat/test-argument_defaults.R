@@ -104,6 +104,5 @@ test_that("the draw functions state the defaults of their classes", {
     members <- other_defaults(fn, registry[[names(functions)[i]]][["cls"]])
     if (length(members) > 0L) paste0(functions[[i]], ": ", members)
   }))
-  # `draw_ts()` draws the rolling mean, and a config without `roll_fn` none.
-  expect_identical(differ, "draw_ts: roll_fn")
+  expect_null(differ)
 })

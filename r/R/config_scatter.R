@@ -395,7 +395,7 @@ setup_ScatterConfig <- function(
   rsq = FALSE,
   diagonal = FALSE,
   diagonal_color = NULL,
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
   legend_orientation = NULL,
   legend_title = NULL,

@@ -111,7 +111,7 @@ SankeyConfig <- new_class(
       description = "Link opacity."
     ),
     label_font_size = prop_number(
-      12,
+      14,
       exclusive_min = 0,
       description = "Node label font size in pixels."
     ),
@@ -200,7 +200,7 @@ setup_SankeyConfig <- function(
   palette = NULL,
   link_color = "gradient",
   link_opacity = 0.2,
-  label_font_size = 12,
+  label_font_size = 14,
   margin_top = NULL,
   margin_right = NULL,
   margin_bottom = NULL,

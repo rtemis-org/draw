@@ -162,6 +162,27 @@ describe.skipIf(!echarts)("fitHeader", () => {
     }
   });
 
+  it("keeps the keys of a scatter chart beside the plot at a corner, below its header", () => {
+    for (const position of ["top-right", "top-left", "bottom-right", "bottom-left"]) {
+      const members = { position, placement: "outside" };
+      for (const config of [{ color: "y" }, { size: "y" }, { size: "y", group: "g" }]) {
+        const { title, legend, plot, chart } = draw(scatter(config), { type: "scatter", members });
+        const context = `${position} ${JSON.stringify(config)}`;
+        const isAbove = position.startsWith("top") && legend !== undefined;
+        const header = isAbove ? legend : null;
+        expect(
+          Math.abs(space({ title, legend: header, plot } as never) - HEADER_GAP),
+          context,
+        ).toBeLessThan(1);
+        expect(plot.height, context).toBeGreaterThan(280);
+        // A legend at a corner leaves the right side to the keys.
+        const isRight = position.endsWith("right") || "group" in config;
+        expect(plot.x + plot.width < 580, context).toBe(isRight);
+        chart.dispose();
+      }
+    }
+  });
+
   it("stands above square cells centered in a high chart", () => {
     const data = {
       values: [

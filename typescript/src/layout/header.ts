@@ -19,7 +19,7 @@ import {
 import { isBeside, legendOrientation } from "../shared/legend.ts";
 import type { FitContext, FitHints } from "./fit.ts";
 import type { EChartsInstance, LooseOption } from "./instance.ts";
-import { COLOR_KEY_TITLE_ID, hasKeys, SIZE_KEY_ID } from "./keys.ts";
+import { COLOR_KEY_TITLE_ID, hasKeys, keyPlacement, SIZE_KEY_ID } from "./keys.ts";
 import { LEGEND_SHARE, LEGEND_TITLE_ID } from "./legend.ts";
 import { type LayoutRect, paintedExtent, paintedExtents } from "./measure.ts";
 import { legendPlace, titlePlace } from "./place.ts";
@@ -215,7 +215,9 @@ export function fitHeader(chart: EChartsInstance, context: FitContext): HeaderFi
     members?.target !== "visualMap" &&
     (context.placement
       ? context.placement.side === "top" && !context.placement.inside
-      : isOutside && position.startsWith("top") && drawnLegends().length === 0);
+      : isOutside &&
+        keyPlacement(members?.position, members?.placement, false).side === "top" &&
+        drawnLegends().length === 0);
   const isAbove = members
     ? isOutside && position.startsWith("top") && members.target !== "visualMap"
     : typeof authored?.top === "number";

@@ -111,7 +111,7 @@ TimeSeriesConfig <- new_class(
         description = "Observations per rolling window."
       ),
       roll_fn = prop_string(
-        "none",
+        "mean",
         enum = c("none", "mean", "median", "min", "max", "sum"),
         description = "Rolling summary. none draws the observations alone."
       ),
@@ -172,7 +172,7 @@ setup_TimeSeriesConfig <- function(
   x2 = NULL,
   y2 = NULL,
   window = 7L,
-  roll_fn = "none",
+  roll_fn = "mean",
   align = "center",
   min_obs = NULL,
   roll_width = 2,
@@ -188,7 +188,7 @@ setup_TimeSeriesConfig <- function(
   dat_path = NULL,
   origin = NULL,
   writer = NULL,
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
   legend_orientation = NULL,
   legend_title = NULL,
@@ -624,6 +624,8 @@ draw_ts <- function(
 #'   and last observation. A single observation has zero interval width.
 #' @param shade_interval List: Increasing intervals on the x scale, in epoch
 #'   milliseconds for Date/POSIXct axes. Applied using [draw_annotate()].
+#' @param roll_fn Character `{"none", "mean", "median", "min", "max", "sum"}`:
+#'   Rolling summary drawn over each series. `"none"` draws the records alone.
 #' @param ... Additional settings passed to [setup_TimeSeriesConfig()].
 #' @inheritParams draw_line theme width height element_id filename
 #' @return htmlwidget: Independent series sharing the time axis.
@@ -639,6 +641,7 @@ draw_xt <- function(
   shade_bin = NULL,
   zt = NULL,
   show_zt_every = 1L,
+  roll_fn = "none",
   ...,
   theme = NULL,
   width = NULL,
@@ -654,7 +657,11 @@ draw_xt <- function(
       class = c("rtemis_value_error", "rtemis_input_error")
     )
   }
-  config <- setup_TimeSeriesConfig(show_zt_every = show_zt_every, ...)
+  config <- setup_TimeSeriesConfig(
+    show_zt_every = show_zt_every,
+    roll_fn = roll_fn,
+    ...
+  )
   table <- timeseries_table(
     x,
     y,

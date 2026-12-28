@@ -727,8 +727,9 @@ is_time_axis <- function(x) {
 #' @param legend_position Character \{"top", "bottom", "left", "right",
 #'   "top-left", "top-right", "bottom-left", "bottom-right"\}: Legend anchor.
 #'   Corner anchors align the legend with a side of the plotting area, above or
-#'   below the plot. `legend_coordinates` of the theme places the legend anywhere
-#'   on the chart instead.
+#'   below the plot, and the color and size keys of `draw_scatter()` stand
+#'   beside it there. `legend_coordinates` of the theme places the legend
+#'   anywhere on the chart instead.
 #' @param legend_placement Character \{"outside", "inside"\}: Relation to the
 #'   plotting area. Outside placement reserves space for the complete legend;
 #'   inside placement overlays the data. Neither setting adds a missing legend.
@@ -915,7 +916,7 @@ draw_line <- function(
   height = NULL,
   element_id = NULL,
   filename = NULL,
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
   legend_orientation = NULL,
   legend_title = NULL,
@@ -1437,7 +1438,7 @@ draw_bar <- function(
   filename = NULL,
   bar_width = NULL,
   order = "input",
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
   legend_orientation = NULL,
   legend_title = NULL,
@@ -1559,7 +1560,7 @@ draw_pie <- function(
   height = NULL,
   element_id = NULL,
   filename = NULL,
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
   legend_orientation = NULL,
   legend_title = NULL,
@@ -1691,7 +1692,7 @@ draw_density <- function(
   verbosity = 1L,
   element_id = NULL,
   filename = NULL,
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
   legend_orientation = NULL,
   legend_title = NULL,
@@ -1856,7 +1857,7 @@ draw_histogram <- function(
   height = NULL,
   element_id = NULL,
   filename = NULL,
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
   legend_orientation = NULL,
   legend_title = NULL,
@@ -2258,7 +2259,7 @@ draw_sankey <- function(
   link_color = "gradient",
   link_opacity = 0.2,
   margins = NULL,
-  label_font_size = 12,
+  label_font_size = 14,
   theme = NULL,
   width = NULL,
   height = NULL,
