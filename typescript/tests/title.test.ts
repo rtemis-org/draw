@@ -9,7 +9,12 @@ import { type FitContext, fit as fitChart } from "../src/layout/fit.ts";
 import { type LayoutRect, paintedExtent } from "../src/layout/measure.ts";
 import { CAPTION_ID, CAPTION_MARGIN } from "../src/shared/caption.ts";
 import { registerRenderers } from "../src/shared/renderers.ts";
-import { lightThemeTokens, type TitlePosition, themeOption } from "../src/theme/tokens.ts";
+import {
+  lightThemeTokens,
+  type TitleAlignTo,
+  type TitlePosition,
+  themeOption,
+} from "../src/theme/tokens.ts";
 
 // biome-ignore lint/suspicious/noExplicitAny: the R package's ECharts bundle carries no types.
 function loadECharts(): any {
@@ -33,8 +38,11 @@ describe.skipIf(!echarts)("fitTitle", () => {
     position: TitlePosition,
     context: Partial<FitContext> = {},
     width = 640,
+    alignTo: TitleAlignTo | null = "chart",
   ) => {
-    const theme = themeOption(lightThemeTokens({ title_position: position }));
+    const theme = themeOption(
+      lightThemeTokens({ title_position: position, title_align_to: alignTo }),
+    );
     const chart = echarts.init(null, theme, { renderer: "svg", ssr: true, width, height: 420 });
     chart.setOption({ ...option, animation: false });
     const refit = () => {
@@ -164,6 +172,99 @@ describe.skipIf(!echarts)("fitTitle", () => {
     expect(right(long)).toBeLessThanOrEqual(420 - CAPTION_MARGIN + 0.5);
     expect(at(30, "left").x).toBeCloseTo(CAPTION_MARGIN, 0);
     expect(at(30, "right").x).toBeCloseTo(CAPTION_MARGIN, 0);
+  });
+
+  it("aligns with the plotting area by default", () => {
+    const members = { position: "right", placement: "outside" };
+    const context = { type: "scatter", members } as const;
+    for (const side of ["left", "center", "right"] as const) {
+      const { boxOf, plot, chart } = draw(scatter({ group: "g" }), side, context, 640, null);
+      const { x, width } = boxOf("title");
+      const area = plot();
+      expect(area.x).toBeGreaterThan(boxOf("yAxis").x);
+      if (side === "left") expect(x).toBeCloseTo(area.x, 0);
+      if (side === "center") expect(x + width / 2).toBeCloseTo(area.x + area.width / 2, 0);
+      if (side === "right") expect(x + width).toBeCloseTo(right(area), 0);
+      chart.dispose();
+    }
+  });
+
+  it("aligns with the edges of several plotting areas together", () => {
+    const axes = (type: string) => [0, 1].map((gridIndex) => ({ type, gridIndex }));
+    const option = {
+      title: { text: "Title" },
+      grid: [
+        { left: 80, width: 200 },
+        { left: 340, width: 250 },
+      ],
+      xAxis: axes("value"),
+      yAxis: axes("value"),
+      series: [0, 1].map((i) => ({ type: "line", xAxisIndex: i, yAxisIndex: i, data: [[1, 2]] })),
+    };
+    const at = (side: TitlePosition) => {
+      const { boxOf, chart } = draw(option, side, {}, 640, "plot_area");
+      const box = boxOf("title");
+      chart.dispose();
+      return box;
+    };
+    expect(at("left").x).toBeCloseTo(80, 0);
+    expect(right(at("right"))).toBeCloseTo(590, 0);
+  });
+
+  it("moves a title wider than the plotting area outward, to the labels and then to the margin", () => {
+    const at = (words: number, side: TitlePosition) => {
+      const title = Array.from({ length: words }, () => "word").join(" ");
+      const option = {
+        title: { text: title },
+        grid: { left: 200, right: 40, outerBoundsMode: "none" },
+        xAxis: { type: "value" },
+        yAxis: { type: "category", data: ["A category with a long name"] },
+        series: [{ type: "bar", data: [1] }],
+      };
+      const { boxOf, plot, chart } = draw(option, side, { type: "bar" }, 420, "plot_area");
+      const boxes = { title: boxOf("title"), labels: boxOf("yAxis"), plot: plot() };
+      chart.dispose();
+      return boxes;
+    };
+    const short = at(3, "left");
+    expect(short.title.x).toBeCloseTo(short.plot.x, 0);
+    const wide = at(6, "left");
+    expect(wide.title.width).toBeGreaterThan(wide.plot.width);
+    expect(wide.title.x).toBeCloseTo(wide.labels.x, 0);
+    const widest = at(11, "left");
+    expect(widest.title.x).toBeLessThan(widest.labels.x);
+    expect(widest.title.x).toBeGreaterThanOrEqual(CAPTION_MARGIN - 0.5);
+    expect(right(widest.title)).toBeLessThanOrEqual(420 - CAPTION_MARGIN + 0.5);
+    for (const side of ["center", "right"] as const) {
+      const { title } = at(11, side);
+      expect(title.x).toBeGreaterThanOrEqual(CAPTION_MARGIN - 0.5);
+      expect(right(title)).toBeLessThanOrEqual(420 - CAPTION_MARGIN + 0.5);
+    }
+  });
+
+  it("moves a legend that the title meets below it, for a host that places the legend", () => {
+    const at = (title: string, side: TitlePosition, top = 6) => {
+      const built = scatter({ group: "g", title });
+      const legend = { ...(built.legend as object), top, right: 0, left: undefined };
+      const { boxOf, refit, chart } = draw({ ...built, legend }, side, { type: "scatter" });
+      const boxes = { title: boxOf("title"), legend: boxOf("legend") };
+      refit();
+      expect(boxOf("legend")).toEqual(boxes.legend);
+      chart.dispose();
+      return boxes;
+    };
+    const apart = at("Title", "left");
+    expect(apart.legend.y).toBeLessThan(apart.title.y + apart.title.height);
+    const wide = "A title long enough to reach the legend at the other end of its line, and more";
+    for (const [title, side] of [
+      ["Title", "right"],
+      [wide, "left"],
+    ] as const) {
+      const met = at(title, side);
+      expect(met.legend.y).toBeGreaterThan(met.title.y + met.title.height);
+      // A legend that already stands lower stays there.
+      expect(at(title, side, 80).legend.y).toBeGreaterThan(80);
+    }
   });
 
   it("leaves a centered title, one at a place of the host, and the caption", () => {

@@ -325,6 +325,7 @@ var RtemisDraw = (() => {
       base_font_size: 12,
       palette: RTEMIS_PALETTE,
       title_position: "left",
+      title_align_to: "plot_area",
       ...THEME_SPACING,
       bg_color: "#ffffff",
       fg_color: "rgba(0, 0, 0, 0.7)",
@@ -343,6 +344,7 @@ var RtemisDraw = (() => {
       base_font_size: 12,
       palette: RTEMIS_PALETTE,
       title_position: "left",
+      title_align_to: "plot_area",
       ...THEME_SPACING,
       bg_color: "#181818",
       fg_color: "rgba(255, 255, 255, 0.7)",
@@ -499,6 +501,8 @@ var RtemisDraw = (() => {
       textStyle,
       title: {
         left: tokens.title_position ?? "left",
+        // `fitTitle()` reads it.
+        rtemisAlignTo: tokens.title_align_to ?? "plot_area",
         // The text is as far from the edge as that of a caption.
         padding: [5, CAPTION_MARGIN],
         textStyle: withText(
@@ -561,6 +565,7 @@ var RtemisDraw = (() => {
     "font_weight",
     "title_font_weight",
     "title_position",
+    "title_align_to",
     "palette",
     "bg_color",
     "fg_color",
@@ -14021,37 +14026,78 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     }
     return boxes.filter((box) => box !== null && box.width > 0);
   }
+  function plotSpan(chart) {
+    const span = { from: Infinity, to: -Infinity };
+    chart.getModel().eachComponent("grid", (grid) => {
+      const rect = grid.coordinateSystem?.getRect();
+      if (!rect) return;
+      span.from = Math.min(span.from, rect.x);
+      span.to = Math.max(span.to, rect.x + rect.width);
+    });
+    return span.to > span.from ? span : null;
+  }
   function fitTitle(echarts, chart, { option, byPlot }) {
     const titles = list3(option.title);
-    if (titles.length === 0 || option.grid3D || typeof chart.getViewOfComponentModel !== "function")
-      return;
+    if (titles.length === 0 || typeof chart.getViewOfComponentModel !== "function") return;
     const model = chart.getModel();
     const themed = model.getTheme?.().get(["title", "left"]);
-    const sideOf = (title) => title.right == null && title.textAlign == null ? title.left ?? themed : null;
-    const isAligned = (title) => title.id !== CAPTION_ID && Boolean(title.text || title.subtext) && ["left", "right"].includes(sideOf(title));
-    if (!titles.some(isAligned)) return;
-    const boxes = drawnBoxes(chart, byPlot);
-    if (boxes.length === 0) return;
+    const sideOf = (title) => {
+      const side = title.right == null && title.textAlign == null ? title.left ?? themed : null;
+      const isAligned = title.id !== CAPTION_ID && Boolean(title.text || title.subtext);
+      return isAligned && ["left", "center", "right"].includes(side) ? side : null;
+    };
+    if (!titles.some(sideOf)) return;
+    const surface = { x: CAPTION_MARGIN, width: chart.getWidth() - 2 * CAPTION_MARGIN };
+    const drawn = option.grid3D ? [] : drawnBoxes(chart, byPlot);
+    const boxes = drawn.length > 0 ? drawn : [surface];
     const names = byPlot ? riskNamesEdge(echarts, chart, option) : null;
     const west = Math.max(0, Math.min(...boxes.map((box) => box.x), names ?? Infinity));
     const east = Math.min(chart.getWidth(), Math.max(...boxes.map((box) => box.x + box.width)));
-    const last = chart.getWidth() - CAPTION_MARGIN;
+    const [first, last] = [CAPTION_MARGIN, chart.getWidth() - CAPTION_MARGIN];
+    const plot = byPlot ? plotSpan(chart) : null;
+    const placeOf = (side, width, toPlot) => {
+      const isWithin = plot !== null && toPlot && width <= plot.to - plot.from;
+      if (side === "left")
+        return isWithin ? plot.from : Math.min(west, Math.max(first, last - width));
+      if (side === "right") return isWithin ? plot.to : Math.max(east, first + width);
+      const middle = toPlot && plot ? (plot.from + plot.to) / 2 : chart.getWidth() / 2;
+      return width > last - first ? chart.getWidth() / 2 : Math.min(last - width / 2, Math.max(first + width / 2, middle));
+    };
     let isMoved = false;
     const update = titles.map((title, i) => {
       const same = title.id === void 0 ? {} : { id: title.id };
-      if (!isAligned(title)) return same;
-      const drawn = model.getComponent("title", i);
-      const width = paintedExtent(chart.getViewOfComponentModel(drawn).group)?.width ?? 0;
       const side = sideOf(title);
-      const edge = side === "left" ? Math.min(west, Math.max(CAPTION_MARGIN, last - width)) : Math.max(east, CAPTION_MARGIN + width);
-      const padding = drawn.get("padding");
+      const own = model.getComponent("title", i);
+      if (!side || !own) return same;
+      const width = paintedExtent(chart.getViewOfComponentModel(own).group)?.width ?? 0;
+      const padding = own.get("padding");
       const inset = Array.isArray(padding) ? padding[3] ?? padding[1] ?? padding[0] : padding;
-      const left = edge - (inset ?? 0);
-      if (Math.abs(drawn.get("left") - left) < 0.01 && drawn.get("textAlign") === side) return same;
+      const place = placeOf(side, width, own.get("rtemisAlignTo") !== "chart");
+      const left = place - (inset ?? 0);
+      if (Math.abs(own.get("left") - left) < 0.01 && own.get("textAlign") === side) return same;
       isMoved = true;
       return { ...same, left, textAlign: side };
     });
     if (isMoved) chart.setOption({ title: update });
+  }
+  var LEGEND_SPACE = 10;
+  function clearTitle(chart, { option }) {
+    const top = list3(option.legend)[0]?.top;
+    const model = chart.getModel?.();
+    const legend = model?.getComponent("legend");
+    if (typeof top !== "number" || !legend || legend.get("show") === false) return;
+    const extentOf = (component) => {
+      const view = component && chart.getViewOfComponentModel(component);
+      return view ? paintedExtent(view.group) : null;
+    };
+    const row = extentOf(legend);
+    if (!row) return;
+    const title = list3(option.title)[0]?.text ? extentOf(model.getComponent("title")) : null;
+    const y = row.y + top - legend.get("top");
+    const below = title ? title.y + title.height + LEGEND_SPACE : 0;
+    const isMet = title !== null && title.x < row.x + row.width + LEGEND_SPACE && row.x < title.x + title.width + LEGEND_SPACE && title.y < y + row.height && y < below;
+    const place = isMet ? top + below - y : top;
+    if (Math.abs(legend.get("top") - place) >= 0.01) chart.setOption({ legend: { top: place } });
   }
 
   // src/layout/fit.ts
@@ -14064,8 +14110,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   var OWN_LAYOUT = /* @__PURE__ */ new Set(["a3"]);
   function fit(echarts, chart, context) {
     const { height } = holdSeries(chart, () => layOut(echarts, chart, context));
-    const { option } = context;
-    if (!hasPlotEdges(chart, context.type)) fitTitle(echarts, chart, { option, byPlot: false });
+    if (!hasPlotEdges(chart, context.type)) titleAndLegend(echarts, chart, context, false);
     fitSteps(chart);
     return { state: fitState(chart), ...height === void 0 ? {} : { height } };
   }
@@ -14090,8 +14135,12 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     }
     if (members) fitEndpointLabels(instance, { option });
     fitSurvivalLabels(echarts, instance, { option });
-    if (hasPlotEdges(instance, context.type)) fitTitle(echarts, instance, { option, byPlot: true });
+    if (hasPlotEdges(instance, context.type)) titleAndLegend(echarts, instance, context, true);
     return { height };
+  }
+  function titleAndLegend(echarts, chart, { option, type, members }, byPlot) {
+    fitTitle(echarts, chart, { option, byPlot });
+    if (!members && !(type && OWN_LAYOUT.has(type))) clearTitle(chart, { option });
   }
   function plotArea(chart) {
     const rect = chart.getModel?.().getComponent("grid")?.coordinateSystem?.getRect();

@@ -98,6 +98,9 @@ export function a3ThemeTokens(
 /** The edge of the chart that its title stands at, or the middle. */
 export type TitlePosition = "left" | "center" | "right";
 
+/** What `title_position` refers to: the plotting area, or everything that the chart draws. */
+export type TitleAlignTo = "plot_area" | "chart";
+
 /** A theme's tokens. Unset text sizes follow `base_font_size`; unset text colors follow `fg_color`. */
 export interface ThemeTokens {
   readonly scheme: ColorScheme;
@@ -117,13 +120,20 @@ export interface ThemeTokens {
   /** Weight of titles; unset is ECharts' default, bold (700). */
   readonly title_font_weight?: FontWeight | null;
   /**
-   * Where the title of a chart stands at its top: at the `left` edge of what the
-   * chart draws, usually the name or the labels of the y axis; in the `center` of
-   * the surface; or at the `right` edge of what it draws, usually the plot. A
-   * title over a map, a network, a diagram, or a 3D scatter stands at the edge of
-   * the surface. Unset is `left`.
+   * Where the title of a chart stands at its top: at the `left` edge, in the
+   * `center`, or at the `right` edge of what `title_align_to` names. A title over
+   * a map, a network, a diagram, or a 3D scatter stands at the edge or in the
+   * center of the surface. Unset is `left`.
    */
   readonly title_position?: TitlePosition | null;
+  /**
+   * What the title aligns with: the `plot_area`, which the axes bound, such as the
+   * cells of a heatmap; or the `chart`, whose left edge is usually the name of the
+   * y axis, whose right edge is that of a legend beside the plot, and whose center
+   * is that of the surface. A chart without axes takes `chart`. Unset is
+   * `plot_area`.
+   */
+  readonly title_align_to?: TitleAlignTo | null;
   /** Categorical palette. */
   readonly palette: readonly string[];
   readonly bg_color: string;
@@ -214,6 +224,7 @@ export function lightThemeTokens(overrides: Partial<ThemeTokens> = {}): ThemeTok
     base_font_size: 12,
     palette: RTEMIS_PALETTE,
     title_position: "left",
+    title_align_to: "plot_area",
     ...THEME_SPACING,
     bg_color: "#ffffff",
     fg_color: "rgba(0, 0, 0, 0.7)",
@@ -234,6 +245,7 @@ export function darkThemeTokens(overrides: Partial<ThemeTokens> = {}): ThemeToke
     base_font_size: 12,
     palette: RTEMIS_PALETTE,
     title_position: "left",
+    title_align_to: "plot_area",
     ...THEME_SPACING,
     bg_color: "#181818",
     fg_color: "rgba(255, 255, 255, 0.7)",
@@ -454,6 +466,8 @@ export function themeOption(tokens: ThemeTokens): Json {
     textStyle,
     title: {
       left: tokens.title_position ?? "left",
+      // `fitTitle()` reads it.
+      rtemisAlignTo: tokens.title_align_to ?? "plot_area",
       // The text is as far from the edge as that of a caption.
       padding: [5, CAPTION_MARGIN],
       textStyle: withText(
@@ -533,6 +547,7 @@ export const THEME_DOCUMENT_MEMBERS = Object.freeze([
   "font_weight",
   "title_font_weight",
   "title_position",
+  "title_align_to",
   "palette",
   "bg_color",
   "fg_color",

@@ -295,6 +295,35 @@ test_that("title_position places the title of a chart at its top", {
   expect_identical(out[[2L]][["title"]][["left"]], "center")
 })
 
+test_that("title_align_to names what the title aligns with", {
+  expect_identical(to_list(theme_light())[["title_align_to"]], "plot_area")
+  expect_identical(
+    to_list(theme_dark(title_align_to = "chart"))[["title_align_to"]],
+    "chart"
+  )
+  expect_error(Theme(title_align_to = "panel"), "title_align_to")
+  skip_if_no_node()
+  # Where the title of an exported chart begins, by the theme.
+  start <- function(align_to) {
+    path <- tempfile(fileext = ".svg")
+    on.exit(unlink(path), add = TRUE)
+    chart <- draw_scatter(
+      1:10,
+      1:10,
+      ylab = "Value",
+      title = "Title",
+      theme = theme_light(title_align_to = align_to)
+    )
+    save_drawing(chart, path, width = 600, height = 400)
+    svg <- paste(readLines(path, warn = FALSE), collapse = "")
+    text <- regmatches(svg, regexpr("<text[^>]*>Title</text>", svg))
+    expect_length(text, 1L)
+    x <- sub(".*translate\\(([0-9.]+).*", "\\1", text)
+    as.numeric(x)
+  }
+  expect_lt(start("chart") + 20, start("plot_area"))
+})
+
 test_that("R's resolve_theme() equals @rtemis/draw's resolveTheme()", {
   skip_if_no_node()
   themes <- list(
@@ -305,7 +334,7 @@ test_that("R's resolve_theme() equals @rtemis/draw's resolveTheme()", {
       legend_color = "#cccccc"
     ),
     Theme(scheme = "dark", base_font_size = 13, title_font_size = 21),
-    theme_light(title_position = "center")
+    theme_light(title_position = "center", title_align_to = "chart")
   )
   path <- tempfile(fileext = ".json")
   on.exit(unlink(path), add = TRUE)

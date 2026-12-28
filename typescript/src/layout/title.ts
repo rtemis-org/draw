@@ -1,8 +1,8 @@
 /**
- * The place of a chart's title across its surface. A title at the left begins at
- * the left edge of the leftmost element that the chart draws, usually the name or
- * the labels of its y axis, and one at the right ends at the right edge of the
- * rightmost, usually the plot. A title in the middle is centered on the surface.
+ * The place of a chart's title across its surface: at the edges or in the middle
+ * of the plotting area, or at the edges of everything that the chart draws, from
+ * the name or the labels of its y axis to a legend beside the plot, or in the
+ * middle of the surface.
  */
 import { riskNamesEdge } from "../charts/survival/fit.ts";
 import { CAPTION_ID, CAPTION_MARGIN } from "../shared/caption.ts";
@@ -59,13 +59,32 @@ function drawnBoxes(chart: EChartsInstance, byPlot: boolean): LayoutRect[] {
   return boxes.filter((box): box is LayoutRect => box !== null && box.width > 0);
 }
 
+/** The union of the plotting areas across the chart, or null for a chart without one. */
+function plotSpan(chart: EChartsInstance): { from: number; to: number } | null {
+  const span = { from: Infinity, to: -Infinity };
+  chart.getModel().eachComponent("grid", (grid: EChartsInstance) => {
+    const rect = grid.coordinateSystem?.getRect();
+    if (!rect) return;
+    span.from = Math.min(span.from, rect.x);
+    span.to = Math.max(span.to, rect.x + rect.width);
+  });
+  return span.to > span.from ? span : null;
+}
+
+/** The sides that a title can take. */
+type Side = "left" | "center" | "right";
+
 /**
- * Aligns each title that stands at the `left` or the `right`, by the option or by
- * the theme, with what the chart draws there. A title that would leave the
- * surface moves back to its margin, and one wider than the surface begins at the
- * left margin. A title at a place in pixels, the caption, and the title of a 3D
- * chart, whose contents the reader turns, stay. Every pass starts from the built
- * option, so repeated fits do not accumulate.
+ * Aligns each title that stands at the `left`, in the `center`, or at the `right`,
+ * by the option or by the theme, with the plotting area, or where
+ * `title_align_to` of the theme is `chart`, with everything the chart draws: its
+ * left edge, its right edge, and the center of the surface. A chart without a
+ * plotting area takes `chart`. A title wider than the plotting area moves outward
+ * to the edge of what the chart draws, and one that would leave the surface there
+ * to its margin. The title of a 3D chart, whose contents the reader turns, stands
+ * at the margins of the surface. A title at a place in pixels and the caption
+ * stay. Every pass starts from the built option, so repeated fits do not
+ * accumulate.
  */
 export function fitTitle(
   echarts: EChartsModule,
@@ -73,42 +92,87 @@ export function fitTitle(
   { option, byPlot }: { readonly option: OptionRecord; readonly byPlot: boolean },
 ): void {
   const titles = list(option.title);
-  if (titles.length === 0 || option.grid3D || typeof chart.getViewOfComponentModel !== "function")
-    return;
+  if (titles.length === 0 || typeof chart.getViewOfComponentModel !== "function") return;
   const model = chart.getModel();
   const themed = model.getTheme?.().get(["title", "left"]);
-  const sideOf = (title: LooseOption) =>
-    title.right == null && title.textAlign == null ? (title.left ?? themed) : null;
-  const isAligned = (title: LooseOption) =>
-    title.id !== CAPTION_ID &&
-    Boolean(title.text || title.subtext) &&
-    ["left", "right"].includes(sideOf(title));
-  if (!titles.some(isAligned)) return;
-  const boxes = drawnBoxes(chart, byPlot);
-  if (boxes.length === 0) return;
+  const sideOf = (title: LooseOption): Side | null => {
+    const side = title.right == null && title.textAlign == null ? (title.left ?? themed) : null;
+    const isAligned = title.id !== CAPTION_ID && Boolean(title.text || title.subtext);
+    return isAligned && ["left", "center", "right"].includes(side) ? side : null;
+  };
+  if (!titles.some(sideOf)) return;
+  const surface = { x: CAPTION_MARGIN, width: chart.getWidth() - 2 * CAPTION_MARGIN };
+  const drawn = option.grid3D ? [] : drawnBoxes(chart, byPlot);
+  const boxes = drawn.length > 0 ? drawn : [surface];
   const names = byPlot ? riskNamesEdge(echarts, chart, option) : null;
   const west = Math.max(0, Math.min(...boxes.map((box) => box.x), names ?? Infinity));
   const east = Math.min(chart.getWidth(), Math.max(...boxes.map((box) => box.x + box.width)));
-  const last = chart.getWidth() - CAPTION_MARGIN;
+  const [first, last] = [CAPTION_MARGIN, chart.getWidth() - CAPTION_MARGIN];
+  const plot = byPlot ? plotSpan(chart) : null;
+  /** The left edge, the middle, or the right edge of a title of `width` pixels. */
+  const placeOf = (side: Side, width: number, toPlot: boolean): number => {
+    const isWithin = plot !== null && toPlot && width <= plot.to - plot.from;
+    if (side === "left")
+      return isWithin ? plot.from : Math.min(west, Math.max(first, last - width));
+    if (side === "right") return isWithin ? plot.to : Math.max(east, first + width);
+    const middle = toPlot && plot ? (plot.from + plot.to) / 2 : chart.getWidth() / 2;
+    // A wide title keeps to the margins, and one wider than the surface to its middle.
+    return width > last - first
+      ? chart.getWidth() / 2
+      : Math.min(last - width / 2, Math.max(first + width / 2, middle));
+  };
   let isMoved = false;
   const update = titles.map((title, i): LooseOption => {
     const same = title.id === undefined ? {} : { id: title.id };
-    if (!isAligned(title)) return same;
-    const drawn = model.getComponent("title", i);
-    const width = paintedExtent(chart.getViewOfComponentModel(drawn).group)?.width ?? 0;
     const side = sideOf(title);
-    // The edge of the text: its left one, or its right one.
-    const edge =
-      side === "left"
-        ? Math.min(west, Math.max(CAPTION_MARGIN, last - width))
-        : Math.max(east, CAPTION_MARGIN + width);
+    const own = model.getComponent("title", i);
+    // A title that the chart has yet to draw has no measures.
+    if (!side || !own) return same;
+    const width = paintedExtent(chart.getViewOfComponentModel(own).group)?.width ?? 0;
     // ECharts adds the left padding to the place of a title.
-    const padding = drawn.get("padding");
+    const padding = own.get("padding");
     const inset = Array.isArray(padding) ? (padding[3] ?? padding[1] ?? padding[0]) : padding;
-    const left = edge - (inset ?? 0);
-    if (Math.abs(drawn.get("left") - left) < 0.01 && drawn.get("textAlign") === side) return same;
+    const place = placeOf(side, width, own.get("rtemisAlignTo") !== "chart");
+    const left = place - (inset ?? 0);
+    if (Math.abs(own.get("left") - left) < 0.01 && own.get("textAlign") === side) return same;
     isMoved = true;
     return { ...same, left, textAlign: side };
   });
   if (isMoved) chart.setOption({ title: update });
+}
+
+/** The space in pixels between a title and a legend below it, and the least beside it. */
+const LEGEND_SPACE = 10;
+
+/**
+ * Moves a legend at the top that the first title meets below that title, for a
+ * host that places the legend itself, by the legend's `top` in pixels. The host
+ * leaves the room above the plot.
+ */
+export function clearTitle(
+  chart: EChartsInstance,
+  { option }: { readonly option: OptionRecord },
+): void {
+  const top = list(option.legend)[0]?.top;
+  const model = chart.getModel?.();
+  const legend = model?.getComponent("legend");
+  if (typeof top !== "number" || !legend || legend.get("show") === false) return;
+  const extentOf = (component: EChartsInstance) => {
+    const view = component && chart.getViewOfComponentModel(component);
+    return view ? paintedExtent(view.group) : null;
+  };
+  const row = extentOf(legend);
+  if (!row) return;
+  const title = list(option.title)[0]?.text ? extentOf(model.getComponent("title")) : null;
+  // Where the legend stands by its own `top`.
+  const y = row.y + top - legend.get("top");
+  const below = title ? title.y + title.height + LEGEND_SPACE : 0;
+  const isMet =
+    title !== null &&
+    title.x < row.x + row.width + LEGEND_SPACE &&
+    row.x < title.x + title.width + LEGEND_SPACE &&
+    title.y < y + row.height &&
+    y < below;
+  const place = isMet ? top + below - y : top;
+  if (Math.abs(legend.get("top") - place) >= 0.01) chart.setOption({ legend: { top: place } });
 }

@@ -172,7 +172,7 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * The labels of the medians and the landmarks of a survival chart have an outline in the color of the background, so they are legible where a curve crosses them.
 
-* The title of every chart stands at the top left, where it begins at the left edge of what the chart draws, usually the name of the y axis. `title_position = "right"` of `theme_light()`, `theme_dark()`, and `Theme()` ends it at the right edge, usually that of the plot, and `"center"` centers it on the whole width. A title over a map, a network, a diagram, or a 3D scatter plot stands at the edge of the whole chart. Most charts centered their title, and that of a heatmap stood at the left edge of the cells.
+* The title of every chart stands at the top left, where it begins at the left edge of the plotting area, such as the y axis or the first cells of a heatmap. `title_position = "center"` or `"right"` of `theme_light()`, `theme_dark()`, and `Theme()` centers it on the plotting area or ends it at the right edge. `title_align_to = "chart"` aligns it with everything that the chart draws, from the name of the y axis to a legend beside the plot. A title wider than the plotting area moves outward to the edge of the chart. A title over a map, a network, a diagram, or a 3D scatter plot stands at the edge of the whole chart. Most charts centered their title, and that of a heatmap stood at the left edge of the cells.
 
 * A color scale at the top or the bottom of a narrow chart stays within the chart, its title included. Its right end was cut off.
 

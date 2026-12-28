@@ -25,6 +25,7 @@
   },
   "title": {
     "left": "left",
+    "rtemisAlignTo": "plot_area",
     "padding": [5, 8],
     "textStyle": {
       "color": "rgba(0, 0, 0, 0.7)",

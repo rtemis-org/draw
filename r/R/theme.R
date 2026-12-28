@@ -251,12 +251,17 @@ a3_theme_tokens <- function(scheme, a3 = NULL) {
 #' @param font_weight Optional Numeric `[1, 1000]`: Weight of all text; 400 is
 #'   normal, 700 bold. `NULL` uses ECharts' default, 400.
 #' @param title_position Character \{"left", "center", "right"\}: Where the
-#'   title of a chart stands at its top. `"left"` begins it at the left edge of
-#'   what the chart draws, usually the name or the labels of the y axis, and
-#'   `"right"` ends it at the right edge, usually that of the plot. `"center"`
-#'   centers it on the whole width of the chart. The title of a map, a network, a
-#'   diagram, or a 3D scatter plot stands at the edge of the whole chart, since a
-#'   reader moves what is drawn there.
+#'   title of a chart stands at its top: at the left edge, in the center, or at
+#'   the right edge of what `title_align_to` names. The title of a map, a network,
+#'   a diagram, or a 3D scatter plot stands at the edge or in the center of the
+#'   whole chart, since a reader moves what is drawn there.
+#' @param title_align_to Character \{"plot_area", "chart"\}: What the title
+#'   aligns with. `"plot_area"` is the area that the axes bound, such as the cells
+#'   of a heatmap. `"chart"` is everything that the chart draws: its left edge is
+#'   usually the name or the labels of the y axis, its right edge that of the plot
+#'   or of a legend beside it, and its center that of the whole width. A chart
+#'   without axes, such as a pie chart, takes `"chart"`. A title wider than the
+#'   plotting area begins or ends at the edge of the chart.
 #' @param title_font_weight Optional Numeric `[1, 1000]`: Weight of titles.
 #'   `NULL` uses ECharts' default, 700.
 #' @param palette Character: Categorical palette.
@@ -349,6 +354,11 @@ Theme <- S7::new_class(
       "left",
       enum = c("left", "center", "right"),
       description = "Where the title of a chart stands, at its top."
+    ),
+    title_align_to = prop_string(
+      "plot_area",
+      enum = c("plot_area", "chart"),
+      description = "What the title aligns with: the area that the axes bound, or everything that the chart draws."
     ),
     palette = prop_array(
       prop_string(),
@@ -478,6 +488,7 @@ Theme <- S7::new_class(
     font_weight = NULL,
     title_font_weight = NULL,
     title_position = "left",
+    title_align_to = "plot_area",
     palette = palette_colors(rtemis_colors),
     bg_color = "#ffffff",
     fg_color = "rgba(0, 0, 0, 0.7)",
@@ -579,6 +590,7 @@ Theme <- S7::new_class(
       font_weight = font_weight,
       title_font_weight = title_font_weight,
       title_position = title_position,
+      title_align_to = title_align_to,
       palette = palette_colors(palette),
       bg_color = bg_color,
       fg_color = fg_color,
@@ -918,6 +930,7 @@ theme_light <- function(
   font_weight = NULL,
   title_font_weight = NULL,
   title_position = "left",
+  title_align_to = "plot_area",
   grid_opacity = NULL,
   grid_style = NULL,
   axis_label_gap = 2 / 3,
@@ -941,6 +954,7 @@ theme_light <- function(
     font_weight = font_weight,
     title_font_weight = title_font_weight,
     title_position = title_position,
+    title_align_to = title_align_to,
     palette = color,
     bg_color = bg_color,
     fg_color = fg_color,
@@ -1008,6 +1022,7 @@ theme_dark <- function(
   font_weight = NULL,
   title_font_weight = NULL,
   title_position = "left",
+  title_align_to = "plot_area",
   grid_opacity = NULL,
   grid_style = NULL,
   axis_label_gap = 2 / 3,
@@ -1031,6 +1046,7 @@ theme_dark <- function(
     font_weight = font_weight,
     title_font_weight = title_font_weight,
     title_position = title_position,
+    title_align_to = title_align_to,
     palette = color,
     bg_color = bg_color,
     fg_color = fg_color,

@@ -94,6 +94,10 @@ describe("themeOption's weight, gridline, and axis spacing tokens", () => {
     expect(left({ title_position: null })).toBe("left");
     expect(left({ title_position: "center" })).toBe("center");
     expect(left({ title_position: "right" })).toBe("right");
+    const alignTo = (theme: Partial<ThemeTokens>) =>
+      (themeOption(lightThemeTokens(theme)).title as Record<string, unknown>).rtemisAlignTo;
+    expect(alignTo({ title_align_to: null })).toBe("plot_area");
+    expect(alignTo({ title_align_to: "chart" })).toBe("chart");
   });
 
   it("projects gridline opacity and style", () => {

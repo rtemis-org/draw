@@ -446,6 +446,7 @@ export type {
   ThemeDocument,
   ThemeOrigin,
   ThemeTokens,
+  TitleAlignTo,
   TitlePosition,
 } from "./theme/tokens.ts";
 export {

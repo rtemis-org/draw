@@ -29,6 +29,7 @@ theme_dark(
   font_weight = NULL,
   title_font_weight = NULL,
   title_position = "left",
+  title_align_to = "plot_area",
   grid_opacity = NULL,
   grid_style = NULL,
   axis_label_gap = 2/3,
@@ -78,12 +79,18 @@ normal, 700 bold. \code{NULL} uses ECharts' default, 400.}
 \code{NULL} uses ECharts' default, 700.}
 
 \item{title_position}{Character \{"left", "center", "right"\}: Where the
-title of a chart stands at its top. \code{"left"} begins it at the left edge of
-what the chart draws, usually the name or the labels of the y axis, and
-\code{"right"} ends it at the right edge, usually that of the plot. \code{"center"}
-centers it on the whole width of the chart. The title of a map, a network, a
-diagram, or a 3D scatter plot stands at the edge of the whole chart, since a
-reader moves what is drawn there.}
+title of a chart stands at its top: at the left edge, in the center, or at
+the right edge of what \code{title_align_to} names. The title of a map, a network,
+a diagram, or a 3D scatter plot stands at the edge or in the center of the
+whole chart, since a reader moves what is drawn there.}
+
+\item{title_align_to}{Character \{"plot_area", "chart"\}: What the title
+aligns with. \code{"plot_area"} is the area that the axes bound, such as the cells
+of a heatmap. \code{"chart"} is everything that the chart draws: its left edge is
+usually the name or the labels of the y axis, its right edge that of the plot
+or of a legend beside it, and its center that of the whole width. A chart
+without axes, such as a pie chart, takes \code{"chart"}. A title wider than the
+plotting area begins or ends at the edge of the chart.}
 
 \item{grid_opacity}{Optional Numeric \verb{[0, 1]}: Opacity of gridlines.}
 
