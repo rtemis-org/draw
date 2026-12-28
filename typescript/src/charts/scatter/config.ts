@@ -11,6 +11,7 @@ import { membersOf } from "../../options/members.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { type FitCurve, type FitMembers, type FitTarget, fitSeries } from "../../shared/fit.ts";
 import { escapeHtml, formatNumber } from "../../shared/format.ts";
+import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
 import { cartesianGrid, type MarginMembers, TIME_AXIS_LABEL, xyZoom } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { type AxisLimits, calcLimits, equalAxisLimits, extent } from "../../shared/limits.ts";
@@ -38,6 +39,7 @@ import { RUG } from "./renderers.ts";
 export interface ScatterChartConfig
   extends CaptionMember,
     MarginMembers,
+    GridlineMembers,
     LegendMembers,
     FitMembers {
   readonly type?: "scatter";
@@ -345,8 +347,8 @@ export function buildScatterOption(
       formatter: pointTooltip(config, series.length > 1, xName ?? config.x, yColumns, time),
     },
     ...(legendNames.length > 0 ? { legend: { data: legendNames, itemStyle: { opacity: 1 } } } : {}),
-    xAxis,
-    yAxis,
+    xAxis: withGridlines(xAxis, config.show_x_grid),
+    yAxis: withGridlines(yAxis, config.show_y_grid),
     grid,
     ...(zoom ? zoom : {}),
     ...(colorValues ? { visualMap: colorScale(config, colorValues, points.length, keysTop) } : {}),

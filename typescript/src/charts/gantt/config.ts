@@ -1,5 +1,6 @@
 import { GANTT_DEFAULTS } from "../../options/defaults.ts";
 import { membersOf } from "../../options/members.ts";
+import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
 import { xyZoom } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import {
@@ -21,7 +22,7 @@ import { GANTT_BAR, type GanttPayload } from "./renderers.ts";
  * `GanttConfig` class. Every member is optional. `label`, `start`, `end`,
  * `group`, `tooltip`, and `border` name columns of the task table.
  */
-export interface GanttChartConfig extends LegendMembers {
+export interface GanttChartConfig extends GridlineMembers, LegendMembers {
   readonly type?: "gantt";
   /** Column naming each task's row. Default `"label"`. */
   readonly label?: string;
@@ -176,30 +177,36 @@ export function buildGanttOption(
       outerBoundsMode: "same",
       outerBoundsContain: config.xlab ? "all" : "axisLabel",
     },
-    xAxis: {
-      type: time ? "time" : "value",
-      ...(config.xlab ? { name: config.xlab, nameGap: 28 } : {}),
-      ...((config.guides ?? GANTT_DEFAULTS.guides)
-        ? {
-            axisPointer: {
-              show: true,
-              type: "line",
-              snap: false,
-              label: { show: true },
-            },
-          }
-        : {}),
-    },
-    yAxis: {
-      type: "category",
-      // Leading spaces indent a label; the SVG renderer collapses them unless
-      // they are no-break spaces.
-      data: rows.map((r) => r.replace(/^ +/, (m) => "\u00A0".repeat(m.length))),
-      inverse: true,
-      boundaryGap: true,
-      // Every row is labeled; `ganttHeight()` gives each row its line.
-      axisLabel: { interval: 0 },
-    },
+    xAxis: withGridlines(
+      {
+        type: time ? "time" : "value",
+        ...(config.xlab ? { name: config.xlab, nameGap: 28 } : {}),
+        ...((config.guides ?? GANTT_DEFAULTS.guides)
+          ? {
+              axisPointer: {
+                show: true,
+                type: "line",
+                snap: false,
+                label: { show: true },
+              },
+            }
+          : {}),
+      },
+      config.show_x_grid,
+    ),
+    yAxis: withGridlines(
+      {
+        type: "category",
+        // Leading spaces indent a label; the SVG renderer collapses them unless
+        // they are no-break spaces.
+        data: rows.map((r) => r.replace(/^ +/, (m) => "\u00A0".repeat(m.length))),
+        inverse: true,
+        boundaryGap: true,
+        // Every row is labeled; `ganttHeight()` gives each row its line.
+        axisLabel: { interval: 0 },
+      },
+      config.show_y_grid,
+    ),
     ...(controls ? { dataZoom: controls.dataZoom } : {}),
     series,
   };

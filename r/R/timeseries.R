@@ -45,6 +45,7 @@ TimeSeriesConfig <- new_class(
   package = "rtemis.draw",
   properties = c(
     legend_properties(),
+    gridline_properties(),
     LineConfig@properties[c(
       "x",
       "y",
@@ -83,7 +84,7 @@ TimeSeriesConfig <- new_class(
 #' Set Up a Time Series Configuration
 #' @inheritParams TimeSeriesConfig
 #' @inheritParams ChartConfig
-#' @inheritParams draw_line legend_position legend_placement legend_orientation legend_title
+#' @inheritParams draw_line legend_position legend_placement legend_orientation legend_title show_x_grid show_y_grid
 #' @return TimeSeriesConfig: Validated settings.
 #' @export
 #' @examples
@@ -115,6 +116,8 @@ setup_TimeSeriesConfig <- function(
   legend_placement = "outside",
   legend_orientation = NULL,
   legend_title = NULL,
+  show_x_grid = NULL,
+  show_y_grid = NULL,
   zt = NULL,
   shade_bin = NULL,
   show_zt_every = 1L
@@ -169,7 +172,9 @@ setup_TimeSeriesConfig <- function(
     legend_position = legend_position,
     legend_placement = legend_placement,
     legend_orientation = legend_orientation,
-    legend_title = legend_title
+    legend_title = legend_title,
+    show_x_grid = show_x_grid,
+    show_y_grid = show_y_grid
   )
 }
 

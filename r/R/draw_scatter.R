@@ -151,7 +151,7 @@
 #'   container. `NULL` lets htmlwidgets generate one.
 #' @param filename Optional Character: If provided, save the widget to this file
 #'   via [save_drawing()].
-#' @inheritParams draw_line caption legend_position legend_placement legend_orientation legend_title
+#' @inheritParams draw_line caption legend_position legend_placement legend_orientation legend_title show_x_grid show_y_grid
 #'
 #' @return htmlwidget: Widget object.
 #'
@@ -211,6 +211,8 @@ draw_scatter <- function(
   legend_placement = "outside",
   legend_orientation = NULL,
   legend_title = NULL,
+  show_x_grid = NULL,
+  show_y_grid = NULL,
   fit_name = NULL,
   rug = FALSE,
   hover = NULL,
@@ -265,7 +267,9 @@ draw_scatter <- function(
     legend_position = legend_position,
     legend_placement = legend_placement,
     legend_orientation = legend_orientation,
-    legend_title = legend_title
+    legend_title = legend_title,
+    show_x_grid = show_x_grid,
+    show_y_grid = show_y_grid
   )
   draw(
     request,
@@ -338,6 +342,8 @@ scatter_request <- function(
   legend_placement = "outside",
   legend_orientation = NULL,
   legend_title = NULL,
+  show_x_grid = NULL,
+  show_y_grid = NULL,
   caption = NULL
 ) {
   check_zoom_flag(zoom)
@@ -441,7 +447,9 @@ scatter_request <- function(
     legend_position = legend_position,
     legend_placement = legend_placement,
     legend_orientation = legend_orientation,
-    legend_title = legend_title
+    legend_title = legend_title,
+    show_x_grid = show_x_grid,
+    show_y_grid = show_y_grid
   )
   data <- as.data.frame(data, stringsAsFactors = FALSE)
   check_points(config, data)

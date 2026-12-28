@@ -70,6 +70,7 @@ SurvivalConfig <- new_class(
   package = "rtemis.draw",
   properties = c(
     legend_properties(),
+    gridline_properties(),
     caption_properties(),
     list(
       type = prop_chart_type("survival"),
@@ -233,6 +234,8 @@ setup_SurvivalConfig <- function(
   legend_placement = "outside",
   legend_orientation = NULL,
   legend_title = NULL,
+  show_x_grid = NULL,
+  show_y_grid = NULL,
   title = NULL,
   dat_path = NULL,
   origin = NULL,
@@ -267,6 +270,8 @@ setup_SurvivalConfig <- function(
     legend_placement = legend_placement,
     legend_orientation = legend_orientation,
     legend_title = legend_title,
+    show_x_grid = show_x_grid,
+    show_y_grid = show_y_grid,
     title = title,
     caption = caption,
     dat_path = dat_path,

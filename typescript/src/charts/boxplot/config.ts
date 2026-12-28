@@ -4,6 +4,7 @@ import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { type CategoryLabelMember, categoryLabels } from "../../shared/category.ts";
 import { withAlpha } from "../../shared/color.ts";
 import { tooltipValue } from "../../shared/format.ts";
+import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
 import { axisZoom, cartesianGrid, type MarginMembers } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { type AxisLimits, calcLimits, finiteRange } from "../../shared/limits.ts";
@@ -29,6 +30,7 @@ export interface BoxplotChartConfig
   extends CaptionMember,
     CategoryLabelMember,
     MarginMembers,
+    GridlineMembers,
     LegendMembers {
   readonly type?: "boxplot";
   /** Columns to summarize, one box each. */
@@ -499,8 +501,8 @@ export function buildBoxplotOption(
           },
         }
       : {}),
-    xAxis,
-    yAxis,
+    xAxis: withGridlines(xAxis, config.show_x_grid),
+    yAxis: withGridlines(yAxis, config.show_y_grid),
     grid,
     ...(dataZoom ? { dataZoom } : {}),
     series: [...boxes, ...overlays, ...layers],

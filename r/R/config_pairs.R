@@ -20,7 +20,7 @@
 #'   palette for this chart. `NULL` uses the theme's.
 #' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer
 #'   `[0, Inf)`: Plot margins in pixels.
-#' @inheritParams draw_line legend_position legend_placement legend_orientation legend_title
+#' @inheritParams draw_line legend_position legend_placement legend_orientation legend_title show_x_grid show_y_grid
 #' @inheritParams ChartConfig
 #'
 #' @return `PairsConfig` object.
@@ -36,6 +36,7 @@ PairsConfig <- new_class(
   package = "rtemis.draw",
   properties = c(
     legend_properties(),
+    gridline_properties(),
     list(
       type = prop_chart_type("pairs"),
       # -- data binding ------------------------------------------------------
@@ -153,6 +154,8 @@ setup_PairsConfig <- function(
   legend_placement = "outside",
   legend_orientation = NULL,
   legend_title = NULL,
+  show_x_grid = NULL,
+  show_y_grid = NULL,
   dat_path = NULL,
   origin = NULL,
   writer = NULL
@@ -177,6 +180,8 @@ setup_PairsConfig <- function(
     legend_placement = legend_placement,
     legend_orientation = legend_orientation,
     legend_title = legend_title,
+    show_x_grid = show_x_grid,
+    show_y_grid = show_y_grid,
     dat_path = dat_path,
     origin = origin,
     writer = writer

@@ -38,7 +38,7 @@
 #' @param xlab,ylab Optional Character: Axis labels. `""` draws no label.
 #' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer
 #'   `[0, Inf)`: Plot margins in pixels.
-#' @inheritParams draw_line caption category_label_angle legend_position legend_placement legend_orientation legend_title
+#' @inheritParams draw_line caption category_label_angle legend_position legend_placement legend_orientation legend_title show_x_grid show_y_grid
 #' @inheritParams ChartConfig
 #'
 #' @return `BoxplotConfig` object.
@@ -54,6 +54,7 @@ BoxplotConfig <- new_class(
   package = "rtemis.draw",
   properties = c(
     legend_properties(),
+    gridline_properties(),
     caption_properties(),
     category_label_properties(),
     list(
@@ -324,6 +325,8 @@ setup_BoxplotConfig <- function(
   legend_placement = "outside",
   legend_orientation = NULL,
   legend_title = NULL,
+  show_x_grid = NULL,
+  show_y_grid = NULL,
   geometry = "box",
   bandwidth = NULL,
   adjust = 1,
@@ -388,6 +391,8 @@ setup_BoxplotConfig <- function(
     legend_placement = legend_placement,
     legend_orientation = legend_orientation,
     legend_title = legend_title,
+    show_x_grid = show_x_grid,
+    show_y_grid = show_y_grid,
     origin = origin,
     writer = writer
   )
@@ -460,7 +465,9 @@ method(compile, BoxplotConfig) <- function(
     legend_position = config@legend_position,
     legend_placement = config@legend_placement,
     legend_orientation = config@legend_orientation,
-    legend_title = config@legend_title
+    legend_title = config@legend_title,
+    show_x_grid = config@show_x_grid,
+    show_y_grid = config@show_y_grid
   )
 }
 

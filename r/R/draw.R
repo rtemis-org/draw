@@ -741,6 +741,11 @@ is_time_axis <- function(x) {
 #'   colorbar: above vertical legends and colorbars, before the first row of
 #'   horizontal legends and colorbars. `NULL` draws no
 #'   title. A title does not add a missing legend.
+#' @param show_x_grid Optional Logical: Draw the gridlines at the ticks of the
+#'   x axis. `NULL` follows the type of the axis: drawn for numbers, and not for
+#'   categories or times.
+#' @param show_y_grid Optional Logical: Draw the gridlines at the ticks of the
+#'   y axis. `NULL` follows the type of the axis, as `show_x_grid` does.
 #'
 #' @details
 #' Axis baselines emphasize zero only when it is in the visible orthogonal
@@ -913,6 +918,8 @@ draw_line <- function(
   legend_placement = "outside",
   legend_orientation = NULL,
   legend_title = NULL,
+  show_x_grid = NULL,
+  show_y_grid = NULL,
   fit = NULL,
   fit_params = NULL,
   fit_per_group = TRUE,
@@ -1044,6 +1051,8 @@ draw_line <- function(
     legend_placement = legend_placement,
     legend_orientation = legend_orientation,
     legend_title = legend_title,
+    show_x_grid = show_x_grid,
+    show_y_grid = show_y_grid,
     fit = fit,
     fit_params = fit_params,
     fit_per_group = fit_per_group,
@@ -1409,7 +1418,7 @@ build_block_mark_area <- function(x, blocks, block_color, block_opacity) {
 #'
 #' @examples
 #' draw_bar(x = c("A", "B", "C"), y = c(3, 7, 2), title = "Counts")
-#' @inheritParams draw_line caption category_label_angle legend_position legend_placement legend_orientation legend_title
+#' @inheritParams draw_line caption category_label_angle legend_position legend_placement legend_orientation legend_title show_x_grid show_y_grid
 draw_bar <- function(
   x,
   y = NULL,
@@ -1431,6 +1440,8 @@ draw_bar <- function(
   legend_placement = "outside",
   legend_orientation = NULL,
   legend_title = NULL,
+  show_x_grid = NULL,
+  show_y_grid = NULL,
   zoom = FALSE,
   caption = NULL,
   category_label_angle = 90
@@ -1474,6 +1485,8 @@ draw_bar <- function(
     legend_placement = legend_placement,
     legend_orientation = legend_orientation,
     legend_title = legend_title,
+    show_x_grid = show_x_grid,
+    show_y_grid = show_y_grid,
     zoom = zoom
   )
   draw(
@@ -1657,7 +1670,7 @@ draw_pie <- function(
 #'
 #' @examples
 #' draw_density(iris[["Sepal.Length"]], xlab = "Sepal length")
-#' @inheritParams draw_line caption legend_position legend_placement legend_orientation legend_title
+#' @inheritParams draw_line caption legend_position legend_placement legend_orientation legend_title show_x_grid show_y_grid
 draw_density <- function(
   x,
   group = NULL,
@@ -1679,6 +1692,8 @@ draw_density <- function(
   legend_placement = "outside",
   legend_orientation = NULL,
   legend_title = NULL,
+  show_x_grid = NULL,
+  show_y_grid = NULL,
   bandwidth = NULL,
   kernel = "gaussian",
   adjust = 1,
@@ -1712,7 +1727,9 @@ draw_density <- function(
     legend_position = legend_position,
     legend_placement = legend_placement,
     legend_orientation = legend_orientation,
-    legend_title = legend_title
+    legend_title = legend_title,
+    show_x_grid = show_x_grid,
+    show_y_grid = show_y_grid
   )
 
   draw(
@@ -1815,7 +1832,7 @@ draw_density <- function(
 #'
 #' @examples
 #' draw_histogram(iris[["Sepal.Length"]], xlab = "Sepal length")
-#' @inheritParams draw_line caption legend_position legend_placement legend_orientation legend_title
+#' @inheritParams draw_line caption legend_position legend_placement legend_orientation legend_title show_x_grid show_y_grid
 draw_histogram <- function(
   x,
   group = NULL,
@@ -1834,6 +1851,8 @@ draw_histogram <- function(
   legend_placement = "outside",
   legend_orientation = NULL,
   legend_title = NULL,
+  show_x_grid = NULL,
+  show_y_grid = NULL,
   bins = NULL,
   bin_edges = NULL,
   normalization = "count",
@@ -1884,6 +1903,8 @@ draw_histogram <- function(
     bin_stat = bin_stat,
     bar_mode = bar_mode,
     zoom = zoom,
+    show_x_grid = show_x_grid,
+    show_y_grid = show_y_grid,
     is_whole = is_whole
   )
 

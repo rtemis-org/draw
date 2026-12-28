@@ -3,6 +3,7 @@ import { membersOf } from "../../options/members.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { type CategoryLabelMember, categoryLabels } from "../../shared/category.ts";
 import { tooltipValue } from "../../shared/format.ts";
+import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
 import { axisZoom, cartesianGrid, type MarginMembers } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import {
@@ -25,6 +26,7 @@ export interface BarChartConfig
   extends CaptionMember,
     CategoryLabelMember,
     MarginMembers,
+    GridlineMembers,
     LegendMembers {
   readonly type?: "bar";
   /** Column holding the categories. */
@@ -210,8 +212,8 @@ export function buildBarOption(
     ...titleAndCaption(config.title ? { text: config.title } : null, config),
     tooltip: { trigger: "axis", valueFormatter: tooltipValue },
     ...(series.length > 1 ? { legend: { data: series.map((s) => s.name) } } : {}),
-    xAxis,
-    yAxis,
+    xAxis: withGridlines(xAxis, config.show_x_grid),
+    yAxis: withGridlines(yAxis, config.show_y_grid),
     grid,
     ...(dataZoom ? { dataZoom } : {}),
     series: builtSeries,

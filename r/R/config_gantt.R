@@ -34,7 +34,7 @@
 #' @param palette Optional Character: Bar colors, overriding the theme palette
 #'   for this chart. `NULL` uses the theme's.
 #' @param xlab Optional Character: Time axis label.
-#' @inheritParams draw_line legend_position legend_placement legend_orientation legend_title
+#' @inheritParams draw_line legend_position legend_placement legend_orientation legend_title show_x_grid show_y_grid
 #' @inheritParams ChartConfig
 #'
 #' @return `GanttConfig` object.
@@ -50,6 +50,7 @@ GanttConfig <- new_class(
   package = "rtemis.draw",
   properties = c(
     legend_properties(),
+    gridline_properties(),
     list(
       type = prop_chart_type("gantt"),
       # -- data binding: columns of the bound task table ----------------------
@@ -180,7 +181,9 @@ setup_GanttConfig <- function(
   legend_position = "top",
   legend_placement = "outside",
   legend_orientation = NULL,
-  legend_title = NULL
+  legend_title = NULL,
+  show_x_grid = NULL,
+  show_y_grid = NULL
 ) {
   clean_integer_args(GanttConfig)
   origin <- origin %||% chart_origin(match.call(), GANTT_ORIGIN_NAMES)
@@ -206,6 +209,8 @@ setup_GanttConfig <- function(
     legend_placement = legend_placement,
     legend_orientation = legend_orientation,
     legend_title = legend_title,
+    show_x_grid = show_x_grid,
+    show_y_grid = show_y_grid,
     origin = origin,
     writer = writer
   )

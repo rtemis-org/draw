@@ -1,6 +1,7 @@
 import { TIMESERIES_DEFAULTS } from "../../options/defaults.ts";
 import { membersOf } from "../../options/members.ts";
 import { escapeHtml, tooltipValue } from "../../shared/format.ts";
+import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
 import { axisZoom, cartesianGrid, TIME_AXIS_LABEL } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { extent } from "../../shared/limits.ts";
@@ -32,7 +33,7 @@ export type RollFn = "none" | "mean" | "median" | "min" | "max" | "sum";
  * `TimeSeriesConfig` class. Every member is optional. `x`, `y`, `group`,
  * `x2`, `y2`, `zt`, and `shade_bin` name columns.
  */
-export interface TimeSeriesChartConfig extends LegendMembers {
+export interface TimeSeriesChartConfig extends GridlineMembers, LegendMembers {
   readonly type?: "timeseries";
   /** Time column: numbers, or a column the data declares `"time"`. */
   readonly x?: string | null;
@@ -419,12 +420,12 @@ export function buildTimeSeriesOption(
     }
   }
 
+  // The gridlines of the right axis would cross those of the left one.
   const yAxis: Record<string, unknown>[] = [
-    {
-      type: "value",
-      scale: true,
-      ...(config.ylab ? { name: config.ylab } : {}),
-    },
+    withGridlines(
+      { type: "value", scale: true, ...(config.ylab ? { name: config.ylab } : {}) },
+      config.show_y_grid,
+    ),
   ];
   if (secondary.length > 0) {
     yAxis.push({
@@ -452,7 +453,7 @@ export function buildTimeSeriesOption(
     },
     grid,
     ...(dataZoom ? { dataZoom } : {}),
-    xAxis,
+    xAxis: withGridlines(xAxis, config.show_x_grid),
     // One left axis is an object, as in the other builders; with `y2`, the
     // two axes are an array.
     yAxis: yAxis.length === 1 ? yAxis[0] : yAxis,

@@ -60,6 +60,7 @@ ROCConfig <- new_class(
   package = "rtemis.draw",
   properties = c(
     legend_properties(),
+    gridline_properties(),
     caption_properties(),
     list(
       type = prop_chart_type("roc"),
@@ -187,6 +188,8 @@ setup_ROCConfig <- function(
   legend_placement = "outside",
   legend_orientation = NULL,
   legend_title = NULL,
+  show_x_grid = NULL,
+  show_y_grid = NULL,
   square = TRUE,
   line_width = 2,
   fold_opacity = 0.45,
@@ -218,6 +221,8 @@ setup_ROCConfig <- function(
     legend_placement = legend_placement,
     legend_orientation = legend_orientation,
     legend_title = legend_title,
+    show_x_grid = show_x_grid,
+    show_y_grid = show_y_grid,
     square = square,
     line_width = line_width,
     fold_opacity = fold_opacity,

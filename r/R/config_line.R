@@ -65,7 +65,7 @@
 #' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer
 #'   `[0, Inf)`: Plot margins in pixels.
 #' @inheritParams ScatterConfig fit fit_params fit_per_group se se_times rsq n_fit fit_alpha fit_name
-#' @inheritParams draw_line caption category_label_angle legend_position legend_placement legend_orientation legend_title
+#' @inheritParams draw_line caption category_label_angle legend_position legend_placement legend_orientation legend_title show_x_grid show_y_grid
 #' @inheritParams ChartConfig
 #'
 #' @return `LineConfig` object.
@@ -81,6 +81,7 @@ LineConfig <- new_class(
   package = "rtemis.draw",
   properties = c(
     legend_properties(),
+    gridline_properties(),
     caption_properties(),
     category_label_properties(),
     fit_properties(),
@@ -405,6 +406,8 @@ setup_LineConfig <- function(
   legend_placement = "outside",
   legend_orientation = NULL,
   legend_title = NULL,
+  show_x_grid = NULL,
+  show_y_grid = NULL,
   fit = NULL,
   fit_params = NULL,
   fit_per_group = TRUE,
@@ -463,6 +466,8 @@ setup_LineConfig <- function(
     legend_placement = legend_placement,
     legend_orientation = legend_orientation,
     legend_title = legend_title,
+    show_x_grid = show_x_grid,
+    show_y_grid = show_y_grid,
     origin = origin,
     writer = writer
   )

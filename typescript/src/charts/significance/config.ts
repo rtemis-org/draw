@@ -2,6 +2,7 @@ import { SIGNIFICANCE_DEFAULTS } from "../../options/defaults.ts";
 import { membersOf } from "../../options/members.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { formatNumber } from "../../shared/format.ts";
+import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
 import { axisZoom, withAutoTop, xyZoom } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { calcLimits } from "../../shared/limits.ts";
@@ -26,7 +27,7 @@ export type PAdjustMethod =
  * columns, `p_adjust_method` and `n_tests` are applied by the host, which
  * adjusts the p-values over the whole family ({@link SignificanceData}).
  */
-export interface SignificanceChartConfig extends CaptionMember, LegendMembers {
+export interface SignificanceChartConfig extends CaptionMember, GridlineMembers, LegendMembers {
   readonly type?: "significance";
   /** A volcano scatter or categorical Manhattan bars. Default `"volcano"`. */
   readonly view?: "volcano" | "manhattan";
@@ -402,26 +403,32 @@ export function buildSignificanceOption(
     ),
     ...(legend ? { legend: { data: shown.map((g) => names[g]), bottom: 0 } } : {}),
     tooltip: { trigger: "item" },
-    xAxis: volcano
-      ? {
-          type: "value",
-          ...(xlab ? { name: xlab } : {}),
-          scale: true,
-          splitLine,
-          ...(xRange ? { min: xRange[0], max: xRange[1] } : {}),
-        }
-      : {
-          type: "category",
-          ...(xlab ? { name: xlab } : {}),
-          data: [...data.label],
-          ...(dense ? { axisLabel: { show: false }, axisTick: { show: false } } : {}),
-        },
-    yAxis: {
-      type: "value",
-      ...(ylab ? { name: ylab } : {}),
-      splitLine,
-      ...(yRange ? { min: yRange[0], max: yRange[1] } : {}),
-    },
+    xAxis: withGridlines(
+      volcano
+        ? {
+            type: "value",
+            ...(xlab ? { name: xlab } : {}),
+            scale: true,
+            splitLine,
+            ...(xRange ? { min: xRange[0], max: xRange[1] } : {}),
+          }
+        : {
+            type: "category",
+            ...(xlab ? { name: xlab } : {}),
+            data: [...data.label],
+            ...(dense ? { axisLabel: { show: false }, axisTick: { show: false } } : {}),
+          },
+      config.show_x_grid,
+    ),
+    yAxis: withGridlines(
+      {
+        type: "value",
+        ...(ylab ? { name: ylab } : {}),
+        splitLine,
+        ...(yRange ? { min: yRange[0], max: yRange[1] } : {}),
+      },
+      config.show_y_grid,
+    ),
     grid,
     ...(dataZoom ? { dataZoom } : {}),
     ...(xyZoomed ? { toolbox: xyZoomed.toolbox } : {}),

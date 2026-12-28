@@ -412,6 +412,7 @@ export { ddSci, formatNumber, SIGNIFICANT_DIGITS } from "./shared/format.ts";
 export type { HierarchyData, HierarchyMembers, HierarchyNode } from "./shared/hierarchy.ts";
 export { hierarchyDepth, hierarchyFromTable, hierarchyOf } from "./shared/hierarchy.ts";
 export type { MeasureMembers } from "./shared/labels.ts";
+export type { GridlineMembers } from "./shared/gridlines.ts";
 export { valueLabel } from "./shared/labels.ts";
 export type { Layer } from "./shared/layers.ts";
 export { appendLayers } from "./shared/layers.ts";

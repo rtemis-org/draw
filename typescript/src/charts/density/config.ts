@@ -2,6 +2,7 @@ import { DENSITY_DEFAULTS } from "../../options/defaults.ts";
 import { membersOf } from "../../options/members.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { tooltipValue } from "../../shared/format.ts";
+import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
 import { axisZoom, cartesianGrid, type MarginMembers } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { extent } from "../../shared/limits.ts";
@@ -16,7 +17,7 @@ import type { BandwidthRule, DensityKernel } from "./kde.ts";
  * `kernel`, `adjust`) are applied by the host, which computes
  * {@link DensityData}.
  */
-export interface DensityChartConfig extends CaptionMember, MarginMembers, LegendMembers {
+export interface DensityChartConfig extends CaptionMember, MarginMembers, GridlineMembers, LegendMembers {
   readonly type?: "density";
   /** Columns to estimate; each is a sample, split by `group`. */
   readonly x?: ColumnNames | null;
@@ -137,6 +138,7 @@ export function buildDensityOption(
       y: extent(ys, 0, 0),
       xlab,
       zoom: config.zoom ?? DENSITY_DEFAULTS.zoom,
+      gridlines: config,
     });
   }
 
@@ -158,8 +160,8 @@ export function buildDensityOption(
   return {
     ...common,
     ...(samples.length > 1 ? { legend: { data: names } } : {}),
-    xAxis,
-    yAxis,
+    xAxis: withGridlines(xAxis, config.show_x_grid),
+    yAxis: withGridlines(yAxis, config.show_y_grid),
     grid,
     ...(dataZoom ? { dataZoom } : {}),
     series,

@@ -186,6 +186,8 @@ method(density_option, class_any) <- function(
   legend_placement = "outside",
   legend_orientation = NULL,
   legend_title = NULL,
+  show_x_grid = NULL,
+  show_y_grid = NULL,
   caption = NULL
 ) {
   check_zoom_flag(zoom)
@@ -213,7 +215,9 @@ method(density_option, class_any) <- function(
     legend_position = legend_position,
     legend_placement = legend_placement,
     legend_orientation = legend_orientation,
-    legend_title = legend_title
+    legend_title = legend_title,
+    show_x_grid = show_x_grid,
+    show_y_grid = show_y_grid
   )
   # The value axis says what the curve's height is, unless the author names it.
   config <- config_derive(config, list(ylab = "Density"))
@@ -313,6 +317,8 @@ method(histogram_option, class_any) <- function(
   legend_placement = "outside",
   legend_orientation = NULL,
   legend_title = NULL,
+  show_x_grid = NULL,
+  show_y_grid = NULL,
   is_whole = holds_whole_numbers(x),
   caption = NULL
 ) {
@@ -349,7 +355,9 @@ method(histogram_option, class_any) <- function(
     legend_position = legend_position,
     legend_placement = legend_placement,
     legend_orientation = legend_orientation,
-    legend_title = legend_title
+    legend_title = legend_title,
+    show_x_grid = show_x_grid,
+    show_y_grid = show_y_grid
   )
   # The value axis says what a bar's height is, unless the author names it.
   config <- config_derive(config, list(ylab = histogram_value_label(config)))

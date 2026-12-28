@@ -2,6 +2,7 @@ import { PR_DEFAULTS, ROC_DEFAULTS } from "../../options/defaults.ts";
 import { membersOf } from "../../options/members.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { ddSci } from "../../shared/format.ts";
+import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
 import { withAutoTop } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { progressive } from "../../shared/progressive.ts";
@@ -11,7 +12,7 @@ import { SIGN_COLORS } from "../../theme/tokens.ts";
 import type { AspectHint } from "../line/config.ts";
 
 /** The members ROC and precision-recall configs share. */
-interface CurveMembers extends CaptionMember, LegendMembers {
+interface CurveMembers extends CaptionMember, GridlineMembers, LegendMembers {
   /** Column of class labels, for one-vs-rest curves. */
   readonly class_label?: string | null;
   /** Column of sample or model labels. */
@@ -361,20 +362,26 @@ function buildCurveOption(
       containLabel: false,
       outerBoundsMode: "none",
     }),
-    xAxis: {
-      type: "value",
-      min: 0,
-      max: 1,
-      ...(xlab ? { name: xlab } : {}),
-      nameGap: 30,
-    },
-    yAxis: {
-      type: "value",
-      min: 0,
-      max: 1,
-      ...(ylab ? { name: ylab } : {}),
-      nameGap: 45,
-    },
+    xAxis: withGridlines(
+      {
+        type: "value",
+        min: 0,
+        max: 1,
+        ...(xlab ? { name: xlab } : {}),
+        nameGap: 30,
+      },
+      config.show_x_grid,
+    ),
+    yAxis: withGridlines(
+      {
+        type: "value",
+        min: 0,
+        max: 1,
+        ...(ylab ? { name: ylab } : {}),
+        nameGap: 45,
+      },
+      config.show_y_grid,
+    ),
     legend: {
       show: config.legend ?? ROC_DEFAULTS.legend,
       orient: "horizontal",

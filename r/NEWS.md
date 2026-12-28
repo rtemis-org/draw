@@ -40,6 +40,8 @@ These calls drew a wrong or an empty chart. Each stops with an error that names 
 
 * Every chart with `legend_position` gains `legend_orientation`: `"vertical"` stacks the entries of a legend in one column, also above or below the plot, and `"horizontal"` sets them in rows, also beside it. It sets the direction of a heatmap's or a spectrogram's color scale as well.
 
+* Every chart with axes but the heatmaps gains `show_x_grid` and `show_y_grid`, and `draw_scatter3d()` `show_z_grid` as well, which draw or hide the gridlines at the ticks of one axis. `NULL` follows the type of the axis: drawn for numbers, and not for categories or times.
+
 * The labels of the categories under bars, boxes, or a line are turned by 90 degrees where they do not all fit side by side, so every one is drawn down to 14 pixels a category; below that, labels are left out at even steps. `category_label_angle = 45` turns them by 45 degrees, down to 20 pixels. A bar or a line chart left out labels, and those of a box plot ran over each other. See "Category labels" in `?draw_bar`.
 
 * `fit = "gam"` fits a cubic regression spline of basis dimension 10 whose smoothness REML selects, `mgcv::gam(y ~ s(x, bs = "cr", k = 10), method = "REML")`, in place of a thin plate spline selected by GCV; surfaces of `draw_scatter3d()` take the same. `fit_params = list(bs = "tp", method = "GCV.Cp")` gives the earlier curve.

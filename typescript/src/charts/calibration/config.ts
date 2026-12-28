@@ -2,6 +2,7 @@ import { CALIBRATION_DEFAULTS } from "../../options/defaults.ts";
 import { membersOf } from "../../options/members.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { ddSci } from "../../shared/format.ts";
+import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
 import { withAutoTop } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { progressive } from "../../shared/progressive.ts";
@@ -21,7 +22,7 @@ export interface CalibrationAppearance {
  * `probability`, `group`, `n_bins`, `bin_method`, and `na_rm` describe the
  * binning the host computes; the builder draws the bins.
  */
-export interface CalibrationChartConfig extends CaptionMember, LegendMembers {
+export interface CalibrationChartConfig extends CaptionMember, GridlineMembers, LegendMembers {
   readonly type?: "calibration";
   readonly observed?: string;
   readonly probability?: string;
@@ -222,20 +223,26 @@ export function buildCalibrationOption(
       containLabel: false,
       outerBoundsMode: "none",
     }),
-    xAxis: {
-      type: "value",
-      name: config.xlab ?? CALIBRATION_DEFAULTS.xlab,
-      nameGap: 30,
-      min: 0,
-      max: 1,
-    },
-    yAxis: {
-      type: "value",
-      name: config.ylab ?? CALIBRATION_DEFAULTS.ylab,
-      nameGap: 45,
-      min: 0,
-      max: 1,
-    },
+    xAxis: withGridlines(
+      {
+        type: "value",
+        name: config.xlab ?? CALIBRATION_DEFAULTS.xlab,
+        nameGap: 30,
+        min: 0,
+        max: 1,
+      },
+      config.show_x_grid,
+    ),
+    yAxis: withGridlines(
+      {
+        type: "value",
+        name: config.ylab ?? CALIBRATION_DEFAULTS.ylab,
+        nameGap: 45,
+        min: 0,
+        max: 1,
+      },
+      config.show_y_grid,
+    ),
     tooltip: { trigger: "item", confine: true },
     series,
   };

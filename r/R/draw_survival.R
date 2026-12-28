@@ -260,6 +260,8 @@ draw_survival <- function(
   legend_placement = "outside",
   legend_orientation = NULL,
   legend_title = NULL,
+  show_x_grid = NULL,
+  show_y_grid = NULL,
   theme = NULL,
   width = NULL,
   height = NULL,
@@ -298,6 +300,8 @@ draw_survival <- function(
     legend_placement = legend_placement,
     legend_orientation = legend_orientation,
     legend_title = legend_title,
+    show_x_grid = show_x_grid,
+    show_y_grid = show_y_grid,
     ...
   )
   draw(

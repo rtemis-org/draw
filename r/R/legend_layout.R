@@ -50,6 +50,29 @@ legend_properties <- function(position = "top", placement = "outside") {
   )
 }
 
+#' Gridline properties of a chart with axes
+#' @param axes Character: Names of the axes, of `"x"`, `"y"`, and `"z"`.
+#' @return Named list with one validated S7 property for each axis and its
+#'   schema metadata.
+#' @keywords internal
+#' @noRd
+gridline_properties <- function(axes = c("x", "y")) {
+  props <- lapply(axes, function(axis) {
+    prop_boolean(
+      NULL,
+      nullable = TRUE,
+      description = paste0(
+        "Draw the gridlines at the ticks of the ",
+        axis,
+        " axis. Unset follows the type of the axis: drawn for numbers, and ",
+        "not for categories or times."
+      )
+    )
+  })
+  names(props) <- paste0("show_", axes, "_grid")
+  props
+}
+
 #' Caption property of a chart with axes
 #' @return Named list with one validated S7 property and its schema metadata.
 #' @keywords internal

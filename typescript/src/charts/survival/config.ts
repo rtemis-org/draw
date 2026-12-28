@@ -3,6 +3,7 @@ import { membersOf } from "../../options/members.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { channelsOf } from "../../shared/color.ts";
 import { ddSci, formatNumber } from "../../shared/format.ts";
+import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
 import { withAutoTop } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { progressive } from "../../shared/progressive.ts";
@@ -29,7 +30,7 @@ import { type RiskPayload, SURVIVAL_RISK } from "./renderers.ts";
  * `SurvivalConfig` class. Every member is optional. The members that bind
  * columns are applied by the host, which computes {@link SurvivalData}.
  */
-export interface SurvivalChartConfig extends CaptionMember, LegendMembers {
+export interface SurvivalChartConfig extends CaptionMember, GridlineMembers, LegendMembers {
   readonly type?: "survival";
   readonly time?: string;
   readonly survival?: string;
@@ -504,25 +505,31 @@ export function buildSurvivalOption(
   return layoutSurvivalRisk({
     ...titleAndCaption(config.title ? { text: config.title } : null, config),
     grid,
-    xAxis: {
-      type: "value",
-      min: domain[0],
-      max: domain[1],
-      name: config.xlab ?? SURVIVAL_DEFAULTS.xlab,
-      nameGap: 30,
-      // With the strip, the axis labels exactly the risk times.
-      ...(riskTimes
-        ? { axisLabel: { customValues: riskTimes }, axisTick: { customValues: riskTimes } }
-        : {}),
-    },
-    yAxis: {
-      type: "value",
-      min: 0,
-      max: 1,
-      name: config.ylab ?? SURVIVAL_DEFAULTS.ylab,
-      nameGap: Y_NAME_GAP,
-      axisLabel: { formatter: probabilityLabel },
-    },
+    xAxis: withGridlines(
+      {
+        type: "value",
+        min: domain[0],
+        max: domain[1],
+        name: config.xlab ?? SURVIVAL_DEFAULTS.xlab,
+        nameGap: 30,
+        // With the strip, the axis labels exactly the risk times.
+        ...(riskTimes
+          ? { axisLabel: { customValues: riskTimes }, axisTick: { customValues: riskTimes } }
+          : {}),
+      },
+      config.show_x_grid,
+    ),
+    yAxis: withGridlines(
+      {
+        type: "value",
+        min: 0,
+        max: 1,
+        name: config.ylab ?? SURVIVAL_DEFAULTS.ylab,
+        nameGap: Y_NAME_GAP,
+        axisLabel: { formatter: probabilityLabel },
+      },
+      config.show_y_grid,
+    ),
     legend: {
       show: legendShown,
       data: names,

@@ -1,6 +1,7 @@
 import { PAIRS_DEFAULTS } from "../../options/defaults.ts";
 import { membersOf } from "../../options/members.ts";
 import { escapeHtml, formatNumber } from "../../shared/format.ts";
+import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
 import { DEFAULT_MARGIN, type MarginMembers, withAutoTop } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { type AxisLimits, calcLimits } from "../../shared/limits.ts";
@@ -25,7 +26,7 @@ import { autoAlpha } from "../scatter/config.ts";
  * `PairsConfig` class. Every member is optional. `cor_method` is applied by
  * the host, which computes {@link PairsData}.
  */
-export interface PairsChartConfig extends MarginMembers, LegendMembers {
+export interface PairsChartConfig extends MarginMembers, GridlineMembers, LegendMembers {
   readonly type?: "pairs";
   /** Columns to draw, one row and one column of cells each, in order. */
   readonly variables?: ColumnNames | null;
@@ -266,9 +267,12 @@ export function buildPairsOption(
     position: "bottom" | "left" | "right",
   ) => {
     const categories = levels[i];
-    return categories
-      ? categoryAxis(index, categories, outer, position)
-      : valueAxis(index, limits[i] ?? null, outer, position);
+    return withGridlines(
+      categories
+        ? categoryAxis(index, categories, outer, position)
+        : valueAxis(index, limits[i] ?? null, outer, position),
+      position === "bottom" ? config.show_x_grid : config.show_y_grid,
+    );
   };
 
   const numeric = levels.filter((l) => l === null).length;

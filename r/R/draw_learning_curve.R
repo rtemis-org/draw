@@ -188,7 +188,7 @@ method(learning_curve_data, class_data.frame) <- function(
 #'   loss_validation = c(4.5, 2.5, 2, 2.2)
 #' )
 #' draw_learning_curve(losses, unit = "epochs", selected = 3)
-#' @inheritParams draw_line legend_position legend_placement legend_orientation legend_title
+#' @inheritParams draw_line legend_position legend_placement legend_orientation legend_title show_x_grid show_y_grid
 draw_learning_curve <- function(
   data,
   unit = attr(data, "unit", exact = TRUE),
@@ -205,7 +205,9 @@ draw_learning_curve <- function(
   legend_position = "top",
   legend_placement = "outside",
   legend_orientation = NULL,
-  legend_title = NULL
+  legend_title = NULL,
+  show_x_grid = NULL,
+  show_y_grid = NULL
 ) {
   if (!is.null(unit)) {
     check_character_scalar(unit)
@@ -221,6 +223,8 @@ draw_learning_curve <- function(
     legend_placement = legend_placement,
     legend_orientation = legend_orientation,
     legend_title = legend_title,
+    show_x_grid = show_x_grid,
+    show_y_grid = show_y_grid,
     ...
   )
   draw(

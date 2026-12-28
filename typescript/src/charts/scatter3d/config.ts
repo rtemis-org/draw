@@ -2,6 +2,7 @@ import { SCATTER3D_DEFAULTS } from "../../options/defaults.ts";
 import { membersOf } from "../../options/members.ts";
 import type { FitMembers } from "../../shared/fit.ts";
 import { escapeHtml, formatNumber, tickLabel } from "../../shared/format.ts";
+import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
 import { type NiceAxis, niceAxis } from "../../shared/limits.ts";
 import {
   asArray,
@@ -21,7 +22,7 @@ import { autoAlpha } from "../scatter/config.ts";
  * name the surface the host fits; the builder draws the surfaces the data
  * carries.
  */
-export interface Scatter3DChartConfig extends Pick<FitMembers, "fit_params"> {
+export interface Scatter3DChartConfig extends Pick<FitMembers, "fit_params">, GridlineMembers {
   readonly type?: "scatter3d";
   readonly x?: string | null;
   readonly y?: string | null;
@@ -54,6 +55,8 @@ export interface Scatter3DChartConfig extends Pick<FitMembers, "fit_params"> {
   readonly xlab?: string | null;
   readonly ylab?: string | null;
   readonly zlab?: string | null;
+  /** Draw the gridlines at the ticks of the z axis; unset draws them. */
+  readonly show_z_grid?: boolean | null;
   /** Group colors; unset uses the theme palette. */
   readonly palette?: ColumnNames | null;
   /** Surface of z on x and y the host fits per group; unset fits none. */
@@ -289,15 +292,19 @@ export function buildScatter3DOption(
     ),
   ]);
   const labels = [config.xlab ?? config.x, config.ylab ?? config.y, config.zlab ?? config.z];
+  const gridlines = [config.show_x_grid, config.show_y_grid, config.show_z_grid];
   const axes = values.map((v, d) => {
     const [min, max] = axisRange(v);
-    return {
-      type: "value",
-      ...valueAxis(min, max),
-      name: labels[d],
-      nameGap: 25,
-      axisLabel: { formatter: axisTicks(niceAxis(min, max), d === 2) },
-    };
+    return withGridlines(
+      {
+        type: "value",
+        ...valueAxis(min, max),
+        name: labels[d],
+        nameGap: 25,
+        axisLabel: { formatter: axisTicks(niceAxis(min, max), d === 2) },
+      },
+      gridlines[d],
+    );
   });
   const memberPalette = asArray(config.palette);
   const palette = memberPalette.length > 0 ? memberPalette : appearance.palette;

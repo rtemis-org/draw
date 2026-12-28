@@ -2,6 +2,7 @@ import { HISTOGRAM_DEFAULTS } from "../../options/defaults.ts";
 import { membersOf } from "../../options/members.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { escapeHtml, formatNumber, tooltipValue } from "../../shared/format.ts";
+import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
 import { axisZoom, cartesianGrid, type MarginMembers } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { extent } from "../../shared/limits.ts";
@@ -35,7 +36,7 @@ export type HistogramBinStat = "count" | "sum" | "mean" | "min" | "max";
  * `bandwidth`, `kernel`, `adjust`) are applied by the host, which computes
  * {@link HistogramData}.
  */
-export interface HistogramChartConfig extends CaptionMember, MarginMembers, LegendMembers {
+export interface HistogramChartConfig extends CaptionMember, MarginMembers, GridlineMembers, LegendMembers {
   readonly type?: "histogram";
   /** Columns to bin; each is a sample, split by `group`. */
   readonly x?: ColumnNames | null;
@@ -431,6 +432,7 @@ export function buildHistogramOption(
       xlab,
       ...(time ? { xAxis: timeAxis } : {}),
       zoom: config.zoom ?? HISTOGRAM_DEFAULTS.zoom,
+      gridlines: config,
     });
   }
 
@@ -452,8 +454,8 @@ export function buildHistogramOption(
   return {
     ...common,
     ...(samples.length > 1 ? { legend: { data: names, itemStyle: { opacity: 1 } } } : {}),
-    xAxis,
-    yAxis,
+    xAxis: withGridlines(xAxis, config.show_x_grid),
+    yAxis: withGridlines(yAxis, config.show_y_grid),
     grid,
     ...(dataZoom ? { dataZoom } : {}),
     series,
