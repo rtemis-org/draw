@@ -420,7 +420,7 @@ export {
   axisLabelInset,
   DEFAULT_MARGIN,
   placeZoomSlider,
-  ZOOM_SLIDER_ID,
+  ZOOM_SLIDER_IDS,
 } from "./shared/layout.ts";
 export type { LegendMembers, LegendOrientation } from "./shared/legend.ts";
 export { legendOrientation } from "./shared/legend.ts";

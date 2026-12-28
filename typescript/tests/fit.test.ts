@@ -89,6 +89,26 @@ describe.skipIf(!echarts)("fit", () => {
     chart.dispose();
   });
 
+  it("moves the zoom slider to the other axis when a host replaces the zooms", () => {
+    const table = { columns: { g: ["a", "b"], v: [1, 2] } };
+    const bars = (horizontal: boolean) =>
+      buildBarOption(table, { x: "g", y: "v", horizontal, zoom: true }) as Record<string, unknown>;
+    const chart = render(bars(false));
+    const orients = () => {
+      const found: string[] = [];
+      const query = { mainType: "dataZoom", subType: "slider" };
+      chart.getModel().eachComponent(query, (zoom: { getOrient(): string }) => {
+        found.push(zoom.getOrient());
+      });
+      return found;
+    };
+    expect(orients()).toEqual(["horizontal"]);
+    const replaceMerge = ["dataZoom", "grid", "xAxis", "yAxis", "series"];
+    chart.setOption(bars(true), { replaceMerge });
+    expect(orients()).toEqual(["vertical"]);
+    chart.dispose();
+  });
+
   it("returns no height for a chart without an A3 surface", () => {
     const chart = render(bar);
     expect(fitChart(echarts, chart, { type: "bar", option: bar, members: {} }).height).toBe(

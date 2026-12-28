@@ -41,7 +41,7 @@
   "dataZoom": [
     {
       "type": "slider",
-      "id": "rtemis-zoom-slider",
+      "id": "rtemis-zoom-slider-y",
       "start": 0,
       "end": 100,
       "yAxisIndex": 0,

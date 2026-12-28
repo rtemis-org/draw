@@ -312,7 +312,7 @@ test_that("static_controls drops zoom controls and returns the slider band", {
     data_zoom = zoomed[["data_zoom"]],
     grid = zoomed[["grid"]]
   ))
-  expect_identical(opt[["dataZoom"]][[1L]][["id"]], ZOOM_SLIDER_ID)
+  expect_identical(opt[["dataZoom"]][[1L]][["id"]], ZOOM_SLIDER_IDS[["x"]])
   out <- static_controls(opt)
   expect_null(out[["dataZoom"]])
   expect_equal(out[["grid"]][["bottom"]], DEFAULT_MARGINS[["bottom"]])

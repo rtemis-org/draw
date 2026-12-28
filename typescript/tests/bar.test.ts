@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildBarOption } from "../src/charts/bar/config.ts";
-import { ZOOM_SLIDER_ID } from "../src/shared/layout.ts";
+import { ZOOM_SLIDER_IDS } from "../src/shared/layout.ts";
 
 const source = {
   columns: {
@@ -105,7 +105,7 @@ describe("buildBarOption", () => {
       outerBoundsContain: "all",
     });
     const [slider, inside] = option.dataZoom as Record<string, unknown>[];
-    expect(slider).toMatchObject({ type: "slider", id: ZOOM_SLIDER_ID, bottom: 87, height: 30 });
+    expect(slider).toMatchObject({ type: "slider", id: ZOOM_SLIDER_IDS.x, bottom: 87, height: 30 });
     expect(inside).toMatchObject({ type: "inside", zoomOnMouseWheel: "shift" });
   });
 

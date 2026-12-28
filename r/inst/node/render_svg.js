@@ -32,7 +32,7 @@ globalThis.RtemisDraw = builders;
 const layout = require("../htmlwidgets/lib/draw/panels.js");
 const a3 = require("../htmlwidgets/lib/draw/a3.js");
 // The id and handle size of a zoom preset's slider (zoom.R, @rtemis/draw).
-const ZOOM_SLIDER_ID = builders.ZOOM_SLIDER_ID;
+const ZOOM_SLIDER_IDS = Object.values(builders.ZOOM_SLIDER_IDS);
 const ZOOM_SLIDER_HANDLE = 7;
 
 // The ECharts theme object of a payload's theme document (R's `Theme`), or null.
@@ -69,7 +69,7 @@ function build(panel) {
   // A zoom preset's slider band returns to the plot, as static_controls()
   // does in R for options built there.
   for (const zoom of [].concat(option.dataZoom || [])) {
-    if (zoom.id !== ZOOM_SLIDER_ID) continue;
+    if (!ZOOM_SLIDER_IDS.includes(zoom.id)) continue;
     for (const side of ["bottom", "right"]) {
       if (typeof zoom[side] === "number" && typeof option.grid?.[side] === "number") {
         option.grid = {...option.grid, [side]: zoom[side] - ZOOM_SLIDER_HANDLE};

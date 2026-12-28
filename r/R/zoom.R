@@ -4,10 +4,10 @@
 
 # Zoom presets shared by the high-level ECharts draw_* functions.
 
-# %% ZOOM_SLIDER_ID ----
-# Identifies the slider placed by `reserve_slider_room()`, so that static
-# export can return its band to the plot.
-ZOOM_SLIDER_ID <- "rtemis-zoom-slider"
+# %% ZOOM_SLIDER_IDS ----
+# Identifies the slider placed by `reserve_slider_room()` by its axis, so that
+# static export can return its band to the plot.
+ZOOM_SLIDER_IDS <- c(x = "rtemis-zoom-slider-x", y = "rtemis-zoom-slider-y")
 
 # %% ZOOM_SLIDER_HANDLE ----
 # ECharts' brush handle, drawn outside the slider filler (SliderZoomView.ts).
@@ -189,7 +189,7 @@ reserve_slider_room <- function(data_zoom, grid, axis = "x") {
   }
   data_zoom <- lapply(data_zoom, function(dz) {
     if (S7::S7_inherits(dz, DataZoom) && identical(dz@type, "slider")) {
-      dz@id <- ZOOM_SLIDER_ID
+      dz@id <- ZOOM_SLIDER_IDS[[axis]]
       S7::prop(dz, side) <- margin + handle_size
       if (axis == "x") {
         dz@height <- slider_size
@@ -261,7 +261,7 @@ zoom_layout <- function(
 #' Remove interactive zoom controls from an option for static export
 #'
 #' Drops every `dataZoom` component and the `toolbox`. A slider placed by
-#' `reserve_slider_room()` (id `ZOOM_SLIDER_ID`) returns its band to the plot:
+#' `reserve_slider_room()` (an id of `ZOOM_SLIDER_IDS`) returns its band to the plot:
 #' the grid margin on the slider's side is restored to the slider's offset
 #' minus its handle. The data window is the full range, as on first render.
 #'
@@ -283,7 +283,7 @@ static_controls <- function(x) {
   grid <- x[["grid"]]
   if (is.list(grid) && !is.null(names(grid))) {
     for (zoom in zooms) {
-      if (!identical(zoom[["id"]], ZOOM_SLIDER_ID)) {
+      if (!any(zoom[["id"]] == ZOOM_SLIDER_IDS)) {
         next
       }
       for (side in c("bottom", "right")) {

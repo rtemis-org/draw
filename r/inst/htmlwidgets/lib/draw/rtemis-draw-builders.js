@@ -78,7 +78,7 @@ var RtemisDraw = (() => {
     THEME_DOCUMENT_MEMBERS: () => THEME_DOCUMENT_MEMBERS,
     TIMESERIES_CHART_CONFIG_MEMBERS: () => TIMESERIES_CHART_CONFIG_MEMBERS,
     TREEMAP_CHART_CONFIG_MEMBERS: () => TREEMAP_CHART_CONFIG_MEMBERS,
-    ZOOM_SLIDER_ID: () => ZOOM_SLIDER_ID,
+    ZOOM_SLIDER_IDS: () => ZOOM_SLIDER_IDS,
     a3SurfaceHints: () => a3SurfaceHints,
     anchorOf: () => anchorOf,
     appendLayers: () => appendLayers,
@@ -1231,7 +1231,10 @@ var RtemisDraw = (() => {
     grid.outerBoundsContain = axisNames ? "all" : "axisLabel";
     return withAutoTop(grid, !set.includes("top"));
   }
-  var ZOOM_SLIDER_ID = "rtemis-zoom-slider";
+  var ZOOM_SLIDER_IDS = Object.freeze({
+    x: "rtemis-zoom-slider-x",
+    y: "rtemis-zoom-slider-y"
+  });
   var SLIDER_SIZE = 30;
   var SLIDER_HANDLE = 7;
   var SLIDER_GAP = 8;
@@ -1244,7 +1247,7 @@ var RtemisDraw = (() => {
     return [
       {
         type: "slider",
-        id: ZOOM_SLIDER_ID,
+        id: ZOOM_SLIDER_IDS[axis],
         start: 0,
         end: 100,
         ...index,
@@ -1257,7 +1260,8 @@ var RtemisDraw = (() => {
   }
   function placeZoomSlider(option) {
     const zooms = [option.dataZoom ?? []].flat();
-    const slider = zooms.find((z) => z?.id === ZOOM_SLIDER_ID);
+    const ids = Object.values(ZOOM_SLIDER_IDS);
+    const slider = zooms.find((z) => ids.includes(z?.id));
     const grid = [option.grid ?? []].flat()[0];
     if (!slider || !grid) return;
     const side = slider.yAxisIndex !== void 0 ? "right" : "bottom";

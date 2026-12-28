@@ -121,8 +121,15 @@ export function cartesianGrid(
   return withAutoTop(grid, !set.includes("top"));
 }
 
-/** Identifies the slider of a zoom preset, so static export can return its band. */
-export const ZOOM_SLIDER_ID = "rtemis-zoom-slider";
+/**
+ * Identifies the slider of a zoom preset by its axis, so that static export can
+ * return its band. A host that replaces the zooms of a chart merges two of one
+ * id, and a slider on the other axis would keep the axis of the drawn one.
+ */
+export const ZOOM_SLIDER_IDS = Object.freeze({
+  x: "rtemis-zoom-slider-x",
+  y: "rtemis-zoom-slider-y",
+});
 
 // ECharts' slider filler size, the brush handle drawn outside it, the gap to
 // the plot, and its default grid margin on each side (SliderZoomView.ts).
@@ -150,7 +157,7 @@ export function axisZoom(
   return [
     {
       type: "slider",
-      id: ZOOM_SLIDER_ID,
+      id: ZOOM_SLIDER_IDS[axis],
       start: 0,
       end: 100,
       ...index,
@@ -163,8 +170,8 @@ export function axisZoom(
 }
 
 /**
- * Places the slider of a built option's zoom preset ({@link axisZoom}, id
- * {@link ZOOM_SLIDER_ID}) against the grid's current margin on the slider's
+ * Places the slider of a built option's zoom preset ({@link axisZoom}, an id
+ * of {@link ZOOM_SLIDER_IDS}) against the grid's current margin on the slider's
  * side, and grows that margin to hold it, as `axisZoom()` does at build time.
  * A host that sets its own grid margins after the build calls it once
  * afterwards. Mutates the option's first grid and the slider; an option
@@ -172,7 +179,8 @@ export function axisZoom(
  */
 export function placeZoomSlider(option: Record<string, unknown>): void {
   const zooms = [option.dataZoom ?? []].flat() as Record<string, unknown>[];
-  const slider = zooms.find((z) => z?.id === ZOOM_SLIDER_ID);
+  const ids: readonly unknown[] = Object.values(ZOOM_SLIDER_IDS);
+  const slider = zooms.find((z) => ids.includes(z?.id));
   const grid = [option.grid ?? []].flat()[0] as Record<string, unknown> | undefined;
   if (!slider || !grid) return;
   const side: Side = slider.yAxisIndex !== undefined ? "right" : "bottom";

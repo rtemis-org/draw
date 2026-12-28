@@ -5,7 +5,7 @@ import {
   rollingValues,
 } from "../src/charts/timeseries/config.ts";
 import { AXIS_LABELS, timeSeriesRenderers } from "../src/charts/timeseries/renderers.ts";
-import { placeZoomSlider, ZOOM_SLIDER_ID } from "../src/shared/layout.ts";
+import { placeZoomSlider, ZOOM_SLIDER_IDS } from "../src/shared/layout.ts";
 import type { TabularData } from "../src/shared/source.ts";
 
 type Series = Record<string, unknown> & { name: string; data: unknown[] };
@@ -323,7 +323,7 @@ describe("placeZoomSlider", () => {
     (option.grid as Record<string, unknown>).bottom = 60;
     placeZoomSlider(option);
     const slider = (option.dataZoom as Record<string, unknown>[]).find(
-      (z) => z.id === ZOOM_SLIDER_ID,
+      (z) => z.id === ZOOM_SLIDER_IDS.x,
     );
     expect(slider?.bottom).toBe(67);
     expect((option.grid as Record<string, unknown>).bottom).toBe(60 + 7 + 30 + 8);

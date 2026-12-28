@@ -52,7 +52,7 @@
   "dataZoom": [
     {
       "type": "slider",
-      "id": "rtemis-zoom-slider",
+      "id": "rtemis-zoom-slider-x",
       "start": 0,
       "end": 100,
       "xAxisIndex": 0,
