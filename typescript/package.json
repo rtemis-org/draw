@@ -28,6 +28,7 @@
   },
   "files": [
     "dist",
+    "NEWS.md",
     "LICENSE-THIRD-PARTY.txt"
   ],
   "sideEffects": false,
