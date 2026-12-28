@@ -224,7 +224,11 @@ test_that("time series validate names, time-vector counts and secondary inputs",
   expect_error(draw_xt(list(1:2), list(A = 1:2), zt = 1:2), "shared x vector")
   expect_error(
     compile(setup_TimeSeriesConfig(x = "Time"), BOD),
-    "Bind at least one"
+    "needs both `x` and `y`"
+  )
+  expect_error(
+    compile(setup_TimeSeriesConfig(y = "demand"), BOD),
+    "needs both `x` and `y`"
   )
   skip_if_no_node()
   expect_error(

@@ -8,6 +8,8 @@
 
 * One end of `xlim`, `ylim`, and `zlim` may be `null` and follows the data: `ylim: [0, null]` starts the axis at 0. A stated end beyond the data stops with an error that names both, such as `` `ylim` must start below 7.1, where the data set the end of the axis, not at 10. `` Two empty ends stop as well: leave the member unset. The option of each of these members states `contains`, what at least one of its ends is. `value_limits`, `freq_range`, and `time_range` take two numbers.
 
+* An option of `CHART_OPTIONS` whose value names a column of the table, or an array of them, holds `"x-rtemis": { data_bound: "column_names" }`, and `required_to_draw: true` beside it where the chart is drawn only with a column there, such as `x` and `y` of a scatter chart. The schemas of the charts hold the same marks. A host adds the defaults, checks the required options, and then looks for the names in the table.
+
 * `FIT_OPTIONS` of `@rtemis/draw/options`: the arguments of `fit_params` by the `fit` that takes them, `degree` of a polynomial, `span` of loess, and `k` and `engine` of a GAM, each with its type, bounds, default, and description.
 
 * The option of each pair of limits states `maxItems: 2` beside `minItems: 2`.

@@ -61,23 +61,32 @@ ConfusionConfig <- new_class(
   package = "rtemis.draw",
   properties = list(
     type = prop_chart_type("confusion"),
-    reference = prop_string(
-      "reference",
-      description = "Column containing reference class labels."
+    reference = column_property(
+      prop_string(
+        "reference",
+        description = "Column containing reference class labels."
+      ),
+      required_to_draw = TRUE
     ),
-    predicted = prop_string(
-      "predicted",
-      description = "Column containing predicted class labels."
+    predicted = column_property(
+      prop_string(
+        "predicted",
+        description = "Column containing predicted class labels."
+      ),
+      required_to_draw = TRUE
     ),
-    count = prop_string(
-      "n",
-      description = "Column containing nonnegative integer frequencies."
+    count = column_property(
+      prop_string(
+        "n",
+        description = "Column containing nonnegative integer frequencies."
+      ),
+      required_to_draw = TRUE
     ),
-    panel = prop_string(
+    panel = column_property(prop_string(
       NULL,
       nullable = TRUE,
       description = "Optional panel-label column; unset draws one matrix."
-    ),
+    )),
     classes = prop_array(
       prop_string(),
       nullable = TRUE,

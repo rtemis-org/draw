@@ -67,24 +67,24 @@ TimeSeriesConfig <- new_class(
     )],
     list(
       type = prop_chart_type("timeseries"),
-      x2 = prop_string(
+      x2 = column_property(prop_string(
         NULL,
         nullable = TRUE,
         description = "Time column of the right axis's series. Unset uses x."
-      ),
-      zt = prop_string(
+      )),
+      zt = column_property(prop_string(
         NULL,
         nullable = TRUE,
         description = paste(
           "Column of zeitgeber labels, which replace the labels of the time",
           "axis."
         )
-      ),
-      shade_bin = prop_string(
+      )),
+      shade_bin = column_property(prop_string(
         NULL,
         nullable = TRUE,
         description = "Column of zero/one flags. Runs of ones are shaded."
-      ),
+      )),
       show_zt_every = prop_integer(
         1L,
         min = 1L,
@@ -93,11 +93,11 @@ TimeSeriesConfig <- new_class(
           "always is."
         )
       ),
-      y2 = prop_array(
+      y2 = column_property(prop_array(
         prop_string(),
         nullable = TRUE,
         description = "Value columns on the right axis."
-      ),
+      )),
       y2lab = prop_string(
         NULL,
         min_length = 0L,
@@ -500,9 +500,9 @@ timeseries_table <- function(
 #' @keywords internal
 #' @noRd
 timeseries_request <- function(config, data) {
-  if (!length(config@y)) {
+  if (is.null(config@x) || is.null(config@y)) {
     abort(
-      "Bind at least one value column in y.",
+      "A TimeSeriesConfig needs both `x` and `y` set to draw.",
       class = c("rtemis_null_input", "rtemis_input_error")
     )
   }
@@ -520,18 +520,15 @@ timeseries_request <- function(config, data) {
       class = c("rtemis_value_error", "rtemis_input_error")
     )
   }
-  roles <- c("x", "y", "group", "x2", "y2", "zt", "shade_bin")
-  columns <- character(0)
-  for (role in roles) {
-    for (name in prop(config, role)) {
-      config_column(data, name, role)
-      columns <- c(columns, name)
-    }
-  }
+  columns <- bound_columns(
+    config,
+    data,
+    c("x", "y", "group", "x2", "y2", "zt", "shade_bin")
+  )
   check_times(config, data)
   BuildRequest(
     type = "timeseries",
-    data = tabular_json(data, unique(columns)),
+    data = tabular_json(data, columns),
     config = config_members(config),
     appearance = list()
   )

@@ -64,39 +64,45 @@ ROCConfig <- new_class(
     caption_properties(),
     list(
       type = prop_chart_type("roc"),
-      fpr = prop_string(
-        "fpr",
-        description = "Column containing false positive rates."
+      fpr = column_property(
+        prop_string(
+          "fpr",
+          description = "Column containing false positive rates."
+        ),
+        required_to_draw = TRUE
       ),
-      tpr = prop_string(
-        "tpr",
-        description = "Column containing true positive rates."
+      tpr = column_property(
+        prop_string(
+          "tpr",
+          description = "Column containing true positive rates."
+        ),
+        required_to_draw = TRUE
       ),
-      auc = prop_string(
+      auc = column_property(prop_string(
         NULL,
         nullable = TRUE,
         description = "Optional supplied AUC column; unset integrates the supplied vertices."
-      ),
-      class_label = prop_string(
+      )),
+      class_label = column_property(prop_string(
         NULL,
         nullable = TRUE,
         description = "Optional positive-class label column."
-      ),
-      split = prop_string(
+      )),
+      split = column_property(prop_string(
         NULL,
         nullable = TRUE,
         description = "Optional sample or model label column."
-      ),
-      fold = prop_string(
+      )),
+      fold = column_property(prop_string(
         NULL,
         nullable = TRUE,
         description = "Optional resample column; aggregate identifies pooled curves."
-      ),
-      omitted = prop_string(
+      )),
+      omitted = column_property(prop_string(
         NULL,
         nullable = TRUE,
         description = "Optional omitted-observation count column, constant within each curve."
-      ),
+      )),
       variant = prop_string(
         "aggregate",
         enum = c("aggregate", "per_resample"),

@@ -42,15 +42,21 @@ PieConfig <- new_class(
     list(
       type = prop_chart_type("pie"),
       # -- data binding ------------------------------------------------------
-      values = prop_string(
-        NULL,
-        nullable = TRUE,
-        description = "Column holding the slice values."
+      values = column_property(
+        prop_string(
+          NULL,
+          nullable = TRUE,
+          description = "Column holding the slice values."
+        ),
+        required_to_draw = TRUE
       ),
-      labels = prop_string(
-        NULL,
-        nullable = TRUE,
-        description = "Column holding the slice labels."
+      labels = column_property(
+        prop_string(
+          NULL,
+          nullable = TRUE,
+          description = "Column holding the slice labels."
+        ),
+        required_to_draw = TRUE
       ),
       label_format = prop_string(
         "name",

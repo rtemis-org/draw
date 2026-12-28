@@ -12,6 +12,7 @@ export { FIT_OPTIONS } from "./fits.ts";
 export type {
   ChartOption,
   ChartOptions,
+  ColumnMarks,
   FitName,
   FitOptions,
   OptionChart,

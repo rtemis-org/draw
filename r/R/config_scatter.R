@@ -118,39 +118,45 @@ ScatterConfig <- new_class(
     list(
       type = prop_chart_type("scatter"),
       # -- data binding: column names, never values --------------------------
-      x = prop_string(
-        NULL,
-        nullable = TRUE,
-        description = "Column drawn on the x axis: numeric, or a date or date-time."
+      x = column_property(
+        prop_string(
+          NULL,
+          nullable = TRUE,
+          description = "Column drawn on the x axis: numeric, or a date or date-time."
+        ),
+        required_to_draw = TRUE
       ),
-      y = prop_array(
-        prop_string(),
-        nullable = TRUE,
-        description = "Numeric columns drawn on the y axis, one series each."
+      y = column_property(
+        prop_array(
+          prop_string(),
+          nullable = TRUE,
+          description = "Numeric columns drawn on the y axis, one series each."
+        ),
+        required_to_draw = TRUE
       ),
-      size = prop_string(
+      size = column_property(prop_string(
         NULL,
         nullable = TRUE,
         description = paste(
           "Nonnegative numeric column that sets each symbol's area in",
           "proportion to its value."
         )
-      ),
-      group = prop_string(
+      )),
+      group = column_property(prop_string(
         NULL,
         nullable = TRUE,
         description = "Column to group and color points by."
-      ),
-      color = prop_string(
+      )),
+      color = column_property(prop_string(
         NULL,
         nullable = TRUE,
         description = "Numeric column mapped to a continuous color scale. Excludes group."
-      ),
-      hover = prop_string(
+      )),
+      hover = column_property(prop_string(
         NULL,
         nullable = TRUE,
         description = "Column containing literal observation tooltip labels."
-      ),
+      )),
       rug = prop_boolean(
         FALSE,
         description = "Show marginal marks on both axes."
@@ -530,8 +536,11 @@ method(resolve, ScatterConfig) <- function(config, data = NULL, ...) {
 #' @noRd
 scatter_keep <- function(config, data) {
   keep <- !is.na(config_column(data, config@x, "x"))
-  for (name in c(config@group, config@size, config@color)) {
-    keep <- keep & !is.na(data[[name]])
+  for (role in c("group", "size", "color")) {
+    values <- config_column(data, prop(config, role), role)
+    if (!is.null(values)) {
+      keep <- keep & !is.na(values)
+    }
   }
   keep &
     Reduce(
@@ -556,17 +565,11 @@ method(compile, ScatterConfig) <- function(
       class = c("rtemis_null_input", "rtemis_input_error")
     )
   }
-  columns <- unique(c(
-    config@x,
-    config@y,
-    config@group,
-    config@size,
-    config@color,
-    config@hover
-  ))
-  for (name in columns) {
-    config_column(data, name, if (name %in% config@y) "y" else "x")
-  }
+  columns <- bound_columns(
+    config,
+    data,
+    c("x", "y", "group", "size", "color", "hover")
+  )
   check_points(config, data)
   given <- measure_columns(data, config@y, keep_infinite = TRUE)
   data <- measure_columns(data, config@y)

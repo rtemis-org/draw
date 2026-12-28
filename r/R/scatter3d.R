@@ -60,29 +60,38 @@ Scatter3DConfig <- new_class(
     limit_properties(c("x", "y", "z")),
     list(
       type = prop_chart_type("scatter3d"),
-      x = prop_string(
-        NULL,
-        nullable = TRUE,
-        description = "Column of x values."
+      x = column_property(
+        prop_string(
+          NULL,
+          nullable = TRUE,
+          description = "Column of x values."
+        ),
+        required_to_draw = TRUE
       ),
-      y = prop_string(
-        NULL,
-        nullable = TRUE,
-        description = "Column of y values."
+      y = column_property(
+        prop_string(
+          NULL,
+          nullable = TRUE,
+          description = "Column of y values."
+        ),
+        required_to_draw = TRUE
       ),
-      z = prop_string(
-        NULL,
-        nullable = TRUE,
-        description = "Column of z values."
+      z = column_property(
+        prop_string(
+          NULL,
+          nullable = TRUE,
+          description = "Column of z values."
+        ),
+        required_to_draw = TRUE
       ),
-      group = prop_string(
+      group = column_property(prop_string(
         NULL,
         nullable = TRUE,
         description = paste(
           "Column whose values split the observations into one series per",
           "group."
         )
-      ),
+      )),
       alpha = prop_number(
         20,
         min = -80,

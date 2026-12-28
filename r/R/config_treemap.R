@@ -36,16 +36,19 @@ TreemapConfig <- new_class(
   properties = list(
     type = prop_chart_type("treemap"),
     # -- data binding --------------------------------------------------------
-    levels = prop_array(
-      prop_string(),
-      nullable = TRUE,
-      description = "Columns naming each row's node at each depth, outermost first."
+    levels = column_property(
+      prop_array(
+        prop_string(),
+        nullable = TRUE,
+        description = "Columns naming each row's node at each depth, outermost first."
+      ),
+      required_to_draw = TRUE
     ),
-    value = prop_string(
+    value = column_property(prop_string(
       NULL,
       nullable = TRUE,
       description = "Column holding each row's value. Unset counts each row as 1."
-    ),
+    )),
     # -- appearance ----------------------------------------------------------
     show_labels = prop_boolean(
       TRUE,
@@ -218,16 +221,19 @@ SunburstConfig <- new_class(
   properties = list(
     type = prop_chart_type("sunburst"),
     # -- data binding --------------------------------------------------------
-    levels = prop_array(
-      prop_string(),
-      nullable = TRUE,
-      description = "Columns naming each row's node at each depth, outermost first."
+    levels = column_property(
+      prop_array(
+        prop_string(),
+        nullable = TRUE,
+        description = "Columns naming each row's node at each depth, outermost first."
+      ),
+      required_to_draw = TRUE
     ),
-    value = prop_string(
+    value = column_property(prop_string(
       NULL,
       nullable = TRUE,
       description = "Column holding each row's value. Unset counts each row as 1."
-    ),
+    )),
     # -- appearance ----------------------------------------------------------
     label_depth = prop_integer(
       2L,

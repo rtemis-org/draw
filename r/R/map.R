@@ -497,17 +497,9 @@ map_from_data_frame <- function(
       class = c("rtemis_type_error", "rtemis_input_error")
     )
   }
-  missing_cols <- setdiff(c(location, value, tooltip), names(data))
-  if (length(missing_cols) > 0L) {
-    abort(
-      "Columns not found in `data`: ",
-      paste(missing_cols, collapse = ", "),
-      ". Available columns: ",
-      paste(names(data), collapse = ", "),
-      ".",
-      class = c("rtemis_value_error", "rtemis_input_error")
-    )
-  }
+  config_column(data, location, "location")
+  config_column(data, value, "value")
+  config_column(data, tooltip, "tooltip")
 
   loc <- chart_text(data[[location]])
   unnamed <- which(is.na(loc) | !nzchar(loc))

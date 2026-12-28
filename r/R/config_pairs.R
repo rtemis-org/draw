@@ -40,16 +40,16 @@ PairsConfig <- new_class(
     list(
       type = prop_chart_type("pairs"),
       # -- data binding ------------------------------------------------------
-      variables = prop_array(
+      variables = column_property(prop_array(
         prop_string(),
         nullable = TRUE,
         description = "Columns to draw, one row and one column of cells each. Unset draws every column other than group."
-      ),
-      group = prop_string(
+      )),
+      group = column_property(prop_string(
         NULL,
         nullable = TRUE,
         description = "Column whose levels color the scatterplots, densities, and correlations."
-      ),
+      )),
       # -- semantics ---------------------------------------------------------
       upper_panel = prop_string(
         "association",

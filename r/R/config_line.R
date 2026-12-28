@@ -90,24 +90,30 @@ LineConfig <- new_class(
     list(
       type = prop_chart_type("line"),
       # -- data binding ------------------------------------------------------
-      x = prop_string(
-        NULL,
-        nullable = TRUE,
-        description = paste(
-          "Column along the horizontal axis. Numeric gets a value axis,",
-          "date or date-time a time axis, anything else a category axis."
-        )
+      x = column_property(
+        prop_string(
+          NULL,
+          nullable = TRUE,
+          description = paste(
+            "Column along the horizontal axis. Numeric gets a value axis,",
+            "date or date-time a time axis, anything else a category axis."
+          )
+        ),
+        required_to_draw = TRUE
       ),
-      y = prop_array(
-        prop_string(),
-        nullable = TRUE,
-        description = "Columns to plot, one line each."
+      y = column_property(
+        prop_array(
+          prop_string(),
+          nullable = TRUE,
+          description = "Columns to plot, one line each."
+        ),
+        required_to_draw = TRUE
       ),
-      group = prop_string(
+      group = column_property(prop_string(
         NULL,
         nullable = TRUE,
         description = "Column to group and color lines by."
-      ),
+      )),
       aggregate = prop_string(
         "none",
         enum = c("none", "sum", "mean", "median"),
@@ -116,14 +122,14 @@ LineConfig <- new_class(
           "point: none requires one row per x in each line."
         )
       ),
-      blocks = prop_string(
+      blocks = column_property(prop_string(
         NULL,
         nullable = TRUE,
         description = paste(
           "Column whose contiguous runs shade vertical background bands.",
           "Missing entries produce no band."
         )
-      ),
+      )),
       # -- semantics ---------------------------------------------------------
       smooth = prop_boolean(FALSE, description = "Draw smoothed lines."),
       area = prop_boolean(
@@ -555,10 +561,7 @@ method(compile, LineConfig) <- function(
       class = c("rtemis_null_input", "rtemis_input_error")
     )
   }
-  columns <- unique(c(config@x, config@y, config@group, config@blocks))
-  for (name in columns) {
-    config_column(data, name, if (name %in% config@y) "y" else "x")
-  }
+  columns <- bound_columns(config, data, c("x", "y", "group", "blocks"))
   rows <- line_rows(config, data)
   check_line(config, rows)
   report_line_omissions(config, data, rows)

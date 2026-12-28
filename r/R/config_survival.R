@@ -83,39 +83,45 @@ SurvivalConfig <- new_class(
     )],
     list(
       type = prop_chart_type("survival"),
-      time = prop_string(
-        "time",
-        description = "Time column in the curve records."
+      time = column_property(
+        prop_string(
+          "time",
+          description = "Time column in the curve records."
+        ),
+        required_to_draw = TRUE
       ),
-      survival = prop_string(
-        "survival",
-        description = "Survival probability column."
+      survival = column_property(
+        prop_string(
+          "survival",
+          description = "Survival probability column."
+        ),
+        required_to_draw = TRUE
       ),
-      group = prop_string(
+      group = column_property(prop_string(
         NULL,
         nullable = TRUE,
         description = "Optional curve group column."
-      ),
-      lower = prop_string(
+      )),
+      lower = column_property(prop_string(
         NULL,
         nullable = TRUE,
         description = "Optional lower confidence bound column."
-      ),
-      upper = prop_string(
+      )),
+      upper = column_property(prop_string(
         NULL,
         nullable = TRUE,
         description = "Optional upper confidence bound column."
-      ),
-      n_censor = prop_string(
+      )),
+      n_censor = column_property(prop_string(
         NULL,
         nullable = TRUE,
         description = "Optional censor count column."
-      ),
-      n_risk = prop_string(
+      )),
+      n_risk = column_property(prop_string(
         NULL,
         nullable = TRUE,
         description = "Optional risk count column at recorded times."
-      ),
+      )),
       show_ci = prop_boolean(
         TRUE,
         description = "Draw available pointwise confidence bands."

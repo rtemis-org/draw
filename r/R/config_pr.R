@@ -89,44 +89,50 @@ PRConfig <- new_class(
     caption_properties(),
     list(
       type = prop_chart_type("pr"),
-      recall = prop_string(
-        "recall",
-        description = "Column containing recall values."
+      recall = column_property(
+        prop_string(
+          "recall",
+          description = "Column containing recall values."
+        ),
+        required_to_draw = TRUE
       ),
-      precision = prop_string(
-        "precision",
-        description = "Column containing precision values."
+      precision = column_property(
+        prop_string(
+          "precision",
+          description = "Column containing precision values."
+        ),
+        required_to_draw = TRUE
       ),
-      ap = prop_string(
+      ap = column_property(prop_string(
         NULL,
         nullable = TRUE,
         description = "Optional supplied average precision column; unset computes it from the supplied vertices."
-      ),
-      prevalence = prop_string(
+      )),
+      prevalence = column_property(prop_string(
         NULL,
         nullable = TRUE,
         description = "Optional positive-class prevalence column, constant within each curve."
-      ),
-      class_label = prop_string(
+      )),
+      class_label = column_property(prop_string(
         NULL,
         nullable = TRUE,
         description = "Optional positive-class label column."
-      ),
-      split = prop_string(
+      )),
+      split = column_property(prop_string(
         NULL,
         nullable = TRUE,
         description = "Optional sample or model label column."
-      ),
-      fold = prop_string(
+      )),
+      fold = column_property(prop_string(
         NULL,
         nullable = TRUE,
         description = "Optional resample column; aggregate identifies pooled curves."
-      ),
-      omitted = prop_string(
+      )),
+      omitted = column_property(prop_string(
         NULL,
         nullable = TRUE,
         description = "Optional omitted-observation count column, constant within each curve."
-      ),
+      )),
       variant = prop_string(
         "aggregate",
         enum = c("aggregate", "per_resample"),

@@ -58,21 +58,27 @@ ChoroplethConfig <- new_class(
   properties = list(
     type = prop_chart_type("choropleth"),
     # -- data binding ------------------------------------------------------
-    location = prop_string(
-      NULL,
-      nullable = TRUE,
-      description = "Column holding the region identifiers."
+    location = column_property(
+      prop_string(
+        NULL,
+        nullable = TRUE,
+        description = "Column holding the region identifiers."
+      ),
+      required_to_draw = TRUE
     ),
-    value = prop_string(
-      NULL,
-      nullable = TRUE,
-      description = "Column holding the value to shade by."
+    value = column_property(
+      prop_string(
+        NULL,
+        nullable = TRUE,
+        description = "Column holding the value to shade by."
+      ),
+      required_to_draw = TRUE
     ),
-    tooltip = prop_string(
+    tooltip = column_property(prop_string(
       NULL,
       nullable = TRUE,
       description = "Column holding per-region tooltip text."
-    ),
+    )),
     # -- semantics ---------------------------------------------------------
     resolution = prop_string(
       "country",

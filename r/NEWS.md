@@ -4,6 +4,10 @@
 
 * **One end of `xlim`, `ylim`, and `zlim` may be `NA` and follows the data:** `ylim = c(0, NA)` starts the axis at 0. The document of a config holds `[0, null]`. A stated end beyond the data stops with an error that names both. `value_limits` of a heatmap and a spectrogram takes two numbers.
 
+* **A column name that is not in the data stops with an error that names its argument** in every config: `size`, `group`, or `color` of a `ScatterConfig` stopped with "`xlim` must be finite", and `group` of a `BarConfig` and a `LineConfig` was called `x`. A `TimeSeriesConfig` without `x` stops as well.
+
+* **The schemas of the charts mark the members that name a column:** `x-rtemis.data_bound` is `"column_names"`, and `x-rtemis.required_to_draw` is `true` where the chart is drawn only with a column there.
+
 * **`square = TRUE` takes categories as `x` of `draw_line()`.**
 
 * **An argument of a fit outside its bounds stops with an error that names it:** `degree` below 1, `span` of 0 or less, or `k` below 3, which `mgcv` raised to 3 with a warning.

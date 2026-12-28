@@ -54,16 +54,19 @@ DensityConfig <- new_class(
     list(
       type = prop_chart_type("density"),
       # -- data binding ------------------------------------------------------
-      x = prop_array(
-        prop_string(),
-        nullable = TRUE,
-        description = "Columns to estimate the density of."
+      x = column_property(
+        prop_array(
+          prop_string(),
+          nullable = TRUE,
+          description = "Columns to estimate the density of."
+        ),
+        required_to_draw = TRUE
       ),
-      group = prop_string(
+      group = column_property(prop_string(
         NULL,
         nullable = TRUE,
         description = "Column to split the estimate by, one curve per level."
-      ),
+      )),
       mode = prop_string(
         "overlap",
         enum = c("overlap", "ridge"),

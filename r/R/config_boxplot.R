@@ -62,21 +62,24 @@ BoxplotConfig <- new_class(
     list(
       type = prop_chart_type("boxplot"),
       # -- data binding ------------------------------------------------------
-      x = prop_array(
-        prop_string(),
-        nullable = TRUE,
-        description = "Columns to summarize, one box each."
+      x = column_property(
+        prop_array(
+          prop_string(),
+          nullable = TRUE,
+          description = "Columns to summarize, one box each."
+        ),
+        required_to_draw = TRUE
       ),
-      group = prop_string(
+      group = column_property(prop_string(
         NULL,
         nullable = TRUE,
         description = "Column that splits each box into one per level."
-      ),
-      observation = prop_string(
+      )),
+      observation = column_property(prop_string(
         NULL,
         nullable = TRUE,
         description = "Column identifying observations in point tooltips."
-      ),
+      )),
       order = prop_string(
         "input",
         enum = c("input", "mean", "median"),

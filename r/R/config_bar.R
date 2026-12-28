@@ -74,24 +74,27 @@ BarConfig <- new_class(
     list(
       type = prop_chart_type("bar"),
       # -- data binding ------------------------------------------------------
-      x = prop_string(
-        NULL,
-        nullable = TRUE,
-        description = "Column holding the categories."
+      x = column_property(
+        prop_string(
+          NULL,
+          nullable = TRUE,
+          description = "Column holding the categories."
+        ),
+        required_to_draw = TRUE
       ),
-      y = prop_array(
+      y = column_property(prop_array(
         prop_string(),
         nullable = TRUE,
         description = "Columns holding the values, one series each."
-      ),
-      group = prop_string(
+      )),
+      group = column_property(prop_string(
         NULL,
         nullable = TRUE,
         description = paste(
           "Column whose values split each value column into one series per",
           "group, over the distinct categories."
         )
-      ),
+      )),
       aggregate = prop_string(
         "none",
         enum = c("none", "sum", "mean", "median"),
@@ -347,10 +350,7 @@ method(compile, BarConfig) <- function(config, data = NULL, theme = NULL, ...) {
       class = c("rtemis_null_input", "rtemis_input_error")
     )
   }
-  columns <- unique(c(config@x, config@y, config@group))
-  for (name in columns) {
-    config_column(data, name, if (name %in% config@y) "y" else "x")
-  }
+  columns <- bound_columns(config, data, c("x", "y", "group"))
   report_infinite(data, config@y)
   data <- measure_columns(data, config@y)
   report_left_out(list(

@@ -42,16 +42,19 @@ RadarConfig <- new_class(
     list(
       type = prop_chart_type("radar"),
       # -- data binding ------------------------------------------------------
-      indicators = prop_array(
-        prop_string(),
-        nullable = TRUE,
-        description = "Numeric columns, one axis each, clockwise from the top."
+      indicators = column_property(
+        prop_array(
+          prop_string(),
+          nullable = TRUE,
+          description = "Numeric columns, one axis each, clockwise from the top."
+        ),
+        required_to_draw = TRUE
       ),
-      group = prop_string(
+      group = column_property(prop_string(
         NULL,
         nullable = TRUE,
         description = "Column whose values name the series. Unset draws one series of every row."
-      ),
+      )),
       # -- semantics ---------------------------------------------------------
       aggregate = prop_string(
         "none",
@@ -217,15 +220,21 @@ FunnelConfig <- new_class(
     list(
       type = prop_chart_type("funnel"),
       # -- data binding ------------------------------------------------------
-      values = prop_string(
-        NULL,
-        nullable = TRUE,
-        description = "Column holding the stage values."
+      values = column_property(
+        prop_string(
+          NULL,
+          nullable = TRUE,
+          description = "Column holding the stage values."
+        ),
+        required_to_draw = TRUE
       ),
-      labels = prop_string(
-        NULL,
-        nullable = TRUE,
-        description = "Column holding the stage labels."
+      labels = column_property(
+        prop_string(
+          NULL,
+          nullable = TRUE,
+          description = "Column holding the stage labels."
+        ),
+        required_to_draw = TRUE
       ),
       # -- semantics ---------------------------------------------------------
       sort = prop_string(

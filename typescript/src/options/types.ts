@@ -33,8 +33,22 @@ export interface OptionFragment {
   readonly description?: string;
 }
 
+/** What a host checks of an option before it draws the chart of a table. */
+export interface ColumnMarks {
+  /** The value is the name of a column of the table, or an array of names. */
+  readonly data_bound: "column_names";
+  /**
+   * The chart is drawn only with a column here, and a config without one is
+   * valid. A host adds the defaults of the config first, then looks for a value,
+   * then for its names in the table.
+   */
+  readonly required_to_draw?: true;
+}
+
 /** One option: a member of a chart's config, or a token of a theme. */
 export interface ChartOption extends OptionFragment {
+  /** Unset for an option that names no column. */
+  readonly "x-rtemis"?: ColumnMarks;
   /** The value of a member that is left out; `null` leaves it unset. */
   readonly default: unknown;
 }

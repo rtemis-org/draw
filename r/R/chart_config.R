@@ -310,6 +310,35 @@ read_dat <- function(path) {
 } # /rtemis.draw::read_dat
 
 
+# %% column_property ----
+#' Property that names a column of the data
+#'
+#' Marks the declaration of a member whose value is the name of a column, or an
+#' array of names. The published schema and the options of `@rtemis/draw` hold
+#' the marks under `x-rtemis`, where a host reads which members to compare with
+#' the names of a table before it draws.
+#'
+#' @param property S7 property: The declaration, a string or an array of strings.
+#' @param required_to_draw Logical: Whether the chart is drawn only with a
+#'   column here. A document without one is valid.
+#'
+#' @return `property` with its marks.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+column_property <- function(property, required_to_draw = FALSE) {
+  prop_extend(
+    property,
+    "rtemis.draw",
+    c(
+      list(data_bound = "column_names"),
+      if (required_to_draw) list(required_to_draw = TRUE)
+    )
+  )
+} # /rtemis.draw::column_property
+
+
 # %% config_column ----
 #' Pull one named column out of a config's data
 #'
@@ -349,6 +378,31 @@ config_column <- function(data, column, argument) {
   }
   vector_columns(list(as_doubles(data[[column]])))[[1L]]
 } # /rtemis.draw::config_column
+
+
+# %% bound_columns ----
+#' The columns that members of a config name
+#'
+#' Stops at a name that is not in the data, with the member that holds it.
+#'
+#' @inheritParams config_column
+#' @param config [ChartConfig]: The chart configuration.
+#' @param roles Character: Names of the members, each unset or holding one or
+#'   more column names.
+#'
+#' @return Character: The distinct names, in the order of `roles`.
+#'
+#' @author EDG
+#' @keywords internal
+#' @noRd
+bound_columns <- function(config, data, roles) {
+  for (role in roles) {
+    for (name in prop(config, role)) {
+      config_column(data, name, role)
+    }
+  }
+  as.character(unique(unlist(lapply(roles, prop, object = config))))
+} # /rtemis.draw::bound_columns
 
 
 # %% config_margins ----

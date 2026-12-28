@@ -71,8 +71,8 @@ schema_members <- function(cls, names, defs = chart_schema_defs()) {
 # %% chart_schema_defs ----
 #' Start the emission of one schema document
 #'
-#' A `Theme` is referred to by the URL of the published theme record, and a
-#' constant is annotated by `annotate_constant()`.
+#' A `Theme` is referred to by the URL of the published theme record, and
+#' `annotate_member()` marks the constants and the columns.
 #'
 #' @return Environment: The document's collector.
 #'
@@ -82,33 +82,41 @@ schema_members <- function(cls, names, defs = chart_schema_defs()) {
 chart_schema_defs <- function() {
   new_JSONSchema_defs(
     refs = c(`rtemis.draw::Theme` = paste0(THEME_SCHEMA_BASE, "record.json")),
-    annotate = annotate_constant
+    annotate = annotate_member
   )
 } # /rtemis.draw::chart_schema_defs
 
 
-# %% annotate_constant ----
-#' Mark a constant member as one the author does not supply
+# %% annotate_member ----
+#' Mark the constants and the columns of a class
 #'
 #' A consumer that builds a form from the published contract reads
-#' `role = "constant"` to leave the field out.
+#' `role = "constant"` to leave the field out, and the marks of
+#' `column_property()` to offer the columns of a table.
 #'
 #' @param fragment Named list: JSON Schema fragment.
 #' @param declaration Named list: The declaration, as
 #'   [rtemis.core::prop_declaration()] returns it.
 #' @param site Named list: Where the fragment stands.
 #'
-#' @return `fragment`, annotated when it is a member with a `const`.
+#' @return `fragment`, annotated when it is a member with a `const` or a column.
 #'
 #' @author EDG
 #' @keywords internal
 #' @noRd
-annotate_constant <- function(fragment, declaration, site) {
-  if (identical(site[["kind"]], "member") && !is.null(fragment[["const"]])) {
+annotate_member <- function(fragment, declaration, site) {
+  if (!identical(site[["kind"]], "member")) {
+    return(fragment)
+  }
+  if (!is.null(fragment[["const"]])) {
     fragment[["x-rtemis"]] <- list(type = fragment[["type"]], role = "constant")
   }
+  marks <- declaration[["extensions"]][["rtemis.draw"]]
+  if (!is.null(marks)) {
+    fragment[["x-rtemis"]] <- c(fragment[["x-rtemis"]], marks)
+  }
   fragment
-} # /rtemis.draw::annotate_constant
+} # /rtemis.draw::annotate_member
 
 
 # %% origin_property ----

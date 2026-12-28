@@ -54,27 +54,36 @@ GanttConfig <- new_class(
     list(
       type = prop_chart_type("gantt"),
       # -- data binding: columns of the bound task table ----------------------
-      label = prop_string("label", description = "Column naming each task."),
-      start = prop_string(
-        "start",
-        description = "Column holding each task's start."
+      label = column_property(
+        prop_string("label", description = "Column naming each task."),
+        required_to_draw = TRUE
       ),
-      end = prop_string("end", description = "Column holding each task's end."),
-      group = prop_string(
+      start = column_property(
+        prop_string(
+          "start",
+          description = "Column holding each task's start."
+        ),
+        required_to_draw = TRUE
+      ),
+      end = column_property(
+        prop_string("end", description = "Column holding each task's end."),
+        required_to_draw = TRUE
+      ),
+      group = column_property(prop_string(
         NULL,
         nullable = TRUE,
         description = "Column to color bars by."
-      ),
-      tooltip = prop_string(
+      )),
+      tooltip = column_property(prop_string(
         NULL,
         nullable = TRUE,
         description = "Column holding per-bar tooltip text."
-      ),
-      border = prop_string(
+      )),
+      border = column_property(prop_string(
         NULL,
         nullable = TRUE,
         description = "Column of true and false values; a true value outlines the bar."
-      ),
+      )),
       # -- semantics ---------------------------------------------------------
       axis_type = prop_string(
         "value",

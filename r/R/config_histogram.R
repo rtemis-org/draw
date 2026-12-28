@@ -67,16 +67,19 @@ HistogramConfig <- new_class(
     list(
       type = prop_chart_type("histogram"),
       # -- data binding ------------------------------------------------------
-      x = prop_array(
-        prop_string(),
-        nullable = TRUE,
-        description = "Columns to bin."
+      x = column_property(
+        prop_array(
+          prop_string(),
+          nullable = TRUE,
+          description = "Columns to bin."
+        ),
+        required_to_draw = TRUE
       ),
-      group = prop_string(
+      group = column_property(prop_string(
         NULL,
         nullable = TRUE,
         description = "Column to split the bins by, one series per level."
-      ),
+      )),
       # -- semantics ---------------------------------------------------------
       breaks = prop_string(
         NULL,

@@ -69,19 +69,25 @@ CalibrationConfig <- new_class(
     caption_properties(),
     list(
       type = prop_chart_type("calibration"),
-      observed = prop_string(
-        "observed",
-        description = "Column containing binary outcomes, zero or one."
+      observed = column_property(
+        prop_string(
+          "observed",
+          description = "Column containing binary outcomes, zero or one."
+        ),
+        required_to_draw = TRUE
       ),
-      probability = prop_string(
-        "probability",
-        description = "Column containing predicted probabilities."
+      probability = column_property(
+        prop_string(
+          "probability",
+          description = "Column containing predicted probabilities."
+        ),
+        required_to_draw = TRUE
       ),
-      group = prop_string(
+      group = column_property(prop_string(
         NULL,
         nullable = TRUE,
         description = "Column identifying samples or models."
-      ),
+      )),
       n_bins = prop_integer(
         10L,
         min = 1L,

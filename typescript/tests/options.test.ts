@@ -82,7 +82,11 @@ describe("the options of the charts", () => {
   });
 
   it("find a value outside an option", () => {
-    const { aggregate, bar_width, y } = CHART_OPTIONS.bar;
+    const { aggregate, bar_width, x, y } = CHART_OPTIONS.bar;
+    expect(x["x-rtemis"]).toEqual({ data_bound: "column_names", required_to_draw: true });
+    expect(y["x-rtemis"]).toEqual({ data_bound: "column_names" });
+    expect(y.items).not.toHaveProperty("x-rtemis");
+    expect(aggregate).not.toHaveProperty("x-rtemis");
     expect(broken(aggregate, "mode")).toEqual(["enum"]);
     expect(broken(bar_width, 0)).toEqual(["exclusiveMinimum"]);
     expect(broken(y, [])).toEqual(["minItems"]);

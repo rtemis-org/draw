@@ -144,7 +144,7 @@ test_that("map_from_data_frame errors on missing columns", {
   df <- data.frame(iso = "USA", gdp = 1)
   expect_error(
     map_from_data_frame(df, "iso", "nope", "country"),
-    "not found"
+    "`value` names column 'nope'"
   )
 })
 

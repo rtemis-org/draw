@@ -45,7 +45,7 @@ to_json <- function(x) {
   ))
 }
 
-# `x-rtemis` holds the R type of a property.
+# `x-rtemis` holds the R type of a property and the marks of a column.
 without_r_type <- function(fragment) {
   if (!is.list(fragment)) {
     return(fragment)
@@ -100,6 +100,10 @@ for (type in names(charts)) {
       setdiff(names(members), NOT_OPTIONS),
       function(name) {
         fragment <- without_r_type(fragments[[name]])
+        # `NULL` where the member names no column.
+        fragment[["x-rtemis"]] <- prop_declaration(cls@properties[[name]])[[
+          "extensions"
+        ]][["rtemis.draw"]]
         paste0(
           "    ",
           name,

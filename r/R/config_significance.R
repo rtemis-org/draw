@@ -93,24 +93,30 @@ SignificanceConfig <- new_class(
         enum = c("volcano", "manhattan"),
         description = "Scatter or categorical bar view."
       ),
-      estimate = prop_string(
-        "estimate",
-        description = "Column containing coefficients or other signed effects."
+      estimate = column_property(
+        prop_string(
+          "estimate",
+          description = "Column containing coefficients or other signed effects."
+        ),
+        required_to_draw = TRUE
       ),
-      p_value = prop_string(
-        "p_value",
-        description = "Column containing unadjusted p-values."
+      p_value = column_property(
+        prop_string(
+          "p_value",
+          description = "Column containing unadjusted p-values."
+        ),
+        required_to_draw = TRUE
       ),
-      label = prop_string(
+      label = column_property(prop_string(
         NULL,
         nullable = TRUE,
         description = "Outcome-label column. Unset generates row labels."
-      ),
-      group = prop_string(
+      )),
+      group = column_property(prop_string(
         NULL,
         nullable = TRUE,
         description = "Optional display-group column, independent of significance."
-      ),
+      )),
       palette = prop_array(
         prop_string(),
         nullable = TRUE,

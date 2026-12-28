@@ -52,17 +52,26 @@ SankeyConfig <- new_class(
     # Defaulted rather than nullable: every Sankey has these three roles, so a
     # config always states which column fills each, and a complete document
     # never leaves them unresolved.
-    source = prop_string(
-      "source",
-      description = "Column naming each link's source node."
+    source = column_property(
+      prop_string(
+        "source",
+        description = "Column naming each link's source node."
+      ),
+      required_to_draw = TRUE
     ),
-    target = prop_string(
-      "target",
-      description = "Column naming each link's target node."
+    target = column_property(
+      prop_string(
+        "target",
+        description = "Column naming each link's target node."
+      ),
+      required_to_draw = TRUE
     ),
-    value = prop_string(
-      "value",
-      description = "Column holding each link's magnitude."
+    value = column_property(
+      prop_string(
+        "value",
+        description = "Column holding each link's magnitude."
+      ),
+      required_to_draw = TRUE
     ),
     # -- semantics ---------------------------------------------------------
     orientation = prop_string(
