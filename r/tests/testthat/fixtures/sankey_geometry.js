@@ -15,7 +15,8 @@ for (const theme of [input.light, input.dark]) {
       const boxes=[];
       for(let i=0;i<data.count();i++) {
         const text=data.getItemGraphicEl(i).getTextContent();
-        assert.equal(text.style.text, data.getName(i));
+        // The layout breaks a label between words, and never within one.
+        assert.equal(text.style.text.replaceAll('\n', ' '), data.getName(i));
       }
       for (const text of chart.getZr().storage.getDisplayList(true).filter(el => el.type === 'tspan')) {
         const rect=text.getBoundingRect().clone();rect.applyTransform(text.getComputedTransform());

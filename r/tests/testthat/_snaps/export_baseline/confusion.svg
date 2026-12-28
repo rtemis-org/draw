@@ -2,17 +2,17 @@
 <rect width="640" height="420" x="0" y="0" fill="#ffffff"></rect>
 <text dominant-baseline="central" text-anchor="middle" style="font-size:14px;font-family:system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;" y="-7" transform="matrix(0,-1,1,0,125.6,196)" fill="#474747">Reference</text>
 <text dominant-baseline="central" text-anchor="middle" style="font-size:14px;font-family:system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;" y="-7" transform="translate(298.44 38)" fill="#474747">Predicted</text>
-<path d="M-30.8 -8l30.8 0l0 16l-30.8 0Z" transform="translate(165.1067 134)" fill="none" pointer-events="visible" class="zr-cls-0"></path>
+<path d="M-15.7 -8l15.7 0l0 16l-15.7 0Z" transform="translate(165.1067 134)" fill="none" pointer-events="visible" class="zr-cls-0"></path>
 <text dominant-baseline="central" text-anchor="end" style="font-size:14px;font-family:system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;" transform="translate(165.1067 134)" fill="#474747">no</text>
-<path d="M-30.8 -8l30.8 0l0 16l-30.8 0Z" transform="translate(165.1067 258)" fill="none" pointer-events="visible" class="zr-cls-0"></path>
+<path d="M-21.8 -8l21.8 0l0 16l-21.8 0Z" transform="translate(165.1067 258)" fill="none" pointer-events="visible" class="zr-cls-0"></path>
 <text dominant-baseline="central" text-anchor="end" style="font-size:14px;font-family:system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;" transform="translate(165.1067 258)" fill="#474747">yes</text>
 <path d="M-28.1 -8l28.1 0l0 16l-28.1 0Z" transform="translate(165.1067 348)" fill="none" pointer-events="visible" class="zr-cls-0"></path>
 <text dominant-baseline="central" text-anchor="end" style="font-size:14px;font-family:system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;" transform="translate(165.1067 348)" fill="#474747">PPV</text>
 <path d="M-28.8 -8l28.8 0l0 16l-28.8 0Z" transform="translate(165.1067 388)" fill="none" pointer-events="visible" class="zr-cls-0"></path>
 <text dominant-baseline="central" text-anchor="end" style="font-size:14px;font-family:system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;" transform="translate(165.1067 388)" fill="#474747">NPV</text>
-<path d="M-60 -16l120 0l0 16l-120 0Z" transform="translate(236.44 62.6667)" fill="none" pointer-events="visible" class="zr-cls-0"></path>
+<path d="M-7.8 -16l15.7 0l0 16l-15.7 0Z" transform="translate(236.44 62.6667)" fill="none" pointer-events="visible" class="zr-cls-0"></path>
 <text dominant-baseline="central" text-anchor="middle" style="font-size:14px;font-family:system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;" y="-8" transform="translate(236.44 62.6667)" fill="#474747">no</text>
-<path d="M-60 -16l120 0l0 16l-120 0Z" transform="translate(360.44 62.6667)" fill="none" pointer-events="visible" class="zr-cls-0"></path>
+<path d="M-10.9 -16l21.8 0l0 16l-21.8 0Z" transform="translate(360.44 62.6667)" fill="none" pointer-events="visible" class="zr-cls-0"></path>
 <text dominant-baseline="central" text-anchor="middle" style="font-size:14px;font-family:system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;" y="-8" transform="translate(360.44 62.6667)" fill="#474747">yes</text>
 <path d="M-18 -16l36 0l0 16l-36 0Z" transform="translate(456.43 62.6667)" fill="none" pointer-events="visible" class="zr-cls-0"></path>
 <text dominant-baseline="central" text-anchor="middle" style="font-size:14px;font-family:system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;" y="-8" transform="translate(456.43 62.6667)" fill="#474747">Sens.</text>
