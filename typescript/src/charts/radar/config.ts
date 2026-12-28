@@ -1,3 +1,5 @@
+import { RADAR_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import { tooltipValue } from "../../shared/format.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import {
@@ -36,23 +38,7 @@ export interface RadarChartConfig extends LegendMembers {
 }
 
 /** Every member of {@link RadarChartConfig}, checked against `chart/radar/v1`. */
-export const RADAR_CHART_CONFIG_MEMBERS = Object.freeze([
-  "type",
-  "title",
-  "indicators",
-  "group",
-  "aggregate",
-  "area_opacity",
-  "line_width",
-  "palette",
-  "legend_position",
-  "legend_placement",
-  "legend_title",
-] as const satisfies readonly (keyof RadarChartConfig)[]);
-
-type Missing = Exclude<keyof RadarChartConfig, (typeof RADAR_CHART_CONFIG_MEMBERS)[number]>;
-const _everyMember: Missing extends never ? true : never = true;
-void _everyMember;
+export const RADAR_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(RADAR_DEFAULTS);
 
 /** Theme values the builder needs. */
 export interface RadarAppearance {
@@ -107,7 +93,7 @@ export function radarSeries(data: TabularData, config: RadarChartConfig): RadarS
     const name = groups ? groups[i] : RADAR_ALL_ROWS;
     if (typeof name === "string") rowsOf.get(name)?.push(i);
   }
-  const aggregate = config.aggregate ?? "none";
+  const aggregate = config.aggregate ?? RADAR_DEFAULTS.aggregate;
   return names.map((name) => {
     const rows = rowsOf.get(name) as number[];
     if (aggregate === "none" && rows.length > 1) {
@@ -161,7 +147,7 @@ export function buildRadarOption(
     return { name, max: max > 0 ? max : 1, ...(min < 0 ? { min } : { min: 0 }) };
   });
   return {
-    ...(config.title ? { title: { text: config.title, left: "center" } } : {}),
+    ...(config.title ? { title: { text: config.title } } : {}),
     tooltip: { trigger: "item", valueFormatter: tooltipValue },
     ...(series.length > 1 ? { legend: { data: series.map((s) => s.name) } } : {}),
     // A legend or title above the chart lowers and narrows the radar so the
@@ -183,8 +169,11 @@ export function buildRadarOption(
           return {
             name: s.name,
             value: [...s.values],
-            areaStyle: { opacity: config.area_opacity ?? 0.12 },
-            lineStyle: { ...(c ? { color: c } : {}), width: config.line_width ?? 2 },
+            areaStyle: { opacity: config.area_opacity ?? RADAR_DEFAULTS.area_opacity },
+            lineStyle: {
+              ...(c ? { color: c } : {}),
+              width: config.line_width ?? RADAR_DEFAULTS.line_width,
+            },
             ...(c ? { itemStyle: { color: c } } : {}),
           };
         }),

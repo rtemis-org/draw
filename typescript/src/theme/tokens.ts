@@ -4,6 +4,11 @@
  * The token document is generated from rtemis.draw's `Theme` class.
  */
 
+import { DARK_THEME_DEFAULTS, LIGHT_THEME_DEFAULTS } from "../options/defaults.ts";
+import { membersOf } from "../options/members.ts";
+import { CAPTION_MARGIN } from "../shared/caption.ts";
+import { HEADER_TOP } from "../shared/layout.ts";
+
 /** Light or dark: which set of neutral control colors the projection uses. */
 export type ColorScheme = "light" | "dark";
 
@@ -32,53 +37,12 @@ export interface A3ThemeTokens {
 }
 
 /** The members of {@link A3ThemeTokens}, as rtemis.draw's `A3Theme` declares them. */
-export const A3_THEME_MEMBERS = Object.freeze([
-  "region_palette",
-  "site_palette",
-  "ptm_palette",
-  "processing_palette",
-  "residue_fill_color",
-  "residue_stroke_color",
-  "label_color",
-  "position_label_color",
-  "variant_color",
-  "disease_variant_color",
-] as const satisfies readonly (keyof A3ThemeTokens)[]);
-
-const A3_PALETTES = Object.freeze({
-  region_palette: Object.freeze(["#0F766E", "#2563EB", "#D97706", "#7C3AED", "#DC2626", "#0891B2"]),
-  site_palette: Object.freeze(["#0EA5E9", "#14B8A6", "#E11D48", "#A855F7", "#F97316", "#16A34A"]),
-  ptm_palette: Object.freeze(["#0284C7", "#F59E0B", "#10B981", "#8B5CF6", "#EF4444", "#14B8A6"]),
-  processing_palette: Object.freeze([
-    "#D97706",
-    "#DC2626",
-    "#0EA5E9",
-    "#9333EA",
-    "#16A34A",
-    "#DB2777",
-  ]),
-});
+export const A3_THEME_MEMBERS = /* @__PURE__ */ membersOf(LIGHT_THEME_DEFAULTS.a3);
 
 /** The A3 tokens of rtemis.draw's light and dark themes. */
 export const A3_THEME_TOKENS: Readonly<Record<ColorScheme, A3ThemeTokens>> = Object.freeze({
-  light: Object.freeze({
-    ...A3_PALETTES,
-    residue_fill_color: "#efefef",
-    residue_stroke_color: "#44403C",
-    label_color: "#1C1917",
-    position_label_color: "#78716C",
-    variant_color: "#FA6E1E",
-    disease_variant_color: "#E266AE",
-  }),
-  dark: Object.freeze({
-    ...A3_PALETTES,
-    residue_fill_color: "#181818",
-    residue_stroke_color: "#a1a1aa",
-    label_color: "#fafafa",
-    position_label_color: "#a1a1aa",
-    variant_color: "#fb923c",
-    disease_variant_color: "#f472b6",
-  }),
+  light: LIGHT_THEME_DEFAULTS.a3,
+  dark: DARK_THEME_DEFAULTS.a3,
 });
 
 /**
@@ -93,6 +57,12 @@ export function a3ThemeTokens(
   return Object.freeze({ ...defaults, ...present(a3 ?? {}) } as A3ThemeTokens);
 }
 
+/** The edge of the chart that its title stands at, or the middle. */
+export type TitlePosition = "left" | "center" | "right";
+
+/** What `title_position` refers to: the plotting area, or everything that the chart draws. */
+export type TitleAlignTo = "plot_area" | "chart";
+
 /** A theme's tokens. Unset text sizes follow `base_font_size`; unset text colors follow `fg_color`. */
 export interface ThemeTokens {
   readonly scheme: ColorScheme;
@@ -106,11 +76,39 @@ export interface ThemeTokens {
   readonly legend_font_size?: number | null;
   readonly tooltip_font_size?: number | null;
   /** Text size of color scale labels; unset is `base_font_size`. */
-  readonly color_scale_font_size?: number | null;
+  readonly colorbar_font_size?: number | null;
   /** Weight of every text; unset is ECharts' default, normal (400). */
   readonly font_weight?: FontWeight | null;
   /** Weight of titles; unset is ECharts' default, bold (700). */
   readonly title_font_weight?: FontWeight | null;
+  /**
+   * Where the title of a chart stands at its top: at the `left` edge, in the
+   * `center`, or at the `right` edge of what `title_align_to` names. A title over
+   * a map, a network, a diagram, or a 3D scatter stands at the edge or in the
+   * center of the surface. Unset is `left`.
+   */
+  readonly title_position?: TitlePosition | null;
+  /**
+   * What the title aligns with: the `plot_area`, which the axes bound, such as the
+   * cells of a heatmap; or the `chart`, whose left edge is usually the name of the
+   * y axis, whose right edge is that of a legend beside the plot, and whose center
+   * is that of the surface. A chart without axes takes `chart`. Unset is
+   * `plot_area`.
+   */
+  readonly title_align_to?: TitleAlignTo | null;
+  /**
+   * The place of the title anywhere on the chart, from the left and from the
+   * bottom, each from 0 to 1: `[0, 0]` is the bottom left corner and `[1, 1]` the
+   * top right. The
+   * plot takes the room of the title. `title_position` then aligns the lines of a
+   * title alone. Unset places the title by `title_position`.
+   */
+  readonly title_coordinates?: readonly [number, number] | null;
+  /**
+   * The place of the legend, or of the color scale or the keys that stand for
+   * it, as `title_coordinates`. Unset places it by the members of the chart.
+   */
+  readonly legend_coordinates?: readonly [number, number] | null;
   /** Categorical palette. */
   readonly palette: readonly string[];
   readonly bg_color: string;
@@ -146,7 +144,7 @@ export interface ThemeTokens {
   /** Where every axis name sits; unset leaves it to the chart and ECharts. */
   readonly axis_name_location?: AxisNameLocation | null;
   /** Whether axis lines show; unset is ECharts' default for each axis type. */
-  readonly axis_line_show?: boolean | null;
+  readonly show_axis_lines?: boolean | null;
   /**
    * Gap between legend items, in em of the legend font size; unset is
    * ECharts' default, 10 pixels.
@@ -157,83 +155,31 @@ export interface ThemeTokens {
 }
 
 /** rtemis' categorical palette. */
-export const RTEMIS_PALETTE: readonly string[] = Object.freeze([
-  "#6CA3A0",
-  "#F08904",
-  "#BE2E5F",
-  "#B3CFE8",
-  "#0F6A66",
-  "#FDB808",
-  "#EA384A",
-  "#466D96",
-  "#526551",
-  "#F384FF",
-  "#7D0830",
-  "#375D86",
-  "#B1A7B3",
-  "#7364F2",
-  "#895140",
-  "#C5A267",
-]);
+export const RTEMIS_PALETTE: readonly string[] = LIGHT_THEME_DEFAULTS.palette;
 
 /** Sign colors of equal perceived lightness: blue, gray, orange. */
 export const SIGN_COLORS = Object.freeze({
-  negative: "#2D83D3",
-  neutral: "#808080",
-  positive: "#C55E28",
+  negative: LIGHT_THEME_DEFAULTS.negative_color,
+  neutral: LIGHT_THEME_DEFAULTS.neutral_color,
+  positive: LIGHT_THEME_DEFAULTS.positive_color,
 });
-
-/**
- * The axis spacing of rtemis.draw's light and dark themes: tick labels 2/3 em
- * from the plot (8 pixels at the 12-pixel base), axis names 0.625 em clear of
- * the tick labels, and names centered on their axis.
- */
-const THEME_SPACING = Object.freeze({
-  axis_label_gap: 2 / 3,
-  axis_name_gap: 0.625,
-  axis_name_location: "middle",
-} as const);
 
 /** The light theme's tokens, as rtemis.draw's `theme_light()` sets them. */
 export function lightThemeTokens(overrides: Partial<ThemeTokens> = {}): ThemeTokens {
-  return Object.freeze({
-    scheme: "light",
-    base_font_size: 12,
-    palette: RTEMIS_PALETTE,
-    ...THEME_SPACING,
-    bg_color: "#ffffff",
-    fg_color: "rgba(0, 0, 0, 0.7)",
-    // The lightest gray with a contrast of 4.5 to 1 against white, in steps of 0.01.
-    subtitle_color: "rgba(0, 0, 0, 0.54)",
-    negative_color: SIGN_COLORS.negative,
-    neutral_color: SIGN_COLORS.neutral,
-    positive_color: SIGN_COLORS.positive,
-    a3: A3_THEME_TOKENS.light,
-    ...overrides,
-  });
+  return themeTokens(LIGHT_THEME_DEFAULTS, overrides);
 }
 
 /** The dark theme's tokens, as rtemis.draw's `theme_dark()` sets them. */
 export function darkThemeTokens(overrides: Partial<ThemeTokens> = {}): ThemeTokens {
-  return Object.freeze({
-    scheme: "dark",
-    base_font_size: 12,
-    palette: RTEMIS_PALETTE,
-    ...THEME_SPACING,
-    bg_color: "#181818",
-    fg_color: "rgba(255, 255, 255, 0.7)",
-    title_color: "rgba(255, 255, 255, 0.9)",
-    subtitle_color: "rgba(255, 255, 255, 0.5)",
-    axis_color: "rgba(255, 255, 255, 0.3)",
-    grid_color: "rgba(255, 255, 255, 0.1)",
-    tooltip_bg: "rgba(20, 20, 20, 0.9)",
-    tooltip_border_color: "rgba(255, 255, 255, 0.1)",
-    negative_color: SIGN_COLORS.negative,
-    neutral_color: SIGN_COLORS.neutral,
-    positive_color: SIGN_COLORS.positive,
-    a3: A3_THEME_TOKENS.dark,
-    ...overrides,
-  });
+  return themeTokens(DARK_THEME_DEFAULTS, overrides);
+}
+
+/** The tokens that a theme sets, and what the host sets in their place. */
+function themeTokens(
+  defaults: typeof LIGHT_THEME_DEFAULTS | typeof DARK_THEME_DEFAULTS,
+  overrides: Partial<ThemeTokens>,
+): ThemeTokens {
+  return Object.freeze({ ...(present(defaults) as unknown as ThemeTokens), ...overrides });
 }
 
 /** Font stack that follows a font family, and the whole stack when none is set. */
@@ -397,8 +343,8 @@ export function themeOption(tokens: ThemeTokens): Json {
   const axisLineStyle = tokens.axis_color ? { lineStyle: { color: tokens.axis_color } } : {};
   const axisLine =
     Object.keys(axisLineStyle).length > 0 ||
-    (tokens.axis_line_show !== undefined && tokens.axis_line_show !== null)
-      ? present({ show: tokens.axis_line_show, ...axisLineStyle })
+    (tokens.show_axis_lines !== undefined && tokens.show_axis_lines !== null)
+      ? present({ show: tokens.show_axis_lines, ...axisLineStyle })
       : undefined;
   const axisTick = { show: false };
   const gridLine = present({
@@ -438,6 +384,14 @@ export function themeOption(tokens: ThemeTokens): Json {
     backgroundColor: tokens.bg_color,
     textStyle,
     title: {
+      left: tokens.title_position ?? "left",
+      top: HEADER_TOP,
+      // `fitTitle()` reads it.
+      rtemisAlignTo: tokens.title_align_to ?? "plot_area",
+      // `titlePlace()` reads it.
+      ...present({ rtemisPlace: tokens.title_coordinates }),
+      // The text is as far from the edge as that of a caption.
+      padding: [5, CAPTION_MARGIN],
       textStyle: withText(
         present({
           color: tokens.title_color,
@@ -448,6 +402,8 @@ export function themeOption(tokens: ThemeTokens): Json {
       subtextStyle: withText(present({ color: tokens.subtitle_color, fontSize: sizes.subtitle })),
     },
     legend: present({
+      // `legendPlace()` reads it.
+      rtemisPlace: tokens.legend_coordinates,
       itemGap: em(tokens.legend_item_gap, sizes.legend),
       textStyle: withText({ color: tokens.legend_color ?? fg, fontSize: sizes.legend }),
     }),
@@ -462,7 +418,7 @@ export function themeOption(tokens: ThemeTokens): Json {
       textStyle: withText({ color: tokens.tooltip_color ?? fg, fontSize: sizes.tooltip }),
     }),
     visualMap: {
-      textStyle: present({ ...textStyle, fontSize: tokens.color_scale_font_size ?? sizes.base }),
+      textStyle: present({ ...textStyle, fontSize: tokens.colorbar_font_size ?? sizes.base }),
     },
     // Neutral controls leave the palette to encode data; every accent-bearing
     // slider state is set so ECharts' blue defaults cannot show.
@@ -502,41 +458,8 @@ export type ThemeDocument = ThemeTokens & {
 export type ThemeOrigin = "user" | "default" | "derived";
 
 /** The members of a theme document, as rtemis.draw's `Theme` declares them. */
-export const THEME_DOCUMENT_MEMBERS = Object.freeze([
-  "scheme",
-  "font_family",
-  "base_font_size",
-  "title_font_size",
-  "subtitle_font_size",
-  "axis_label_font_size",
-  "legend_font_size",
-  "tooltip_font_size",
-  "color_scale_font_size",
-  "font_weight",
-  "title_font_weight",
-  "palette",
-  "bg_color",
-  "fg_color",
-  "title_color",
-  "subtitle_color",
-  "legend_color",
-  "axis_color",
-  "grid_color",
-  "grid_opacity",
-  "grid_style",
-  "tooltip_bg",
-  "tooltip_border_color",
-  "tooltip_color",
-  "negative_color",
-  "neutral_color",
-  "positive_color",
-  "axis_label_gap",
-  "axis_name_gap",
-  "axis_name_location",
-  "axis_line_show",
-  "legend_item_gap",
-  "a3",
-  "echarts",
+export const THEME_DOCUMENT_MEMBERS = /* @__PURE__ */ Object.freeze([
+  ...membersOf(LIGHT_THEME_DEFAULTS),
   "origin",
   "writer",
 ] as const);
@@ -567,7 +490,7 @@ export function resolveTheme(doc: ThemeDocument): ThemeDocument {
     "axis_label_font_size",
     "legend_font_size",
     "tooltip_font_size",
-    "color_scale_font_size",
+    "colorbar_font_size",
   ]) {
     derive(name, base);
   }

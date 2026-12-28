@@ -12,13 +12,14 @@ import { fitBinTicks } from "../charts/histogram/fit.ts";
 import { CATEGORY_LABEL_ANGLE } from "../shared/category.ts";
 import type { EChartsInstance, EChartsModule, LooseOption, OptionRecord } from "./instance.ts";
 
+/** Sets which value axes label their ends. Returns whether an axis changed. */
 export function fitEndpointLabels(
   chart: EChartsInstance,
   context: { readonly option?: OptionRecord | null },
-): void {
+): boolean {
   const source = context?.option as LooseOption | null | undefined;
   // A chart stub without models, as some hosts' tests pass, has nothing to fit.
-  if (typeof chart?.getModel !== "function" || !source) return;
+  if (typeof chart?.getModel !== "function" || !source) return false;
   fitBinTicks(chart, context);
   const update: LooseOption = {};
   for (const type of ["xAxis", "yAxis"]) {
@@ -44,7 +45,9 @@ export function fitEndpointLabels(
     });
     if (changed) update[type] = axes;
   }
-  if (Object.keys(update).length) chart.setOption(update);
+  const isChanged = Object.keys(update).length > 0;
+  if (isChanged) chart.setOption(update);
+  return isChanged;
 }
 
 /** Width in pixels each interval of a horizontal date axis takes at least. */
@@ -144,22 +147,92 @@ export function fitValueTicks(
   }
 }
 
-/** Gaps in pixels between two level labels and between the lines of two turned ones. */
-const LEVEL_SPACE = 4;
+/** Gap in pixels between two level labels, and between the values of two cells. */
+export const LEVEL_SPACE = 4;
+/** Gap in pixels between the lines of two turned labels. */
 const LINE_SPACE = 2;
 /** The most labels measured on an axis whose bands are too narrow to label each one. */
 const LABEL_SAMPLE = 200;
 /** The members of `axisLabel` that place the labels; an option that sets one keeps its own. */
 const LABEL_MEMBERS = ["interval", "rotate", "customValues", "width", "overflow"];
 
+/** The labels of a category axis as drawn, in pixels. */
+export interface LabelSizes {
+  /** Width of each label, or of an even sample of them. */
+  readonly widths: readonly number[];
+  readonly widest: number;
+  /** Height of one line. */
+  readonly height: number;
+  readonly isSample: boolean;
+}
+
+/**
+ * The pixels of the axis that a label `height` pixels high takes when turned by
+ * `angle` degrees, which grow as the angle falls.
+ */
+function turnedLine(height: number, angle: number): number {
+  return (height + LINE_SPACE) / Math.sin((angle * Math.PI) / 180);
+}
+
+/**
+ * Measures the labels of the category axis of `model` in their font. With the
+ * `band` and the `angle` of turned labels, an axis whose bands are too narrow to
+ * label each category gives a sample.
+ */
+export function measureLabels(
+  echarts: EChartsModule,
+  model: EChartsInstance,
+  { band, angle }: { readonly band: number; readonly angle: number } = {
+    band: Number.POSITIVE_INFINITY,
+    angle: 90,
+  },
+): LabelSizes {
+  const { scale } = model.axis;
+  const font = model.getModel("axisLabel").getFont();
+  const formatter = model.get(["axisLabel", "formatter"]);
+  const height: number = echarts.format.getTextRect("Mg", font).height;
+  const ticks: { value: number }[] = scale.getTicks();
+  const step = band < turnedLine(height, angle) ? Math.ceil(ticks.length / LABEL_SAMPLE) : 1;
+  const widths = ticks
+    .filter((_, i) => i % step === 0)
+    .map((tick) => {
+      const name = scale.getLabel(tick);
+      const text =
+        typeof formatter === "function"
+          ? formatter(name, tick.value)
+          : (formatter?.replace("{value}", name) ?? name);
+      return echarts.format.getTextRect(text, font).width as number;
+    });
+  const widest = widths.reduce((a, b) => Math.max(a, b), 0);
+  return { widths, widest, height, isSample: step > 1 };
+}
+
+/**
+ * How the labels of a horizontal category axis stand on bands of `band` pixels,
+ * as members of `axisLabel`: level where they all fit side by side, else turned
+ * by `angle` degrees where every band holds a turned line. On narrower bands
+ * ECharts leaves out labels at even steps, turned where the widest one takes
+ * more than the room of two turned ones, so years and other short labels stay
+ * level.
+ */
+export function placeLabels(
+  { widths, widest, height, isSample }: LabelSizes,
+  band: number,
+  angle: number,
+): { interval: number | "auto"; rotate: number } {
+  const line = turnedLine(height, angle);
+  const fits = (width: number, i: number) =>
+    i === 0 || (width + (widths[i - 1] as number)) / 2 + LEVEL_SPACE <= band;
+  if (!isSample && widths.every(fits)) return { interval: 0, rotate: 0 };
+  if (band >= line) return { interval: 0, rotate: angle };
+  return { interval: "auto", rotate: widest > 2 * line ? angle : 0 };
+}
+
 /**
  * Labels every category of the horizontal axis where the plot has room for it.
- * Labels that all fit side by side are level. Others are turned by the angle
- * that the builder writes on the axis (`rtemisLabelAngle`), else by 90 degrees,
- * where every band holds the height of a turned line; on narrower bands ECharts
- * leaves out labels at even steps, turned where the widest one takes more than
- * the room of two turned ones, so years and other short labels stay level. A
- * heatmap's own builder turns its labels.
+ * `placeLabels()` turns those that do not fit by the angle that the builder
+ * writes on the axis (`rtemisLabelAngle`), else by 90 degrees. `heatmapLabels()`
+ * places the labels of a heatmap by the same functions.
  */
 export function fitCategoryLabels(
   echarts: EChartsModule,
@@ -185,27 +258,8 @@ export function fitCategoryLabels(
   place("auto", 0);
   const { axis } = model();
   const band = axis.getBandWidth();
-  const font = model().getModel("axisLabel").getFont();
-  const ticks: { value: number }[] = axis.scale.getTicks();
   const angle: number = defined.rtemisLabelAngle ?? CATEGORY_LABEL_ANGLE;
-  // The part of the axis that a turned line takes grows as its angle falls.
-  const height = echarts.format.getTextRect("Mg", font).height + LINE_SPACE;
-  const line = height / Math.sin((angle * Math.PI) / 180);
-  const step = band < line ? Math.ceil(ticks.length / LABEL_SAMPLE) : 1;
-  const widths = ticks
-    .filter((_, i) => i % step === 0)
-    .map((tick) => {
-      const name = axis.scale.getLabel(tick);
-      const { formatter } = label;
-      const text =
-        typeof formatter === "function"
-          ? formatter(name, tick.value)
-          : (formatter?.replace("{value}", name) ?? name);
-      return echarts.format.getTextRect(text, font).width;
-    });
-  const fits = (width: number, i: number) =>
-    i === 0 || (width + (widths[i - 1] as number)) / 2 + LEVEL_SPACE <= band;
-  if (step === 1 && widths.every(fits)) place(0, 0);
-  else if (band >= line) place(0, angle);
-  else place("auto", Math.max(...widths) > 2 * line ? angle : 0);
+  const sizes = measureLabels(echarts, model(), { band, angle });
+  const { interval, rotate } = placeLabels(sizes, band, angle);
+  place(interval, rotate);
 }

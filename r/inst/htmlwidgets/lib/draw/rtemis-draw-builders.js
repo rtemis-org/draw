@@ -39,7 +39,6 @@ var RtemisDraw = (() => {
     DEFAULT_PAIRS_POINT_SIZE: () => DEFAULT_PAIRS_POINT_SIZE,
     DEFAULT_POINT_SIZE: () => DEFAULT_POINT_SIZE,
     DENSITY_CHART_CONFIG_MEMBERS: () => DENSITY_CHART_CONFIG_MEMBERS,
-    DENSITY_VALUE_LABEL: () => DENSITY_VALUE_LABEL,
     DIAGRAM_GRAYS: () => DIAGRAM_GRAYS,
     DIAGRAM_SERIES: () => DIAGRAM_SERIES,
     FIT_EVENTS: () => FIT_EVENTS,
@@ -52,6 +51,7 @@ var RtemisDraw = (() => {
     KEY_GAP: () => KEY_GAP,
     LEGEND_TITLE_ID: () => LEGEND_TITLE_ID,
     LINE_CHART_CONFIG_MEMBERS: () => LINE_CHART_CONFIG_MEMBERS,
+    MAP_INSET_STYLE: () => MAP_INSET_STYLE,
     MAX_SYMBOL_SIZE: () => MAX_SYMBOL_SIZE,
     NETWORK_CHART_CONFIG_MEMBERS: () => NETWORK_CHART_CONFIG_MEMBERS,
     NEUTRAL_EDGE_COLOR: () => NEUTRAL_EDGE_COLOR,
@@ -80,6 +80,7 @@ var RtemisDraw = (() => {
     TREEMAP_CHART_CONFIG_MEMBERS: () => TREEMAP_CHART_CONFIG_MEMBERS,
     ZOOM_SLIDER_ID: () => ZOOM_SLIDER_ID,
     a3SurfaceHints: () => a3SurfaceHints,
+    anchorOf: () => anchorOf,
     appendLayers: () => appendLayers,
     applyRepelLabels: () => applyRepelLabels,
     aspectHints: () => aspectHints,
@@ -123,11 +124,13 @@ var RtemisDraw = (() => {
     choroplethColor: () => choroplethColor,
     choroplethFillExpression: () => choroplethFillExpression,
     choroplethTheme: () => choroplethTheme,
+    choroplethView: () => choroplethView,
     classCount: () => classCount,
     colorRamp: () => colorRamp,
     confusionHeight: () => confusionHeight,
     confusionLayout: () => confusionLayout,
     confusionRates: () => confusionRates,
+    coversRegion: () => coversRegion,
     curveAspect: () => curveAspect,
     curveLabel: () => curveLabel,
     curveLegendTitle: () => curveLegendTitle,
@@ -137,6 +140,7 @@ var RtemisDraw = (() => {
     diagramTheme: () => diagramTheme,
     divergingRamp: () => divergingRamp,
     drawLegendTitle: () => drawLegendTitle,
+    drawnRegions: () => drawnRegions,
     fit: () => fit,
     fitA3: () => fitA3,
     fitAspectAxes: () => fitAspectAxes,
@@ -168,7 +172,6 @@ var RtemisDraw = (() => {
     hierarchyOf: () => hierarchyOf,
     hierarchyPalette: () => hierarchyPalette,
     histogramEdges: () => histogramEdges,
-    histogramValueLabel: () => histogramValueLabel,
     joinChoropleth: () => joinChoropleth,
     kernelDensity: () => kernelDensity,
     keyPlacement: () => keyPlacement,
@@ -177,9 +180,12 @@ var RtemisDraw = (() => {
     layoutColorScale: () => layoutColorScale,
     layoutLegend: () => layoutLegend,
     layoutSurvivalRisk: () => layoutSurvivalRisk,
+    legendOrientation: () => legendOrientation,
     lightThemeTokens: () => lightThemeTokens,
     lineAspect: () => lineAspect,
     mapFeatures: () => mapFeatures,
+    mapInsetLayers: () => mapInsetLayers,
+    mapInsets: () => mapInsets,
     measureLayout: () => measureLayout,
     measureLegendTitle: () => measureLegendTitle,
     mergePatch: () => mergePatch,
@@ -188,6 +194,7 @@ var RtemisDraw = (() => {
     normalizeLocation: () => normalizeLocation,
     pieSlices: () => pieSlices,
     placeColorScale: () => placeColorScale,
+    placeOf: () => placeOf,
     placeZoomSlider: () => placeZoomSlider,
     pretty: () => pretty,
     radarSeries: () => radarSeries,
@@ -210,39 +217,853 @@ var RtemisDraw = (() => {
     themeOption: () => themeOption,
     timeLabel: () => timeLabel,
     timeMs: () => timeMs,
-    valueLabel: () => valueLabel,
     zoomSliderStyle: () => zoomSliderStyle
   });
 
-  // src/theme/tokens.ts
-  var A3_THEME_MEMBERS = Object.freeze([
-    "region_palette",
-    "site_palette",
-    "ptm_palette",
-    "processing_palette",
-    "residue_fill_color",
-    "residue_stroke_color",
-    "label_color",
-    "position_label_color",
-    "variant_color",
-    "disease_variant_color"
-  ]);
-  var A3_PALETTES = Object.freeze({
-    region_palette: Object.freeze(["#0F766E", "#2563EB", "#D97706", "#7C3AED", "#DC2626", "#0891B2"]),
-    site_palette: Object.freeze(["#0EA5E9", "#14B8A6", "#E11D48", "#A855F7", "#F97316", "#16A34A"]),
-    ptm_palette: Object.freeze(["#0284C7", "#F59E0B", "#10B981", "#8B5CF6", "#EF4444", "#14B8A6"]),
-    processing_palette: Object.freeze([
-      "#D97706",
-      "#DC2626",
-      "#0EA5E9",
-      "#9333EA",
-      "#16A34A",
-      "#DB2777"
-    ])
+  // src/options/defaults.ts
+  var A3_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "a3",
+    title: null,
+    n_per_row: 21,
+    position_every: 10,
+    ptm_placement: "radial",
+    zoom: true,
+    residue_spacing: 0.3,
+    marker_size: 28,
+    font_size: 18,
+    line_width: 2,
+    annotation_gap: 16,
+    position_label_gap: 16,
+    show_markers: true,
+    show_labels: true,
+    region_opacity: 0.3,
+    residue_fill: null,
+    residue_stroke: null,
+    label_color: null,
+    pos_label_color: null,
+    variant_color: null,
+    disease_variant_color: null
   });
-  var A3_THEME_TOKENS = Object.freeze({
-    light: Object.freeze({
-      ...A3_PALETTES,
+  var BAR_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "bar",
+    title: null,
+    legend_position: "top-right",
+    legend_placement: "outside",
+    legend_orientation: null,
+    legend_title: null,
+    show_x_grid: null,
+    show_y_grid: null,
+    caption: null,
+    category_label_angle: 90,
+    x: null,
+    y: null,
+    group: null,
+    aggregate: "none",
+    order: "input",
+    stack: false,
+    horizontal: false,
+    zoom: false,
+    bar_width: null,
+    palette: null,
+    ylim: null,
+    xlab: null,
+    ylab: null,
+    margin_top: null,
+    margin_right: null,
+    margin_bottom: null,
+    margin_left: null
+  });
+  var BOXPLOT_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "boxplot",
+    title: null,
+    legend_position: "top-right",
+    legend_placement: "outside",
+    legend_orientation: null,
+    legend_title: null,
+    show_x_grid: null,
+    show_y_grid: null,
+    caption: null,
+    category_label_angle: 90,
+    x: null,
+    group: null,
+    observation: null,
+    order: "input",
+    transform: "none",
+    geometry: "box",
+    bandwidth: null,
+    adjust: 1,
+    density_points: 512,
+    paired: false,
+    pair_alpha: 0.35,
+    pair_width: 1,
+    comparisons: null,
+    quartiles: "linear",
+    whisker: 1.5,
+    boxpoints: "outliers",
+    point_size: 5,
+    point_alpha: 0.6,
+    point_spread: 0.5,
+    mean_marker: false,
+    horizontal: false,
+    zoom: false,
+    na_rm: true,
+    labels: null,
+    palette: null,
+    fill_alpha: 0.25,
+    group_layout: "auto",
+    color_by_group: false,
+    ylim: null,
+    xlab: null,
+    ylab: null,
+    margin_top: null,
+    margin_right: null,
+    margin_bottom: null,
+    margin_left: null
+  });
+  var CALIBRATION_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "calibration",
+    title: null,
+    legend_position: "top-right",
+    legend_placement: "outside",
+    legend_orientation: null,
+    legend_title: null,
+    show_x_grid: null,
+    show_y_grid: null,
+    caption: null,
+    observed: "observed",
+    probability: "probability",
+    group: null,
+    n_bins: 10,
+    bin_method: "quantile",
+    na_rm: true,
+    mode: "lines+markers",
+    show_brier: true,
+    rug: true,
+    rug_size: 8,
+    rug_opacity: 0.3,
+    point_size: 7,
+    line_width: 2,
+    digits: 3,
+    diagonal: true,
+    diagonal_color: null,
+    palette: null,
+    legend: true,
+    square: true,
+    xlab: "Mean predicted probability",
+    ylab: "Observed proportion"
+  });
+  var CHOROPLETH_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "choropleth",
+    title: null,
+    location: null,
+    value: null,
+    tooltip: null,
+    resolution: "country",
+    aggregate: "none",
+    classification: "quantile",
+    num_classes: 5,
+    colormap: "blues",
+    opacity: 1,
+    show_boundaries: true,
+    outline_width: 0.2,
+    show_insets: false,
+    show_legend: true,
+    legend_position: "bottom-right",
+    tooltip_position: "top-right",
+    value_label: null
+  });
+  var CONFUSION_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "confusion",
+    title: null,
+    reference: "reference",
+    predicted: "predicted",
+    count: "n",
+    panel: null,
+    classes: null,
+    show_metrics: true,
+    digits: 2,
+    ncol: 2,
+    correct_color: null,
+    incorrect_color: null,
+    low_color: null,
+    summary_color: null,
+    font_size: 14,
+    xlab: "Predicted",
+    ylab: "Reference"
+  });
+  var DENSITY_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "density",
+    title: null,
+    legend_position: "top-right",
+    legend_placement: "outside",
+    legend_orientation: null,
+    legend_title: null,
+    show_x_grid: null,
+    show_y_grid: null,
+    caption: null,
+    xlim: null,
+    ylim: null,
+    x: null,
+    group: null,
+    mode: "overlap",
+    order: "input",
+    zoom: false,
+    n: 512,
+    bw: "nrd0",
+    bandwidth: null,
+    kernel: "gaussian",
+    adjust: 1,
+    fill_alpha: 0.25,
+    na_rm: true,
+    palette: null,
+    xlab: null,
+    ylab: null,
+    margin_top: null,
+    margin_right: null,
+    margin_bottom: null,
+    margin_left: null
+  });
+  var FUNNEL_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "funnel",
+    title: null,
+    legend_position: "top-right",
+    legend_placement: "outside",
+    legend_orientation: null,
+    legend_title: null,
+    values: null,
+    labels: null,
+    sort: "descending",
+    show_labels: true,
+    label_format: "name",
+    palette: null
+  });
+  var GANTT_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "gantt",
+    title: null,
+    legend_position: "top-right",
+    legend_placement: "outside",
+    legend_orientation: null,
+    legend_title: null,
+    show_x_grid: null,
+    show_y_grid: null,
+    label: "label",
+    start: "start",
+    end: "end",
+    group: null,
+    tooltip: null,
+    border: null,
+    axis_type: "value",
+    zoom: true,
+    guides: true,
+    bar_height: 0.6,
+    bar_radius: 0,
+    border_color: "#E53935",
+    border_width: 1.5,
+    palette: null,
+    xlab: null
+  });
+  var HEATMAP_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "heatmap",
+    title: null,
+    legend_position: "right",
+    legend_placement: "outside",
+    legend_orientation: null,
+    legend_title: null,
+    caption: null,
+    category_label_angle: 90,
+    row_names: null,
+    col_names: null,
+    triangle: null,
+    cluster_rows: false,
+    cluster_cols: false,
+    dist_method: "euclidean",
+    hclust_method: "complete",
+    square_cells: null,
+    show_row_dendro: true,
+    show_col_dendro: true,
+    dendro_row_width: 60,
+    dendro_col_height: 60,
+    dendro_color: null,
+    dendro_uniform: false,
+    dendro_row_side: "right",
+    dendro_col_side: "top",
+    colormap: null,
+    reverse_colormap: false,
+    value_limits: null,
+    show_notes: false,
+    row_cut: null,
+    col_cut: null,
+    show_values: false,
+    value_digits: null,
+    show_colorbar: true,
+    xlab: null,
+    ylab: null,
+    margin_top: null,
+    margin_right: null,
+    margin_bottom: null,
+    margin_left: null
+  });
+  var HISTOGRAM_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "histogram",
+    title: null,
+    legend_position: "top-right",
+    legend_placement: "outside",
+    legend_orientation: null,
+    legend_title: null,
+    show_x_grid: null,
+    show_y_grid: null,
+    caption: null,
+    xlim: null,
+    ylim: null,
+    mode: "overlap",
+    order: "input",
+    n: 512,
+    bw: "nrd0",
+    bandwidth: null,
+    kernel: "gaussian",
+    adjust: 1,
+    na_rm: true,
+    x: null,
+    group: null,
+    breaks: null,
+    bins: null,
+    bin_edges: null,
+    normalization: "count",
+    bin_stat: "count",
+    bar_mode: "overlay",
+    zoom: false,
+    density: false,
+    fill_alpha: null,
+    border_alpha: 1,
+    palette: null,
+    xlab: null,
+    ylab: null,
+    margin_top: null,
+    margin_right: null,
+    margin_bottom: null,
+    margin_left: null
+  });
+  var LINE_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "line",
+    title: null,
+    legend_position: "top-right",
+    legend_placement: "outside",
+    legend_orientation: null,
+    legend_title: null,
+    show_x_grid: null,
+    show_y_grid: null,
+    caption: null,
+    category_label_angle: 90,
+    fit: null,
+    fit_params: null,
+    fit_per_group: true,
+    se: true,
+    se_times: null,
+    rsq: false,
+    n_fit: 200,
+    fit_alpha: 0.25,
+    fit_name: null,
+    x: null,
+    y: null,
+    group: null,
+    aggregate: "none",
+    blocks: null,
+    smooth: false,
+    area: false,
+    points: false,
+    stack: false,
+    zoom: false,
+    palette: null,
+    line_style: null,
+    block_color: null,
+    block_opacity: 0.2,
+    square: false,
+    equal_axes: false,
+    pad: 0.04,
+    xlim: null,
+    ylim: null,
+    xlab: null,
+    ylab: null,
+    margin_top: null,
+    margin_right: null,
+    margin_bottom: null,
+    margin_left: null
+  });
+  var NETWORK_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "network",
+    title: null,
+    directed: false,
+    threshold: null,
+    self_loops: false,
+    layout: "force",
+    seed: 1,
+    cluster_resolution: 1,
+    scale_by_degree: true,
+    color_by_group: false,
+    blend_edges: false,
+    show_labels: true,
+    node_size: 10,
+    edge_scale: 3,
+    node_opacity: 0.95,
+    edge_opacity: 0.4,
+    palette: null,
+    node_color: null,
+    positive_color: null,
+    negative_color: null
+  });
+  var PAIRS_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "pairs",
+    title: null,
+    legend_position: "top-right",
+    legend_placement: "outside",
+    legend_orientation: null,
+    legend_title: null,
+    show_x_grid: null,
+    show_y_grid: null,
+    variables: null,
+    group: null,
+    upper_panel: "association",
+    cor_method: "pearson",
+    point_size: 3,
+    point_alpha: null,
+    palette: null,
+    pad: 0.04,
+    margin_top: null,
+    margin_right: null,
+    margin_bottom: null,
+    margin_left: null
+  });
+  var PIE_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "pie",
+    title: null,
+    legend_position: "top-right",
+    legend_placement: "outside",
+    legend_orientation: null,
+    legend_title: null,
+    values: null,
+    labels: null,
+    label_format: "name",
+    percent_digits: 1,
+    show_labels: true,
+    rose_type: null,
+    radius: "75%",
+    inner_radius: null,
+    palette: null
+  });
+  var PR_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "pr",
+    title: null,
+    legend_position: "top-right",
+    legend_placement: "outside",
+    legend_orientation: null,
+    legend_title: null,
+    show_x_grid: null,
+    show_y_grid: null,
+    caption: null,
+    recall: "recall",
+    precision: "precision",
+    ap: null,
+    prevalence: null,
+    class_label: null,
+    split: null,
+    fold: null,
+    omitted: null,
+    variant: "aggregate",
+    digits: 2,
+    baseline: true,
+    palette: null,
+    legend: true,
+    square: true,
+    line_width: 2,
+    fold_opacity: 0.45,
+    xlab: "Recall",
+    ylab: "Precision"
+  });
+  var RADAR_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "radar",
+    title: null,
+    legend_position: "top-right",
+    legend_placement: "outside",
+    legend_orientation: null,
+    legend_title: null,
+    indicators: null,
+    group: null,
+    aggregate: "none",
+    area_opacity: 0.12,
+    line_width: 2,
+    palette: null
+  });
+  var ROC_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "roc",
+    title: null,
+    legend_position: "top-right",
+    legend_placement: "outside",
+    legend_orientation: null,
+    legend_title: null,
+    show_x_grid: null,
+    show_y_grid: null,
+    caption: null,
+    fpr: "fpr",
+    tpr: "tpr",
+    auc: null,
+    class_label: null,
+    split: null,
+    fold: null,
+    omitted: null,
+    variant: "aggregate",
+    digits: 2,
+    diagonal: true,
+    diagonal_color: null,
+    palette: null,
+    legend: true,
+    square: true,
+    line_width: 2,
+    fold_opacity: 0.45,
+    xlab: "False positive rate",
+    ylab: "True positive rate"
+  });
+  var SANKEY_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "sankey",
+    title: null,
+    source: "source",
+    target: "target",
+    value: "value",
+    orientation: "horizontal",
+    node_align: null,
+    node_width: null,
+    node_gap: null,
+    palette: null,
+    link_color: "gradient",
+    link_opacity: 0.2,
+    label_font_size: 14,
+    margin_top: null,
+    margin_right: null,
+    margin_bottom: null,
+    margin_left: null
+  });
+  var SCATTER_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "scatter",
+    title: null,
+    legend_position: "top-right",
+    legend_placement: "outside",
+    legend_orientation: null,
+    legend_title: null,
+    show_x_grid: null,
+    show_y_grid: null,
+    caption: null,
+    fit: null,
+    fit_params: null,
+    fit_per_group: true,
+    se: true,
+    se_times: null,
+    rsq: false,
+    n_fit: 200,
+    fit_alpha: 0.25,
+    fit_name: null,
+    x: null,
+    y: null,
+    size: null,
+    group: null,
+    color: null,
+    hover: null,
+    rug: false,
+    diagonal: false,
+    diagonal_color: null,
+    zoom: false,
+    color_scale_type: "sequential",
+    colormap: null,
+    reverse_colormap: false,
+    color_title: null,
+    size_title: null,
+    point_size: 6,
+    point_alpha: null,
+    palette: null,
+    square: false,
+    equal_axes: false,
+    pad: 0.04,
+    xlim: null,
+    ylim: null,
+    xlab: null,
+    ylab: null,
+    margin_top: null,
+    margin_right: null,
+    margin_bottom: null,
+    margin_left: null
+  });
+  var SCATTER3D_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "scatter3d",
+    title: null,
+    show_x_grid: null,
+    show_y_grid: null,
+    show_z_grid: null,
+    xlim: null,
+    ylim: null,
+    zlim: null,
+    x: null,
+    y: null,
+    z: null,
+    group: null,
+    alpha: 20,
+    beta: 40,
+    projection: "perspective",
+    distance: 250,
+    view_size: 190,
+    point_size: 8,
+    opacity: null,
+    mode: "points",
+    order: "input",
+    line_width: 2,
+    xlab: null,
+    ylab: null,
+    zlab: null,
+    palette: null,
+    fit: null,
+    fit_params: null,
+    fit_per_group: true,
+    n_fit: 25,
+    fit_alpha: 0.35
+  });
+  var SIGNIFICANCE_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "significance",
+    title: null,
+    legend_position: "top-right",
+    legend_placement: "outside",
+    legend_orientation: null,
+    legend_title: null,
+    show_x_grid: null,
+    show_y_grid: null,
+    caption: null,
+    view: "volcano",
+    estimate: "estimate",
+    p_value: "p_value",
+    label: null,
+    group: null,
+    palette: null,
+    p_adjust_method: "holm",
+    n_tests: null,
+    p_transform: "neg_log10",
+    p_thresh: 0.05,
+    x_thresh: 0,
+    zero_cap: null,
+    annotate_n: 7,
+    reference: true,
+    legend: true,
+    zoom: false,
+    negative_color: null,
+    neutral_color: null,
+    positive_color: null,
+    alpha: 0.8,
+    point_size: 8,
+    xlab: null,
+    ylab: null,
+    xlim: null,
+    ylim: null,
+    margin_top: null,
+    margin_right: null,
+    margin_bottom: null,
+    margin_left: null
+  });
+  var SPECTROGRAM_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "spectrogram",
+    title: null,
+    legend_position: "right",
+    legend_placement: "outside",
+    legend_orientation: null,
+    legend_title: null,
+    caption: null,
+    sample_rate: null,
+    n_fft: 256,
+    window: "hanning",
+    overlap: null,
+    power: true,
+    db: true,
+    db_range: 80,
+    freq_scale: "linear",
+    freq_range: null,
+    time_range: null,
+    freq_unit: "Hz",
+    time_unit: "s",
+    colormap: ["magma"],
+    reverse_colormap: false,
+    n_colors: 256,
+    value_limits: null,
+    show_colorbar: true,
+    colorbar_title: null,
+    xlab: null,
+    ylab: null,
+    margin_top: null,
+    margin_right: null,
+    margin_bottom: null,
+    margin_left: null
+  });
+  var SUNBURST_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "sunburst",
+    title: null,
+    levels: null,
+    value: null,
+    label_depth: 2,
+    min_angle: 0,
+    label_rotate: "radial",
+    radius: "85%",
+    inner_radius: "18%",
+    border_width: 1,
+    palette: null
+  });
+  var SURVIVAL_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "survival",
+    title: null,
+    legend_position: "top-right",
+    legend_placement: "outside",
+    legend_orientation: null,
+    legend_title: null,
+    show_x_grid: null,
+    show_y_grid: null,
+    caption: null,
+    margin_top: null,
+    margin_right: null,
+    margin_bottom: null,
+    margin_left: null,
+    time: "time",
+    survival: "survival",
+    group: null,
+    lower: null,
+    upper: null,
+    n_censor: null,
+    n_risk: null,
+    show_ci: true,
+    show_censors: true,
+    show_median: true,
+    landmarks: null,
+    risk_table: false,
+    show_risk_names: false,
+    ci_opacity: 0.15,
+    line_width: 2,
+    censor_size: 8,
+    digits: 3,
+    palette: null,
+    legend: true,
+    xlab: "Time",
+    ylab: "Survival probability"
+  });
+  var TIMESERIES_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "timeseries",
+    title: null,
+    legend_position: "top-right",
+    legend_placement: "outside",
+    legend_orientation: null,
+    legend_title: null,
+    show_x_grid: null,
+    show_y_grid: null,
+    xlim: null,
+    ylim: null,
+    margin_top: null,
+    margin_right: null,
+    margin_bottom: null,
+    margin_left: null,
+    x: null,
+    y: null,
+    group: null,
+    xlab: null,
+    ylab: null,
+    palette: null,
+    zoom: false,
+    x2: null,
+    zt: null,
+    shade_bin: null,
+    show_zt_every: 1,
+    y2: null,
+    y2lab: null,
+    window: 7,
+    roll_fn: "mean",
+    align: "center",
+    min_obs: null,
+    roll_width: 2,
+    roll_color: null,
+    raw_opacity: 0.5,
+    points: true
+  });
+  var TREEMAP_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    type: "treemap",
+    title: null,
+    levels: null,
+    value: null,
+    show_labels: true,
+    border_width: 1,
+    palette: null
+  });
+  var LIGHT_THEME_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    scheme: "light",
+    font_family: null,
+    base_font_size: 14,
+    title_font_size: null,
+    subtitle_font_size: null,
+    axis_label_font_size: null,
+    legend_font_size: null,
+    tooltip_font_size: null,
+    colorbar_font_size: null,
+    font_weight: null,
+    title_font_weight: null,
+    title_position: "left",
+    title_align_to: "plot_area",
+    title_coordinates: null,
+    legend_coordinates: null,
+    palette: Object.freeze([
+      "#6CA3A0",
+      "#F08904",
+      "#BE2E5F",
+      "#B3CFE8",
+      "#0F6A66",
+      "#FDB808",
+      "#EA384A",
+      "#466D96",
+      "#526551",
+      "#F384FF",
+      "#7D0830",
+      "#375D86",
+      "#B1A7B3",
+      "#7364F2",
+      "#895140",
+      "#C5A267"
+    ]),
+    bg_color: "#ffffff",
+    fg_color: "rgba(0, 0, 0, 0.7)",
+    title_color: null,
+    subtitle_color: "rgba(0, 0, 0, 0.54)",
+    legend_color: null,
+    axis_color: null,
+    grid_color: null,
+    grid_opacity: null,
+    grid_style: null,
+    tooltip_bg: null,
+    tooltip_border_color: null,
+    tooltip_color: null,
+    negative_color: "#2D83D3",
+    neutral_color: "#808080",
+    positive_color: "#C55E28",
+    axis_label_gap: 0.6666666666666666,
+    axis_name_gap: 0.625,
+    axis_name_location: "middle",
+    show_axis_lines: null,
+    legend_item_gap: null,
+    a3: Object.freeze({
+      region_palette: Object.freeze([
+        "#0F766E",
+        "#2563EB",
+        "#D97706",
+        "#7C3AED",
+        "#DC2626",
+        "#0891B2"
+      ]),
+      site_palette: Object.freeze(["#0EA5E9", "#14B8A6", "#E11D48", "#A855F7", "#F97316", "#16A34A"]),
+      ptm_palette: Object.freeze(["#0284C7", "#F59E0B", "#10B981", "#8B5CF6", "#EF4444", "#14B8A6"]),
+      processing_palette: Object.freeze([
+        "#D97706",
+        "#DC2626",
+        "#0EA5E9",
+        "#9333EA",
+        "#16A34A",
+        "#DB2777"
+      ]),
       residue_fill_color: "#efefef",
       residue_stroke_color: "#44403C",
       label_color: "#1C1917",
@@ -250,85 +1071,261 @@ var RtemisDraw = (() => {
       variant_color: "#FA6E1E",
       disease_variant_color: "#E266AE"
     }),
-    dark: Object.freeze({
-      ...A3_PALETTES,
+    echarts: null
+  });
+  var DARK_THEME_DEFAULTS = /* @__PURE__ */ Object.freeze({
+    scheme: "dark",
+    font_family: null,
+    base_font_size: 14,
+    title_font_size: null,
+    subtitle_font_size: null,
+    axis_label_font_size: null,
+    legend_font_size: null,
+    tooltip_font_size: null,
+    colorbar_font_size: null,
+    font_weight: null,
+    title_font_weight: null,
+    title_position: "left",
+    title_align_to: "plot_area",
+    title_coordinates: null,
+    legend_coordinates: null,
+    palette: Object.freeze([
+      "#6CA3A0",
+      "#F08904",
+      "#BE2E5F",
+      "#B3CFE8",
+      "#0F6A66",
+      "#FDB808",
+      "#EA384A",
+      "#466D96",
+      "#526551",
+      "#F384FF",
+      "#7D0830",
+      "#375D86",
+      "#B1A7B3",
+      "#7364F2",
+      "#895140",
+      "#C5A267"
+    ]),
+    bg_color: "#181818",
+    fg_color: "rgba(255, 255, 255, 0.7)",
+    title_color: "rgba(255, 255, 255, 0.9)",
+    subtitle_color: "rgba(255, 255, 255, 0.5)",
+    legend_color: null,
+    axis_color: "rgba(255, 255, 255, 0.3)",
+    grid_color: "rgba(255, 255, 255, 0.1)",
+    grid_opacity: null,
+    grid_style: null,
+    tooltip_bg: "rgba(20, 20, 20, 0.9)",
+    tooltip_border_color: "rgba(255, 255, 255, 0.1)",
+    tooltip_color: null,
+    negative_color: "#2D83D3",
+    neutral_color: "#808080",
+    positive_color: "#C55E28",
+    axis_label_gap: 0.6666666666666666,
+    axis_name_gap: 0.625,
+    axis_name_location: "middle",
+    show_axis_lines: null,
+    legend_item_gap: null,
+    a3: Object.freeze({
+      region_palette: Object.freeze([
+        "#0F766E",
+        "#2563EB",
+        "#D97706",
+        "#7C3AED",
+        "#DC2626",
+        "#0891B2"
+      ]),
+      site_palette: Object.freeze(["#0EA5E9", "#14B8A6", "#E11D48", "#A855F7", "#F97316", "#16A34A"]),
+      ptm_palette: Object.freeze(["#0284C7", "#F59E0B", "#10B981", "#8B5CF6", "#EF4444", "#14B8A6"]),
+      processing_palette: Object.freeze([
+        "#D97706",
+        "#DC2626",
+        "#0EA5E9",
+        "#9333EA",
+        "#16A34A",
+        "#DB2777"
+      ]),
       residue_fill_color: "#181818",
       residue_stroke_color: "#a1a1aa",
       label_color: "#fafafa",
       position_label_color: "#a1a1aa",
       variant_color: "#fb923c",
       disease_variant_color: "#f472b6"
-    })
+    }),
+    echarts: null
+  });
+
+  // src/options/members.ts
+  function membersOf(defaults) {
+    return Object.freeze(Object.keys(defaults));
+  }
+
+  // src/shared/caption.ts
+  var CAPTION_ID = "rtemis-caption";
+  var CAPTION_MARGIN = 8;
+  function titleAndCaption(title, { caption }) {
+    if (!caption) return title ? { title } : {};
+    const line = {
+      id: CAPTION_ID,
+      // An empty text would take a line of its own over the subtext.
+      text: "",
+      textStyle: { lineHeight: 0 },
+      subtext: caption,
+      itemGap: 0,
+      left: "left",
+      bottom: "bottom",
+      textAlign: "left",
+      textVerticalAlign: "top",
+      padding: [0, CAPTION_MARGIN, CAPTION_MARGIN, CAPTION_MARGIN]
+    };
+    return { title: title ? [title, line] : [line] };
+  }
+
+  // src/shared/layout.ts
+  var DEFAULT_MARGIN = 36;
+  var DEFAULT_MARGINS = Symbol("default margins");
+  function hasDefaultMargins(grid) {
+    return DEFAULT_MARGINS in grid;
+  }
+  var HEADER_GAP = 12;
+  var HEADER_TOP = 6;
+  var AUTO_TOP = Symbol("top margin of the header");
+  function withAutoTop(grid, isAuto = true) {
+    return isAuto ? Object.assign(grid, { [AUTO_TOP]: true }) : grid;
+  }
+  function hasAutoTop(grid) {
+    return AUTO_TOP in grid;
+  }
+  var LEAST_MARGIN = 8;
+  var NARROW_WIDTH = 300;
+  var FULL_WIDTH = 600;
+  var SHORT_HEIGHT = 150;
+  var FULL_HEIGHT = 300;
+  function marginBetween(extent3, from, to) {
+    const within = Math.max(0, Math.min(1, (extent3 - from) / (to - from)));
+    return Math.round(LEAST_MARGIN + within * (DEFAULT_MARGIN - LEAST_MARGIN));
+  }
+  function sideMargin(width) {
+    return marginBetween(width, NARROW_WIDTH, FULL_WIDTH);
+  }
+  function endMargin(height) {
+    return marginBetween(height, SHORT_HEIGHT, FULL_HEIGHT);
+  }
+  var TIME_AXIS_LABEL = Object.freeze({ hideOverlap: true });
+  var AXIS_LABEL_INSET_EM = 0.09;
+  function axisLabelInset(fontSize) {
+    return fontSize * AXIS_LABEL_INSET_EM;
+  }
+  var SIDES = ["top", "right", "bottom", "left"];
+  function cartesianGrid(config, axisNames) {
+    const set = SIDES.filter((side) => typeof config[`margin_${side}`] === "number");
+    const grid = {};
+    for (const side of SIDES) {
+      const value = config[`margin_${side}`];
+      if (set.length === 0) grid[side] = DEFAULT_MARGIN;
+      else if (typeof value === "number") grid[side] = value;
+    }
+    if (set.length === 0) grid[DEFAULT_MARGINS] = true;
+    grid.outerBoundsMode = "same";
+    grid.outerBoundsContain = axisNames ? "all" : "axisLabel";
+    return withAutoTop(grid, !set.includes("top"));
+  }
+  var ZOOM_SLIDER_ID = "rtemis-zoom-slider";
+  var SLIDER_SIZE = 30;
+  var SLIDER_HANDLE = 7;
+  var SLIDER_GAP = 8;
+  function axisZoom(axis, grid, options = {}) {
+    const side = axis === "x" ? "bottom" : "right";
+    const current = grid[side];
+    const margin = typeof current === "number" ? current : axis === "x" ? 80 : 15;
+    const index = axis === "x" ? { xAxisIndex: 0 } : { yAxisIndex: 0 };
+    grid[side] = margin + SLIDER_HANDLE + SLIDER_SIZE + SLIDER_GAP;
+    return [
+      {
+        type: "slider",
+        id: ZOOM_SLIDER_ID,
+        start: 0,
+        end: 100,
+        ...index,
+        ...options,
+        [side]: margin + SLIDER_HANDLE,
+        ...axis === "x" ? { height: SLIDER_SIZE } : { width: SLIDER_SIZE }
+      },
+      { type: "inside", ...index, ...options, zoomOnMouseWheel: "shift", moveOnMouseMove: true }
+    ];
+  }
+  function placeZoomSlider(option) {
+    const zooms = [option.dataZoom ?? []].flat();
+    const slider = zooms.find((z) => z?.id === ZOOM_SLIDER_ID);
+    const grid = [option.grid ?? []].flat()[0];
+    if (!slider || !grid) return;
+    const side = slider.yAxisIndex !== void 0 ? "right" : "bottom";
+    const current = grid[side];
+    const margin = typeof current === "number" ? current : side === "bottom" ? 80 : 15;
+    slider[side] = margin + SLIDER_HANDLE;
+    grid[side] = margin + SLIDER_HANDLE + SLIDER_SIZE + SLIDER_GAP;
+  }
+  function xyZoom(boxZoom) {
+    const inside = (index) => ({
+      type: "inside",
+      ...index,
+      filterMode: "none",
+      zoomOnMouseWheel: "shift",
+      moveOnMouseMove: true
+    });
+    return {
+      dataZoom: [inside({ xAxisIndex: 0 }), inside({ yAxisIndex: 0 })],
+      toolbox: {
+        show: true,
+        right: 12,
+        top: 8,
+        itemSize: 14,
+        showTitle: false,
+        iconStyle: { borderColor: "#808080" },
+        emphasis: { iconStyle: { borderColor: "#3F6FB5" } },
+        feature: {
+          ...boxZoom ? {
+            dataZoom: {
+              filterMode: "none",
+              brushStyle: {
+                color: "rgba(128,128,128,0.2)",
+                borderColor: "rgba(128,128,128,0.6)",
+                borderWidth: 1
+              },
+              title: { zoom: "Box zoom", back: "Undo zoom" }
+            }
+          } : {},
+          restore: { title: "Reset" }
+        }
+      }
+    };
+  }
+
+  // src/theme/tokens.ts
+  var A3_THEME_MEMBERS = /* @__PURE__ */ membersOf(LIGHT_THEME_DEFAULTS.a3);
+  var A3_THEME_TOKENS = Object.freeze({
+    light: LIGHT_THEME_DEFAULTS.a3,
+    dark: DARK_THEME_DEFAULTS.a3
   });
   function a3ThemeTokens(scheme, a3) {
     const defaults = A3_THEME_TOKENS[scheme === "dark" ? "dark" : "light"];
     return Object.freeze({ ...defaults, ...present(a3 ?? {}) });
   }
-  var RTEMIS_PALETTE = Object.freeze([
-    "#6CA3A0",
-    "#F08904",
-    "#BE2E5F",
-    "#B3CFE8",
-    "#0F6A66",
-    "#FDB808",
-    "#EA384A",
-    "#466D96",
-    "#526551",
-    "#F384FF",
-    "#7D0830",
-    "#375D86",
-    "#B1A7B3",
-    "#7364F2",
-    "#895140",
-    "#C5A267"
-  ]);
+  var RTEMIS_PALETTE = LIGHT_THEME_DEFAULTS.palette;
   var SIGN_COLORS = Object.freeze({
-    negative: "#2D83D3",
-    neutral: "#808080",
-    positive: "#C55E28"
-  });
-  var THEME_SPACING = Object.freeze({
-    axis_label_gap: 2 / 3,
-    axis_name_gap: 0.625,
-    axis_name_location: "middle"
+    negative: LIGHT_THEME_DEFAULTS.negative_color,
+    neutral: LIGHT_THEME_DEFAULTS.neutral_color,
+    positive: LIGHT_THEME_DEFAULTS.positive_color
   });
   function lightThemeTokens(overrides = {}) {
-    return Object.freeze({
-      scheme: "light",
-      base_font_size: 12,
-      palette: RTEMIS_PALETTE,
-      ...THEME_SPACING,
-      bg_color: "#ffffff",
-      fg_color: "rgba(0, 0, 0, 0.7)",
-      // The lightest gray with a contrast of 4.5 to 1 against white, in steps of 0.01.
-      subtitle_color: "rgba(0, 0, 0, 0.54)",
-      negative_color: SIGN_COLORS.negative,
-      neutral_color: SIGN_COLORS.neutral,
-      positive_color: SIGN_COLORS.positive,
-      a3: A3_THEME_TOKENS.light,
-      ...overrides
-    });
+    return themeTokens(LIGHT_THEME_DEFAULTS, overrides);
   }
   function darkThemeTokens(overrides = {}) {
-    return Object.freeze({
-      scheme: "dark",
-      base_font_size: 12,
-      palette: RTEMIS_PALETTE,
-      ...THEME_SPACING,
-      bg_color: "#181818",
-      fg_color: "rgba(255, 255, 255, 0.7)",
-      title_color: "rgba(255, 255, 255, 0.9)",
-      subtitle_color: "rgba(255, 255, 255, 0.5)",
-      axis_color: "rgba(255, 255, 255, 0.3)",
-      grid_color: "rgba(255, 255, 255, 0.1)",
-      tooltip_bg: "rgba(20, 20, 20, 0.9)",
-      tooltip_border_color: "rgba(255, 255, 255, 0.1)",
-      negative_color: SIGN_COLORS.negative,
-      neutral_color: SIGN_COLORS.neutral,
-      positive_color: SIGN_COLORS.positive,
-      a3: A3_THEME_TOKENS.dark,
-      ...overrides
-    });
+    return themeTokens(DARK_THEME_DEFAULTS, overrides);
+  }
+  function themeTokens(defaults, overrides) {
+    return Object.freeze({ ...present(defaults), ...overrides });
   }
   var DEFAULT_FONT_FAMILY = "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
   var GENERIC_FONT_FAMILIES = /* @__PURE__ */ new Set([
@@ -440,7 +1437,7 @@ var RtemisDraw = (() => {
     const nameMargin = em(tokens.axis_name_gap, sizes.base);
     const nameTextStyle = nameMargin === void 0 ? void 0 : { textMargin: [nameMargin, 3, nameMargin, 3] };
     const axisLineStyle = tokens.axis_color ? { lineStyle: { color: tokens.axis_color } } : {};
-    const axisLine = Object.keys(axisLineStyle).length > 0 || tokens.axis_line_show !== void 0 && tokens.axis_line_show !== null ? present({ show: tokens.axis_line_show, ...axisLineStyle }) : void 0;
+    const axisLine = Object.keys(axisLineStyle).length > 0 || tokens.show_axis_lines !== void 0 && tokens.show_axis_lines !== null ? present({ show: tokens.show_axis_lines, ...axisLineStyle }) : void 0;
     const axisTick = { show: false };
     const gridLine = present({
       color: tokens.grid_color,
@@ -448,8 +1445,8 @@ var RtemisDraw = (() => {
       type: tokens.grid_style
     });
     const splitLine = Object.keys(gridLine).length > 0 ? { lineStyle: gridLine } : void 0;
-    const axisName = present({ nameLocation: tokens.axis_name_location, nameTextStyle });
-    const valueAxis3 = present({ ...axisName, axisLabel, axisLine, axisTick, splitLine });
+    const axisName2 = present({ nameLocation: tokens.axis_name_location, nameTextStyle });
+    const valueAxis3 = present({ ...axisName2, axisLabel, axisLine, axisTick, splitLine });
     const gridLine3D = present({ color: tokens.grid_color, opacity: tokens.grid_opacity });
     const axis3D = present({
       axisLabel: present({ ...axisLabelText, fontFamily: textStyle.fontFamily }),
@@ -469,6 +1466,14 @@ var RtemisDraw = (() => {
       backgroundColor: tokens.bg_color,
       textStyle,
       title: {
+        left: tokens.title_position ?? "left",
+        top: HEADER_TOP,
+        // `fitTitle()` reads it.
+        rtemisAlignTo: tokens.title_align_to ?? "plot_area",
+        // `titlePlace()` reads it.
+        ...present({ rtemisPlace: tokens.title_coordinates }),
+        // The text is as far from the edge as that of a caption.
+        padding: [5, CAPTION_MARGIN],
         textStyle: withText(
           present({
             color: tokens.title_color,
@@ -479,6 +1484,8 @@ var RtemisDraw = (() => {
         subtextStyle: withText(present({ color: tokens.subtitle_color, fontSize: sizes.subtitle }))
       },
       legend: present({
+        // `legendPlace()` reads it.
+        rtemisPlace: tokens.legend_coordinates,
         itemGap: em(tokens.legend_item_gap, sizes.legend),
         textStyle: withText({ color: tokens.legend_color ?? fg, fontSize: sizes.legend })
       }),
@@ -493,7 +1500,7 @@ var RtemisDraw = (() => {
         textStyle: withText({ color: tokens.tooltip_color ?? fg, fontSize: sizes.tooltip })
       }),
       visualMap: {
-        textStyle: present({ ...textStyle, fontSize: tokens.color_scale_font_size ?? sizes.base })
+        textStyle: present({ ...textStyle, fontSize: tokens.colorbar_font_size ?? sizes.base })
       },
       // Neutral controls leave the palette to encode data; every accent-bearing
       // slider state is set so ECharts' blue defaults cannot show.
@@ -501,7 +1508,7 @@ var RtemisDraw = (() => {
       ...SERIES_THEME,
       radar,
       categoryAxis: present({
-        ...axisName,
+        ...axisName2,
         axisLabel,
         axisLine,
         axisTick,
@@ -516,41 +1523,8 @@ var RtemisDraw = (() => {
       timeAxis3D: axis3D
     };
   }
-  var THEME_DOCUMENT_MEMBERS = Object.freeze([
-    "scheme",
-    "font_family",
-    "base_font_size",
-    "title_font_size",
-    "subtitle_font_size",
-    "axis_label_font_size",
-    "legend_font_size",
-    "tooltip_font_size",
-    "color_scale_font_size",
-    "font_weight",
-    "title_font_weight",
-    "palette",
-    "bg_color",
-    "fg_color",
-    "title_color",
-    "subtitle_color",
-    "legend_color",
-    "axis_color",
-    "grid_color",
-    "grid_opacity",
-    "grid_style",
-    "tooltip_bg",
-    "tooltip_border_color",
-    "tooltip_color",
-    "negative_color",
-    "neutral_color",
-    "positive_color",
-    "axis_label_gap",
-    "axis_name_gap",
-    "axis_name_location",
-    "axis_line_show",
-    "legend_item_gap",
-    "a3",
-    "echarts",
+  var THEME_DOCUMENT_MEMBERS = /* @__PURE__ */ Object.freeze([
+    ...membersOf(LIGHT_THEME_DEFAULTS),
     "origin",
     "writer"
   ]);
@@ -570,7 +1544,7 @@ var RtemisDraw = (() => {
       "axis_label_font_size",
       "legend_font_size",
       "tooltip_font_size",
-      "color_scale_font_size"
+      "colorbar_font_size"
     ]) {
       derive(name, base);
     }
@@ -650,9 +1624,9 @@ var RtemisDraw = (() => {
       return `#${[0, 1, 2].map((c) => hex2(channel(c), Math.trunc)).join("")}`;
     });
   }
-  function divergingRamp(negative, mid, positive, zlim, n = 101) {
-    const span = zlim[1] - zlim[0];
-    const nNeg = Math.max(2, Math.min(n - 1, Math.round(Math.abs(zlim[0]) / span * (n - 1)) + 1));
+  function divergingRamp(negative, mid, positive, limits, n = 101) {
+    const span = limits[1] - limits[0];
+    const nNeg = Math.max(2, Math.min(n - 1, Math.round(Math.abs(limits[0]) / span * (n - 1)) + 1));
     const nPos = Math.max(2, n - nNeg + 1);
     return [...colorRamp([negative, mid], nNeg), ...colorRamp([mid, positive], nPos).slice(1)];
   }
@@ -751,20 +1725,18 @@ var RtemisDraw = (() => {
     X: "(Any)",
     "*": "Termination codon"
   });
-  var DEFAULT_MARKER_SIZE = 28;
-  var DEFAULT_FONT_SIZE = 18;
   var DEFAULT_MARGIN_TOP = 24;
   var DEFAULT_MARGIN_TOP_WITH_TITLE = 64;
   var DEFAULT_MARGIN_BOTTOM = 24;
   var DEFAULT_TITLE_TOP = 32;
   var DEFAULT_TITLE_BOTTOM_GAP = 14;
-  var DEFAULT_N_PER_ROW = 21;
-  var DEFAULT_RESIDUE_SPACING = 0.3;
   function createA3LayoutModel(input, options = {}) {
     const data = input;
     const sequenceLength = data.sequence.length;
-    const nPerRow = normalizeNPerRow(options.nPerRow, sequenceLength);
-    const residueSpacing = normalizeResidueSpacing(options.residueSpacing);
+    const nPerRow = normalizeNPerRow(options.nPerRow ?? A3_DEFAULTS.n_per_row);
+    const residueSpacing = normalizeResidueSpacing(
+      options.residueSpacing ?? A3_DEFAULTS.residue_spacing
+    );
     const coordinates2 = createSequenceCoordinates(sequenceLength, nPerRow);
     const residues = Array.from(data.sequence).map(
       (residue, index) => Object.freeze({
@@ -793,7 +1765,7 @@ var RtemisDraw = (() => {
     if (options.title === void 0) {
       return DEFAULT_MARGIN_TOP;
     }
-    const fontSize = options.fontSize ?? DEFAULT_FONT_SIZE;
+    const fontSize = options.fontSize ?? A3_DEFAULTS.font_size;
     return Math.max(
       DEFAULT_MARGIN_TOP_WITH_TITLE,
       resolveA3TitleTop(options) + fontSize + DEFAULT_TITLE_BOTTOM_GAP
@@ -826,19 +1798,17 @@ var RtemisDraw = (() => {
     }
     return Object.freeze({ xs: Object.freeze(xs), ys: Object.freeze(ys) });
   }
-  function normalizeNPerRow(value, _length) {
-    const resolved = value ?? DEFAULT_N_PER_ROW;
-    if (!Number.isInteger(resolved) || resolved <= 1) {
+  function normalizeNPerRow(value) {
+    if (!Number.isInteger(value) || value <= 1) {
       throw new RangeError("A3 visualization nPerRow must be an integer > 1.");
     }
-    return resolved;
+    return value;
   }
   function normalizeResidueSpacing(value) {
-    const resolved = value ?? DEFAULT_RESIDUE_SPACING;
-    if (!Number.isFinite(resolved) || resolved <= 0) {
+    if (!Number.isFinite(value) || value <= 0) {
       throw new RangeError("A3 visualization residueSpacing must be > 0.");
     }
-    return resolved;
+    return value;
   }
   function scaleResidueXCoordinate(x, residueSpacing) {
     if (residueSpacing === 1) {
@@ -850,7 +1820,7 @@ var RtemisDraw = (() => {
     if (options.height !== void 0) {
       return options.height;
     }
-    const markerSize = options.markerSize ?? DEFAULT_MARKER_SIZE;
+    const markerSize = options.markerSize ?? A3_DEFAULTS.marker_size;
     const topMargin = resolveA3TitleMarginTop(options);
     const bottomMargin = DEFAULT_MARGIN_BOTTOM;
     const verticalSpan = model.bounds.maxY - model.bounds.minY;
@@ -916,23 +1886,23 @@ var RtemisDraw = (() => {
   function createA3EChartsOption(input, options = {}) {
     const model = createA3LayoutModel(input, options);
     const theme = options.theme ?? A3_THEME_TOKENS.light;
-    const markerSize = options.markerSize ?? 28;
-    const fontSize = options.fontSize ?? 18;
-    const lineWidth = options.lineWidth ?? 2;
-    const showMarkers = options.showMarkers ?? true;
-    const showLabels = options.showLabels ?? true;
-    const annotationGap = options.annotationGap ?? 16;
-    const ptmPlacement = options.ptmPlacement ?? "radial";
+    const markerSize = options.markerSize ?? A3_DEFAULTS.marker_size;
+    const fontSize = options.fontSize ?? A3_DEFAULTS.font_size;
+    const lineWidth = options.lineWidth ?? A3_DEFAULTS.line_width;
+    const showMarkers = options.showMarkers ?? A3_DEFAULTS.show_markers;
+    const showLabels = options.showLabels ?? A3_DEFAULTS.show_labels;
+    const annotationGap = options.annotationGap ?? A3_DEFAULTS.annotation_gap;
+    const ptmPlacement = options.ptmPlacement ?? A3_DEFAULTS.ptm_placement;
     const markerColor = options.markerColor ?? "transparent";
-    const regionOpacity = clampOpacity(options.regionOpacity);
+    const regionOpacity = clampOpacity(options.regionOpacity ?? A3_DEFAULTS.region_opacity);
     const legendRightInset = 16;
     const legendRailWidth = 196;
     const legendGap = options.legendGap ?? 90;
-    const positionLabelGap = options.positionLabelGap ?? 16;
+    const positionLabelGap = options.positionLabelGap ?? A3_DEFAULTS.position_label_gap;
     const enableAnimation = options.enableAnimation ?? true;
     const animationDuration = options.animationDuration ?? 220;
     const animationDurationUpdate = options.animationDurationUpdate ?? 140;
-    const titleTop = resolveA3TitleTop(options);
+    const titleTop2 = resolveA3TitleTop(options);
     const titleMarginTop = resolveA3TitleMarginTop(options);
     const series = [];
     const annotationsByPosition = /* @__PURE__ */ new Map();
@@ -1164,7 +2134,7 @@ var RtemisDraw = (() => {
         }
       });
     }
-    const positionEvery = options.positionEvery === void 0 ? 10 : options.positionEvery;
+    const positionEvery = options.positionEvery === void 0 ? A3_DEFAULTS.position_every : options.positionEvery;
     if (positionEvery !== null && model.data.sequence.length > positionEvery) {
       series.push({
         type: "scatter",
@@ -1194,8 +2164,7 @@ var RtemisDraw = (() => {
       ...options.title ? {
         title: {
           text: options.title,
-          left: "5.5%",
-          top: titleTop
+          top: titleTop2
         }
       } : {},
       grid: {
@@ -1321,9 +2290,9 @@ var RtemisDraw = (() => {
     const radialDistance = placement === "innerRadial" ? Math.max(0, residueRadius - ptmRadius) : placement === "radial" ? residueRadius : residueRadius + ptmRadius;
     return circularPixelOffset(index + 1, count2, radialDistance);
   }
-  function clampOpacity(value, fallback = 0.35) {
-    if (value === void 0 || Number.isNaN(value)) {
-      return fallback;
+  function clampOpacity(value) {
+    if (Number.isNaN(value)) {
+      return A3_DEFAULTS.region_opacity;
     }
     return Math.min(1, Math.max(0, value));
   }
@@ -1406,43 +2375,21 @@ var RtemisDraw = (() => {
   }
 
   // src/charts/a3/config.ts
-  var A3_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "n_per_row",
-    "position_every",
-    "ptm_placement",
-    "zoom",
-    "residue_spacing",
-    "marker_size",
-    "font_size",
-    "line_width",
-    "show_markers",
-    "show_labels",
-    "annotation_gap",
-    "position_label_gap",
-    "region_opacity",
-    "residue_fill",
-    "residue_stroke",
-    "label_color",
-    "pos_label_color",
-    "variant_color",
-    "disease_variant_color",
-    "title"
-  ]);
+  var A3_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(A3_DEFAULTS);
   function buildA3Option(document, config = {}, appearance = {}) {
     const option = createA3EChartsOption(document, visualizationOptions(config, appearance));
-    return config.zoom === false ? option : Object.freeze({ ...option, dataZoom: A3_ZOOM });
+    return config.zoom ?? A3_DEFAULTS.zoom ? Object.freeze({ ...option, dataZoom: A3_ZOOM }) : option;
   }
   function a3SurfaceHints(document, config = {}, appearance = {}) {
     const options = visualizationOptions(config, appearance);
     const model = createA3LayoutModel(document, options);
-    const markerSize = options.markerSize ?? 28;
+    const markerSize = options.markerSize ?? A3_DEFAULTS.marker_size;
     return Object.freeze({
       height: resolveA3VisualizationHeight(document, options),
       bodyHeight: markerSize * (2 * (model.bounds.maxY - model.bounds.minY) + 1),
       markerSize,
-      fontSize: options.fontSize ?? 18,
-      residueSpacing: options.residueSpacing ?? 0.3,
+      fontSize: options.fontSize ?? A3_DEFAULTS.font_size,
+      residueSpacing: options.residueSpacing ?? A3_DEFAULTS.residue_spacing,
       legendGap: options.legendGap ?? 90
     });
   }
@@ -1460,19 +2407,19 @@ var RtemisDraw = (() => {
       })
     });
     return {
-      nPerRow: config.n_per_row ?? 21,
-      residueSpacing: config.residue_spacing ?? 0.3,
-      showMarkers: config.show_markers ?? true,
-      showLabels: config.show_labels ?? true,
-      positionEvery: config.position_every === void 0 ? 10 : config.position_every,
-      markerSize: config.marker_size ?? 28,
-      fontSize: config.font_size ?? 18,
-      lineWidth: config.line_width ?? 2,
-      annotationGap: config.annotation_gap ?? 16,
-      positionLabelGap: config.position_label_gap ?? 16,
+      nPerRow: config.n_per_row ?? A3_DEFAULTS.n_per_row,
+      residueSpacing: config.residue_spacing ?? A3_DEFAULTS.residue_spacing,
+      showMarkers: config.show_markers ?? A3_DEFAULTS.show_markers,
+      showLabels: config.show_labels ?? A3_DEFAULTS.show_labels,
+      positionEvery: config.position_every === void 0 ? A3_DEFAULTS.position_every : config.position_every,
+      markerSize: config.marker_size ?? A3_DEFAULTS.marker_size,
+      fontSize: config.font_size ?? A3_DEFAULTS.font_size,
+      lineWidth: config.line_width ?? A3_DEFAULTS.line_width,
+      annotationGap: config.annotation_gap ?? A3_DEFAULTS.annotation_gap,
+      positionLabelGap: config.position_label_gap ?? A3_DEFAULTS.position_label_gap,
       markerColor: theme.residue_fill_color,
-      regionOpacity: config.region_opacity ?? 0.3,
-      ptmPlacement: config.ptm_placement ?? "radial",
+      regionOpacity: config.region_opacity ?? A3_DEFAULTS.region_opacity,
+      ptmPlacement: config.ptm_placement ?? A3_DEFAULTS.ptm_placement,
       legendGap: appearance.legendGap ?? 90,
       enableAnimation: appearance.animation ?? true,
       theme,
@@ -1500,6 +2447,62 @@ var RtemisDraw = (() => {
   function present2(entries) {
     return Object.fromEntries(
       Object.entries(entries).filter((e) => Boolean(e[1]))
+    );
+  }
+
+  // src/layout/hold.ts
+  var DRAWS = ["render", "incrementalPrepareRender", "incrementalRender"];
+  function holdSeries(chart, layout2) {
+    if (typeof chart?.getViewOfSeriesModel !== "function") return layout2();
+    const views = /* @__PURE__ */ new Set();
+    chart.getModel().eachSeries((model) => {
+      const view = chart.getViewOfSeriesModel(model);
+      if (view) views.add(view);
+    });
+    const zr = chart.getZr();
+    const flush = Object.getOwnPropertyDescriptor(zr, "flush");
+    let held = false;
+    for (const view of views) {
+      for (const name of DRAWS) {
+        if (typeof view[name] === "function") {
+          view[name] = () => {
+            held = true;
+          };
+        }
+      }
+    }
+    zr.flush = () => {
+    };
+    try {
+      return layout2();
+    } finally {
+      for (const view of views) for (const name of DRAWS) delete view[name];
+      if (flush) Object.defineProperty(zr, "flush", flush);
+      else delete zr.flush;
+      if (held) chart.setOption({});
+    }
+  }
+  function resizeSurface(chart, size) {
+    const painter = chart.getZr?.().painter;
+    if (!painter || chart.getDom?.()?.querySelector?.("canvas")) {
+      chart.resize(size);
+      return;
+    }
+    painter.refresh = () => {
+    };
+    try {
+      chart.resize(size);
+    } finally {
+      delete painter.refresh;
+    }
+  }
+  function hasGrids(chart, grids) {
+    const drawn = [];
+    chart.getModel().eachComponent("grid", (grid) => drawn.push(grid));
+    return grids.every(
+      (grid, i) => Object.entries(grid).every(
+        ([key, value]) => drawn[i] && (drawn[i].get(key) ?? null) === (value ?? null)
+      )
     );
   }
 
@@ -1546,7 +2549,7 @@ var RtemisDraw = (() => {
         grid.top + grid.height + grid.bottom,
         source.legend.top + box.height + grid.bottom
       );
-      chart.resize({ width, height: Math.ceil(height) });
+      resizeSurface(chart, { width, height: Math.ceil(height) });
     }
     chart.setOption({ grid });
     const area = chart.getModel().getComponent("grid").coordinateSystem.getRect();
@@ -1583,146 +2586,16 @@ var RtemisDraw = (() => {
     });
   }
 
-  // src/shared/caption.ts
-  var CAPTION_ID = "rtemis-caption";
-  var CAPTION_MARGIN = 8;
-  function titleAndCaption(title, { caption }) {
-    if (!caption) return title ? { title } : {};
-    const line = {
-      id: CAPTION_ID,
-      // An empty text would take a line of its own over the subtext.
-      text: "",
-      textStyle: { lineHeight: 0 },
-      subtext: caption,
-      itemGap: 0,
-      left: "left",
-      bottom: "bottom",
-      textAlign: "left",
-      textVerticalAlign: "top",
-      padding: [0, CAPTION_MARGIN, CAPTION_MARGIN, CAPTION_MARGIN]
-    };
-    return { title: title ? [title, line] : [line] };
-  }
-
   // src/shared/category.ts
-  var CATEGORY_LABEL_ANGLE = 90;
+  var CATEGORY_LABEL_ANGLE = BAR_DEFAULTS.category_label_angle;
   function categoryLabels({ category_label_angle: angle }) {
     return angle == null || angle === CATEGORY_LABEL_ANGLE ? {} : { rtemisLabelAngle: angle };
   }
 
-  // src/shared/layout.ts
-  var DEFAULT_MARGIN = 36;
-  var DEFAULT_MARGINS = Symbol("default margins");
-  function hasDefaultMargins(grid) {
-    return DEFAULT_MARGINS in grid;
-  }
-  var LEAST_MARGIN = 8;
-  var NARROW_WIDTH = 300;
-  var FULL_WIDTH = 600;
-  var SHORT_HEIGHT = 150;
-  var FULL_HEIGHT = 300;
-  function marginBetween(extent3, from, to) {
-    const within = Math.max(0, Math.min(1, (extent3 - from) / (to - from)));
-    return Math.round(LEAST_MARGIN + within * (DEFAULT_MARGIN - LEAST_MARGIN));
-  }
-  function sideMargin(width) {
-    return marginBetween(width, NARROW_WIDTH, FULL_WIDTH);
-  }
-  function endMargin(height) {
-    return marginBetween(height, SHORT_HEIGHT, FULL_HEIGHT);
-  }
-  var TIME_AXIS_LABEL = Object.freeze({
-    showMinLabel: false,
-    showMaxLabel: false,
-    hideOverlap: true
-  });
-  var AXIS_LABEL_INSET_EM = 0.09;
-  function axisLabelInset(fontSize) {
-    return fontSize * AXIS_LABEL_INSET_EM;
-  }
-  var SIDES = ["top", "right", "bottom", "left"];
-  function cartesianGrid(config, axisNames) {
-    const set = SIDES.filter((side) => typeof config[`margin_${side}`] === "number");
-    const grid = {};
-    for (const side of SIDES) {
-      const value = config[`margin_${side}`];
-      if (set.length === 0) grid[side] = DEFAULT_MARGIN;
-      else if (typeof value === "number") grid[side] = value;
-    }
-    if (set.length === 0) grid[DEFAULT_MARGINS] = true;
-    grid.outerBoundsMode = "same";
-    grid.outerBoundsContain = axisNames ? "all" : "axisLabel";
-    return grid;
-  }
-  var ZOOM_SLIDER_ID = "rtemis-zoom-slider";
-  var SLIDER_SIZE = 30;
-  var SLIDER_HANDLE = 7;
-  var SLIDER_GAP = 8;
-  function axisZoom(axis, grid, options = {}) {
-    const side = axis === "x" ? "bottom" : "right";
-    const current = grid[side];
-    const margin = typeof current === "number" ? current : axis === "x" ? 80 : 15;
-    const index = axis === "x" ? { xAxisIndex: 0 } : { yAxisIndex: 0 };
-    grid[side] = margin + SLIDER_HANDLE + SLIDER_SIZE + SLIDER_GAP;
-    return [
-      {
-        type: "slider",
-        id: ZOOM_SLIDER_ID,
-        start: 0,
-        end: 100,
-        ...index,
-        ...options,
-        [side]: margin + SLIDER_HANDLE,
-        ...axis === "x" ? { height: SLIDER_SIZE } : { width: SLIDER_SIZE }
-      },
-      { type: "inside", ...index, ...options, zoomOnMouseWheel: "shift", moveOnMouseMove: true }
-    ];
-  }
-  function placeZoomSlider(option) {
-    const zooms = [option.dataZoom ?? []].flat();
-    const slider = zooms.find((z) => z?.id === ZOOM_SLIDER_ID);
-    const grid = [option.grid ?? []].flat()[0];
-    if (!slider || !grid) return;
-    const side = slider.yAxisIndex !== void 0 ? "right" : "bottom";
-    const current = grid[side];
-    const margin = typeof current === "number" ? current : side === "bottom" ? 80 : 15;
-    slider[side] = margin + SLIDER_HANDLE;
-    grid[side] = margin + SLIDER_HANDLE + SLIDER_SIZE + SLIDER_GAP;
-  }
-  function xyZoom(boxZoom) {
-    const inside = (index) => ({
-      type: "inside",
-      ...index,
-      filterMode: "none",
-      zoomOnMouseWheel: "shift",
-      moveOnMouseMove: true
-    });
-    return {
-      dataZoom: [inside({ xAxisIndex: 0 }), inside({ yAxisIndex: 0 })],
-      toolbox: {
-        show: true,
-        right: 12,
-        top: 8,
-        itemSize: 14,
-        showTitle: false,
-        iconStyle: { borderColor: "#808080" },
-        emphasis: { iconStyle: { borderColor: "#3F6FB5" } },
-        feature: {
-          ...boxZoom ? {
-            dataZoom: {
-              filterMode: "none",
-              brushStyle: {
-                color: "rgba(128,128,128,0.2)",
-                borderColor: "rgba(128,128,128,0.6)",
-                borderWidth: 1
-              },
-              title: { zoom: "Box zoom", back: "Undo zoom" }
-            }
-          } : {},
-          restore: { title: "Reset" }
-        }
-      }
-    };
+  // src/shared/gridlines.ts
+  function withGridlines(axis, show) {
+    if (typeof show !== "boolean") return axis;
+    return { ...axis, splitLine: { ...axis.splitLine, show } };
   }
 
   // src/shared/source.ts
@@ -1819,33 +2692,39 @@ var RtemisDraw = (() => {
     return typeof value === "number" && Number.isFinite(value) ? value : null;
   }
 
+  // src/shared/labels.ts
+  function axisName(given, derived) {
+    return (given ?? derived) || null;
+  }
+  function onlyColumn(names) {
+    const columns = asArray(names);
+    return columns.length === 1 ? columns[0] : null;
+  }
+  function valueLabel(config) {
+    if (asArray(config.y).length === 0) return "Count";
+    const only = onlyColumn(config.y);
+    switch (config.aggregate ?? BAR_DEFAULTS.aggregate) {
+      case "mean":
+        return only === null ? "Mean" : `Mean ${only}`;
+      case "median":
+        return only === null ? "Median" : `Median ${only}`;
+      case "sum":
+        return only === null ? "Sum" : `Sum of ${only}`;
+      default:
+        return only;
+    }
+  }
+
   // src/charts/bar/config.ts
-  var BAR_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "x",
-    "y",
-    "group",
-    "aggregate",
-    "order",
-    "stack",
-    "horizontal",
-    "zoom",
-    "bar_width",
-    "palette",
-    "ylim",
-    "xlab",
-    "ylab",
-    "title",
-    "caption",
-    "category_label_angle",
-    "margin_top",
-    "margin_right",
-    "margin_bottom",
-    "margin_left",
-    "legend_position",
-    "legend_placement",
-    "legend_title"
-  ]);
+  var BAR_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(BAR_DEFAULTS);
+  function barAxisNames(config) {
+    const measure = valueLabel(config);
+    const horizontal = config.horizontal ?? BAR_DEFAULTS.horizontal;
+    return {
+      x: axisName(config.xlab, horizontal ? measure : config.x),
+      y: axisName(config.ylab, horizontal ? config.x : measure)
+    };
+  }
   function buildBarOption(data, config, appearance = {}) {
     const source = data.columns;
     const yColumns = asArray(config.y);
@@ -1859,7 +2738,7 @@ var RtemisDraw = (() => {
     );
     const kept = (values) => rows.map((row) => values[row]);
     const xs = kept(allX);
-    const aggregate = config.aggregate ?? "none";
+    const aggregate = config.aggregate ?? BAR_DEFAULTS.aggregate;
     const counting = yColumns.length === 0;
     if (counting && aggregate !== "none") {
       throw new Error(
@@ -1896,11 +2775,11 @@ var RtemisDraw = (() => {
       categories = xs;
       series = measures.map((y) => ({ name: y, data: valuesOf(y) }));
     }
-    const permutation = order(categories, series, config.order ?? "input");
+    const permutation = order(categories, series, config.order ?? BAR_DEFAULTS.order);
     categories = permutation.map((i) => categories[i]);
     series = series.map((s) => ({ ...s, data: permutation.map((i) => s.data[i] ?? null) }));
     const palette = asArray(config.palette);
-    const stack = config.stack ? "total" : void 0;
+    const stack = config.stack ?? BAR_DEFAULTS.stack ? "total" : void 0;
     const barWidth = typeof config.bar_width === "number" ? config.bar_width : void 0;
     const builtSeries = series.map((s, i) => {
       const single = series.length === 1;
@@ -1918,7 +2797,7 @@ var RtemisDraw = (() => {
         ...color === void 0 ? {} : { itemStyle: { color } }
       };
     });
-    const horizontal = config.horizontal ?? false;
+    const horizontal = config.horizontal ?? BAR_DEFAULTS.horizontal;
     const category = {
       type: "category",
       data: categories,
@@ -1931,16 +2810,17 @@ var RtemisDraw = (() => {
     };
     const xAxis = horizontal ? value : category;
     const yAxis = horizontal ? category : value;
-    if (config.xlab) Object.assign(xAxis, { name: config.xlab });
-    if (config.ylab) Object.assign(yAxis, { name: config.ylab });
-    const grid = cartesianGrid(config, Boolean(config.xlab || config.ylab));
-    const dataZoom = config.zoom ? axisZoom(horizontal ? "y" : "x", grid) : void 0;
+    const names = barAxisNames(config);
+    if (names.x) Object.assign(xAxis, { name: names.x });
+    if (names.y) Object.assign(yAxis, { name: names.y });
+    const grid = cartesianGrid(config, Boolean(names.x || names.y));
+    const dataZoom = config.zoom ?? BAR_DEFAULTS.zoom ? axisZoom(horizontal ? "y" : "x", grid) : void 0;
     return {
       ...titleAndCaption(config.title ? { text: config.title } : null, config),
       tooltip: { trigger: "axis", valueFormatter: tooltipValue },
       ...series.length > 1 ? { legend: { data: series.map((s) => s.name) } } : {},
-      xAxis,
-      yAxis,
+      xAxis: withGridlines(xAxis, config.show_x_grid),
+      yAxis: withGridlines(yAxis, config.show_y_grid),
       grid,
       ...dataZoom ? { dataZoom } : {},
       series: builtSeries,
@@ -1969,7 +2849,21 @@ var RtemisDraw = (() => {
   }
 
   // src/shared/limits.ts
-  var DEFAULT_PAD = 0.04;
+  function memberLimits(limits, member) {
+    if (!limits || limits.length === 0) return null;
+    const [min, max] = limits;
+    if (limits.length !== 2 || !(min < max) || !Number.isFinite(max - min)) {
+      throw new Error(
+        `\`${member}\` must hold two increasing finite numbers, not [${limits.join(", ")}].`
+      );
+    }
+    return [min, max];
+  }
+  function limitRange(limits, member) {
+    const own = memberLimits(limits, member);
+    return own ? { min: own[0], max: own[1] } : {};
+  }
+  var DEFAULT_PAD = SCATTER_DEFAULTS.pad;
   function finiteRange(values) {
     let min = Number.POSITIVE_INFINITY;
     let max = Number.NEGATIVE_INFINITY;
@@ -2234,7 +3128,7 @@ var RtemisDraw = (() => {
               y: center[1],
               text: String(api.value(5)),
               fill: api.visual("color"),
-              font: api.font({ fontSize: 12 }),
+              font: api.font({}),
               align: "center",
               verticalAlign: "bottom"
             }
@@ -2245,50 +3139,14 @@ var RtemisDraw = (() => {
   };
 
   // src/charts/boxplot/config.ts
-  var BOXPLOT_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "x",
-    "group",
-    "observation",
-    "order",
-    "transform",
-    "geometry",
-    "bandwidth",
-    "adjust",
-    "density_points",
-    "paired",
-    "pair_alpha",
-    "pair_width",
-    "comparisons",
-    "quartiles",
-    "whisker",
-    "boxpoints",
-    "point_size",
-    "point_alpha",
-    "point_spread",
-    "mean_marker",
-    "horizontal",
-    "zoom",
-    "na_rm",
-    "labels",
-    "palette",
-    "fill_alpha",
-    "group_layout",
-    "color_by_group",
-    "ylim",
-    "xlab",
-    "ylab",
-    "title",
-    "caption",
-    "category_label_angle",
-    "margin_top",
-    "margin_right",
-    "margin_bottom",
-    "margin_left",
-    "legend_position",
-    "legend_placement",
-    "legend_title"
-  ]);
+  var BOXPLOT_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(BOXPLOT_DEFAULTS);
+  function boxplotAxisNames(config, column2) {
+    const horizontal = config.horizontal ?? BOXPLOT_DEFAULTS.horizontal;
+    return {
+      x: axisName(config.xlab, horizontal ? column2 : null),
+      y: axisName(config.ylab, horizontal ? null : column2)
+    };
+  }
   function buildBoxplotOption(data, config, appearance = {}) {
     const variables = data.variables;
     if (variables.length === 0) {
@@ -2302,7 +3160,8 @@ var RtemisDraw = (() => {
     }
     const name = (variable) => labels[variables.indexOf(variable)] ?? variable;
     const levels = data.levels && data.levels.length > 0 ? data.levels : null;
-    const layout2 = !levels ? "none" : (config.group_layout ?? "auto") === "auto" ? variables.length === 1 ? "x-axis" : "legend" : config.group_layout;
+    const groupLayout = config.group_layout ?? BOXPLOT_DEFAULTS.group_layout;
+    const layout2 = !levels ? "none" : groupLayout === "auto" ? variables.length === 1 ? "x-axis" : "legend" : groupLayout;
     const cells = /* @__PURE__ */ new Map();
     for (const c of data.cells) {
       const own = cells.get(c.variable) ?? /* @__PURE__ */ new Map();
@@ -2336,13 +3195,14 @@ var RtemisDraw = (() => {
     const neutral = appearance.neutral ?? SIGN_COLORS.neutral;
     const palette = memberPalette.length > 0 ? memberPalette : appearance.palette ?? RTEMIS_PALETTE;
     const single = series.length === 1;
-    const perBox = single && (config.color_by_group === true || memberPalette.length > 1);
+    const perBox = single && ((config.color_by_group ?? BOXPLOT_DEFAULTS.color_by_group) || memberPalette.length > 1);
     const colorOf = (s, j) => perBox ? palette[j % palette.length] : palette[s % palette.length];
-    const fillAlpha = config.fill_alpha ?? 0.25;
-    const geometry = config.geometry ?? "box";
-    const boxpoints = config.boxpoints ?? (geometry === "violin" ? "none" : "outliers");
-    const horizontal = config.horizontal ?? false;
-    const spread = config.point_spread ?? 0.5;
+    const fillAlpha = config.fill_alpha ?? BOXPLOT_DEFAULTS.fill_alpha;
+    const geometry = config.geometry ?? BOXPLOT_DEFAULTS.geometry;
+    const boxpoints = config.boxpoints ?? (geometry === "violin" ? "none" : BOXPLOT_DEFAULTS.boxpoints);
+    const horizontal = config.horizontal ?? BOXPLOT_DEFAULTS.horizontal;
+    const spread = config.point_spread ?? BOXPLOT_DEFAULTS.point_spread;
+    const paired = config.paired ?? BOXPLOT_DEFAULTS.paired;
     const boxSeries2 = series.map((_, s) => s);
     const visible = [];
     const boxes = series.map((s, si) => {
@@ -2385,7 +3245,10 @@ var RtemisDraw = (() => {
           visible.push(p.value);
           return {
             value: [j, p.value, p.id, offsetOf(p.index)],
-            itemStyle: { color: colorOf(si, j), opacity: config.point_alpha ?? 0.6 }
+            itemStyle: {
+              color: colorOf(si, j),
+              opacity: config.point_alpha ?? BOXPLOT_DEFAULTS.point_alpha
+            }
           };
         })
       );
@@ -2402,13 +3265,13 @@ var RtemisDraw = (() => {
           horizontal,
           boxSeries: boxSeries2,
           boxIndex: si,
-          pointSize: config.point_size ?? 5,
-          pointAlpha: config.point_alpha ?? 0.6
+          pointSize: config.point_size ?? BOXPLOT_DEFAULTS.point_size,
+          pointAlpha: config.point_alpha ?? BOXPLOT_DEFAULTS.point_alpha
         },
         data: points
       });
     });
-    if (config.mean_marker) {
+    if (config.mean_marker ?? BOXPLOT_DEFAULTS.mean_marker) {
       series.forEach((s, si) => {
         const means = s.cells.flatMap(
           (c, j) => typeof c?.mean === "number" ? [{ value: [j, c.mean], itemStyle: { color: colorOf(si, j) } }] : []
@@ -2454,7 +3317,7 @@ var RtemisDraw = (() => {
           })
         });
       }
-      if (config.paired) {
+      if (paired) {
         const pairs = [];
         s.cells.forEach((from, j) => {
           const to = s.cells[j + 1];
@@ -2496,15 +3359,15 @@ var RtemisDraw = (() => {
           encode: horizontal ? { x: [1, 4], y: [0, 3] } : { x: [0, 3], y: [1, 4] },
           itemPayload: {
             ...payload,
-            alpha: config.pair_alpha ?? 0.35,
-            width: config.pair_width ?? 1
+            alpha: config.pair_alpha ?? BOXPLOT_DEFAULTS.pair_alpha,
+            width: config.pair_width ?? BOXPLOT_DEFAULTS.pair_width
           },
           itemStyle: { color: s.name === null ? neutral : colorOf(si, 0) },
           data: pairs
         });
       }
     });
-    if (geometry !== "box" || config.paired) {
+    if (geometry !== "box" || paired) {
       for (const s of series)
         for (const c of s.cells) for (const v of rangeOf(c) ?? []) visible.push(v);
     }
@@ -2527,7 +3390,7 @@ var RtemisDraw = (() => {
         data: resolved.records
       });
     }
-    const padded = overlays.some((o) => o.renderItem === BOXPLOT_POINTS) || geometry !== "box" || config.paired || comparisons.length > 0;
+    const padded = overlays.some((o) => o.renderItem === BOXPLOT_POINTS) || geometry !== "box" || paired || comparisons.length > 0;
     const valueLimits = config.ylim ?? (padded ? calcLimits(limits, 0.05) : null);
     const axisLimits = valueLimits ?? limits;
     const categoryAxis2 = {
@@ -2545,10 +3408,14 @@ var RtemisDraw = (() => {
     };
     const xAxis = horizontal ? valueAxis3 : categoryAxis2;
     const yAxis = horizontal ? categoryAxis2 : valueAxis3;
-    if (config.xlab) Object.assign(xAxis, { name: config.xlab });
-    if (config.ylab) Object.assign(yAxis, { name: config.ylab });
-    const grid = cartesianGrid(config, Boolean(config.xlab || config.ylab));
-    const dataZoom = config.zoom ? axisZoom(horizontal ? "y" : "x", grid) : void 0;
+    const names = boxplotAxisNames(
+      config,
+      layout2 === "x-axis" && variables.length === 1 ? name(variables[0]) : null
+    );
+    if (names.x) Object.assign(xAxis, { name: names.x });
+    if (names.y) Object.assign(yAxis, { name: names.y });
+    const grid = cartesianGrid(config, Boolean(names.x || names.y));
+    const dataZoom = config.zoom ?? BOXPLOT_DEFAULTS.zoom ? axisZoom(horizontal ? "y" : "x", grid) : void 0;
     const named = series.filter((s) => s.name !== null);
     return {
       ...titleAndCaption(config.title ? { text: config.title } : null, config),
@@ -2559,8 +3426,8 @@ var RtemisDraw = (() => {
           ...geometry === "violin" ? { itemStyle: { opacity: 1 } } : {}
         }
       } : {},
-      xAxis,
-      yAxis,
+      xAxis: withGridlines(xAxis, config.show_x_grid),
+      yAxis: withGridlines(yAxis, config.show_y_grid),
       grid,
       ...dataZoom ? { dataZoom } : {},
       series: [...boxes, ...overlays, ...layers],
@@ -2623,8 +3490,8 @@ var RtemisDraw = (() => {
     const finite2 = values.filter((v) => Number.isFinite(v));
     if (finite2.length === 0) return null;
     const sorted = [...finite2].sort((a, b) => a - b);
-    const [q1, q2, q3] = (options.quartiles ?? "linear") === "hinges" ? hinges(sorted) : linear(sorted);
-    const whisker = options.whisker ?? 1.5;
+    const [q1, q2, q3] = (options.quartiles ?? BOXPLOT_DEFAULTS.quartiles) === "hinges" ? hinges(sorted) : linear(sorted);
+    const whisker = options.whisker ?? BOXPLOT_DEFAULTS.whisker;
     const iqr = q3 - q1;
     const inside = (v) => whisker === 0 || v >= q1 - whisker * iqr && v <= q3 + whisker * iqr;
     let low = Math.min(q1, q3);
@@ -2689,35 +3556,7 @@ var RtemisDraw = (() => {
   }
 
   // src/charts/calibration/config.ts
-  var CALIBRATION_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "title",
-    "caption",
-    "observed",
-    "probability",
-    "group",
-    "n_bins",
-    "bin_method",
-    "na_rm",
-    "mode",
-    "show_brier",
-    "rug",
-    "rug_size",
-    "rug_opacity",
-    "point_size",
-    "line_width",
-    "digits",
-    "diagonal",
-    "diagonal_color",
-    "palette",
-    "legend",
-    "square",
-    "xlab",
-    "ylab",
-    "legend_position",
-    "legend_placement",
-    "legend_title"
-  ]);
+  var CALIBRATION_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(CALIBRATION_DEFAULTS);
   var TOOLTIP_DIMENSIONS = [
     "Mean probability",
     "Observed proportion",
@@ -2726,16 +3565,16 @@ var RtemisDraw = (() => {
     "Brier"
   ];
   function buildCalibrationOption(data, config, appearance = {}) {
-    const digits = config.digits ?? 3;
+    const digits = config.digits ?? CALIBRATION_DEFAULTS.digits;
     const fmt = (x) => ddSci(x, digits);
-    const mode = config.mode ?? "lines+markers";
+    const mode = config.mode ?? CALIBRATION_DEFAULTS.mode;
     const palette = asArray(config.palette);
     const color = (i) => palette.length > 0 ? palette[i % palette.length] : void 0;
     const labels = data.groups.map(
-      (g) => `${g.name}${config.show_brier ?? true ? ` (Brier ${fmt(g.brier)})` : ""}`
+      (g) => `${g.name}${config.show_brier ?? CALIBRATION_DEFAULTS.show_brier ? ` (Brier ${fmt(g.brier)})` : ""}`
     );
     const series = [];
-    if (config.diagonal ?? true) {
+    if (config.diagonal ?? CALIBRATION_DEFAULTS.diagonal) {
       const diagonal = config.diagonal_color ?? appearance.neutral ?? SIGN_COLORS.neutral;
       series.push({
         data: [
@@ -2775,10 +3614,10 @@ var RtemisDraw = (() => {
         clip: false,
         showSymbol: true,
         symbol: "circle",
-        symbolSize: config.point_size ?? 7,
+        symbolSize: config.point_size ?? CALIBRATION_DEFAULTS.point_size,
         lineStyle: {
           ...c ? { color: c } : {},
-          width: config.line_width ?? 2,
+          width: config.line_width ?? CALIBRATION_DEFAULTS.line_width,
           opacity: mode === "markers" ? 0 : 1
         },
         itemStyle: {
@@ -2796,9 +3635,9 @@ var RtemisDraw = (() => {
         ],
         encode: { x: 0, y: 1, tooltip: [3, 4, 2, 5, 6, 7, 8] }
       });
-      if (config.rug ?? true) {
-        const size = config.rug_size ?? 8;
-        const opacity = config.rug_opacity ?? 0.3;
+      if (config.rug ?? CALIBRATION_DEFAULTS.rug) {
+        const size = config.rug_size ?? CALIBRATION_DEFAULTS.rug_size;
+        const opacity = config.rug_opacity ?? CALIBRATION_DEFAULTS.rug_opacity;
         series.push({
           name: labels[i],
           data: rugTicks(g.probability, opacity).map((row) => {
@@ -2819,61 +3658,49 @@ var RtemisDraw = (() => {
     });
     return {
       ...progressive(series),
-      ...titleAndCaption(config.title ? { text: config.title, left: "center" } : null, config),
+      ...titleAndCaption(config.title ? { text: config.title } : null, config),
       legend: {
-        show: config.legend ?? true,
+        show: config.legend ?? CALIBRATION_DEFAULTS.legend,
         orient: "horizontal",
         padding: 0,
         itemStyle: { opacity: 1 },
         data: labels
       },
-      grid: {
+      grid: withAutoTop({
         left: 70,
         right: 24,
         top: config.title ? 50 : 25,
         bottom: 65,
         containLabel: false,
         outerBoundsMode: "none"
-      },
-      xAxis: {
-        type: "value",
-        name: config.xlab ?? "Mean predicted probability",
-        nameGap: 30,
-        min: 0,
-        max: 1
-      },
-      yAxis: {
-        type: "value",
-        name: config.ylab ?? "Observed proportion",
-        nameGap: 45,
-        min: 0,
-        max: 1
-      },
+      }),
+      xAxis: withGridlines(
+        {
+          type: "value",
+          name: config.xlab ?? CALIBRATION_DEFAULTS.xlab,
+          nameGap: 30,
+          min: 0,
+          max: 1
+        },
+        config.show_x_grid
+      ),
+      yAxis: withGridlines(
+        {
+          type: "value",
+          name: config.ylab ?? CALIBRATION_DEFAULTS.ylab,
+          nameGap: 45,
+          min: 0,
+          max: 1
+        },
+        config.show_y_grid
+      ),
       tooltip: { trigger: "item", confine: true },
       series
     };
   }
 
   // src/charts/confusion/config.ts
-  var CONFUSION_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "reference",
-    "predicted",
-    "count",
-    "panel",
-    "classes",
-    "show_metrics",
-    "digits",
-    "ncol",
-    "correct_color",
-    "incorrect_color",
-    "low_color",
-    "summary_color",
-    "font_size",
-    "xlab",
-    "ylab",
-    "title"
-  ]);
+  var CONFUSION_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(CONFUSION_DEFAULTS);
   var ratio = (a, b) => b > 0 ? a / b : null;
   function confusionRates(counts) {
     const k = counts.length;
@@ -2900,9 +3727,9 @@ var RtemisDraw = (() => {
   }
   function confusionLayout(config) {
     return {
-      metrics: config.show_metrics ?? true,
-      ncol: config.ncol ?? 2,
-      fontSize: config.font_size ?? 12,
+      metrics: config.show_metrics ?? CONFUSION_DEFAULTS.show_metrics,
+      ncol: config.ncol ?? CONFUSION_DEFAULTS.ncol,
+      fontSize: config.font_size ?? CONFUSION_DEFAULTS.font_size,
       ...config.low_color ? { lowColor: config.low_color } : {},
       ...config.summary_color ? { summaryColor: config.summary_color } : {}
     };
@@ -2937,16 +3764,16 @@ var RtemisDraw = (() => {
         throw new Error(`Panel '${p.name}' needs a ${k} by ${k} count matrix.`);
       }
     }
-    const metrics = config.show_metrics ?? true;
-    const digits = config.digits ?? 2;
-    const fontSize = config.font_size ?? 12;
+    const metrics = config.show_metrics ?? CONFUSION_DEFAULTS.show_metrics;
+    const digits = config.digits ?? CONFUSION_DEFAULTS.digits;
+    const fontSize = config.font_size ?? CONFUSION_DEFAULTS.font_size;
     const sign = appearance.signColors ?? SIGN_COLORS;
     const correctColor = config.correct_color ?? sign.negative;
     const incorrectColor = config.incorrect_color ?? sign.positive;
     const low = config.low_color ?? "#FFFFFF";
     const summary2 = config.summary_color ?? "#EFEFEF";
-    const xlab = config.xlab === void 0 ? "Predicted" : config.xlab;
-    const ylab = config.ylab === void 0 ? "Reference" : config.ylab;
+    const xlab = config.xlab === void 0 ? CONFUSION_DEFAULTS.xlab : config.xlab;
+    const ylab = config.ylab === void 0 ? CONFUSION_DEFAULTS.ylab : config.ylab;
     const rate = (v) => ddSci(v, digits);
     const label = (text, color) => ({
       show: true,
@@ -2955,10 +3782,10 @@ var RtemisDraw = (() => {
       fontSize,
       color: contrast(color)
     });
-    const cols = Math.min(config.ncol ?? 2, panels.length);
+    const cols = Math.min(config.ncol ?? CONFUSION_DEFAULTS.ncol, panels.length);
     const rows = Math.ceil(panels.length / cols);
     const topOffset = config.title ? 7 : 0;
-    const titles = config.title ? [{ text: config.title, left: "center", top: 0 }] : [];
+    const titles = config.title ? [{ text: config.title, top: 0 }] : [];
     const grids = [];
     const xAxes = [];
     const yAxes = [];
@@ -3058,6 +3885,8 @@ var RtemisDraw = (() => {
         });
         series.push({
           type: "heatmap",
+          // ECharts draws every cell again at each render, and fades each new label in.
+          animation: false,
           name: p.name,
           data: marks,
           xAxisIndex: base,
@@ -3107,6 +3936,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
           });
           series.push({
             type: "heatmap",
+            animation: false,
             data: strip,
             xAxisIndex: base + j + 1,
             yAxisIndex: base + j + 1,
@@ -3126,6 +3956,48 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       legend: { show: false },
       tooltip: { trigger: "item", confine: true }
     };
+  }
+
+  // src/layout/wrap.ts
+  var WORD_PART_END = /(?<=[,&?/;\]])/;
+  function fill(parts, space, fits) {
+    const lines = [];
+    let current = "";
+    for (const part of parts) {
+      const next = current ? current + space + part : part;
+      if (current && !fits(next)) {
+        lines.push(current);
+        current = part;
+      } else {
+        current = next;
+      }
+    }
+    lines.push(current);
+    return lines;
+  }
+  function wrapWords(text, measure, maxWidth) {
+    return fill(text.split(/\s+/), " ", (line) => measure(line) <= maxWidth);
+  }
+  function breakLines(text, measure, maxWidth) {
+    const fits = (line) => measure(line) <= maxWidth;
+    const divide = (word) => fill(word.split(WORD_PART_END), "", fits).flatMap(
+      (part) => fits(part) ? [part] : fill(Array.from(part), "", fits)
+    );
+    const lines = [];
+    let current = "";
+    for (const word of text.split(/\s+/)) {
+      const next = current ? `${current} ${word}` : word;
+      if (fits(next)) {
+        current = next;
+        continue;
+      }
+      if (current) lines.push(current);
+      const parts = divide(word);
+      lines.push(...parts.slice(0, -1));
+      current = parts.at(-1);
+    }
+    lines.push(current);
+    return lines;
   }
 
   // src/charts/confusion/fit.ts
@@ -3162,16 +4034,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     ) : [];
     for (let fontSize = meta.fontSize; ; fontSize = Math.max(8, fontSize - 1)) {
       const measure = (text) => echarts.format.getTextRect(String(text), `${fontSize}px ${family}`).width;
-      const wrappedHeight = (text, w) => new echarts.graphic.Text({
-        style: {
-          text: String(text),
-          fontSize,
-          fontFamily: family,
-          width: Math.max(1, w),
-          overflow: "break",
-          lineHeight: fontSize + 2
-        }
-      }).getBoundingRect().height;
+      const wrappedHeight = (text, w) => breakLines(String(text), measure, w).length * (fontSize + 2);
       const labelWidth = Math.min(
         Math.max(...classes.map(measure), meta.metrics ? measure("NPV") : 0),
         panelWidth * 0.26
@@ -3301,15 +4164,13 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         }
         option.xAxis[index].nameGap = d.columnLabelHeight + 18;
         if (j === 0) {
+          const measure = (text) => echarts.format.getTextRect(text, `${d.fontSize}px ${d.family}`).width;
+          const within = (width2) => (name) => breakLines(name, measure, width2).join("\n");
           Object.assign(option.xAxis[index].axisLabel, {
-            width: d.columnLabelWidth,
             rotate: d.columnRotation,
-            overflow: "break"
+            formatter: within(d.columnLabelWidth)
           });
-          Object.assign(option.yAxis[index].axisLabel, {
-            width: d.labelWidth + 2,
-            overflow: "break"
-          });
+          option.yAxis[index].axisLabel.formatter = within(d.labelWidth);
         }
         option.yAxis[index].nameGap = d.labelWidth + 20;
       });
@@ -3333,50 +4194,14 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
 
   // src/charts/curves/config.ts
-  var SHARED_MEMBERS = [
-    "type",
-    "title",
-    "caption",
-    "legend_position",
-    "legend_placement",
-    "legend_title",
-    "class_label",
-    "split",
-    "fold",
-    "omitted",
-    "variant",
-    "digits",
-    "palette",
-    "legend",
-    "square",
-    "line_width",
-    "fold_opacity",
-    "xlab",
-    "ylab"
-  ];
-  var ROC_CHART_CONFIG_MEMBERS = Object.freeze([
-    ...SHARED_MEMBERS,
-    "fpr",
-    "tpr",
-    "auc",
-    "diagonal",
-    "diagonal_color"
-  ]);
-  var PR_CHART_CONFIG_MEMBERS = Object.freeze([
-    ...SHARED_MEMBERS,
-    "recall",
-    "precision",
-    "ap",
-    "prevalence",
-    "baseline"
-  ]);
+  var ROC_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(ROC_DEFAULTS);
+  var PR_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(PR_DEFAULTS);
   var ROC = {
     name: "ROC",
     summary: "AUC",
     x: "FPR",
     y: "TPR",
-    xlab: "False positive rate",
-    ylab: "True positive rate",
+    defaults: ROC_DEFAULTS,
     step: false
   };
   var PR = {
@@ -3384,8 +4209,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     summary: "AP",
     x: "Recall",
     y: "Precision",
-    xlab: "Recall",
-    ylab: "Precision",
+    defaults: PR_DEFAULTS,
     // Precision at a vertex holds back to the previous recall, so the drawn area
     // is the average precision; precision is not linear in recall in between.
     step: "start"
@@ -3425,7 +4249,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   function curveLegendTitle(type, config) {
     if (config.legend_title) return config.legend_title;
     const summary2 = type === "roc" ? ROC.summary : PR.summary;
-    return (config.variant ?? "aggregate") === "per_resample" ? `${summary2}: mean (SD)` : summary2;
+    return (config.variant ?? ROC_DEFAULTS.variant) === "per_resample" ? `${summary2}: mean (SD)` : summary2;
   }
   function buildCurveOption(kind, data, config, appearance, before, baselines) {
     const { groups, curves } = data;
@@ -3436,8 +4260,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         throw new Error(`A ${kind.name} curve needs one ${kind.y} per ${kind.x}.`);
       }
     }
-    const digits = config.digits ?? 2;
-    const perResample = (config.variant ?? "aggregate") === "per_resample";
+    const digits = config.digits ?? ROC_DEFAULTS.digits;
+    const perResample = (config.variant ?? ROC_DEFAULTS.variant) === "per_resample";
     const fmt = (v) => ddSci(v, digits);
     const classes = [...new Set(groups.map((g) => g.class))];
     const splits = [...new Set(groups.map((g) => g.split))];
@@ -3465,8 +4289,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         clip: true,
         lineStyle: {
           ...color ? { color } : {},
-          width: config.line_width ?? 2,
-          opacity: perResample ? config.fold_opacity ?? 0.45 : 1,
+          width: config.line_width ?? ROC_DEFAULTS.line_width,
+          opacity: perResample ? config.fold_opacity ?? ROC_DEFAULTS.fold_opacity : 1,
           type: lineTypes[splits.indexOf(g.split) % 3]
         },
         z: 3
@@ -3538,37 +4362,40 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         });
       }
     }
-    const xlab = config.xlab === void 0 ? kind.xlab : config.xlab;
-    const ylab = config.ylab === void 0 ? kind.ylab : config.ylab;
+    const xlab = config.xlab === void 0 ? kind.defaults.xlab : config.xlab;
+    const ylab = config.ylab === void 0 ? kind.defaults.ylab : config.ylab;
     return {
-      ...titleAndCaption(
-        config.title ? { text: config.title, left: "center", textAlign: "center" } : null,
-        config
-      ),
-      grid: {
+      ...titleAndCaption(config.title ? { text: config.title } : null, config),
+      grid: withAutoTop({
         left: 70,
         right: 24,
         top: 25 + (config.title ? 25 : 0),
         bottom: 65,
         containLabel: false,
         outerBoundsMode: "none"
-      },
-      xAxis: {
-        type: "value",
-        min: 0,
-        max: 1,
-        ...xlab ? { name: xlab } : {},
-        nameGap: 30
-      },
-      yAxis: {
-        type: "value",
-        min: 0,
-        max: 1,
-        ...ylab ? { name: ylab } : {},
-        nameGap: 45
-      },
+      }),
+      xAxis: withGridlines(
+        {
+          type: "value",
+          min: 0,
+          max: 1,
+          ...xlab ? { name: xlab } : {},
+          nameGap: 30
+        },
+        config.show_x_grid
+      ),
+      yAxis: withGridlines(
+        {
+          type: "value",
+          min: 0,
+          max: 1,
+          ...ylab ? { name: ylab } : {},
+          nameGap: 45
+        },
+        config.show_y_grid
+      ),
       legend: {
-        show: config.legend ?? true,
+        show: config.legend ?? ROC_DEFAULTS.legend,
         orient: "horizontal",
         padding: 0,
         icon: "roundRect",
@@ -3585,7 +4412,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
   function buildRocOption(data, config, appearance = {}) {
     const color = config.diagonal_color ?? appearance.neutral ?? SIGN_COLORS.neutral;
-    const diagonal = config.diagonal ?? true ? [
+    const diagonal = config.diagonal ?? ROC_DEFAULTS.diagonal ? [
       {
         type: "line",
         symbol: "circle",
@@ -3605,10 +4432,17 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     return buildCurveOption(ROC, data, config, appearance, diagonal, false);
   }
   function buildPrOption(data, config, appearance = {}) {
-    return buildCurveOption(PR, data, config, appearance, [], config.baseline ?? true);
+    return buildCurveOption(
+      PR,
+      data,
+      config,
+      appearance,
+      [],
+      config.baseline ?? PR_DEFAULTS.baseline
+    );
   }
   function curveAspect(option, config) {
-    if (!(config.square ?? true)) return null;
+    if (!(config.square ?? ROC_DEFAULTS.square)) return null;
     const grid = option.grid;
     return {
       ratio: 1,
@@ -3627,32 +4461,44 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     return {
       ...input.common,
       legend: { show: false },
-      grid: names.map((_, i) => ({
-        left: 100,
-        right: 30,
-        top: `${8 + i * 80 / rows}%`,
-        height: `${64 / rows}%`,
-        outerBoundsMode: "none"
-      })),
-      xAxis: names.map((_, i) => ({
-        type: "value",
-        ...input.xAxis,
-        min: input.x[0],
-        max: input.x[1],
-        gridIndex: i,
-        show: i === rows - 1,
-        ...i === rows - 1 && xlab ? { name: xlab } : {}
-      })),
-      yAxis: names.map((name, i) => ({
-        type: "value",
-        min: low < 0 ? low * 1.05 : 0,
-        max: high > 0 ? high * 1.05 : 1,
-        gridIndex: i,
-        name,
-        nameGap: 55,
-        splitNumber: 2,
-        axisLabel: { showMinLabel: false, showMaxLabel: false }
-      })),
+      grid: names.map(
+        (_, i) => withAutoTop({
+          left: 100,
+          right: 30,
+          top: `${8 + i * 80 / rows}%`,
+          height: `${64 / rows}%`,
+          outerBoundsMode: "none"
+        })
+      ),
+      xAxis: names.map(
+        (_, i) => withGridlines(
+          {
+            type: "value",
+            ...input.xAxis,
+            min: input.x[0],
+            max: input.x[1],
+            gridIndex: i,
+            show: i === rows - 1,
+            ...i === rows - 1 && xlab ? { name: xlab } : {}
+          },
+          input.gridlines.show_x_grid
+        )
+      ),
+      yAxis: names.map(
+        (name, i) => withGridlines(
+          {
+            type: "value",
+            min: input.ylim?.[0] ?? (low < 0 ? low * 1.05 : 0),
+            max: input.ylim?.[1] ?? (high > 0 ? high * 1.05 : 1),
+            gridIndex: i,
+            name,
+            nameGap: 55,
+            splitNumber: 2,
+            axisLabel: { showMinLabel: false, showMaxLabel: false }
+          },
+          input.gridlines.show_y_grid
+        )
+      ),
       ...input.zoom ? {
         dataZoom: [
           {
@@ -3672,34 +4518,13 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
 
   // src/charts/density/config.ts
-  var DENSITY_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "x",
-    "group",
-    "mode",
-    "order",
-    "zoom",
-    "n",
-    "bw",
-    "bandwidth",
-    "kernel",
-    "adjust",
-    "fill_alpha",
-    "na_rm",
-    "palette",
-    "xlab",
-    "ylab",
-    "title",
-    "caption",
-    "margin_top",
-    "margin_right",
-    "margin_bottom",
-    "margin_left",
-    "legend_position",
-    "legend_placement",
-    "legend_title"
-  ]);
-  var DENSITY_VALUE_LABEL = "Density";
+  var DENSITY_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(DENSITY_DEFAULTS);
+  function densityAxisNames(config) {
+    return {
+      x: axisName(config.xlab, onlyColumn(config.x)),
+      y: axisName(config.ylab, "Density")
+    };
+  }
   function buildDensityOption(data, config, appearance = {}) {
     const samples2 = data.samples;
     if (samples2.length === 0) {
@@ -3716,49 +4541,52 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       symbol: "circle",
       name: names[i],
       showSymbol: false,
-      areaStyle: { opacity: config.fill_alpha ?? 0.25 },
+      areaStyle: { opacity: config.fill_alpha ?? DENSITY_DEFAULTS.fill_alpha },
       data: s.x.map((x, j) => [x, s.y[j]])
     }));
     const xs = samples2.flatMap((s) => s.x);
     const ys = samples2.flatMap((s) => s.y);
     const palette = asArray(config.palette);
     const colors = palette.length > 0 ? palette : appearance.palette;
-    const xlab = config.xlab || null;
-    const ylab = config.ylab || null;
+    const { x: xlab, y: ylab } = densityAxisNames(config);
     const common = {
       ...titleAndCaption(config.title ? { text: config.title } : null, config),
       tooltip: { trigger: "axis", valueFormatter: tooltipValue },
       ...colors && colors.length > 0 ? { color: [...colors] } : {},
       ...appearance.animation === void 0 ? {} : { animation: appearance.animation }
     };
-    if ((config.mode ?? "overlap") === "ridge" && samples2.length > 1) {
+    if ((config.mode ?? DENSITY_DEFAULTS.mode) === "ridge" && samples2.length > 1) {
       return ridgeOption({
         common,
         series,
         names,
-        x: extent(xs),
+        x: memberLimits(config.xlim, "xlim") ?? extent(xs),
         y: extent(ys, 0, 0),
+        ylim: memberLimits(config.ylim, "ylim"),
         xlab,
-        zoom: config.zoom ?? false
+        zoom: config.zoom ?? DENSITY_DEFAULTS.zoom,
+        gridlines: config
       });
     }
     const xAxis = {
       type: "value",
       scale: true,
-      ...xlab ? { name: xlab } : {}
+      ...xlab ? { name: xlab } : {},
+      ...limitRange(config.xlim, "xlim")
     };
     const yAxis = {
       type: "value",
       min: 0,
-      ...ylab ? { name: ylab } : {}
+      ...ylab ? { name: ylab } : {},
+      ...limitRange(config.ylim, "ylim")
     };
     const grid = cartesianGrid(config, Boolean(xlab || ylab));
-    const dataZoom = config.zoom ? axisZoom("x", grid, { filterMode: "none" }) : void 0;
+    const dataZoom = config.zoom ?? DENSITY_DEFAULTS.zoom ? axisZoom("x", grid, { filterMode: "none" }) : void 0;
     return {
       ...common,
       ...samples2.length > 1 ? { legend: { data: names } } : {},
-      xAxis,
-      yAxis,
+      xAxis: withGridlines(xAxis, config.show_x_grid),
+      yAxis: withGridlines(yAxis, config.show_y_grid),
       grid,
       ...dataZoom ? { dataZoom } : {},
       series
@@ -3766,7 +4594,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
 
   // src/charts/density/kde.ts
-  function ruleBandwidth(summary2, rule = "nrd0") {
+  function ruleBandwidth(summary2, rule = DENSITY_DEFAULTS.bw) {
     const sd = summary2.sd ?? 0;
     const iqr = ((summary2.q3 ?? 0) - (summary2.q1 ?? 0)) / 1.34;
     const scale = summary2.n ** -0.2;
@@ -3818,10 +4646,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const { n: size, min, max } = summary2;
     const explicit = options.bandwidth ?? null;
     if (!(size > 0) || explicit === null && (size < 2 || max === min)) return null;
-    const bw = (explicit ?? ruleBandwidth(summary2, options.bw)) * (options.adjust ?? 1);
+    const bw = (explicit ?? ruleBandwidth(summary2, options.bw ?? DENSITY_DEFAULTS.bw)) * (options.adjust ?? DENSITY_DEFAULTS.adjust);
     if (!(bw > 0) || !Number.isFinite(bw)) return null;
-    const kernel = options.kernel ?? "gaussian";
-    const points = options.n ?? 512;
+    const kernel = options.kernel ?? DENSITY_DEFAULTS.kernel;
+    const points = options.n ?? DENSITY_DEFAULTS.n;
     const cut = options.cut ?? 3;
     const lo = min - cut * bw;
     const hi = max + cut * bw;
@@ -3844,22 +4672,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
 
   // src/charts/pie/config.ts
-  var PIE_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "title",
-    "values",
-    "labels",
-    "label_format",
-    "percent_digits",
-    "show_labels",
-    "rose_type",
-    "radius",
-    "inner_radius",
-    "palette",
-    "legend_position",
-    "legend_placement",
-    "legend_title"
-  ]);
+  var PIE_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(PIE_DEFAULTS);
   var LABEL_TEMPLATES = {
     name: "{b}",
     value: (p) => String(formatNumber(p.value)),
@@ -3902,9 +4715,9 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const items = slices.map(
       (slice, i) => palette.length > 0 ? { ...slice, itemStyle: { color: palette[i % palette.length] } } : { ...slice }
     );
-    const outer = config.radius ?? "75%";
+    const outer = config.radius ?? PIE_DEFAULTS.radius;
     return {
-      ...config.title ? { title: { text: config.title, left: "center" } } : {},
+      ...config.title ? { title: { text: config.title } } : {},
       tooltip: { trigger: "item", valueFormatter: tooltipValue },
       ...slices.length > 1 ? { legend: { data: slices.map((s) => s.name) } } : {},
       series: [
@@ -3913,14 +4726,14 @@ ${rate(r.balancedAccuracy)}`, summary2) }
           data: items,
           radius: config.inner_radius ? [config.inner_radius, outer] : outer,
           ...config.rose_type ? { roseType: config.rose_type } : {},
-          percentPrecision: config.percent_digits ?? 1,
+          percentPrecision: config.percent_digits ?? PIE_DEFAULTS.percent_digits,
           avoidLabelOverlap: true,
           // Edge alignment keeps outside labels within the chart at narrow widths.
           label: {
-            show: config.show_labels !== false,
+            show: config.show_labels ?? PIE_DEFAULTS.show_labels,
             alignTo: "edge",
             edgeDistance: 8,
-            formatter: LABEL_TEMPLATES[config.label_format ?? "name"]
+            formatter: LABEL_TEMPLATES[config.label_format ?? PIE_DEFAULTS.label_format]
           }
         }
       ]
@@ -3928,19 +4741,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
 
   // src/charts/funnel/config.ts
-  var FUNNEL_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "title",
-    "values",
-    "labels",
-    "sort",
-    "show_labels",
-    "label_format",
-    "palette",
-    "legend_position",
-    "legend_placement",
-    "legend_title"
-  ]);
+  var FUNNEL_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(FUNNEL_DEFAULTS);
   var LABEL_TEMPLATES2 = {
     name: "{b}",
     value: (p) => String(formatNumber(p.value)),
@@ -3954,13 +4755,13 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const own = asArray(config.palette);
     const palette = own.length > 0 ? own : appearance.palette ?? [];
     return {
-      ...config.title ? { title: { text: config.title, left: "center" } } : {},
+      ...config.title ? { title: { text: config.title } } : {},
       tooltip: { trigger: "item", valueFormatter: tooltipValue },
       ...stages.length > 1 ? { legend: { data: stages.map((s) => s.name) } } : {},
       series: [
         {
           type: "funnel",
-          sort: config.sort ?? "descending",
+          sort: config.sort ?? FUNNEL_DEFAULTS.sort,
           left: "10%",
           width: "80%",
           top: config.title ? 70 : 50,
@@ -3968,9 +4769,9 @@ ${rate(r.balancedAccuracy)}`, summary2) }
           minSize: "0%",
           maxSize: "100%",
           label: {
-            show: config.show_labels !== false,
+            show: config.show_labels ?? FUNNEL_DEFAULTS.show_labels,
             position: "inside",
-            formatter: LABEL_TEMPLATES2[config.label_format ?? "name"]
+            formatter: LABEL_TEMPLATES2[config.label_format ?? FUNNEL_DEFAULTS.label_format]
           },
           data: stages.map(
             (s, i) => palette.length > 0 ? { ...s, itemStyle: { color: palette[i % palette.length] } } : { ...s }
@@ -4009,34 +4810,13 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   };
 
   // src/charts/gantt/config.ts
-  var GANTT_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "title",
-    "legend_position",
-    "legend_placement",
-    "legend_title",
-    "label",
-    "start",
-    "end",
-    "group",
-    "tooltip",
-    "border",
-    "axis_type",
-    "zoom",
-    "guides",
-    "bar_height",
-    "bar_radius",
-    "border_color",
-    "border_width",
-    "palette",
-    "xlab"
-  ]);
+  var GANTT_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(GANTT_DEFAULTS);
   var GANTT_ROW_PX = 20;
   function ganttHeight(rows, rowPx = GANTT_ROW_PX) {
     return Math.max(rows * rowPx + 96, 220);
   }
   function buildGanttOption(data, config, appearance = {}) {
-    const labelColumn = config.label ?? "label";
+    const labelColumn = config.label ?? GANTT_DEFAULTS.label;
     const labels = completeText(data, labelColumn, "label", "a label");
     if (labels.length === 0) throw new Error("A Gantt chart needs at least one task.");
     const bound = (member) => {
@@ -4069,10 +4849,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const palette = asArray(config.palette);
     const colors = palette.length > 0 ? palette : appearance.palette ?? [];
     const payload = {
-      barHeight: config.bar_height ?? 0.6,
-      barRadius: config.bar_radius ?? 0,
-      borderColor: config.border_color ?? "#E53935",
-      borderWidth: config.border_width ?? 1.5
+      barHeight: config.bar_height ?? GANTT_DEFAULTS.bar_height,
+      barRadius: config.bar_radius ?? GANTT_DEFAULTS.bar_radius,
+      borderColor: config.border_color ?? GANTT_DEFAULTS.border_color,
+      borderWidth: config.border_width ?? GANTT_DEFAULTS.border_width
     };
     const series = levels.map((level, k) => {
       const color = colors.length > 0 ? colors[k % colors.length] : void 0;
@@ -4093,11 +4873,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         data: items
       };
     });
-    const zoom = config.zoom ?? true;
-    const time = config.axis_type === "time" || isTime(data, config.start ?? "start") || isTime(data, config.end ?? "end");
+    const zoom = config.zoom ?? GANTT_DEFAULTS.zoom;
+    const time = (config.axis_type ?? GANTT_DEFAULTS.axis_type) === "time" || isTime(data, config.start ?? GANTT_DEFAULTS.start) || isTime(data, config.end ?? GANTT_DEFAULTS.end);
     const controls = zoom ? xyZoom(true) : null;
     return {
-      ...config.title ? { title: { text: config.title, left: "center" } } : {},
+      ...config.title ? { title: { text: config.title } } : {},
       ...time ? { useUTC: true } : {},
       tooltip: { trigger: "item", confine: true, formatter: "{b}" },
       legend: { show: groups !== null, data: groups ? levels : [] },
@@ -4112,28 +4892,34 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         outerBoundsMode: "same",
         outerBoundsContain: config.xlab ? "all" : "axisLabel"
       },
-      xAxis: {
-        type: time ? "time" : "value",
-        ...config.xlab ? { name: config.xlab, nameGap: 28 } : {},
-        ...config.guides ?? true ? {
-          axisPointer: {
-            show: true,
-            type: "line",
-            snap: false,
-            label: { show: true }
-          }
-        } : {}
-      },
-      yAxis: {
-        type: "category",
-        // Leading spaces indent a label; the SVG renderer collapses them unless
-        // they are no-break spaces.
-        data: rows.map((r) => r.replace(/^ +/, (m) => "\xA0".repeat(m.length))),
-        inverse: true,
-        boundaryGap: true,
-        // Every row is labeled; `ganttHeight()` gives each row its line.
-        axisLabel: { interval: 0 }
-      },
+      xAxis: withGridlines(
+        {
+          type: time ? "time" : "value",
+          ...config.xlab ? { name: config.xlab, nameGap: 28 } : {},
+          ...config.guides ?? GANTT_DEFAULTS.guides ? {
+            axisPointer: {
+              show: true,
+              type: "line",
+              snap: false,
+              label: { show: true }
+            }
+          } : {}
+        },
+        config.show_x_grid
+      ),
+      yAxis: withGridlines(
+        {
+          type: "category",
+          // Leading spaces indent a label; the SVG renderer collapses them unless
+          // they are no-break spaces.
+          data: rows.map((r) => r.replace(/^ +/, (m) => "\xA0".repeat(m.length))),
+          inverse: true,
+          boundaryGap: true,
+          // Every row is labeled; `ganttHeight()` gives each row its line.
+          axisLabel: { interval: 0 }
+        },
+        config.show_y_grid
+      ),
       ...controls ? { dataZoom: controls.dataZoom } : {},
       series
     };
@@ -4221,4243 +5007,6 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         axisLabel: { hideOverlap: true, ...source.xAxis.axisLabel }
       }
     });
-  }
-
-  // src/charts/heatmap/renderers.ts
-  var DENDROGRAM = "rtemis.dendrogram.v1";
-  var HEATMAP_TRACKS = "rtemis.heatmap_tracks.v1";
-  var TRACK_SIZE = 10;
-  var TRACK_STEP = 12;
-  var heatmapRenderers = {
-    // Data: [left position, right position, left height, right height, merge
-    // height]. Each merge draws one three-segment U shape, in its branch color
-    // when the payload has one per merge.
-    [DENDROGRAM]: (params, api) => {
-      const p = params.itemPayload;
-      const [lp, rp, lh, rh, mh] = [0, 1, 2, 3, 4].map((d) => api.value(d));
-      const points = p.orientation === "row" ? [
-        [lh, lp],
-        [mh, lp],
-        [mh, rp],
-        [rh, rp]
-      ] : [
-        [lp, lh],
-        [lp, mh],
-        [rp, mh],
-        [rp, rh]
-      ];
-      return {
-        type: "polyline",
-        shape: { points: points.map((point) => api.coord(point)) },
-        style: { stroke: p.colors ? p.colors[params.dataIndex] : p.color, lineWidth: 1, fill: null }
-      };
-    },
-    // Data: [index]. Each row (or column) draws one rectangle per track, left
-    // of the cells (below them, or above when the column labels are on top).
-    [HEATMAP_TRACKS]: (params, api) => {
-      const p = params.itemPayload;
-      const index = api.value(0);
-      const row = p.orientation === "row";
-      const rect = params.coordSys;
-      const center = api.coord(row ? [0, index] : [index, 0]);
-      const raw = api.size([1, 1]);
-      const size = Array.isArray(raw) ? raw : [raw, raw];
-      const w = Math.abs(size[0]);
-      const h = Math.abs(size[1]);
-      return {
-        type: "group",
-        children: (p.colors[index] ?? []).map((color, track) => ({
-          type: "rect",
-          shape: row ? {
-            x: rect.x - 4 - (track + 1) * TRACK_STEP,
-            y: center[1] - h / 2,
-            width: TRACK_SIZE,
-            height: h
-          } : {
-            x: center[0] - w / 2,
-            y: p.top ? rect.y - 4 - (track + 1) * TRACK_STEP : rect.y + rect.height + 4 + track * TRACK_STEP,
-            width: w,
-            height: TRACK_SIZE
-          },
-          style: { fill: color }
-        }))
-      };
-    }
-  };
-
-  // src/charts/heatmap/config.ts
-  var HEATMAP_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "title",
-    "caption",
-    "legend_position",
-    "legend_placement",
-    "legend_title",
-    "row_names",
-    "col_names",
-    "triangle",
-    "cluster_rows",
-    "cluster_cols",
-    "dist_method",
-    "hclust_method",
-    "square_cells",
-    "show_row_dendro",
-    "show_col_dendro",
-    "dendro_row_width",
-    "dendro_col_height",
-    "dendro_color",
-    "dendro_uniform",
-    "dendro_row_side",
-    "dendro_col_side",
-    "colormap",
-    "zlim",
-    "show_notes",
-    "row_cut",
-    "col_cut",
-    "show_values",
-    "value_digits",
-    "show_colorbar",
-    "colorbar_orient",
-    "xlab",
-    "ylab",
-    "margin_top",
-    "margin_right",
-    "margin_bottom",
-    "margin_left"
-  ]);
-  function axisOrder(n, tree, axis) {
-    const order2 = Array.from({ length: n }, (_, i) => i);
-    if (!tree) return { order: order2, tree: null, positions: [] };
-    const leaves = tree.leaves ?? Array.from({ length: n }, (_, i) => i);
-    const m = tree.order.length;
-    if (tree.merge.length !== m - 1 || tree.height.length !== m - 1 || leaves.length !== m) {
-      throw new Error(
-        `The ${axis} tree needs one merge and height per joined pair, and one leaf per ${axis}.`
-      );
-    }
-    const positions = [...leaves].sort((a, b) => a - b);
-    tree.order.forEach((leaf, k) => {
-      order2[positions[k]] = leaves[leaf - 1];
-    });
-    return { order: order2, tree, positions };
-  }
-  function dendrogramData(a, uniform) {
-    const tree = a.tree;
-    const n = tree.order.length;
-    const leafPos = new Array(n).fill(0);
-    tree.order.forEach((leaf, p) => {
-      leafPos[leaf - 1] = a.positions[p];
-    });
-    const heights = uniform ? tree.merge.map((_, k) => k + 1) : [...tree.height];
-    const nodePos = [];
-    const pos = (j) => j < 0 ? leafPos[-j - 1] : nodePos[j - 1];
-    const hgt = (j) => j < 0 ? 0 : heights[j - 1];
-    const data = tree.merge.map(([l, r], k) => {
-      nodePos[k] = (pos(l) + pos(r)) / 2;
-      return [pos(l), pos(r), hgt(l), hgt(r), heights[k]];
-    });
-    return {
-      data,
-      min: Math.min(...heights),
-      max: Math.max(...heights, Number.EPSILON)
-    };
-  }
-  function dendroAxisMin(min, max, stub = 0.1) {
-    return min >= max ? min * (1 - stub) : (min - stub * max) / (1 - stub);
-  }
-  function branchColors(tree, k, color) {
-    if (k === null || k === void 0) return null;
-    const n = tree.order.length;
-    if (!Number.isInteger(k) || k < 1 || k > n) {
-      throw new Error(`A tree cut needs a whole number of clusters between 1 and ${n}; it is ${k}.`);
-    }
-    const cluster = Array.from({ length: n }, (_, i) => i);
-    const find = (i) => {
-      if (cluster[i] === i) return i;
-      const root = find(cluster[i]);
-      cluster[i] = root;
-      return root;
-    };
-    const rep = [];
-    tree.merge.forEach(([l, r], step) => {
-      const a = l < 0 ? -l - 1 : rep[l - 1];
-      const b = r < 0 ? -r - 1 : rep[r - 1];
-      rep[step] = a;
-      if (step < n - k) cluster[find(b)] = find(a);
-    });
-    const label = /* @__PURE__ */ new Map();
-    for (const leaf of tree.order) {
-      const root = find(leaf - 1);
-      if (!label.has(root)) label.set(root, label.size + 1);
-    }
-    const palette = dark3(k);
-    const group = [];
-    return tree.merge.map(([l, r], step) => {
-      const g = (j) => j < 0 ? label.get(find(-j - 1)) : group[j - 1];
-      const [gl, gr] = [g(l), g(r)];
-      group[step] = gl !== 0 && gl === gr ? gl : 0;
-      return group[step] ? palette[group[step] - 1] : color;
-    });
-  }
-  var BRANCH_GRAY = "#99999988";
-  var NAME_ROOM = 24;
-  function layout(data, config) {
-    const values = data.values;
-    const nRows = values.length;
-    const nCols = values[0]?.length ?? 0;
-    if (nRows === 0 || nCols === 0)
-      throw new Error("A heatmap needs at least one row and one column.");
-    for (const row of values) {
-      if (row.length !== nCols) throw new Error("Every heatmap row needs one value per column.");
-    }
-    const labels = (given, member, n, axis) => {
-      const names = given ?? (asArray(member).length > 0 ? asArray(member) : Array.from({ length: n }, (_, i) => String(i + 1)));
-      if (names.length !== n) {
-        throw new Error(
-          `Supply one ${axis} label per matrix ${axis}; there are ${n}, and ${names.length} labels.`
-        );
-      }
-      return [...names];
-    };
-    const rowNames = labels(data.row_names, config.row_names, nRows, "row");
-    const colNames = labels(data.col_names, config.col_names, nCols, "column");
-    const longest = (names) => Math.max(0, ...names.map((s) => s.length));
-    const rotate = longest(colNames) > 4 ? 45 : 0;
-    const vertical = (config.colorbar_orient ?? "vertical") === "vertical";
-    const showBar = config.show_colorbar ?? true;
-    const set = (side, auto) => {
-      const v = config[`margin_${side}`];
-      return typeof v === "number" ? v : auto;
-    };
-    const rowTracks = data.row_colors?.[0]?.length ?? 0;
-    const colTracks = data.col_colors?.[0]?.length ?? 0;
-    const rowTrackPx = rowTracks > 0 ? TRACK_STEP * rowTracks + 4 : 0;
-    const colTrackPx = colTracks > 0 ? TRACK_STEP * colTracks + 4 : 0;
-    const left = set("left", Math.min(20 + longest(rowNames) * 8, 200) + (config.ylab ? NAME_ROOM : 0)) + rowTrackPx;
-    const right = set("right", showBar && vertical ? 90 : 20);
-    const top = set("top", config.title ? 40 : 10);
-    const bottom = set(
-      "bottom",
-      (rotate > 0 ? Math.min(20 + longest(colNames) * 5, 140) : 36) + (config.xlab ? NAME_ROOM : 0)
-    ) + colTrackPx;
-    const rows = axisOrder(nRows, data.row_tree, "row");
-    const cols = axisOrder(nCols, data.col_tree, "column");
-    const rowDendro = rows.tree !== null && (config.show_row_dendro ?? true);
-    const colDendro = cols.tree !== null && (config.show_col_dendro ?? true);
-    const rowSide = config.dendro_row_side ?? "right";
-    const colSide = config.dendro_col_side ?? "top";
-    const rowWidth = config.dendro_row_width ?? 60;
-    const colHeight = config.dendro_col_height ?? 60;
-    const labelsTop = colDendro && colSide === "bottom";
-    const hm = {
-      left: left + (rowDendro && rowSide === "left" ? rowWidth : 0),
-      right: right + (rowDendro && rowSide === "right" ? rowWidth : 0),
-      top: top + (colDendro && colSide === "top" ? colHeight : 0) + (labelsTop ? bottom : 0),
-      bottom: labelsTop ? colHeight : bottom + (colDendro && colSide === "bottom" ? colHeight : 0)
-    };
-    return {
-      nRows,
-      nCols,
-      rowNames,
-      colNames,
-      rotate,
-      margins: { left, right, top, bottom },
-      rowTrackPx,
-      colTrackPx,
-      rows,
-      cols,
-      rowDendro,
-      colDendro,
-      rowSide,
-      colSide,
-      rowWidth,
-      colHeight,
-      labelsTop,
-      hm,
-      square: config.square_cells ?? nRows === nCols
-    };
-  }
-  function heatmapHints(data, config) {
-    const l = layout(data, config);
-    const vertical = (config.colorbar_orient ?? "vertical") === "vertical";
-    return {
-      legendReserveRight: (config.show_colorbar ?? true) && vertical && typeof config.margin_right !== "number" ? 70 : 0,
-      squareCells: l.square,
-      nRows: l.nRows,
-      nCols: l.nCols,
-      leftPx: l.hm.left,
-      rightPx: l.hm.right,
-      topPx: l.hm.top,
-      botPx: l.hm.bottom
-    };
-  }
-  function heatmapMargins(data, config) {
-    const l = layout(data, config);
-    return {
-      left: l.margins.left - l.rowTrackPx,
-      right: l.margins.right,
-      top: l.margins.top,
-      bottom: l.margins.bottom - l.colTrackPx
-    };
-  }
-  function fitHeatmap(chart, option, hints) {
-    if (!hints.squareCells) return;
-    const { nRows, nCols, leftPx, rightPx, topPx, botPx } = hints;
-    const width = chart.getWidth() - leftPx - rightPx;
-    const height = chart.getHeight() - topPx - botPx;
-    const cell = Math.min(width / nCols, height / nRows);
-    if (!(cell > 0)) return;
-    const dx = (width - nCols * cell) / 2;
-    const dy = (height - nRows * cell) / 2;
-    const list2 = (v) => [v ?? []].flat();
-    const update = {
-      grid: list2(option.grid).map((grid) => {
-        const fitted = {
-          ...grid,
-          containLabel: false,
-          outerBoundsMode: "none"
-        };
-        for (const side of ["left", "right", "top", "bottom"]) {
-          const v = grid[side];
-          if (typeof v === "number")
-            fitted[side] = v + (side === "left" || side === "right" ? dx : dy);
-        }
-        return fitted;
-      })
-    };
-    const maps = list2(option.visualMap);
-    if (maps.length > 0) {
-      update.visualMap = maps.map((map) => {
-        const side = map.orient === "horizontal" ? "bottom" : "right";
-        const anchor = map[side] === side ? 0 : map[side];
-        return typeof anchor === "number" ? { [side]: anchor + (side === "right" ? dx : dy) } : {};
-      });
-    }
-    const titles = list2(option.title);
-    if (titles.length > 0) {
-      update.title = titles.map(
-        (title) => typeof title.left === "number" ? { left: title.left + dx } : {}
-      );
-    }
-    chart.setOption(update);
-  }
-  function buildHeatmapOption(data, config, appearance = {}) {
-    const l = layout(data, config);
-    const showValues = config.show_values ?? false;
-    const showNotes = config.show_notes ?? false;
-    const notes = data.cell_notes ?? null;
-    if (showNotes && (!notes || showValues)) {
-      throw new Error(
-        "`show_notes` writes the cell notes the data supplies, in place of the values: supply cell notes, and unset `show_values`."
-      );
-    }
-    const rowOrder = l.rows.order;
-    const colOrder = l.cols.order;
-    const cell = (i, j) => data.values[rowOrder[i]]?.[colOrder[j]] ?? null;
-    let lo = Number.POSITIVE_INFINITY;
-    let hi = Number.NEGATIVE_INFINITY;
-    let whole = true;
-    for (let i = 0; i < l.nRows; i++) {
-      for (let j = 0; j < l.nCols; j++) {
-        const v = cell(i, j);
-        if (typeof v === "number" && Number.isFinite(v)) {
-          if (v < lo) lo = v;
-          if (v > hi) hi = v;
-          whole && (whole = Number.isInteger(v));
-        }
-      }
-    }
-    if (lo > hi) throw new Error("A heatmap needs at least one finite value.");
-    const zlim = config.zlim && config.zlim.length === 2 ? [config.zlim[0], config.zlim[1]] : [lo, hi];
-    const digits = config.value_digits ?? (whole && zlim.every(Number.isInteger) ? 0 : 2);
-    const memberColors = asArray(config.colormap);
-    let colormap;
-    if (memberColors.length > 0) {
-      colormap = [...memberColors];
-    } else {
-      const sign = appearance.signColors ?? SIGN_COLORS;
-      const bg = appearance.background ?? (appearance.dark ? darkThemeTokens() : lightThemeTokens()).bg_color;
-      colormap = zlim[0] < 0 && zlim[1] > 0 ? divergingRamp(sign.negative, bg, sign.positive, zlim) : zlim[0] === 0 && zlim[1] === 0 ? [bg, bg] : zlim[1] <= 0 ? colorRamp([sign.negative, bg], 101) : colorRamp([bg, sign.positive], 101);
-    }
-    const labelled = showValues || notes !== null;
-    const cells = [];
-    for (let i = 0; i < l.nRows; i++) {
-      for (let j = 0; j < l.nCols; j++) {
-        const v = cell(i, j);
-        const value = [j, i, v];
-        if (!labelled) {
-          cells.push(value);
-          continue;
-        }
-        const note = notes ? notes[rowOrder[i]]?.[colOrder[j]] ?? "" : "";
-        cells.push({
-          value,
-          name: note,
-          note,
-          label: { formatter: showNotes ? "{b}" : v === null ? "" : ddSci(v, digits) }
-        });
-      }
-    }
-    const branch = config.dendro_color ?? BRANCH_GRAY;
-    const colAxis = {
-      type: "category",
-      data: colOrder.map((j) => l.colNames[j]),
-      splitArea: { show: false },
-      axisLine: { show: false },
-      axisLabel: { rotate: l.rotate, margin: 8 + l.colTrackPx },
-      ...config.xlab ? { name: config.xlab } : {},
-      boundaryGap: true,
-      ...l.labelsTop ? { position: "top" } : {}
-    };
-    const rowAxis = {
-      type: "category",
-      data: rowOrder.map((i) => l.rowNames[i]),
-      inverse: true,
-      splitArea: { show: false },
-      axisLine: { show: false },
-      axisLabel: { margin: 8 + l.rowTrackPx },
-      ...config.ylab ? { name: config.ylab } : {},
-      boundaryGap: true
-    };
-    const grids = [];
-    const xAxes = [];
-    const yAxes = [];
-    const series = [];
-    const m = l.margins;
-    if (l.rowDendro) {
-      const d = dendrogramData(l.rows, config.dendro_uniform ?? false);
-      const index = grids.length;
-      grids.push(
-        l.rowSide === "right" ? { right: m.right, width: l.rowWidth, top: l.hm.top, bottom: l.hm.bottom } : { left: 0, width: l.rowWidth, top: l.hm.top, bottom: l.hm.bottom }
-      );
-      xAxes.push({
-        type: "value",
-        inverse: l.rowSide === "left",
-        show: false,
-        min: dendroAxisMin(d.min, d.max),
-        max: d.max,
-        gridIndex: index
-      });
-      yAxes.push({
-        type: "value",
-        min: -0.5,
-        max: l.nRows - 0.5,
-        inverse: true,
-        show: false,
-        gridIndex: index
-      });
-      const colors = branchColors(l.rows.tree, config.row_cut, branch);
-      series.push(dendrogramSeries(index, d.data, "row", branch, colors));
-    } else if (config.row_cut !== null && config.row_cut !== void 0) {
-      throw new Error(
-        "`row_cut` colors the branches of the row tree: cluster the rows, or supply a row tree."
-      );
-    }
-    if (l.colDendro) {
-      const d = dendrogramData(l.cols, config.dendro_uniform ?? false);
-      const index = grids.length;
-      grids.push(
-        l.colSide === "top" ? { left: l.hm.left, right: l.hm.right, top: m.top, height: l.colHeight } : { left: l.hm.left, right: l.hm.right, bottom: 0, height: l.colHeight }
-      );
-      xAxes.push({ type: "value", min: -0.5, max: l.nCols - 0.5, show: false, gridIndex: index });
-      yAxes.push({
-        type: "value",
-        show: false,
-        inverse: l.colSide === "bottom",
-        min: dendroAxisMin(d.min, d.max),
-        max: d.max,
-        gridIndex: index
-      });
-      const colors = branchColors(l.cols.tree, config.col_cut, branch);
-      series.push(dendrogramSeries(index, d.data, "column", branch, colors));
-    } else if (config.col_cut !== null && config.col_cut !== void 0) {
-      throw new Error(
-        "`col_cut` colors the branches of the column tree: cluster the columns, or supply a column tree."
-      );
-    }
-    const hmIndex = grids.length;
-    const dendro = l.rowDendro || l.colDendro;
-    grids.push(
-      dendro ? {
-        left: l.hm.left,
-        right: l.hm.right,
-        top: l.hm.top,
-        bottom: l.hm.bottom,
-        containLabel: false
-      } : { left: m.left, right: m.right, top: m.top, bottom: m.bottom, containLabel: false }
-    );
-    xAxes.push(dendro ? { ...colAxis, gridIndex: hmIndex } : colAxis);
-    yAxes.push(dendro ? { ...rowAxis, gridIndex: hmIndex } : rowAxis);
-    const heatmapIndex = series.length;
-    series.push({
-      type: "heatmap",
-      // Without animation and hover emphasis, a large matrix neither tweens
-      // every cell on redraw nor recomputes a highlight on each pointer move.
-      animation: false,
-      emphasis: { disabled: true },
-      data: cells,
-      ...showValues || showNotes ? { label: { show: true } } : {},
-      ...dendro ? { xAxisIndex: hmIndex, yAxisIndex: hmIndex } : {},
-      ...showNotes ? { rtemisCellNotes: true } : {}
-    });
-    for (const [orientation, tracks, order2] of [
-      ["row", data.row_colors, rowOrder],
-      ["column", data.col_colors, colOrder]
-    ]) {
-      if (!tracks) continue;
-      series.push({
-        type: "custom",
-        renderItem: HEATMAP_TRACKS,
-        ...dendro ? { xAxisIndex: hmIndex, yAxisIndex: hmIndex } : {},
-        data: order2.map((_, k) => [k]),
-        silent: true,
-        clip: false,
-        animation: false,
-        itemPayload: {
-          orientation,
-          top: l.labelsTop,
-          colors: order2.map((index) => [...tracks[index] ?? []])
-        }
-      });
-    }
-    const rowLabels = rowAxis.data;
-    const colLabels = colAxis.data;
-    const vertical = (config.colorbar_orient ?? "vertical") === "vertical";
-    const single = grids.length === 1;
-    return {
-      ...titleAndCaption(
-        config.title ? { text: config.title, left: dendro ? l.hm.left : m.left } : null,
-        config
-      ),
-      tooltip: {
-        trigger: "item",
-        formatter: (p) => {
-          if (!Array.isArray(p.value)) return "";
-          const v = p.value[2];
-          let text = typeof v === "number" ? ddSci(v, digits) : "NA";
-          if (showValues && p.data?.label?.formatter) text = p.data.label.formatter;
-          const note = p.data?.note ? `<br>${escapeHtml(p.data.note)}` : "";
-          return `${escapeHtml(rowLabels[p.value[1]])} \xD7 ${escapeHtml(colLabels[p.value[0]])}: ${escapeHtml(text)}${note}`;
-        }
-      },
-      grid: single ? grids[0] : grids,
-      xAxis: single ? xAxes[0] : xAxes,
-      yAxis: single ? yAxes[0] : yAxes,
-      visualMap: {
-        type: "continuous",
-        min: zlim[0],
-        max: zlim[1],
-        precision: digits,
-        calculable: true,
-        show: config.show_colorbar ?? true,
-        orient: vertical ? "vertical" : "horizontal",
-        inRange: { color: colormap },
-        // A vertical scale's labels sit right of its bar (`align` names the bar's
-        // side), away from the cells.
-        ...vertical ? { right: "right", top: "middle", align: "left" } : { left: "center", bottom: "bottom" },
-        seriesIndex: heatmapIndex
-      },
-      series,
-      ...progressive(series)
-    };
-  }
-  function dendrogramSeries(index, data, orientation, color, colors) {
-    return {
-      type: "custom",
-      xAxisIndex: index,
-      yAxisIndex: index,
-      data,
-      silent: true,
-      clip: true,
-      animation: false,
-      renderItem: DENDROGRAM,
-      itemPayload: { orientation, color, ...colors ? { colors } : {} }
-    };
-  }
-
-  // src/charts/histogram/renderers.ts
-  var HISTOGRAM = "rtemis.histogram.v1";
-  var histogramRenderers = {
-    // Data: [lower edge, upper edge, height, count]. A bar spans its edges on
-    // a numeric x axis, so unequal widths draw true and a density curve
-    // aligns. Dodging and stacking follow the series the legend shows, so a
-    // hidden group's bars give their room and their stack height back.
-    [HISTOGRAM]: (params, api) => {
-      const settings = params.itemPayload;
-      const height = api.value(2);
-      if (height === 0) return void 0;
-      let lo = api.value(0);
-      let hi = api.value(1);
-      let base = 0;
-      if (settings.mode !== "overlay") {
-        const active = api.currentSeriesIndices();
-        const shown = settings.seriesIndices.filter((i) => active.includes(i));
-        const position = shown.indexOf(params.seriesIndex);
-        if (position < 0) return void 0;
-        if (settings.mode === "group") {
-          const span = (hi - lo) / shown.length;
-          lo += position * span;
-          hi = lo + span;
-        } else {
-          for (const index of shown.slice(0, position)) {
-            const row = settings.heights[settings.seriesIndices.indexOf(index)];
-            const value = row?.[params.dataIndex] ?? 0;
-            if (height >= 0 && value >= 0 || height < 0 && value < 0) base += value;
-          }
-        }
-      }
-      const left = api.coord([lo, base + height]);
-      const right = api.coord([hi, base]);
-      const [x1, y1] = left;
-      const [x2, y2] = right;
-      const color = api.visual("color");
-      return {
-        type: "rect",
-        shape: {
-          x: Math.min(x1, x2),
-          y: Math.min(y1, y2),
-          width: Math.abs(x2 - x1),
-          height: Math.abs(y2 - y1)
-        },
-        style: {
-          fill: color,
-          fillOpacity: settings.fillAlpha,
-          stroke: color,
-          strokeOpacity: settings.borderAlpha,
-          lineWidth: settings.borderAlpha > 0 ? 1 : 0
-        }
-      };
-    }
-  };
-
-  // src/charts/histogram/config.ts
-  var HISTOGRAM_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "x",
-    "group",
-    "breaks",
-    "bins",
-    "bin_edges",
-    "normalization",
-    "bin_stat",
-    "bar_mode",
-    "mode",
-    "order",
-    "density",
-    "n",
-    "bw",
-    "bandwidth",
-    "kernel",
-    "adjust",
-    "na_rm",
-    "fill_alpha",
-    "border_alpha",
-    "zoom",
-    "palette",
-    "xlab",
-    "ylab",
-    "title",
-    "caption",
-    "margin_top",
-    "margin_right",
-    "margin_bottom",
-    "margin_left",
-    "legend_position",
-    "legend_placement",
-    "legend_title"
-  ]);
-  function heightName(config) {
-    const stat = config.bin_stat ?? "count";
-    if (stat !== "count") return stat;
-    switch (config.normalization ?? "count") {
-      case "count":
-        return "Height";
-      case "probability":
-        return "Probability";
-      case "percent":
-        return "Percent";
-      case "density":
-        return "Density";
-      case "count_density":
-        return "Count density";
-    }
-  }
-  function histogramValueLabel(config, name = (column2) => column2) {
-    const xs = asArray(config.x);
-    const only = xs.length === 1 ? name(xs[0]) : null;
-    switch (config.bin_stat ?? "count") {
-      case "sum":
-        return only === null ? "Sum" : `Sum of ${only}`;
-      case "mean":
-        return only === null ? "Mean" : `Mean ${only}`;
-      case "min":
-        return only === null ? "Minimum" : `Minimum ${only}`;
-      case "max":
-        return only === null ? "Maximum" : `Maximum ${only}`;
-      default: {
-        const height = heightName(config);
-        return height === "Height" ? "Count" : height;
-      }
-    }
-  }
-  function isTimeColumn(data, config) {
-    const xs = asArray(config.x);
-    const times = xs.filter((name) => isTime(data, name));
-    if (times.length === 0) return false;
-    if (times.length < xs.length) {
-      throw new Error(
-        "The columns of `x` must all be times or all be numbers, not both. Draw them in two charts."
-      );
-    }
-    if (config.density) {
-      throw new Error("`density` must be false for a time column, not true. Leave it out.");
-    }
-    const { normalization = "count", bin_stat: stat = "count" } = config;
-    if (normalization === "density" || normalization === "count_density") {
-      throw new Error(
-        `\`normalization\` must be "count", "probability", or "percent" for a time column, not "${normalization}".`
-      );
-    }
-    if (stat !== "count") {
-      throw new Error(`\`bin_stat\` must be "count" for a time column, not "${stat}".`);
-    }
-    return true;
-  }
-  function timeTooltip(names, shown) {
-    return (params) => {
-      const p = params;
-      const lines = shown.map((d) => {
-        const value = p.value[d];
-        return `${names[d]}: ${escapeHtml(d < 2 ? timeLabel(value) : formatNumber(value))}`;
-      });
-      return [`${p.marker ?? ""}${escapeHtml(p.seriesName ?? "")}`, ...lines].join("<br/>");
-    };
-  }
-  function normalize(counts, widths, n, normalization) {
-    if (n === 0) return counts.map(() => 0);
-    const scale = {
-      count: (c) => c,
-      probability: (c) => c / n,
-      percent: (c) => 100 * c / n,
-      density: (c, w) => c / (n * w),
-      count_density: (c, w) => c / w
-    };
-    return counts.map((c, i) => scale[normalization](c, widths[i]));
-  }
-  function buildHistogramOption(data, config, appearance = {}) {
-    const edges = data.edges;
-    if (edges.length < 2 || edges.some((e, i) => i > 0 && !(e > edges[i - 1]))) {
-      throw new Error("Histogram `edges` must be at least two strictly increasing values.");
-    }
-    const samples2 = data.samples;
-    if (samples2.length === 0) {
-      throw new Error("A histogram needs `x` set to one or more columns to draw.");
-    }
-    const nBins = edges.length - 1;
-    for (const s of samples2) {
-      if (s.counts.length !== nBins || s.values && s.values.length !== nBins) {
-        throw new Error(
-          `Each sample needs one count per bin (${nBins}); '${s.name ?? "x"}' has ${s.counts.length}.`
-        );
-      }
-    }
-    const time = isTimeColumn(data, config);
-    const normalization = config.normalization ?? "count";
-    const binStat = config.bin_stat ?? "count";
-    const barMode = config.bar_mode ?? "overlay";
-    const ridge = (config.mode ?? "overlap") === "ridge";
-    const density = config.density ?? false;
-    if (binStat !== "count" && (normalization !== "count" || density)) {
-      throw new Error(
-        'A `bin_stat` other than count takes `normalization = "count"` and no `density`.'
-      );
-    }
-    if (barMode !== "overlay" && (ridge || density)) {
-      throw new Error('A `bar_mode` other than overlay takes `mode = "overlap"` and no `density`.');
-    }
-    const widths = edges.slice(1).map((e, i) => e - edges[i]);
-    const first = widths[0];
-    const equalWidth = widths.every((w) => Math.abs(w / first - 1) < 1e-7);
-    if (binStat === "count" && !time && !equalWidth && normalization !== "density" && normalization !== "count_density") {
-      throw new Error('Use `normalization = "density"` or `"count_density"` for unequal-width bins.');
-    }
-    const names = samples2.map((s, i) => s.name ?? `Series ${i + 1}`);
-    const nonempty = samples2.filter((s) => s.n > 0).length;
-    const fillAlpha = config.fill_alpha ?? (barMode === "overlay" && !ridge && nonempty > 1 ? 0.5 : 0.75);
-    const borderAlpha = config.border_alpha ?? 1;
-    const height = heightName(config);
-    const dimensions2 = ["Lower", "Upper", height, "Count"];
-    const shown = normalization === "count" && binStat === "count" ? [0, 1, 3] : [0, 1, 2, 3];
-    const heights = samples2.map(
-      (s) => binStat === "count" ? normalize(s.counts, widths, s.n, normalization) : [...s.values ?? []]
-    );
-    const series = [];
-    const barIndices = [];
-    samples2.forEach((s, i) => {
-      const name = names[i];
-      barIndices.push(series.length);
-      series.push({
-        type: "custom",
-        name,
-        renderItem: HISTOGRAM,
-        clip: true,
-        z: 2,
-        dimensions: dimensions2,
-        encode: {
-          x: [0, 1],
-          y: 2,
-          tooltip: shown
-        },
-        data: s.counts.map((c, b) => [edges[b], edges[b + 1], heights[i]?.[b] ?? 0, c])
-      });
-      if (density) {
-        const multiplier = normalization === "count" ? s.n * first : normalization === "probability" ? first : normalization === "percent" ? 100 * first : normalization === "density" ? 1 : s.n;
-        const curve = s.density ?? { x: [], y: [] };
-        series.push({
-          type: "line",
-          name,
-          // Transparent point targets give the curve an item tooltip, which an
-          // unmarked line does not; the SVG export draws them invisibly.
-          showSymbol: true,
-          symbol: "circle",
-          symbolSize: 8,
-          itemStyle: { opacity: 0 },
-          lineStyle: { opacity: 1 },
-          emphasis: { itemStyle: { opacity: 1 } },
-          z: 3,
-          data: curve.x.map((x, j) => [x, curve.y[j] * multiplier])
-        });
-      }
-    });
-    const payload = {
-      fillAlpha,
-      borderAlpha,
-      mode: barMode,
-      seriesIndices: barIndices,
-      heights
-    };
-    for (const i of barIndices) series[i].itemPayload = payload;
-    const curveHeights = series.filter((s) => s.type === "line").flatMap((s) => s.data.map((d) => d[1]));
-    const totals = barMode === "stack" ? edges.slice(1).flatMap((_, b) => [
-      heights.reduce((sum, h) => sum + Math.max(h[b] ?? 0, 0), 0),
-      heights.reduce((sum, h) => sum + Math.min(h[b] ?? 0, 0), 0)
-    ]) : heights.flat();
-    const [low, high] = extent([...totals, ...curveHeights], 0, 0);
-    const palette = asArray(config.palette);
-    const colors = palette.length > 0 ? palette : appearance.palette;
-    const xlab = config.xlab || null;
-    const ylab = config.ylab || null;
-    const common = {
-      ...titleAndCaption(config.title ? { text: config.title } : null, config),
-      tooltip: {
-        trigger: "item",
-        ...time ? { formatter: timeTooltip(dimensions2, shown) } : { valueFormatter: tooltipValue }
-      },
-      ...time ? { useUTC: true } : {},
-      // A custom bar hovered during an update transition leaves the y axis at
-      // an intermediate scale (ECharts 6.1.0), so updates apply at once.
-      animationDurationUpdate: 0,
-      ...colors && colors.length > 0 ? { color: [...colors] } : {},
-      ...appearance.animation === void 0 ? {} : { animation: appearance.animation }
-    };
-    const timeAxis = {
-      type: "time",
-      axisTick: { customValues: [...edges] },
-      axisLabel: {
-        customValues: [...edges],
-        showMinLabel: true,
-        hideOverlap: true,
-        formatter: { day: "{MMM} {d}" }
-      }
-    };
-    if (ridge && samples2.length > 1) {
-      const curveX = series.filter((s) => s.type === "line").flatMap((s) => s.data.map((d) => d[0]));
-      return ridgeOption({
-        common,
-        series,
-        names,
-        x: extent(curveX, edges[0], edges[edges.length - 1]),
-        y: [low, high],
-        xlab,
-        ...time ? { xAxis: timeAxis } : {},
-        zoom: config.zoom ?? false
-      });
-    }
-    const xAxis = {
-      ...time ? timeAxis : { type: "value", scale: true },
-      ...xlab ? { name: xlab } : {}
-    };
-    const yAxis = {
-      type: "value",
-      min: low < 0 ? low * 1.05 : 0,
-      ...barMode === "stack" && high > 0 ? { max: high * 1.05 } : {},
-      ...ylab ? { name: ylab } : {}
-    };
-    const grid = cartesianGrid(config, Boolean(xlab || ylab));
-    const dataZoom = config.zoom ? axisZoom("x", grid, { filterMode: "none" }) : void 0;
-    return {
-      ...common,
-      ...samples2.length > 1 ? { legend: { data: names, itemStyle: { opacity: 1 } } } : {},
-      xAxis,
-      yAxis,
-      grid,
-      ...dataZoom ? { dataZoom } : {},
-      series
-    };
-  }
-
-  // src/charts/histogram/edges.ts
-  var MAX_CLASSES = 1e6;
-  function classCount(summary2, breaks) {
-    const { n } = summary2;
-    const range3 = summary2.max - summary2.min;
-    switch (breaks) {
-      case "Sturges":
-        return Math.ceil(Math.log2(n) + 1);
-      case "Scott": {
-        const h = 3.5 * (summary2.sd ?? 0) * n ** (-1 / 3);
-        return h > 0 ? Math.max(1, Math.ceil(range3 / h)) : 1;
-      }
-      case "FD":
-      case "Freedman-Diaconis": {
-        const iqr = (summary2.q3 ?? 0) - (summary2.q1 ?? 0);
-        const h = 2 * iqr * n ** (-1 / 3);
-        return h > 0 ? Math.max(1, Math.ceil(range3 / h)) : 1;
-      }
-    }
-  }
-  function pretty(lo, hi, n = 5, minN = Math.floor(n / 3)) {
-    const { first, last, at } = prettySteps(lo, hi, n, minN);
-    const values = Array.from({ length: last - first + 1 }, (_, i) => at(first + i));
-    values[0] = Math.min(lo, values[0]);
-    values[last - first] = Math.max(hi, values[last - first]);
-    return values;
-  }
-  function prettySteps(lo, hi, n, minN) {
-    const h = 1.5;
-    const h5 = 0.5 + 1.5 * h;
-    const shrink = 0.75;
-    const roundingEps = 1e-10;
-    const dx = hi - lo;
-    let cell;
-    let small;
-    if (dx === 0 && hi === 0) {
-      cell = 1;
-      small = true;
-    } else {
-      cell = Math.max(Math.abs(lo), Math.abs(hi));
-      const u = (1 + (h5 >= 1.5 * h + 0.5 ? 1 / (1 + h) : 1.5 / (1 + h5))) * Math.max(1, n);
-      small = dx < cell * u * Number.EPSILON * 3;
-    }
-    if (small) {
-      if (cell > 10) cell = 9 + cell / 10;
-      cell *= shrink;
-      if (minN > 1) cell /= minN;
-    } else {
-      cell = dx;
-      if (n > 1) cell /= n;
-    }
-    const tiny = 2 ** -20 * Number.MIN_VALUE;
-    if (cell < (tiny === 0 ? Number.MIN_VALUE : tiny)) cell = Number.MIN_VALUE;
-    else if (cell > Number.MAX_VALUE / 1.25) cell = 0.1 * Number.MAX_VALUE;
-    const exponent = Math.floor(Math.log10(cell));
-    const base = 10 ** exponent;
-    let digit = 1;
-    let unit = base;
-    if (2 * base - cell < h * (cell - unit)) {
-      digit = 2;
-      unit = 2 * base;
-      if (5 * base - cell < h5 * (cell - unit)) {
-        digit = 5;
-        unit = 5 * base;
-        if (10 * base - cell < h * (cell - unit)) {
-          digit = 10;
-          unit = 10 * base;
-        }
-      }
-    }
-    let ns = Math.floor(lo / unit + roundingEps);
-    let nu = Math.ceil(hi / unit - roundingEps);
-    while (ns * unit > lo + roundingEps * unit) ns--;
-    while (nu * unit < hi - roundingEps * unit) nu++;
-    const k = Math.trunc(0.5 + nu - ns);
-    if (k < minN) {
-      const d = minN - k;
-      if (ns >= 0) {
-        nu += Math.trunc(d / 2);
-        ns -= Math.trunc(d / 2) + d % 2;
-      } else {
-        ns -= Math.trunc(d / 2);
-        nu += Math.trunc(d / 2) + d % 2;
-      }
-    }
-    return { first: ns, last: nu, at: (at) => decimalEdge(BigInt(at), digit, exponent) };
-  }
-  var FEWEST_BINS = 5;
-  var MOST_BINS = 20;
-  var LEAST_EXPONENT = -324;
-  function decimalEdge(k, digit, exponent) {
-    return Number(`${k * BigInt(digit)}e${exponent}`);
-  }
-  function edgesOfWidth(lo, hi, most, digit, exponent) {
-    const width = decimalEdge(1n, digit, exponent);
-    if (width === 0 || (hi / 2 - lo / 2) / width > most) return null;
-    let first = BigInt(Math.floor(lo / width));
-    while (decimalEdge(first, digit, exponent) > lo) first -= 1n;
-    while (decimalEdge(first + 1n, digit, exponent) <= lo) first += 1n;
-    const edges = [decimalEdge(first, digit, exponent)];
-    for (let k = first + 1n; edges.at(-1) <= hi; k += 1n) {
-      const edge = decimalEdge(k, digit, exponent);
-      if (edges.length > most || edge === edges.at(-1)) return null;
-      edges.push(edge);
-    }
-    return edges;
-  }
-  function decimalEdges({ n, min, max }, { bins, isWhole: isWhole2 = false } = {}) {
-    const most = bins ?? Math.min(MOST_BINS, Math.max(FEWEST_BINS, Math.floor(Math.sqrt(4 * n))));
-    const least = isWhole2 ? 0 : LEAST_EXPONENT;
-    if (min === max && !isWhole2) {
-      const exponent = Math.max(Number(min.toExponential().split("e")[1]), LEAST_EXPONENT + 1);
-      const edges = edgesOfWidth(min, max, most, 1, exponent);
-      if (edges) return edges;
-    }
-    const start = Math.floor(Math.log10(max / most - min / most)) - 1;
-    for (let exponent = Math.max(start, least); ; exponent += 1) {
-      for (const digit of [1, 2, 5]) {
-        const edges = edgesOfWidth(min, max, most, digit, exponent);
-        if (edges) return edges;
-      }
-    }
-  }
-  function histogramEdges(summary2, options = {}) {
-    if (!(summary2.n > 0) || !Number.isFinite(summary2.min) || !Number.isFinite(summary2.max)) {
-      throw new Error("A histogram needs at least one finite value to bin.");
-    }
-    const { breaks, bins } = options;
-    const isGiven = bins !== null && bins !== void 0;
-    if (isGiven && !(Number.isInteger(bins) && bins >= 2 && bins <= MAX_CLASSES)) {
-      throw new Error(`\`bins\` must be a whole number from 2 to ${MAX_CLASSES}, not ${bins}.`);
-    }
-    if (isGiven || !breaks) return decimalEdges(summary2, { bins: bins ?? null });
-    const count2 = Math.min(classCount(summary2, breaks), MAX_CLASSES);
-    const { min, max } = summary2;
-    const { first, last, at } = prettySteps(min, max, count2, 1);
-    const from = at(first + 1) <= min ? first + 1 : first;
-    const to = at(last) <= max ? last + 1 : last;
-    const edges = Array.from({ length: to - from + 1 }, (_, i) => at(from + i));
-    edges[0] = Math.min(min, edges[0]);
-    return edges;
-  }
-
-  // src/shared/fit.ts
-  var FIT_MEMBERS = Object.freeze([
-    "fit",
-    "fit_params",
-    "fit_per_group",
-    "se",
-    "se_times",
-    "rsq",
-    "n_fit",
-    "fit_alpha",
-    "fit_name"
-  ]);
-  var POOLED_FIT_COLOR = "#808080";
-  function fitLabel(base, config, rsq) {
-    let name = base;
-    if (config.fit_name) name = [base, config.fit_name].filter(Boolean).join(" - ");
-    if (config.rsq && rsq !== void 0) {
-      const value = ddSci(rsq, 3);
-      name = `${name ?? "Fit"} (R\xB2 = ${value})`;
-    }
-    return name;
-  }
-  function fitRenames(config) {
-    return Boolean(config.fit) && Boolean(config.fit_name || config.rsq);
-  }
-  function checkCurve(curve, at) {
-    const n = curve.x.length;
-    const where = `fits[${at}]`;
-    if (curve.fitted.length !== n) {
-      throw new Error(`${where}: \`x\` and \`fitted\` must have the same length.`);
-    }
-    const lower = curve.lower ?? null;
-    const upper = curve.upper ?? null;
-    if (lower === null !== (upper === null)) {
-      throw new Error(`${where}: give both interval bounds, \`lower\` and \`upper\`, or neither.`);
-    }
-    if (lower && upper && (lower.length !== n || upper.length !== n)) {
-      throw new Error(`${where}: \`lower\` and \`upper\` must have the length of \`x\`.`);
-    }
-  }
-  function fitSeries(curves, targets, config, lineType = "solid") {
-    const pooled = config.fit_per_group === false;
-    const names = /* @__PURE__ */ new Map();
-    const series = [];
-    const multiY = new Set(targets.map((t) => t.y)).size > 1;
-    curves.forEach((curve, at) => {
-      checkCurve(curve, at);
-      if (curve.x.length === 0) return;
-      const group = curve.group ?? null;
-      const target = targets.find(
-        (t) => (!multiY || t.y === curve.y) && (pooled || t.group === null || group !== null && categoryText(group) === t.group)
-      );
-      if (!target) {
-        throw new Error(
-          `fits[${at}] (y = ${String(curve.y ?? null)}, group = ${String(group)}) matches no series of the chart.`
-        );
-      }
-      const owned = !pooled || targets.every((t) => t.group === null);
-      const name = owned ? fitLabel(target.name, config, curve.rsq) : pooledLabel(multiY ? target.y : null, config, curve.rsq);
-      if (owned && fitRenames(config)) names.set(target, name);
-      const color = owned ? target.color : POOLED_FIT_COLOR;
-      const named = name === null ? {} : { name };
-      if (config.se !== false && curve.lower && curve.upper) {
-        const upper = curve.x.map((x, i) => [x, curve.upper?.[i] ?? null]);
-        const lower = curve.x.map((x, i) => [x, curve.lower?.[i] ?? null]).reverse();
-        series.push({
-          type: "line",
-          symbol: "circle",
-          ...named,
-          data: [...upper, ...lower],
-          showSymbol: false,
-          lineStyle: { opacity: 0 },
-          areaStyle: { color, opacity: config.fit_alpha ?? 0.25 },
-          // The legend key of a series sharing the fit's name takes this color.
-          itemStyle: { color },
-          silent: true,
-          z: 0,
-          legendHoverLink: false
-        });
-      }
-      series.push({
-        type: "line",
-        symbol: "circle",
-        ...named,
-        data: curve.x.map((x, i) => [x, curve.fitted[i] ?? null]),
-        showSymbol: false,
-        lineStyle: { color, ...lineType === "dashed" ? { type: "dashed" } : {} },
-        itemStyle: { color },
-        silent: true
-      });
-    });
-    return { series, names };
-  }
-  function pooledLabel(y, config, rsq) {
-    const label = fitLabel(y, config, rsq);
-    if (label !== y && label !== null) return label;
-    return y === null ? "Fit" : `Fit (${y})`;
-  }
-
-  // src/charts/line/config.ts
-  var LINE_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "x",
-    "y",
-    "group",
-    "aggregate",
-    "blocks",
-    "smooth",
-    "area",
-    "points",
-    "stack",
-    "zoom",
-    "palette",
-    "line_style",
-    "block_color",
-    "block_opacity",
-    "square",
-    "equal_axes",
-    "pad",
-    "xlim",
-    "ylim",
-    "xlab",
-    "ylab",
-    "title",
-    "caption",
-    "category_label_angle",
-    "margin_top",
-    "margin_right",
-    "margin_bottom",
-    "margin_left",
-    "legend_position",
-    "legend_placement",
-    "legend_title",
-    ...FIT_MEMBERS
-  ]);
-  function buildLineOption(data, config, appearance = {}) {
-    const yColumns = asArray(config.y);
-    if (!config.x || yColumns.length === 0) {
-      throw new Error("A line chart needs both `x` and `y` set to draw.");
-    }
-    const xType = xAxisType(data, config.x);
-    if (config.group && config.blocks) {
-      throw new Error(
-        "`blocks` shades runs along `x`, and with `group` each x repeats once per group: bind one of the two."
-      );
-    }
-    if (config.equal_axes && xType !== "value") {
-      throw new Error(
-        `\`equal_axes\` compares the two axes' scales, which needs a numeric x. This chart's x is ${xType === "time" ? "a date or time" : "categorical"}.`
-      );
-    }
-    if (config.xlim && xType === "category") {
-      throw new Error("`xlim` only applies when `x` is numeric or a date.");
-    }
-    if (config.stack && config.equal_axes) {
-      throw new Error(
-        "A stacked y axis shows sums, so `equal_axes` cannot apply: unset one of the two."
-      );
-    }
-    if (config.fit && (config.aggregate ?? "none") !== "none") {
-      throw new Error(
-        "A fit models observations, and with `aggregate` each point is a summary of several: set `aggregate` to none, or unset `fit`."
-      );
-    }
-    if (config.fit && xType !== "value") {
-      throw new Error(
-        "A fit needs a numeric x; this chart's x is " + (xType === "time" ? "a date or time." : "categorical.")
-      );
-    }
-    if (config.fit && config.area) {
-      throw new Error("A fit is drawn over lines, and `area` fills them: unset one of the two.");
-    }
-    if (config.stack && !config.area) {
-      throw new Error(
-        "`stack` draws each line on the sum of those below it, which only filled bands show: set `area` too."
-      );
-    }
-    const rawX = column(data.columns, config.x, "x");
-    const xNum = xType === "category" ? null : rawX.map(xType === "time" ? timeMs : numberOrNull);
-    const xText = xType === "category" ? textColumn(data, config.x, "x") : null;
-    const categories = xText ? distinct(xText, levelsOf(data, config.x)) : null;
-    const xKey = (row) => (xNum ? xNum[row] : xText?.[row]) ?? null;
-    const series = lineSeries(data, config, yColumns, xKey);
-    for (const s of series) requireOneRowPerX(s, xKey, xType);
-    if (config.stack) {
-      if (xNum) alignRows(series, xNum);
-      stackOnKnownSums(series, xKey);
-    }
-    const pad = config.pad ?? DEFAULT_PAD;
-    const yValues = series.flatMap((s) => s.y);
-    const limits = equalAxisLimits(
-      xNum,
-      yValues,
-      config.xlim ?? null,
-      config.ylim ?? null,
-      pad,
-      config.square ?? false,
-      config.equal_axes ?? false
-    );
-    const xLim = xNum ? limits.xlim ?? calcLimits(xNum, pad) : null;
-    const yDerive = config.area ? calcLimitsFromZero : calcLimits;
-    const yLim = limits.ylim ?? yDerive(config.stack ? stackedValues(series, xKey) : yValues, pad);
-    const memberPalette = asArray(config.palette);
-    const palette = memberPalette.length > 0 || !config.fit ? memberPalette : appearance.palette ?? RTEMIS_PALETTE;
-    const targets = series.map((s, i) => ({
-      y: s.column,
-      group: s.group,
-      name: series.length === 1 ? null : s.name,
-      color: palette.length > 0 ? palette[i % palette.length] : ""
-    }));
-    const fits = config.fit ? fitSeries(data.fits ?? [], targets, config, "dashed") : null;
-    const dashes = asArray(config.line_style);
-    const at = categories ? new Map(categories.map((c, i) => [c, i])) : null;
-    const inOrder = xText !== null && categories !== null && !config.group && xText.length === categories.length && xText.every((x, i) => x === categories[i]);
-    const builtSeries = series.map((s, i) => {
-      const points = s.rows.map((row, j) => {
-        const y = s.y[j] ?? null;
-        if (inOrder) return y;
-        if (at && xText) return [at.get(xText[row]) ?? null, y];
-        return [xNum?.[row] ?? null, y];
-      });
-      const isolated = new Set(config.points || s.joined ? [] : isolatedPoints(s.y));
-      const marked = isolated.size > 0;
-      const values = marked ? points.map((value, j) => isolated.has(j) ? value : { value, symbol: "none" }) : points;
-      const color = palette.length > 0 ? palette[i % palette.length] : void 0;
-      const dash = dashes.length > 0 ? dashes[i % dashes.length] : void 0;
-      const name = fits?.names.get(targets[i]) ?? (series.length === 1 ? null : s.name);
-      return {
-        type: "line",
-        symbol: "circle",
-        ...name === null ? {} : { name },
-        data: values,
-        ...config.smooth ? { smooth: true } : {},
-        ...config.points || marked ? {} : { showSymbol: false },
-        ...config.stack ? { stack: "total" } : {},
-        ...s.joined ? { connectNulls: true } : {},
-        ...config.area ? { areaStyle: {} } : {},
-        ...color === void 0 ? {} : { itemStyle: { color } },
-        ...dash === void 0 ? {} : { lineStyle: { type: dash } }
-      };
-    });
-    if (config.blocks) {
-      const markArea = blockMarkArea(data, config, config.blocks, xNum, xText);
-      if (markArea && builtSeries[0]) builtSeries[0].markArea = markArea;
-    }
-    const xAxis = {
-      type: xType,
-      ...config.xlab ? { name: config.xlab } : {},
-      ...categories ? { data: categories } : {},
-      ...xType === "value" ? { scale: true } : {},
-      ...xLim ? { min: xLim[0], max: xLim[1] } : {},
-      ...xType === "category" ? categoryLabels(config) : { splitLine: NO_CORNER_LINES },
-      ...xType === "time" ? { axisLabel: { ...TIME_AXIS_LABEL } } : {},
-      ...yLim ? { axisLine: zeroAxisLine(yLim) } : {}
-    };
-    const yAxis = {
-      type: "value",
-      ...config.ylab ? { name: config.ylab } : {},
-      scale: true,
-      ...yLim ? { min: yLim[0], max: yLim[1] } : {},
-      splitLine: NO_CORNER_LINES,
-      ...xLim ? { axisLine: zeroAxisLine(xLim) } : {}
-    };
-    const grid = cartesianGrid(config, Boolean(config.xlab || config.ylab));
-    const dataZoom = config.zoom ? axisZoom("x", grid) : void 0;
-    const legendNames = [
-      ...new Set(
-        [...builtSeries, ...fits?.series ?? []].map((s) => s.name).filter((n) => typeof n === "string")
-      )
-    ];
-    return {
-      ...titleAndCaption(config.title ? { text: config.title } : null, config),
-      tooltip: { trigger: "axis", valueFormatter: tooltipValue },
-      ...legendNames.length > 0 ? { legend: { data: legendNames } } : {},
-      xAxis,
-      yAxis,
-      grid,
-      ...dataZoom ? { dataZoom } : {},
-      ...xType === "time" ? { useUTC: true } : {},
-      series: [...builtSeries, ...fits?.series ?? []],
-      ...appearance.animation === void 0 ? {} : { animation: appearance.animation }
-    };
-  }
-  var NO_CORNER_LINES = Object.freeze({ showMinLine: false, showMaxLine: false });
-  function zeroAxisLine(otherLimits) {
-    return { show: otherLimits[0] <= 0 && otherLimits[1] >= 0, onZero: true };
-  }
-  function xAxisType(data, name) {
-    if (isTime(data, name)) return "time";
-    const values = column(data.columns, name, "x");
-    if (!Array.isArray(data.columns[name])) return "value";
-    const present3 = values.filter((v) => v !== null && v !== void 0);
-    return present3.length > 0 && present3.every((v) => typeof v === "number") ? "value" : "category";
-  }
-  function lineSeries(data, config, yColumns, xKey) {
-    const ys = new Map(yColumns.map((y) => [y, column(data.columns, y, "y").map(numberOrNull)]));
-    const allRows = (ys.get(yColumns[0]) ?? []).map((_, i) => i).filter((row) => xKey(row) !== null);
-    const select = (y, rows) => {
-      const values = ys.get(y) ?? [];
-      return rows.map((row) => values[row] ?? null);
-    };
-    if (!config.group) {
-      return yColumns.map((y) => ({
-        name: y,
-        column: y,
-        group: null,
-        rows: allRows,
-        y: select(y, allRows)
-      }));
-    }
-    const labels = textColumn(data, config.group, "group");
-    const groups = distinct(labels, levelsOf(data, config.group));
-    const rowsOf = rowsByValue(labels, allRows);
-    const multiY = yColumns.length > 1;
-    return groups.flatMap((g) => {
-      const rows = rowsOf.get(g) ?? [];
-      return yColumns.map((y) => ({
-        name: groups.length > 1 ? multiY ? `${y} / ${g}` : g : y,
-        column: y,
-        group: g,
-        rows,
-        y: select(y, rows)
-      }));
-    });
-  }
-  function requireOneRowPerX(line, xKey, type) {
-    const seen = /* @__PURE__ */ new Set();
-    for (const row of line.rows) {
-      const key = xKey(row);
-      if (seen.has(key)) {
-        const shown = type === "category" ? `'${String(key)}'` : type === "time" && typeof key === "number" ? new Date(key).toISOString().slice(0, 19).replace("T", " ") : String(key);
-        throw new Error(
-          `Several rows hold x = ${shown} in line '${line.name}'. Combine them before building, as the \`aggregate\` member says (sum, mean, or median).`
-        );
-      }
-      seen.add(key);
-    }
-  }
-  function alignRows(series, x) {
-    const [first] = series;
-    const sameX = (s) => s.rows.length === first?.rows.length && s.rows.every((row, j) => x[row] === x[first.rows[j]]);
-    if (series.every(sameX)) return;
-    const rowOf = /* @__PURE__ */ new Map();
-    for (const s of series) {
-      for (const row of s.rows) {
-        const at = x[row];
-        if (!rowOf.has(at)) rowOf.set(at, row);
-      }
-    }
-    const all = [...rowOf.keys()].sort((a, b) => a - b);
-    series.forEach((s, i) => {
-      const own = new Map(s.rows.map((row, j) => [x[row], { row, y: s.y[j] ?? null }]));
-      series[i] = {
-        ...s,
-        rows: all.map((at) => own.get(at)?.row ?? rowOf.get(at)),
-        y: all.map((at) => own.get(at)?.y ?? null),
-        joined: own.size > 1 && own.size < all.length && s.y.every((v) => v !== null)
-      };
-    });
-  }
-  function stackOnKnownSums(series, xKey) {
-    const known = [];
-    series.forEach((s, i) => {
-      const below = known.slice(0, i);
-      const y = s.y.map(
-        (value, j) => value !== null && below.every((keys) => keys.has(xKey(s.rows[j]))) ? value : null
-      );
-      const kept = y.every((v, j) => v !== null || s.y[j] === null);
-      series[i] = { ...s, y, joined: kept && s.joined === true };
-      known.push(new Set(s.rows.filter((_, j) => y[j] !== null).map((row) => xKey(row))));
-    });
-  }
-  function stackedValues(series, xKey) {
-    const tops = { positive: /* @__PURE__ */ new Map(), negative: /* @__PURE__ */ new Map() };
-    const out = [];
-    for (const s of series) {
-      s.rows.forEach((row, j) => {
-        const y = s.y[j];
-        if (y === null || y === void 0) return;
-        const key = xKey(row);
-        const side = y >= 0 ? "positive" : "negative";
-        const value = (tops[side].get(key) ?? 0) + y;
-        tops[side].set(key, value);
-        out.push(value);
-      });
-    }
-    return out;
-  }
-  function isolatedPoints(y) {
-    const present3 = (j) => y[j] !== null && y[j] !== void 0;
-    return y.flatMap((_, j) => present3(j) && !present3(j - 1) && !present3(j + 1) ? [j] : []);
-  }
-  function blockMarkArea(data, config, blocks, xNum, xText) {
-    const colors = asArray(config.block_color);
-    if (colors.length === 0) {
-      throw new Error("`block_color` must be set when `blocks` is.");
-    }
-    const raw = column(data.columns, blocks, "blocks");
-    const missing = (v) => v === null || v === void 0 || Number.isNaN(v);
-    const keys = raw.map((v) => missing(v) ? null : String(v));
-    const present3 = new Set(keys.filter((k) => k !== null));
-    const declared = levelsOf(data, blocks);
-    const levels = declared ? declared.filter((level) => present3.has(level)) : sortedLevels(raw.filter((v) => !missing(v)));
-    if (colors.length !== levels.length) {
-      throw new Error(
-        `\`block_color\` must have length ${levels.length} (one per level of \`blocks\`); it has ${colors.length}.`
-      );
-    }
-    const colorOf = new Map(levels.map((level, i) => [level, colors[i] ?? null]));
-    const drawn = (key) => {
-      if (key === null) return false;
-      const color = colorOf.get(key);
-      return typeof color === "string" && color !== "transparent";
-    };
-    const position = (row) => (xNum ? xNum[row] : xText?.[row]) ?? null;
-    const runs = [];
-    keys.forEach((key, row) => {
-      const last = runs[runs.length - 1];
-      if (last && last.key === key) last.end = row;
-      else runs.push({ key, start: row, end: row });
-    });
-    const pairs = runs.flatMap((run, i) => {
-      if (!drawn(run.key)) return [];
-      const next = runs[i + 1];
-      const end = xNum && next && drawn(next.key) ? next.start : run.end;
-      return [
-        [
-          {
-            xAxis: position(run.start),
-            name: run.key,
-            itemStyle: {
-              color: colorOf.get(run.key),
-              opacity: config.block_opacity ?? 0.2
-            }
-          },
-          { xAxis: position(end) }
-        ]
-      ];
-    });
-    return pairs.length > 0 ? { data: pairs, silent: true } : null;
-  }
-  function sortedLevels(values) {
-    const unique = [...new Set(values)];
-    if (unique.every((v) => typeof v === "number")) {
-      return unique.sort((a, b) => a - b).map(String);
-    }
-    return unique.map(String).sort((a, b) => a.localeCompare(b));
-  }
-  function lineAspect(option, config) {
-    const square = config.square ?? false;
-    const equal = config.equal_axes ?? false;
-    if (!square && !equal) return null;
-    const request = square ? "square" : "equal_axes";
-    const span = (axis, which) => {
-      const a = axis ?? {};
-      if (typeof a.min !== "number" || typeof a.max !== "number") {
-        throw new Error(
-          `\`${request}\` needs a numeric ${which} axis with known limits, and this chart's is ${a.type === "category" ? "categorical" : "unbounded"}. Plot numeric values, or set \`${which}lim\`.`
-        );
-      }
-      return [a.min, a.max];
-    };
-    const x = span(option.xAxis, "x");
-    const y = span(option.yAxis, "y");
-    const grid = option.grid ?? {};
-    const px = (side) => {
-      const value = grid[side];
-      if (typeof value !== "number" || !Number.isFinite(value)) {
-        throw new Error(
-          `\`square\` and \`equal_axes\` need all four margins as pixel numbers, and \`${side}\` is ${value === void 0 ? "unset" : `'${String(value)}'`}. Set the four \`margin_*\` members.`
-        );
-      }
-      return value;
-    };
-    return {
-      ratio: equal ? (y[1] - y[0]) / (x[1] - x[0]) : 1,
-      leftPx: px("left"),
-      rightPx: px("right"),
-      topPx: px("top"),
-      botPx: px("bottom")
-    };
-  }
-
-  // src/layout/keys.ts
-  var SIZE_KEY_ID = "rtemis-size-key";
-  var KEY_GAP = 16;
-  var GAP = KEY_GAP;
-  var LABEL_GAP = 6;
-  var KEY_TITLE_GAP = 8;
-  var DEFAULT_KEY_TEXT = Object.freeze({
-    fontFamily: "sans-serif",
-    titleSize: 12,
-    labelSize: 12,
-    color: "#888888",
-    titleGap: KEY_TITLE_GAP
-  });
-  var CIRCLE_COLOR = "#808080";
-  var COLOR_SCALE_LENGTH = 140;
-  var KEY_COLUMN_WIDTH = 100;
-  function reserveKeyColumn(grid) {
-    const authored = typeof grid.right === "number" ? grid.right : DEFAULT_MARGIN;
-    grid.right = Math.max(authored, KEY_COLUMN_WIDTH);
-    grid.staticKeys = { right: grid.right, authored };
-  }
-  function staticColumn(option) {
-    const grid = [option.grid ?? {}].flat()[0] ?? {};
-    const keys = grid.staticKeys;
-    return keys && grid.right === keys.right ? keys : null;
-  }
-  function withoutKeyColumn(option) {
-    const column2 = staticColumn(option);
-    if (!column2) return option;
-    const [first, ...rest] = [option.grid].flat();
-    return { ...option, grid: [{ ...first, right: column2.authored }, ...rest] };
-  }
-  function sizeKeyValues(min, max) {
-    if (!(max > 0)) return [];
-    const lo = Math.max(0, min);
-    const span = max - lo;
-    if (span <= 0) return [max];
-    const raw = span / 3;
-    const magnitude = 10 ** Math.floor(Math.log10(raw));
-    const step = [1, 2, 5, 10].map((m) => m * magnitude).reduce((best, s) => Math.abs(Math.log(s / raw)) < Math.abs(Math.log(best / raw)) ? s : best);
-    const values = [];
-    for (let v = Math.ceil(lo / step) * step; v <= max + step * 1e-9; v += step) {
-      if (v > 0) values.push(Number(v.toPrecision(12)));
-    }
-    const chosen = values.length >= 2 ? values.slice(-3) : [lo > 0 ? lo : max / 2, max];
-    return [...new Set(chosen)].sort((a, b) => b - a);
-  }
-  function textWidth(text, size) {
-    return text.length * size * 0.6;
-  }
-  function titleHeight(text) {
-    return Math.ceil(text.titleSize * 1.2) + text.titleGap;
-  }
-  function sizeKeyElement(spec, orient, at, text = DEFAULT_KEY_TEXT, labelWidths2, columns) {
-    const largest = Math.max(...spec.items.map((i) => i.diameter), 1);
-    const lead = titleHeight(text);
-    const children = [
-      {
-        id: `${SIZE_KEY_ID}-title`,
-        type: "text",
-        x: 0,
-        y: 0,
-        style: {
-          text: spec.title,
-          fontSize: text.titleSize,
-          fontFamily: text.fontFamily,
-          fontWeight: "bold",
-          fill: text.color,
-          verticalAlign: "top"
-        }
-      }
-    ];
-    let x = 0;
-    let y = lead;
-    for (const [i, item] of spec.items.entries()) {
-      const label = String(formatNumber(item.value));
-      const vertical = orient === "vertical";
-      const cx = vertical && columns ? columns.center : largest / 2;
-      const cy = vertical ? y + largest / 2 : lead + largest / 2;
-      const left = vertical ? 0 : x;
-      const labelX = vertical && columns ? columns.label : left + largest + LABEL_GAP;
-      children.push(
-        {
-          id: `${SIZE_KEY_ID}-circle-${i}`,
-          type: "circle",
-          shape: { cx: left + cx, cy, r: item.diameter / 2 },
-          style: { fill: CIRCLE_COLOR, opacity: 0.6 }
-        },
-        {
-          id: `${SIZE_KEY_ID}-label-${i}`,
-          type: "text",
-          x: labelX,
-          y: cy,
-          style: {
-            text: label,
-            fontSize: text.labelSize,
-            fontFamily: text.fontFamily,
-            fill: text.color,
-            verticalAlign: "middle"
-          }
-        }
-      );
-      if (orient === "vertical") y += largest + LABEL_GAP;
-      else x += largest + LABEL_GAP + (labelWidths2?.[i] ?? textWidth(label, text.labelSize)) + GAP;
-    }
-    return {
-      id: SIZE_KEY_ID,
-      type: "group",
-      silent: true,
-      z: 100,
-      info: { sizeKey: spec },
-      children,
-      ...at
-    };
-  }
-  var COLOR_KEY_TITLE_ID = "rtemis-color-key-title";
-  function sizeKeyOf(option) {
-    const graphics = [option.graphic ?? []].flat().flatMap((g) => g.elements ?? [g]);
-    const info = graphics.find((g) => g.id === SIZE_KEY_ID)?.info;
-    return info?.sizeKey;
-  }
-  var reserved = /* @__PURE__ */ new WeakMap();
-  function keyPlacement(legendPosition, legendPlacement, hasLegend) {
-    const position = legendPosition ?? "right";
-    const side = position.endsWith("right") ? "right" : position.endsWith("left") ? "left" : position === "bottom" ? "bottom" : "top";
-    if (!hasLegend) return { side, inside: legendPlacement === "inside" };
-    return { side: side === "right" ? "left" : "right", inside: false };
-  }
-  function keyText(chart, titleGap) {
-    const global = chart.getModel().getModel?.("textStyle");
-    const scale = chart.getModel().getComponent("visualMap")?.getModel?.("textStyle");
-    const pick = (key) => scale?.get(key) ?? global?.get(key);
-    const number = (v, fallback) => typeof v === "number" && v > 0 ? v : fallback;
-    const titleSize = number(global?.get("fontSize"), DEFAULT_KEY_TEXT.titleSize);
-    return {
-      fontFamily: String(pick("fontFamily") ?? DEFAULT_KEY_TEXT.fontFamily),
-      titleSize,
-      labelSize: number(pick("fontSize"), titleSize),
-      color: String(pick("color") ?? DEFAULT_KEY_TEXT.color),
-      titleGap
-    };
-  }
-  function transparent(fill) {
-    if (fill === void 0 || fill === null || fill === "none" || fill === "transparent") return true;
-    return typeof fill === "string" && /^rgba\(.*,\s*0(\.0*)?\s*\)$/.test(fill);
-  }
-  function measurer(echarts, text) {
-    const regular = (size) => `${size}px ${text.fontFamily}`;
-    return (t, size, bold = false) => {
-      const width = echarts.format.getTextRect(
-        t,
-        bold ? `bold ${regular(size)}` : regular(size)
-      ).width;
-      return bold && width === echarts.format.getTextRect(t, regular(size)).width ? width * 1.1 : width;
-    };
-  }
-  function sizeKeyBox(echarts, spec, orient, text) {
-    const measure = measurer(echarts, text);
-    const title = measure(spec.title, text.titleSize, true);
-    const largest = Math.max(...spec.items.map((i) => i.diameter), 1);
-    const labels = spec.items.map((i) => measure(String(formatNumber(i.value)), text.labelSize));
-    const lead = titleHeight(text);
-    if (orient === "vertical") {
-      const w = Math.max(title, largest + LABEL_GAP + Math.max(0, ...labels));
-      return { w, h: lead + spec.items.length * (largest + LABEL_GAP) - LABEL_GAP, labels };
-    }
-    const row = labels.reduce((sum, l) => sum + largest + LABEL_GAP + l + GAP, 0) - GAP;
-    return { w: Math.max(title, row), h: lead + largest, labels };
-  }
-  function fitKeys(echarts, chart, context) {
-    const option = withoutKeyColumn(context.option);
-    const placement = context.placement ?? { side: "right", inside: false };
-    const vertical = placement.side === "left" || placement.side === "right";
-    const orient = vertical ? "vertical" : "horizontal";
-    const built = sizeKeyOf(option);
-    const share = context.symbolShare ?? 1;
-    const sizeSpec = built && {
-      ...built,
-      items: built.items.map((i) => ({ ...i, diameter: i.diameter * share }))
-    };
-    const scaleOption = [option.visualMap ?? []].flat()[0];
-    const scaleModel = chart.getModel().getComponent("visualMap");
-    const hasScale = Boolean(scaleOption && scaleModel && scaleModel.get("show") !== false);
-    if (!sizeSpec && !hasScale) return null;
-    const scaleTitle = String([scaleOption?.text ?? []].flat()[0] ?? "");
-    const text = keyText(chart, context.titleGap ?? KEY_TITLE_GAP);
-    const width = chart.getWidth();
-    const height = chart.getHeight();
-    const floor = height - (context.foot ?? 0) - GAP;
-    let scaleBox = null;
-    let bar = null;
-    let labelsLeft = null;
-    let symbolTop = null;
-    if (hasScale) {
-      chart.setOption({
-        visualMap: {
-          orient,
-          // ECharts' `align` names the bar's side: left of the labels when
-          // stacked, above them in a row.
-          align: vertical ? "left" : "top",
-          itemHeight: COLOR_SCALE_LENGTH,
-          text: ["", ""],
-          left: 0,
-          top: 0,
-          right: null,
-          bottom: null
-        }
-      });
-      const model = chart.getModel().getComponent("visualMap");
-      const view = model && chart.getViewOfComponentModel(model);
-      if (view) {
-        scaleBox = view.group.getBoundingRect().clone();
-        scaleBox.applyTransform(view.group.getComputedTransform());
-        const absolute = (el) => {
-          const r = el.getBoundingRect().clone();
-          r.applyTransform(el.getComputedTransform());
-          return r;
-        };
-        view.group.traverse((el) => {
-          if (el.isGroup) return;
-          const fill = el.style?.fill;
-          if (fill && typeof fill === "object" && fill.colorStops) {
-            const r = absolute(el);
-            if (!bar || r.width * r.height > bar.width * bar.height) bar = r;
-            symbolTop = symbolTop === null ? r.y : Math.min(symbolTop, r.y);
-          } else if (el.type === "text" && el.style?.text) {
-            const r = absolute(el);
-            labelsLeft = labelsLeft === null ? r.x : Math.min(labelsLeft, r.x);
-          } else if (!el.invisible && !transparent(el.style?.fill)) {
-            const r = absolute(el);
-            if (r.width > 0 && r.height > 0) {
-              symbolTop = symbolTop === null ? r.y : Math.min(symbolTop, r.y);
-            }
-          }
-        });
-      }
-    }
-    const symbolOffset = scaleBox && symbolTop !== null ? symbolTop - scaleBox.y : 0;
-    const scaleLead = scaleTitle ? titleHeight(text) - symbolOffset : 0;
-    const scaleTitleWidth = scaleTitle ? measurer(echarts, text)(scaleTitle, text.titleSize, true) : 0;
-    const parts = [];
-    if (scaleBox) {
-      parts.push({
-        kind: "scale",
-        w: Math.max(scaleBox.width, scaleTitleWidth),
-        h: scaleBox.height + scaleLead,
-        dx: scaleBox.x,
-        dy: scaleBox.y
-      });
-    }
-    const sized = sizeSpec ? sizeKeyBox(echarts, sizeSpec, orient, text) : null;
-    if (sized) parts.push({ kind: "size", w: sized.w, h: sized.h, dx: 0, dy: 0 });
-    let columns = null;
-    let barLead = 0;
-    if (vertical && scaleBox) {
-      const box2 = scaleBox;
-      const b = bar ?? box2;
-      const largest = sizeSpec ? Math.max(...sizeSpec.items.map((i) => i.diameter), 1) : 0;
-      const symbol = Math.max(b.width, largest);
-      const barOffset = b.x - box2.x;
-      const scaleLeft = Math.max(0, symbol / 2 - b.width / 2 - barOffset);
-      const center = scaleLeft + barOffset + b.width / 2;
-      const scaleLabel = labelsLeft === null ? center + b.width / 2 + LABEL_GAP : scaleLeft + (labelsLeft - box2.x);
-      const label = Math.max(scaleLabel, center + largest / 2 + LABEL_GAP);
-      columns = { center, label, scaleLeft };
-      barLead = center - b.width / 2;
-      for (const part of parts) {
-        if (part.kind === "scale") part.w = Math.max(scaleLeft + box2.width, scaleTitleWidth);
-        else if (sized && sizeSpec) {
-          const titleWidth = measurer(echarts, text)(sizeSpec.title, text.titleSize, true);
-          part.w = Math.max(titleWidth, center + largest / 2, label + Math.max(0, ...sized.labels));
-        }
-      }
-    }
-    if (parts.length === 0) return null;
-    const along = (key) => parts.reduce((sum, p) => sum + p[key], 0) + GAP * (parts.length - 1);
-    const stacked = vertical || along("w") > width - GAP;
-    const blockW = stacked ? Math.max(...parts.map((p) => p.w)) : along("w");
-    const blockH = stacked ? along("h") : Math.max(...parts.map((p) => p.h));
-    const authored = [option.grid ?? {}].flat()[0] ?? {};
-    const px = (v, extent3, fallback) => typeof v === "number" ? v : typeof v === "string" && v.endsWith("%") ? Number.parseFloat(v) * extent3 / 100 : fallback;
-    const side = placement.side;
-    const extra = placement.inside ? 0 : (vertical ? blockW : blockH) + GAP;
-    const margin = (s) => px(authored[s], s === "left" || s === "right" ? width : height, DEFAULT_MARGIN);
-    const before = reserved.get(chart);
-    const refit = context.afterReserve;
-    const grid = refit ? { ...authored } : {};
-    if (staticColumn(chart.getOption())) grid.right = margin("right");
-    if (before && before !== side) grid[before] = margin(before);
-    if (!placement.inside) {
-      Object.assign(grid, { [side]: margin(side) + extra, width: null, height: null });
-    }
-    if (Object.keys(grid).length > 0) chart.setOption({ grid });
-    if (placement.inside) reserved.delete(chart);
-    else reserved.set(chart, side);
-    refit?.();
-    const box = (type) => {
-      const model = chart.getModel().getComponent(type);
-      const view = model && chart.getViewOfComponentModel(model);
-      if (!view) return null;
-      const r = view.group.getBoundingRect().clone();
-      r.applyTransform(view.group.getComputedTransform());
-      return r.width > 0 && r.height > 0 ? r : null;
-    };
-    let reservedExtra = extra;
-    if (!placement.inside && (side === "left" || side === "bottom")) {
-      const axis = box(side === "left" ? "yAxis" : "xAxis");
-      const deficit = !axis ? 0 : side === "left" ? GAP + blockW + GAP / 2 - axis.x : axis.y + axis.height + GAP / 2 + blockH - floor;
-      if (deficit > 0) {
-        reservedExtra += deficit;
-        chart.setOption({ grid: { ...refit ? grid : {}, [side]: margin(side) + reservedExtra } });
-        refit?.();
-      }
-    }
-    const gridModel = chart.getModel().getComponent("grid");
-    const area = gridModel?.coordinateSystem?.getRect() ?? {
-      x: GAP,
-      y: GAP,
-      width: width - 2 * GAP,
-      height: height - 2 * GAP
-    };
-    let x;
-    let y;
-    if (vertical) {
-      x = placement.inside ? side === "right" ? area.x + area.width - blockW - GAP : area.x + GAP : side === "right" ? area.x + area.width + GAP - barLead : GAP;
-      y = placement.inside ? area.y + GAP : area.y + Math.max(0, (area.height - blockH) / 2);
-    } else {
-      x = placement.inside ? area.x + area.width - blockW - GAP : area.x + (area.width - blockW) / 2;
-      y = placement.inside ? side === "bottom" ? area.y + area.height - blockH - GAP : area.y + GAP : side === "bottom" ? floor - blockH : Math.max(GAP, area.y - GAP - blockH);
-    }
-    if (!placement.inside) {
-      if (side === "bottom") {
-        const axis = box("xAxis");
-        if (axis) y = Math.max(y, axis.y + axis.height + GAP / 2);
-      } else if (side === "left") {
-        const axis = box("yAxis");
-        if (axis) x = Math.min(x, axis.x - GAP / 2 - blockW);
-      } else if (side === "top") {
-        const title = box("title");
-        if (title && title.y < height / 2) y = Math.max(y, title.y + title.height + GAP / 2);
-      }
-    }
-    x = Math.max(0, Math.min(x, width - blockW - GAP / 2));
-    y = Math.max(0, y);
-    let offset = 0;
-    const elements = [];
-    for (const part of parts) {
-      const left = stacked ? x : x + offset;
-      const top = stacked ? y + offset : y;
-      if (part.kind === "scale") {
-        chart.setOption({
-          visualMap: {
-            left: left + (columns?.scaleLeft ?? 0) - part.dx,
-            top: top + scaleLead - part.dy
-          }
-        });
-        elements.push({
-          id: COLOR_KEY_TITLE_ID,
-          type: "text",
-          left,
-          top,
-          silent: true,
-          z: 100,
-          invisible: !scaleTitle,
-          style: {
-            text: scaleTitle,
-            fontSize: text.titleSize,
-            fontFamily: text.fontFamily,
-            fontWeight: "bold",
-            fill: text.color
-          }
-        });
-      } else if (sizeSpec && sized) {
-        elements.push(
-          sizeKeyElement(sizeSpec, orient, { left, top }, text, sized.labels, columns ?? void 0)
-        );
-      }
-      offset += (stacked ? part.h : part.w) + GAP;
-    }
-    if (elements.length > 0) chart.setOption({ graphic: { elements } });
-    return { side, extra: reservedExtra };
-  }
-  function keyState(chart) {
-    const option = chart.getOption();
-    const first = (v) => [v ?? []].flat()[0] ?? {};
-    const pick = (o, keys2) => keys2.map((k) => o[k] ?? null);
-    const scale = first(option.visualMap);
-    const grid = first(option.grid);
-    const graphics = [option.graphic ?? []].flat().flatMap((g) => g.elements ?? []);
-    const keys = graphics.filter((g) => g?.id === SIZE_KEY_ID || g?.id === COLOR_KEY_TITLE_ID).map((g) => [g.id, ...pick(g, ["left", "top", "right", "invisible"])]);
-    const state = [
-      chart.getWidth(),
-      chart.getHeight(),
-      pick(scale, ["left", "top", "orient", "align", "text"]),
-      pick(grid, ["left", "right", "top", "bottom"]),
-      pick(first(option.legend), ["left", "right", "top", "bottom"]),
-      keys
-    ];
-    return JSON.stringify(
-      state,
-      (_, value) => typeof value === "number" ? Math.round(value * 1e3) / 1e3 : value
-    );
-  }
-  function fitLegend(chart, context) {
-    const authored = [context.option.legend ?? []].flat()[0] ?? null;
-    const model = chart.getModel().getComponent("legend");
-    if (!authored || !model || model.get("show") === false) return;
-    if (authored.orient === "vertical") return;
-    const gridModel = chart.getModel().getComponent("grid");
-    const area = gridModel?.coordinateSystem?.getRect();
-    const view = chart.getViewOfComponentModel(model);
-    if (!area || !view) return;
-    const width = chart.getWidth();
-    const legendWidth = view.group.getBoundingRect().width;
-    const anchor = authored.right !== void 0 && authored.right !== null && authored.left === void 0 ? "right" : authored.left === "center" || authored.left === void 0 ? "center" : "left";
-    const position = anchor === "right" ? { right: Math.max(0, width - (area.x + area.width)), left: null } : anchor === "left" ? { left: area.x, right: null } : { left: Math.max(0, area.x + (area.width - legendWidth) / 2), right: null };
-    chart.setOption({ legend: position });
-  }
-  function placeColorScale(chart, context = {}) {
-    const model = chart.getModel();
-    const scale = model.getComponent("visualMap");
-    if (!scale || scale.get("show") === false || scale.get("orient") !== "vertical") return false;
-    let right = Number.NEGATIVE_INFINITY;
-    let top = Number.POSITIVE_INFINITY;
-    let bottom = Number.NEGATIVE_INFINITY;
-    for (let i = 0; ; i++) {
-      const grid = model.getComponent("grid", i);
-      if (!grid) break;
-      const rect = grid.coordinateSystem?.getRect();
-      if (!rect || !(rect.width > 0)) continue;
-      right = Math.max(right, rect.x + rect.width);
-      top = Math.min(top, rect.y);
-      bottom = Math.max(bottom, rect.y + rect.height);
-    }
-    if (!Number.isFinite(right)) return false;
-    const authored = [context.option?.visualMap ?? []].flat()[0];
-    const title = String([authored?.text ?? []].flat()[0] ?? "");
-    const text = keyText(chart, context.titleGap ?? KEY_TITLE_GAP);
-    const lead = title ? titleHeight(text) : 0;
-    chart.setOption({
-      visualMap: {
-        left: 0,
-        top: 0,
-        right: null,
-        bottom: null,
-        ...title ? { text: ["", ""] } : {}
-      }
-    });
-    const placed = model.getComponent("visualMap") ?? scale;
-    const view = chart.getViewOfComponentModel(placed);
-    if (!view) return false;
-    const box = view.group.getBoundingRect().clone();
-    box.applyTransform(view.group.getComputedTransform());
-    let barX = null;
-    view.group.traverse((el) => {
-      if (el.isGroup) return;
-      const fill = el.style?.fill;
-      if (fill && typeof fill === "object" && fill.colorStops) {
-        const r = el.getBoundingRect().clone();
-        r.applyTransform(el.getComputedTransform());
-        barX = barX === null ? r.x : Math.min(barX, r.x);
-      }
-    });
-    const offset = barX ?? box.x;
-    const left = right + KEY_GAP - offset;
-    const blockTop = (top + bottom) / 2 - (box.height + lead) / 2;
-    chart.setOption({
-      visualMap: { left, top: blockTop + lead - box.y },
-      ...title ? {
-        graphic: {
-          elements: [
-            {
-              id: COLOR_KEY_TITLE_ID,
-              type: "text",
-              left: right + KEY_GAP,
-              top: blockTop,
-              silent: true,
-              z: 100,
-              style: {
-                text: title,
-                fontSize: text.titleSize,
-                fontFamily: text.fontFamily,
-                fontWeight: "bold",
-                fill: text.color
-              }
-            }
-          ]
-        }
-      } : {}
-    });
-    return true;
-  }
-
-  // src/layout/symbols.ts
-  var MAX_SYMBOL_SIZE = 30;
-  var LEAST_LARGEST_SYMBOL = 10;
-  var LARGEST_SYMBOL_SHARE = 1 / 12;
-  function largestSymbolAt(width) {
-    const share = Math.round(width * LARGEST_SYMBOL_SHARE);
-    return Math.max(LEAST_LARGEST_SYMBOL, Math.min(MAX_SYMBOL_SIZE, share));
-  }
-  function symbolSizer(scale, largest) {
-    const diameter = (value) => {
-      const v = Number(value[scale.dimension]);
-      return largest * Math.sqrt(v / scale.maximum);
-    };
-    return Object.assign(diameter, { largest });
-  }
-  function fitSymbolsAndKeys(echarts, chart, context) {
-    const reserve = fitKeys(echarts, chart, context);
-    const scale = sizeKeyOf(context.option)?.symbols;
-    const plot = chart.getModel().getComponent("grid")?.coordinateSystem?.getRect();
-    if (!scale || !plot) return reserve;
-    const largest = largestSymbolAt(plot.width);
-    const series = [];
-    let changed = false;
-    chart.getModel().eachRawSeries((model) => {
-      const drawn = model.get("symbolSize")?.largest;
-      const isStale = model.subType === "scatter" && drawn !== largest;
-      series[model.componentIndex] = isStale ? { symbolSize: symbolSizer(scale, largest) } : {};
-      changed || (changed = isStale);
-    });
-    if (changed) chart.setOption({ series });
-    return largest === MAX_SYMBOL_SIZE ? reserve : fitKeys(echarts, chart, { ...context, symbolShare: largest / MAX_SYMBOL_SIZE });
-  }
-
-  // src/charts/scatter/renderers.ts
-  var RUG = "rtemis.rug.v1";
-  var RUG_LENGTH = 6;
-  var scatterRenderers = {
-    // A mark inside the plotting box at the bottom edge for x and at the left
-    // edge for y, so the marks stay on the axes through zoom and resize.
-    [RUG]: (params, api) => {
-      const point = api.coord([api.value(0), api.value(1)]);
-      const box = params.coordSys;
-      const style = { stroke: api.visual("color"), opacity: 0.5, lineWidth: 1 };
-      const px = point[0];
-      const py = point[1];
-      const bottom = box.y + box.height;
-      return {
-        type: "group",
-        children: [
-          { type: "line", shape: { x1: px, x2: px, y1: bottom, y2: bottom - RUG_LENGTH }, style },
-          { type: "line", shape: { x1: box.x, x2: box.x + RUG_LENGTH, y1: py, y2: py }, style }
-        ]
-      };
-    }
-  };
-
-  // src/charts/scatter/config.ts
-  var SCATTER_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "x",
-    "y",
-    "group",
-    "size",
-    "color",
-    "color_scale",
-    "colormap",
-    "color_title",
-    "size_title",
-    "hover",
-    "rug",
-    "diagonal",
-    "diagonal_color",
-    "zoom",
-    "point_size",
-    "point_alpha",
-    "palette",
-    "square",
-    "equal_axes",
-    "pad",
-    "xlim",
-    "ylim",
-    "xlab",
-    "ylab",
-    "title",
-    "caption",
-    "margin_top",
-    "margin_right",
-    "margin_bottom",
-    "margin_left",
-    "legend_position",
-    "legend_placement",
-    "legend_title",
-    ...FIT_MEMBERS
-  ]);
-  var DEFAULT_POINT_SIZE = 6;
-  function autoAlpha(n) {
-    return Math.min(0.9, Math.max(0.15, 0.9 - 0.15 * Math.log10(Math.max(n, 1))));
-  }
-  function buildScatterOption(data, config, appearance = {}) {
-    const yColumns = asArray(config.y);
-    if (!config.x || yColumns.length === 0) {
-      throw new Error("A scatter chart needs both `x` and `y` set to draw.");
-    }
-    if (config.color && config.group) {
-      throw new Error("`color` and `group` both set the color of a point: bind one of the two.");
-    }
-    if (config.color && yColumns.length > 1) {
-      throw new Error(
-        "With `color`, a point's color shows its `color` value, so points of several `y` columns cannot be told apart: bind one `y` column."
-      );
-    }
-    const time = isTime(data, config.x);
-    const xValues2 = time ? column(data.columns, config.x, "x").map(timeMs) : numberColumn(data, config.x, "x");
-    if (config.equal_axes && time) {
-      throw new Error("`equal_axes` compares the two axes' scales, which needs a numeric x.");
-    }
-    const ys = new Map(yColumns.map((y) => [y, numberColumn(data, y, "y")]));
-    const size = config.size ? numberColumn(data, config.size, "size") : null;
-    if (size?.some((v) => v !== null && v < 0)) {
-      throw new Error(
-        `Column '${config.size}' (config member 'size') has negative values; a symbol's area shows a nonnegative quantity.`
-      );
-    }
-    const colorValues = config.color ? numberColumn(data, config.color, "color") : null;
-    const hover = config.hover ? column(data.columns, config.hover, "hover") : null;
-    const memberPalette = asArray(config.palette);
-    const palette = memberPalette.length > 0 ? memberPalette : appearance.palette ?? RTEMIS_PALETTE;
-    const series = pointSeries(data, config, yColumns, xValues2, ys, [size, colorValues], palette).map(
-      (s) => colorValues ? { ...s, color: SIGN_COLORS.neutral } : s
-    );
-    if (series.every((s) => s.rows.length === 0)) {
-      throw new Error("A scatter chart needs at least one row with every bound column set.");
-    }
-    const pad = config.pad ?? DEFAULT_PAD;
-    const drawnX = series.flatMap((s) => s.rows.map((row) => xValues2[row]));
-    const drawnY = series.flatMap((s) => s.rows.map((row) => ys.get(s.y)?.[row] ?? null));
-    const limits = equalAxisLimits(
-      drawnX,
-      drawnY,
-      config.xlim ?? null,
-      config.ylim ?? null,
-      pad,
-      config.square ?? false,
-      config.equal_axes ?? false
-    );
-    const xLim = limits.xlim ?? calcLimits(drawnX, pad);
-    const yLim = limits.ylim ?? calcLimits(drawnY, pad);
-    const fits = config.fit ? fitSeries(data.fits ?? [], series, config) : null;
-    const nameOf = (s) => fits?.names.get(s) ?? s.name;
-    const alpha = config.point_alpha ?? autoAlpha(drawnX.length);
-    const [minSize, largestSize] = extent(
-      size ? series.flatMap((s) => s.rows.map((r) => size[r] ?? 0)) : []
-    );
-    const maxSize = Math.max(0, largestSize);
-    const largestSymbol = MAX_SYMBOL_SIZE * (config.point_size ?? DEFAULT_POINT_SIZE) / DEFAULT_POINT_SIZE;
-    const symbolSize = (row) => {
-      const v = size?.[row] ?? 0;
-      return maxSize > 0 ? largestSymbol * Math.sqrt(v / maxSize) : 0;
-    };
-    const symbols = size && maxSize > 0 && typeof config.point_size !== "number" ? { dimension: colorValues ? 3 : 2, maximum: maxSize } : null;
-    const points = series.map((s) => {
-      const y = ys.get(s.y) ?? [];
-      const values = s.rows.map((row) => {
-        const value = [
-          xValues2[row],
-          y[row],
-          ...colorValues ? [colorValues[row]] : [],
-          ...size ? [size[row]] : []
-        ];
-        if ((!size || symbols) && !hover) return value;
-        return {
-          value,
-          ...size && !symbols ? { symbolSize: symbolSize(row) } : {},
-          ...hover ? { name: String(hover[row]) } : {}
-        };
-      });
-      const name = nameOf(s);
-      return {
-        type: "scatter",
-        ...name === null ? {} : { name },
-        data: values,
-        ...symbols ? { symbolSize: symbolSizer(symbols, MAX_SYMBOL_SIZE) } : size ? {} : { symbolSize: config.point_size ?? DEFAULT_POINT_SIZE },
-        itemStyle: { ...colorValues ? {} : { color: s.color }, opacity: alpha }
-      };
-    });
-    const rugs = config.rug ? series.map((s) => {
-      const y = ys.get(s.y) ?? [];
-      const name = nameOf(s);
-      return {
-        type: "custom",
-        ...name === null ? {} : { name },
-        renderItem: RUG,
-        silent: true,
-        clip: true,
-        itemStyle: { color: s.color },
-        data: s.rows.map((row) => [xValues2[row], y[row]]),
-        encode: { x: 0, y: 1 }
-      };
-    }) : [];
-    const diagonal = config.diagonal && xLim && yLim ? diagonalSeries(xLim, yLim, config) : [];
-    const legendNames = [
-      ...new Set(
-        [...points, ...fits?.series ?? []].map((s) => s.name).filter((n) => typeof n === "string")
-      )
-    ];
-    const xName = config.xlab ?? null;
-    const yName = config.ylab ?? null;
-    const xAxis = {
-      type: time ? "time" : "value",
-      ...xName ? { name: xName } : {},
-      ...time ? {} : { scale: true },
-      ...xLim ? { min: xLim[0], max: xLim[1] } : {},
-      splitLine: NO_CORNER_LINES2,
-      ...time ? { axisLabel: { ...TIME_AXIS_LABEL } } : {},
-      ...yLim ? { axisLine: zeroAxisLine2(yLim) } : {}
-    };
-    const yAxis = {
-      type: "value",
-      ...yName ? { name: yName } : {},
-      scale: true,
-      ...yLim ? { min: yLim[0], max: yLim[1] } : {},
-      splitLine: NO_CORNER_LINES2,
-      ...xLim && !time ? { axisLine: zeroAxisLine2(xLim) } : {}
-    };
-    const grid = cartesianGrid(config, Boolean(xName || yName));
-    const sizeKey = size && maxSize > 0 ? {
-      title: config.size_title ?? config.size,
-      items: sizeKeyValues(minSize, maxSize).map((value) => ({
-        value,
-        diameter: largestSymbol * Math.sqrt(value / maxSize)
-      })),
-      ...symbols ? { symbols } : {}
-    } : null;
-    if ((colorValues || sizeKey) && typeof config.margin_right !== "number") {
-      reserveKeyColumn(grid);
-    }
-    const keysTop = typeof grid.top === "number" ? grid.top : 36;
-    const zoom = config.zoom ? xyZoom(!(config.square || config.equal_axes)) : null;
-    return {
-      ...titleAndCaption(config.title ? { text: config.title } : null, config),
-      tooltip: {
-        trigger: "item",
-        formatter: pointTooltip(config, series.length > 1, xName ?? config.x, yColumns, time)
-      },
-      ...legendNames.length > 0 ? { legend: { data: legendNames, itemStyle: { opacity: 1 } } } : {},
-      xAxis,
-      yAxis,
-      grid,
-      ...zoom ? zoom : {},
-      ...colorValues ? { visualMap: colorScale(config, colorValues, points.length, keysTop) } : {},
-      ...sizeKey ? {
-        graphic: {
-          elements: [
-            sizeKeyElement(sizeKey, "vertical", {
-              right: 10,
-              top: keysTop + (colorValues ? COLOR_SCALE_LENGTH + 60 : 0)
-            })
-          ]
-        }
-      } : {},
-      ...time ? { useUTC: true } : {},
-      series: [...points, ...fits?.series ?? [], ...rugs, ...diagonal],
-      ...progressive([...points, ...rugs]),
-      ...appearance.animation === void 0 ? {} : { animation: appearance.animation }
-    };
-  }
-  var NO_CORNER_LINES2 = Object.freeze({ showMinLine: false, showMaxLine: false });
-  function zeroAxisLine2(otherLimits) {
-    return { show: otherLimits[0] <= 0 && otherLimits[1] >= 0, onZero: true };
-  }
-  function numberColumn(data, name, member) {
-    const values = column(data.columns, name, member);
-    const out = values.map(numberOrNull);
-    const text = values.findIndex((v) => v !== null && v !== void 0 && typeof v !== "number");
-    if (text >= 0) {
-      throw new Error(
-        `Column '${name}' (config member '${member}') must be numeric; row ${text + 1} holds '${String(values[text])}'.`
-      );
-    }
-    return out;
-  }
-  function pointSeries(data, config, yColumns, x, ys, extra, palette) {
-    const complete = (row) => x[row] !== null && extra.every((values) => values === null || values[row] !== null);
-    const rowsOf = (y, candidates) => candidates.filter((row) => complete(row) && (ys.get(y)?.[row] ?? null) !== null);
-    const all = x.map((_, row) => row);
-    const color = (i) => palette[i % palette.length];
-    if (!config.group) {
-      return yColumns.map((y, i) => ({
-        y,
-        group: null,
-        name: yColumns.length > 1 ? y : null,
-        color: color(i),
-        rows: rowsOf(y, all)
-      }));
-    }
-    const labels = textColumn(data, config.group, "group");
-    const groups = distinct(labels, levelsOf(data, config.group));
-    const byGroup = rowsByValue(labels);
-    const multiY = yColumns.length > 1;
-    return groups.flatMap((g, gi) => {
-      const rows = byGroup.get(g) ?? [];
-      return yColumns.map((y, yi) => ({
-        y,
-        group: g,
-        name: multiY ? `${y} / ${g}` : g,
-        color: color(gi * yColumns.length + yi),
-        rows: rowsOf(y, rows)
-      }));
-    });
-  }
-  function diagonalSeries(xLim, yLim, config) {
-    const lo = Math.max(xLim[0], yLim[0]);
-    const hi = Math.min(xLim[1], yLim[1]);
-    if (!(lo < hi)) return [];
-    return [
-      {
-        type: "line",
-        symbol: "circle",
-        data: [
-          [lo, lo],
-          [hi, hi]
-        ],
-        showSymbol: false,
-        silent: true,
-        legendHoverLink: false,
-        lineStyle: { color: config.diagonal_color ?? SIGN_COLORS.neutral, type: "dashed" },
-        z: 1
-      }
-    ];
-  }
-  function colorScale(config, values, pointSeriesCount, top) {
-    const finite2 = values.filter((v) => v !== null);
-    const diverging = config.color_scale === "diverging";
-    let [min, max] = extent(finite2);
-    if (diverging) {
-      const m = Math.max(Math.abs(min), Math.abs(max)) || 1;
-      min = -m;
-      max = m;
-    } else if (min === max) {
-      max = min + 1;
-    }
-    const given = asArray(config.colormap);
-    if (given.length === 1) {
-      throw new Error("`colormap` needs at least two colors, low to high.");
-    }
-    const colors = given.length > 0 ? given : diverging ? [SIGN_COLORS.negative, SIGN_COLORS.neutral, SIGN_COLORS.positive] : [SIGN_COLORS.neutral, SIGN_COLORS.positive];
-    return {
-      type: "continuous",
-      dimension: 2,
-      seriesIndex: Array.from({ length: pointSeriesCount }, (_, i) => i),
-      min,
-      max,
-      // ECharts labels the ends with `precision` decimals (default 0, which
-      // reads 0.4 to 0.65 as 0 to 1): two significant digits of the span.
-      precision: Math.max(0, 1 - Math.floor(Math.log10(max - min))),
-      calculable: true,
-      orient: "vertical",
-      itemHeight: COLOR_SCALE_LENGTH,
-      right: 10,
-      top,
-      inRange: { color: colors },
-      text: [config.color_title ?? config.color, ""]
-    };
-  }
-  function pointTooltip(config, named, xName, yColumns, time) {
-    return (params) => {
-      const p = params;
-      const value = Array.isArray(p.value) ? p.value : [];
-      const x = time && typeof value[0] === "number" ? new Date(value[0]).toISOString().slice(0, 19).replace("T", " ") : formatNumber(value[0]);
-      const yName = yColumns.length === 1 ? config.ylab ?? yColumns[0] : config.ylab ?? "y";
-      const lines = [
-        ...config.hover && p.name ? [`<b>${escapeHtml(p.name)}</b>`] : [],
-        ...named && p.seriesName ? [`${p.marker ?? ""}${escapeHtml(p.seriesName)}`] : [],
-        `${escapeHtml(xName)}: ${escapeHtml(x)}`,
-        `${escapeHtml(yName)}: ${escapeHtml(formatNumber(value[1]))}`,
-        ...config.color ? [`${escapeHtml(config.color)}: ${escapeHtml(formatNumber(value[2]))}`] : [],
-        ...config.size ? [`${escapeHtml(config.size)}: ${escapeHtml(formatNumber(value[config.color ? 3 : 2]))}`] : []
-      ];
-      return lines.join("<br/>");
-    };
-  }
-
-  // src/charts/pairs/config.ts
-  var PAIRS_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "variables",
-    "group",
-    "upper_panel",
-    "cor_method",
-    "point_size",
-    "point_alpha",
-    "palette",
-    "pad",
-    "title",
-    "margin_top",
-    "margin_right",
-    "margin_bottom",
-    "margin_left",
-    "legend_position",
-    "legend_placement",
-    "legend_title"
-  ]);
-  var ASSOCIATION_SYMBOLS = Object.freeze({
-    pearson: "r",
-    spearman: "\u03C1",
-    kendall: "\u03C4",
-    eta: "\u03B7",
-    cramer: "V"
-  });
-  var DEFAULT_PAIRS_POINT_SIZE = 3;
-  var PAIRS_CELL_GAP = 10;
-  var PAIRS_NAME_ID = "rtemis-pairs-name-";
-  var PAIRS_ASSOCIATION_ID = "rtemis-pairs-association-";
-  var PAIRS_NAME_ROOM = 1.35;
-  var PAIRS_COUNTS_ID = "rtemis-pairs-counts-";
-  var COUNT_ALPHA = [0, 0.6];
-  var PAIRS_CATEGORY_WIDTH = 72;
-  var PAIRS_LARGE_POINTS = 2e4;
-  var ALL_ROWS = "All rows";
-  function associationText(association) {
-    return `${ASSOCIATION_SYMBOLS[association.statistic]} = ${associationValue(association.value)}`;
-  }
-  function associationValue(value) {
-    if (value === null || !Number.isFinite(value)) return "NA";
-    const text = value.toFixed(2);
-    return Number(text) === 0 ? "0.00" : text;
-  }
-  function buildPairsOption(data, config, appearance = {}) {
-    const variables = asArray(config.variables);
-    const k = variables.length;
-    if (k < 2) {
-      throw new Error("A pairs chart needs `variables` set to two or more columns.");
-    }
-    const mirror = config.upper_panel === "mirror";
-    const columns = variables.map((name) => column(data.columns, name, "variables"));
-    const levels = variables.map((name) => levelsOf(data, name) ?? null);
-    const values = columns.map((cells, i) => {
-      const categories = levels[i];
-      if (!categories) return cells.map((v) => numberOrNull(v));
-      const index = new Map(categories.map((level, j) => [level, j]));
-      return cells.map(
-        (v) => v === null || v === void 0 ? null : index.get(categoryText(v)) ?? null
-      );
-    });
-    const rowGroups = config.group ? column(data.columns, config.group, "group").map(
-      (v) => v === null || v === void 0 ? null : categoryText(v)
-    ) : null;
-    const groups = rowGroups ? distinct(
-      rowGroups.filter((v) => v !== null),
-      levelsOf(data, config.group)
-    ) : null;
-    const names = groups ?? [ALL_ROWS];
-    const rowsOf = names.map(
-      (name) => values[0].flatMap(
-        (_, row) => rowGroups === null || rowGroups[row] === name ? [row] : []
-      )
-    );
-    const drawn = rowsOf.reduce((sum, rows) => sum + rows.length, 0);
-    const alpha = config.point_alpha ?? autoAlpha(drawn);
-    const size = config.point_size ?? DEFAULT_PAIRS_POINT_SIZE;
-    const pad = config.pad ?? DEFAULT_PAD;
-    const everyRow = levels.some((l) => l !== null);
-    const limits = values.map(
-      (v, i) => levels[i] ? null : calcLimits(everyRow ? v : rowsOf.flatMap((rows) => rows.map((row) => v[row])), pad)
-    );
-    const densities = new Map(data.densities.map((d) => [d.variable, d.samples]));
-    const associations = new Map(
-      (data.associations ?? []).map((a) => [JSON.stringify(a.variables), a])
-    );
-    const margin = (side) => config[`margin_${side}`] ?? DEFAULT_MARGIN;
-    const frame = {
-      top: margin("top"),
-      right: margin("right"),
-      bottom: margin("bottom"),
-      left: margin("left"),
-      outerBoundsMode: "none"
-    };
-    const grid = [frame];
-    const xAxis = [];
-    const yAxis = [];
-    const points = [];
-    const curves = [];
-    const texts = [];
-    const summaries = [];
-    const visualMap = [];
-    const mark = groups ? { color: appearance.neutral ?? SIGN_COLORS.neutral } : {};
-    const axisOf = (i, index, outer, position) => {
-      const categories = levels[i];
-      return categories ? categoryAxis(index, categories, outer, position) : valueAxis(index, limits[i] ?? null, outer, position);
-    };
-    const numeric = levels.filter((l) => l === null).length;
-    const scatterplots = numeric * (numeric - 1) / 2 * (mirror ? 2 : 1);
-    const large = scatterplots * rowsOf.reduce((sum, rows) => sum + rows.length, 0) > PAIRS_LARGE_POINTS;
-    for (let r = 0; r < k; r++) {
-      for (let c = 0; c < k; c++) {
-        const index = r * k + c;
-        const axes = { xAxisIndex: index, yAxisIndex: index };
-        const x = variables[c];
-        const y = variables[r];
-        grid.push({
-          left: `${100 * c / k}%`,
-          top: `${100 * r / k}%`,
-          width: `${90 / k}%`,
-          height: `${90 / k}%`,
-          show: true,
-          outerBoundsMode: "none"
-        });
-        if (c > r && !mirror) {
-          xAxis.push(hiddenAxis(index, 0, 1));
-          yAxis.push(hiddenAxis(index, 0, 1));
-          const association = associations.get(JSON.stringify([y, x]));
-          if (!association) {
-            throw new Error(`The data holds no association of '${y}' and '${x}'.`);
-          }
-          texts.push(textSeries(`${PAIRS_ASSOCIATION_ID}${index}`, axes, [0.5, 0.5], association));
-          continue;
-        }
-        xAxis.push(axisOf(c, index, r === k - 1, "bottom"));
-        const own = levels[c];
-        if (r === c && own) {
-          const counts = countOf(values[c], own.length);
-          const total = counts.reduce((sum, n) => sum + n, 0);
-          const peak = Math.max(0, ...counts);
-          yAxis.push(hiddenAxis(index, 0, peak > 0 ? peak * PAIRS_NAME_ROOM : 1));
-          summaries.push({
-            type: "bar",
-            name: ALL_ROWS,
-            ...axes,
-            barWidth: "70%",
-            itemStyle: { ...mark, opacity: 0.6 },
-            data: counts,
-            tooltip: { formatter: countTooltip([x], [own], total) }
-          });
-          texts.push({
-            ...textSeries(
-              `${PAIRS_NAME_ID}${index}`,
-              axes,
-              [0, peak > 0 ? peak * PAIRS_NAME_ROOM : 1],
-              null
-            ),
-            label: { show: true, position: [6, 6], formatter: escapeFormatter(x) }
-          });
-          continue;
-        }
-        if (r === c) {
-          const samples2 = densities.get(x) ?? [];
-          const peak = Math.max(0, ...samples2.flatMap((s) => s.y));
-          yAxis.push(hiddenAxis(index, 0, peak > 0 ? peak * PAIRS_NAME_ROOM : 1));
-          for (const s of samples2) {
-            curves.push({
-              type: "line",
-              name: groups ? s.name : ALL_ROWS,
-              ...axes,
-              symbol: "circle",
-              showSymbol: false,
-              silent: true,
-              lineStyle: { width: 1.5 },
-              areaStyle: { opacity: 0.25 },
-              data: s.x.map((v, i) => [v, s.y[i]])
-            });
-          }
-          const lim = limits[c];
-          texts.push({
-            ...textSeries(
-              `${PAIRS_NAME_ID}${index}`,
-              axes,
-              [lim ? lim[0] : 0, peak > 0 ? peak * PAIRS_NAME_ROOM : 1],
-              null
-            ),
-            label: { show: true, position: [6, 6], formatter: escapeFormatter(x) }
-          });
-          continue;
-        }
-        const outer = r > 0 ? c === 0 : c === k - 1;
-        yAxis.push(axisOf(r, index, outer, r > 0 ? "left" : "right"));
-        const across = levels[r];
-        if (own && across) {
-          const counts = countTable(values[c], values[r], own, across);
-          const id = `${PAIRS_COUNTS_ID}${index}`;
-          summaries.push({
-            type: "heatmap",
-            id,
-            name: ALL_ROWS,
-            ...axes,
-            itemStyle: { ...mark },
-            label: { show: true, formatter: countLabel },
-            data: counts,
-            tooltip: { formatter: countTooltip([x, y], [own, across], null) }
-          });
-          visualMap.push({
-            type: "continuous",
-            show: false,
-            seriesId: id,
-            dimension: 2,
-            min: 0,
-            max: Math.max(1, ...counts.map((cell) => cell[2])),
-            // `colorAlpha` shades the cell alone; `opacity` would fade its count too.
-            inRange: { colorAlpha: [...COUNT_ALPHA] }
-          });
-          continue;
-        }
-        if (own || across) {
-          const vertical = own !== null;
-          summaries.push(
-            ...boxSeries(
-              values[vertical ? c : r],
-              values[vertical ? r : c],
-              own ?? across,
-              { vertical, axes, mark, size, names: vertical ? [x, y] : [y, x] }
-            )
-          );
-          continue;
-        }
-        names.forEach((name, g) => {
-          points.push({
-            type: "scatter",
-            name,
-            ...axes,
-            datasetIndex: g,
-            encode: { x: `v${c}`, y: `v${r}`, tooltip: [`v${c}`, `v${r}`] },
-            symbolSize: size,
-            itemStyle: { opacity: alpha },
-            ...large ? { large: true, largeThreshold: 0 } : {},
-            tooltip: { formatter: pointTooltip2(c, r, x, y, groups !== null) }
-          });
-        });
-      }
-    }
-    const palette = asArray(config.palette);
-    const colors = palette.length > 0 ? palette : appearance.palette;
-    const dataset = rowsOf.map((rows) => ({
-      dimensions: variables.map((_, i) => ({ name: `v${i}`, type: "number" })),
-      source: rows.map((row) => values.map((v, i) => levels[i] ? null : v[row]))
-    }));
-    return {
-      ...config.title ? { title: { text: config.title } } : {},
-      ...colors && colors.length > 0 ? { color: [...colors] } : {},
-      tooltip: { trigger: "item" },
-      ...groups ? { legend: { data: groups, itemStyle: { opacity: 1 } } } : {},
-      dataset,
-      grid,
-      xAxis,
-      yAxis,
-      ...visualMap.length > 0 ? { visualMap } : {},
-      series: [...points, ...curves, ...summaries, ...texts],
-      ...progressive([...points, ...dataset]),
-      ...appearance.animation === void 0 ? {} : { animation: appearance.animation }
-    };
-  }
-  function countOf(values, categories) {
-    const counts = new Array(categories).fill(0);
-    for (const v of values) if (v !== null) counts[v] = counts[v] + 1;
-    return counts;
-  }
-  function countTable(x, y, own, across) {
-    const cells = across.flatMap((_, j) => own.map((__, i) => [i, j, 0]));
-    x.forEach((i, row) => {
-      const j = y[row] ?? null;
-      if (i === null || j === null) return;
-      cells[j * own.length + i][2] += 1;
-    });
-    return cells;
-  }
-  function countLabel(params) {
-    return formatCount(params.value[2]);
-  }
-  var formatCount = (n) => n.toLocaleString("en-US");
-  function boxSeries(category, value, categories, options) {
-    const samples2 = categories.map(() => []);
-    category.forEach((j, row) => {
-      const v = value[row] ?? null;
-      if (j !== null && v !== null) samples2[j]?.push(v);
-    });
-    const boxes = samples2.map((sample) => boxplotStats(sample));
-    const [group, name] = options.names;
-    const color = options.mark.color;
-    const outliers = samples2.flatMap(
-      (sample, j) => sample.filter((_, i) => boxes[j]?.outlier[i]).map((v) => options.vertical ? [j, v] : [v, j])
-    );
-    return [
-      {
-        type: "boxplot",
-        name: ALL_ROWS,
-        ...options.axes,
-        boxWidth: ["20%", "60%"],
-        itemStyle: { color: "transparent", ...color ? { borderColor: color } : {} },
-        data: boxes.map((box) => box ? [...box.stats] : []),
-        tooltip: {
-          formatter: (params) => {
-            const j = params.dataIndex;
-            const [low, q1, median, q3, high] = boxes[j]?.stats ?? [];
-            return [
-              `${escapeHtml(group)}: ${escapeHtml(categories[j])}`,
-              `<b>${escapeHtml(name)}</b>`,
-              `Upper whisker: ${formatNumber(high)}`,
-              `Q3: ${formatNumber(q3)}`,
-              `Median: ${formatNumber(median)}`,
-              `Q1: ${formatNumber(q1)}`,
-              `Lower whisker: ${formatNumber(low)}`,
-              `n = ${formatCount(samples2[j]?.length ?? 0)}`
-            ].join("<br/>");
-          }
-        }
-      },
-      ...outliers.length > 0 ? [
-        {
-          type: "scatter",
-          name: ALL_ROWS,
-          ...options.axes,
-          symbolSize: options.size,
-          itemStyle: { ...options.mark },
-          data: outliers,
-          tooltip: {
-            formatter: (params) => {
-              const at = params.value;
-              const [j, v] = options.vertical ? at : [at[1], at[0]];
-              return `${escapeHtml(group)}: ${escapeHtml(categories[j])}<br/>${escapeHtml(name)}: ${formatNumber(v)}`;
-            }
-          }
-        }
-      ] : []
-    ];
-  }
-  function countTooltip(names, categories, total) {
-    return (params) => {
-      const p = params;
-      const at = Array.isArray(p.value) ? p.value : [p.dataIndex, p.value];
-      const n = at[at.length - 1];
-      const share = total ? ` (${(100 * n / total).toFixed(1)}%)` : "";
-      return [
-        ...names.map(
-          (name, i) => `${escapeHtml(name)}: ${escapeHtml(categories[i]?.[at[i]])}`
-        ),
-        `n = ${formatCount(n)}${share}`
-      ].join("<br/>");
-    };
-  }
-  function hiddenAxis(index, min, max) {
-    return { type: "value", gridIndex: index + 1, min, max, show: false };
-  }
-  function valueAxis(index, limits, outer, position) {
-    return {
-      type: "value",
-      gridIndex: index + 1,
-      position,
-      scale: true,
-      splitNumber: 3,
-      ...limits && limits[0] < limits[1] ? { min: limits[0], max: limits[1] } : {},
-      axisLine: { show: false, onZero: false },
-      ...outer ? {} : { axisTick: { show: false } },
-      axisLabel: { show: outer, hideOverlap: true, formatter: tickText },
-      splitLine: { showMinLine: false, showMaxLine: false }
-    };
-  }
-  function categoryAxis(index, categories, outer, position) {
-    return {
-      type: "category",
-      gridIndex: index + 1,
-      position,
-      data: [...categories],
-      ...position === "bottom" ? {} : { inverse: true },
-      axisLine: { show: false, onZero: false },
-      axisTick: { show: false },
-      axisLabel: { show: outer, width: PAIRS_CATEGORY_WIDTH, overflow: "truncate" },
-      splitLine: { show: false }
-    };
-  }
-  function tickText(value) {
-    const magnitude = Math.abs(value);
-    return magnitude >= 1e5 || magnitude > 0 && magnitude < 1e-3 ? value.toExponential().replace("e+", "e") : value.toLocaleString("en-US", { maximumFractionDigits: 6 });
-  }
-  function textSeries(id, axes, at, association) {
-    return {
-      type: "scatter",
-      id,
-      ...axes,
-      symbolSize: 1,
-      itemStyle: { color: "transparent", opacity: 1 },
-      emphasis: { disabled: true },
-      z: 3,
-      data: [{ value: at, ...association ? { association } : {} }],
-      ...association ? {
-        label: {
-          show: true,
-          position: "inside",
-          formatter: escapeFormatter(associationText(association))
-        },
-        tooltip: { formatter: associationTooltip(association) }
-      } : { silent: true }
-    };
-  }
-  function escapeFormatter(text) {
-    return () => text;
-  }
-  function pointTooltip2(c, r, x, y, grouped) {
-    return (params) => {
-      const p = params;
-      const row = Array.isArray(p.value) ? p.value : [];
-      return [
-        ...grouped ? [`${p.marker ?? ""}${escapeHtml(p.seriesName)}`] : [],
-        `${escapeHtml(x)}: ${escapeHtml(formatNumber(row[c]))}`,
-        `${escapeHtml(y)}: ${escapeHtml(formatNumber(row[r]))}`
-      ].join("<br/>");
-    };
-  }
-  var STATISTIC_NAMES = Object.freeze({
-    pearson: "Pearson correlation",
-    spearman: "Spearman correlation",
-    kendall: "Kendall correlation",
-    eta: "Correlation ratio",
-    cramer: "Cram\xE9r's V"
-  });
-  function associationTooltip(association) {
-    const symbol = ASSOCIATION_SYMBOLS[association.statistic];
-    const line = (name, value, n) => `${escapeHtml(name)}: ${symbol} = ${associationValue(value)}, n = ${n}`;
-    return () => [
-      `<b>${association.variables.map(escapeHtml).join(", ")}</b>`,
-      STATISTIC_NAMES[association.statistic],
-      line(ALL_ROWS, association.value, association.n),
-      ...(association.groups ?? []).map((g) => line(g.name, g.value, g.n))
-    ].join("<br/>");
-  }
-
-  // src/charts/histogram/fit.ts
-  var LABEL_SPACE = 8;
-  var UNITS = [
-    { start: "-01-01T00:00:00.000Z", sample: "0000" },
-    { start: "-01T00:00:00.000Z", sample: "MMM" },
-    { start: "T00:00:00.000Z", sample: "MMM 00" },
-    { start: ":00.000Z", sample: "00:00" },
-    { start: ".000Z", sample: "00:00:00" },
-    { start: "Z", sample: "00:00:00 000" }
-  ];
-  function labeledEdges(edges, position, width) {
-    const units = edges.map((edge) => {
-      const iso = new Date(edge).toISOString();
-      return UNITS.findIndex(({ start }) => iso.endsWith(start));
-    });
-    const placed = [];
-    UNITS.forEach(({ sample }, unit) => {
-      if (!units.includes(unit)) return;
-      const half = width(sample) / 2;
-      edges.forEach((edge, i) => {
-        if (units[i] !== unit) return;
-        const at = position(edge);
-        if (placed.every((p) => Math.abs(p.at - at) >= p.half + half + LABEL_SPACE)) {
-          placed.push({ edge, at, half });
-        }
-      });
-    });
-    return placed.map((p) => p.edge).sort((a, b) => a - b);
-  }
-  function roundInterval(span, splitNumber) {
-    const raw = span / splitNumber;
-    const power = 10 ** Math.floor(Math.log10(raw));
-    const f = raw / power;
-    return (f < 1.5 ? 1 : f < 2.5 ? 2 : f < 4 ? 3 : f < 7 ? 5 : 10) * power;
-  }
-  var MOST_INTERVALS = 1.5;
-  function edgeInterval(edges, span, splitNumber) {
-    const first = edges[0];
-    const width = Number(((edges.at(-1) - first) / (edges.length - 1)).toPrecision(12));
-    const isMultiple = (value) => Math.abs(value / width - Math.round(value / width)) < 1e-6 * Math.max(1, Math.abs(value / width));
-    const isRegular = edges.every((edge, i) => Math.abs(edge - first - i * width) < 1e-6 * width);
-    if (!isRegular || !isMultiple(first) || !(span >= width)) return null;
-    const natural = roundInterval(span, splitNumber);
-    if (natural > width / 2 && isMultiple(natural)) return Number(natural.toPrecision(12));
-    for (let power = 1; ; power *= 10) {
-      for (const step of [1, 2, 5]) {
-        const interval = Number((width * step * power).toPrecision(12));
-        if (span / interval <= splitNumber * MOST_INTERVALS) return interval;
-      }
-    }
-  }
-  function xValues(series) {
-    const data = series.data ?? [];
-    return series.renderItem === HISTOGRAM ? [...data.map((d) => d[0]), data.at(-1)?.[1]] : data.map((d) => d[0]);
-  }
-  function fitBinTicks(chart, context) {
-    const source = context?.option;
-    if (typeof chart?.getModel !== "function" || !source) return;
-    const series = [].concat(source.series ?? []);
-    if (!series.some((s) => s?.renderItem === HISTOGRAM)) return;
-    const defined = [].concat(source.xAxis ?? []);
-    const axes = [];
-    let changed = false;
-    chart.getModel().eachComponent("xAxis", (model) => {
-      const index = model.componentIndex;
-      const own = series.filter((s) => (s.xAxisIndex ?? 0) === index);
-      const bars = own.find((s) => s.renderItem === HISTOGRAM);
-      const { axis } = model;
-      const set = defined[index] ?? {};
-      axes[index] = {};
-      if (!bars || !axis) return;
-      const edges = xValues(bars);
-      const [low, high] = axis.scale.getExtent();
-      if (axis.type === "time") {
-        if (!set.axisTick?.customValues) return;
-        const visible = edges.filter((edge) => edge >= low && edge <= high);
-        const label = model.getModel("axisLabel");
-        const labeled = labeledEdges(
-          visible,
-          (edge) => axis.dataToCoord(edge),
-          (text) => label.getTextRect(text).width
-        );
-        const values = labeled.length ? labeled : null;
-        if (String(label.get("customValues") ?? null) === String(values)) return;
-        changed = true;
-        axes[index] = {
-          axisLabel: { customValues: values, showMinLabel: values !== null },
-          axisTick: { customValues: values && edges }
-        };
-      } else if (axis.type === "value") {
-        const ticks = [set.interval, set.minInterval, set.maxInterval, set.axisLabel?.customValues];
-        if (ticks.some((v) => v !== void 0 && v !== null)) return;
-        const [least, most] = extent(own.flatMap(xValues));
-        const span = Math.min(high, most) - Math.max(low, least);
-        const interval = edgeInterval(edges, span, model.get("splitNumber") ?? 5);
-        if ((model.get("minInterval") ?? null) === interval) return;
-        changed = true;
-        axes[index] = { minInterval: interval, maxInterval: interval };
-      }
-    });
-    if (changed) chart.setOption({ xAxis: axes });
-  }
-
-  // src/layout/axes.ts
-  function fitEndpointLabels(chart, context) {
-    const source = context?.option;
-    if (typeof chart?.getModel !== "function" || !source) return;
-    fitBinTicks(chart, context);
-    const update = {};
-    for (const type of ["xAxis", "yAxis"]) {
-      const defined = [].concat(source[type] ?? []);
-      const axes = [];
-      let changed = false;
-      chart.getModel().eachComponent(type, (model) => {
-        const label = defined[model.componentIndex]?.axisLabel || {};
-        const scale = model.axis?.scale;
-        const next = {};
-        const interval = scale?.getConfig?.()?.interval ?? scale?.getInterval?.();
-        if (model.axis?.type === "value" && Number.isFinite(interval)) {
-          const extent3 = scale.getExtent();
-          const onTick = (v) => interval > 0 && Math.abs(v / interval - Math.round(v / interval)) < 1e-6;
-          if (label.showMinLabel === void 0) next.showMinLabel = onTick(extent3[0]);
-          if (label.showMaxLabel === void 0) next.showMaxLabel = onTick(extent3[1]);
-          const current = model.get("axisLabel");
-          if (Object.keys(next).some((k) => current?.[k] !== next[k])) changed = true;
-        }
-        axes[model.componentIndex] = Object.keys(next).length ? { axisLabel: next } : {};
-      });
-      if (changed) update[type] = axes;
-    }
-    if (Object.keys(update).length) chart.setOption(update);
-  }
-  var TIME_INTERVAL_WIDTH = 60;
-  var TIME_SPLIT_NUMBER = 6;
-  function fitTimeTicks(chart, context) {
-    const source = context?.option;
-    if (typeof chart?.getModel !== "function" || !source) return;
-    const series = [].concat(source.series ?? []);
-    if (series.some((s) => s?.renderItem === GANTT_BAR)) return;
-    const defined = [].concat(source.xAxis ?? []);
-    const axes = [];
-    let changed = false;
-    chart.getModel().eachComponent("xAxis", (model) => {
-      const { axis } = model;
-      const next = {};
-      if (axis?.type === "time" && defined[model.componentIndex]?.splitNumber === void 0) {
-        const [start, end] = axis.getExtent();
-        const fitting = Math.floor(Math.abs(end - start) / TIME_INTERVAL_WIDTH);
-        next.splitNumber = Math.max(1, Math.min(TIME_SPLIT_NUMBER, fitting));
-        if (model.get("splitNumber") !== next.splitNumber) changed = true;
-      }
-      axes[model.componentIndex] = next;
-    });
-    if (changed) chart.setOption({ xAxis: axes });
-  }
-  var LABEL_SPACE2 = { xAxis: 4, yAxis: 2 };
-  var VALUE_SPLIT_NUMBER = 5;
-  function isCrowded(chart, model, kind) {
-    const spans = [];
-    chart.getViewOfComponentModel(model)?.group.traverse((el) => {
-      if (el.type !== "text" || !String(el.anid).startsWith("label_")) return;
-      const box = el.getBoundingRect().clone();
-      box.applyTransform(el.getComputedTransform());
-      const [start, length] = kind === "xAxis" ? [box.x, box.width] : [box.y, box.height];
-      spans.push({ start, end: start + length, isShown: !el.ignore });
-    });
-    spans.sort((a, b) => a.start - b.start);
-    if (kind === "yAxis" && spans.slice(1, -1).some((span) => !span.isShown)) return true;
-    const shown = spans.filter((span) => span.isShown);
-    return shown.some(
-      ({ start }, i) => i > 0 && start - (shown[i - 1]?.end ?? start) < LABEL_SPACE2[kind]
-    );
-  }
-  function fitValueTicks(chart, context) {
-    const source = context?.option;
-    if (typeof chart?.getModel !== "function" || !source) return;
-    for (const kind of ["xAxis", "yAxis"]) {
-      const axis = source[kind];
-      if (!axis || Array.isArray(axis) || axis.type !== "value" || axis.show === false) continue;
-      const label = axis.axisLabel ?? {};
-      const isSet = [axis.splitNumber, axis.interval, label.customValues, label.rotate];
-      if (isSet.some((v) => v !== void 0 && v !== null)) continue;
-      const model = () => chart.getModel().getComponent(kind);
-      for (let n = VALUE_SPLIT_NUMBER; n >= 1; n--) {
-        if (model().get("splitNumber") !== n) {
-          chart.setOption({ [kind]: { splitNumber: n } });
-          fitEndpointLabels(chart, context);
-        }
-        if (!isCrowded(chart, model(), kind)) break;
-      }
-    }
-  }
-  var LEVEL_SPACE = 4;
-  var LINE_SPACE = 2;
-  var LABEL_SAMPLE = 200;
-  var LABEL_MEMBERS = ["interval", "rotate", "customValues", "width", "overflow"];
-  function fitCategoryLabels(echarts, chart, context) {
-    const source = context?.option;
-    const defined = source?.xAxis;
-    if (typeof chart?.getModel !== "function" || !defined || Array.isArray(defined)) return;
-    if (defined.type !== "category" || defined.show === false) return;
-    const label = defined.axisLabel ?? {};
-    if (label.show === false || LABEL_MEMBERS.some((member) => label[member] != null)) return;
-    const series = [].concat(source?.series ?? []);
-    if (series.some((s) => s?.type === "heatmap")) return;
-    const model = () => chart.getModel().getComponent("xAxis");
-    const place = (interval, rotate) => {
-      const { interval: atInterval, rotate: atRotate } = model().get("axisLabel");
-      if ((atInterval ?? "auto") === interval && (atRotate ?? 0) === rotate) return;
-      chart.setOption({ xAxis: { axisLabel: { interval, rotate } } });
-    };
-    place("auto", 0);
-    const { axis } = model();
-    const band = axis.getBandWidth();
-    const font = model().getModel("axisLabel").getFont();
-    const ticks = axis.scale.getTicks();
-    const angle = defined.rtemisLabelAngle ?? CATEGORY_LABEL_ANGLE;
-    const height = echarts.format.getTextRect("Mg", font).height + LINE_SPACE;
-    const line = height / Math.sin(angle * Math.PI / 180);
-    const step = band < line ? Math.ceil(ticks.length / LABEL_SAMPLE) : 1;
-    const widths = ticks.filter((_, i) => i % step === 0).map((tick) => {
-      const name = axis.scale.getLabel(tick);
-      const { formatter } = label;
-      const text = typeof formatter === "function" ? formatter(name, tick.value) : formatter?.replace("{value}", name) ?? name;
-      return echarts.format.getTextRect(text, font).width;
-    });
-    const fits = (width, i) => i === 0 || (width + widths[i - 1]) / 2 + LEVEL_SPACE <= band;
-    if (step === 1 && widths.every(fits)) place(0, 0);
-    else if (band >= line) place(0, angle);
-    else place("auto", Math.max(...widths) > 2 * line ? angle : 0);
-  }
-
-  // src/charts/pairs/fit.ts
-  var TEXT_SIZE = [8, 14];
-  var LINE = 1.35;
-  var TEXT_INSET = 6;
-  var COUNT_SIZE = [8, 12];
-  var LABEL_GAP2 = 4;
-  var NAME_HEIGHT = 26;
-  function fitPairs(echarts, chart, context) {
-    const source = context.option;
-    const k = Math.round(Math.sqrt(source.grid.length - 1));
-    const area = chart.getModel().getComponent("grid", 0).coordinateSystem.getRect();
-    let cell = placeCells(echarts, chart, k, area, source);
-    cell = placeCells(echarts, chart, k, area, source);
-    fitCategoryLabels2(echarts, chart);
-    separateColumnLabels(echarts, chart);
-    fitTexts(echarts, chart, source, cell);
-  }
-  function placeCells(echarts, chart, k, area, option) {
-    fitEndpointLabels(chart, { option });
-    fitCategoryLabels2(echarts, chart);
-    const room = labelRoom(echarts, chart);
-    const width = Math.max(1, (area.width - room.left - room.right - (k - 1) * PAIRS_CELL_GAP) / k);
-    const height = Math.max(1, (area.height - room.bottom - (k - 1) * PAIRS_CELL_GAP) / k);
-    const grid = [{}];
-    for (let r = 0; r < k; r++) {
-      for (let c = 0; c < k; c++) {
-        grid.push({
-          left: area.x + room.left + c * (width + PAIRS_CELL_GAP),
-          top: area.y + r * (height + PAIRS_CELL_GAP),
-          width,
-          height
-        });
-      }
-    }
-    chart.setOption({ grid });
-    return { width, height };
-  }
-  function fitCategoryLabels2(echarts, chart) {
-    const update = { xAxis: [], yAxis: [] };
-    for (const type of ["xAxis", "yAxis"]) {
-      chart.getModel().eachComponent(type, (model) => {
-        const axis = {};
-        if (model.get("type") === "category" && model.get(["axisLabel", "show"])) {
-          const font = model.getModel("axisLabel").getFont();
-          const boxes = model.getCategories().map(
-            (c) => echarts.format.getTextRect(c, font)
-          );
-          const [start, end] = model.axis.getExtent();
-          const band = Math.max(1, Math.abs(end - start) / boxes.length);
-          const level = type === "xAxis" && boxes.every((box) => box.width <= band - 4);
-          const line = Math.max(...boxes.map((box) => box.height));
-          axis.axisLabel = {
-            ...type === "xAxis" ? { rotate: level ? 0 : 90 } : {},
-            interval: level ? 0 : Math.ceil(line / band) - 1
-          };
-        }
-        update[type]?.push(axis);
-      });
-    }
-    chart.setOption(update);
-  }
-  function separateColumnLabels(echarts, chart) {
-    const columns = [];
-    const xAxis = [];
-    chart.getModel().eachComponent("xAxis", (model) => {
-      const numeric = model.get("type") === "value" && model.get(["axisLabel", "show"]);
-      const index = xAxis.length;
-      xAxis.push(numeric ? { axisLabel: { formatter: tickText } } : {});
-      if (!numeric) return;
-      const labels = model.axis.getViewLabels();
-      if (model.get(["axisLabel", "showMaxLabel"]) === false) labels.pop();
-      if (model.get(["axisLabel", "showMinLabel"]) === false) labels.shift();
-      const first = labels[0];
-      const last = labels[labels.length - 1];
-      if (!first || !last) return;
-      const font = model.getModel("axisLabel").getFont();
-      const at = (value) => model.axis.toGlobalCoord(model.axis.dataToCoord(value));
-      const half = (value) => echarts.format.getTextRect(tickText(value), font).width / 2;
-      columns.push({
-        index,
-        last: last.tick.value,
-        left: at(first.tick.value) - half(first.tick.value),
-        right: at(last.tick.value) + half(last.tick.value)
-      });
-    });
-    columns.forEach((column2, i) => {
-      const next = columns[i + 1];
-      if (!next || next.index !== column2.index + 1 || column2.right + LABEL_GAP2 <= next.left) return;
-      const formatter = (value) => value === column2.last ? "" : tickText(value);
-      xAxis[column2.index] = { axisLabel: { formatter } };
-    });
-    chart.setOption({ xAxis });
-  }
-  function labelRoom(echarts, chart) {
-    const room = { left: 0, right: 0, bottom: 0 };
-    for (const type of ["xAxis", "yAxis"]) {
-      chart.getModel().eachComponent(type, (model) => {
-        if (!model.get("show") || !model.get(["axisLabel", "show"])) return;
-        const font = model.getModel("axisLabel").getFont();
-        const gap = model.get(["axisLabel", "margin"]) ?? 8;
-        const categories = model.get("type") === "category" ? model.getCategories() : null;
-        const labels = categories ? categories.map((formattedLabel) => ({ formattedLabel })) : model.axis.getViewLabels();
-        if (model.get(["axisLabel", "showMaxLabel"]) === false) labels.pop();
-        if (model.get(["axisLabel", "showMinLabel"]) === false) labels.shift();
-        for (const { formattedLabel } of labels) {
-          const box = echarts.format.getTextRect(formattedLabel, font);
-          const side = model.get("position");
-          const level = type === "xAxis" && model.get(["axisLabel", "rotate"]) !== 90;
-          const length = categories ? Math.min(box.width, PAIRS_CATEGORY_WIDTH) : box.width;
-          const extent3 = (level ? box.height : length) + gap;
-          room[side] = Math.max(room[side], Math.ceil(extent3));
-        }
-      });
-    }
-    return room;
-  }
-  function fitTexts(echarts, chart, source, cell) {
-    const text = chart.getModel().getModel("textStyle");
-    const color = text.getShallow("color") || "#333";
-    const family = text.getShallow("fontFamily") || "sans-serif";
-    const room = { width: cell.width - 2 * TEXT_INSET, height: cell.height - 2 * TEXT_INSET };
-    const width = (t, size) => echarts.format.getTextRect(t, `${size}px ${family}`).width;
-    const colors = /* @__PURE__ */ new Map();
-    chart.getModel().eachSeries((model) => {
-      if (!colors.has(model.name)) {
-        colors.set(model.name, model.getData().getVisual("style")?.fill);
-      }
-    });
-    const all = source.series;
-    const cells = all.filter((s) => String(s.id ?? "").startsWith(PAIRS_ASSOCIATION_ID));
-    const layout2 = associationLayout(
-      cells.map((s) => s.data[0].association),
-      room,
-      width
-    );
-    const series = cells.map((s) => ({
-      id: s.id,
-      label: associationLabel(s.data[0].association, layout2, color, colors)
-    }));
-    const yAxis = source.yAxis.map(() => ({}));
-    for (const s of all) {
-      if (!String(s.id ?? "").startsWith(PAIRS_COUNTS_ID)) continue;
-      const own = source.xAxis[s.xAxisIndex].data.length;
-      const across = source.yAxis[s.yAxisIndex].data.length;
-      const counts = s.data.map((d) => s.label.formatter({ value: d }));
-      const size = countSize(
-        counts,
-        { width: cell.width / own, height: cell.height / across },
-        width
-      );
-      series.push({ id: s.id, label: size === null ? { show: false } : { color, fontSize: size } });
-    }
-    const nameRoom = Math.min(NAME_HEIGHT, cell.height / 2);
-    for (const s of all) {
-      if (!String(s.id ?? "").startsWith(PAIRS_NAME_ID)) continue;
-      const categories = source.xAxis[s.xAxisIndex].data;
-      const peak = source.yAxis[s.yAxisIndex].max / PAIRS_NAME_ROOM;
-      const max = peak * cell.height / (cell.height - nameRoom);
-      yAxis[s.yAxisIndex] = { max };
-      series.push({
-        id: s.id,
-        data: [{ value: [s.data[0].value[0], max] }],
-        label: {
-          color,
-          width: Math.max(1, room.width),
-          overflow: "truncate",
-          // The first category's point is at the middle of its band.
-          ...categories ? { position: [6 - cell.width / (2 * categories.length), 6] } : {}
-        }
-      });
-    }
-    chart.setOption({ yAxis, series });
-  }
-  function countSize(counts, cell, measure) {
-    const [smallest, largest] = COUNT_SIZE;
-    for (let size = largest; size >= smallest; size--) {
-      if (size * 1.2 <= cell.height && counts.every((t) => measure(t, size) <= cell.width - 4)) {
-        return size;
-      }
-    }
-    return null;
-  }
-  function overallText(association, symbol) {
-    return symbol ? associationText(association) : associationValue(association.value);
-  }
-  function associationLines(association, groups) {
-    if (groups === "none") return [];
-    return (association.groups ?? []).map(
-      (g) => groups === "named" ? `${g.name} ${associationValue(g.value)}` : associationValue(g.value)
-    );
-  }
-  function associationLayout(associations, room, measure) {
-    const [smallest, largest] = TEXT_SIZE;
-    const layouts = [
-      { groups: "named", symbol: true },
-      { groups: "values", symbol: true },
-      { groups: "none", symbol: true },
-      { groups: "none", symbol: false }
-    ];
-    for (const layout2 of layouts) {
-      const cells = associations.map((a) => [
-        overallText(a, layout2.symbol),
-        ...associationLines(a, layout2.groups)
-      ]);
-      const height = LINE * Math.max(0, ...cells.map((lines) => lines.length));
-      for (let size = largest; size >= smallest; size--) {
-        if (height * size <= room.height && cells.every((lines) => lines.every((line) => measure(line, size) <= room.width))) {
-          return { ...layout2, size };
-        }
-      }
-    }
-    return { groups: "none", symbol: false, size: smallest };
-  }
-  function associationLabel(association, layout2, color, colors) {
-    const style = (fill) => ({
-      color: fill,
-      fontSize: layout2.size,
-      lineHeight: layout2.size * LINE
-    });
-    const rich = { overall: style(color) };
-    const segment = (name, t) => `{${name}|${t.replaceAll("}", "")}}`;
-    const lines = associationLines(association, layout2.groups).map((line, i) => {
-      rich[`g${i}`] = style(colors.get(association.groups?.[i]?.name ?? "") ?? color);
-      return segment(`g${i}`, line);
-    });
-    const text = [segment("overall", overallText(association, layout2.symbol)), ...lines].join("\n");
-    return { rich, formatter: () => text };
-  }
-
-  // src/charts/pie/fit.ts
-  function fitPieLabels(echarts, chart, context) {
-    const definitions = context.option.series;
-    const source = Array.isArray(definitions) ? definitions : [definitions];
-    const updates = source.map((definition, index) => {
-      if (definition?.type !== "pie" || definition.label?.alignTo !== "edge") return {};
-      const model = chart.getModel().getSeriesByIndex(index);
-      const data = model.getData();
-      const rect = data.getLayout("viewRect");
-      const px = (value, extent3) => typeof value === "string" && value.endsWith("%") ? Number.parseFloat(value) * extent3 / 100 : +value || 0;
-      const base = Math.min(rect.width, rect.height) / 2;
-      const radii = Array.isArray(definition.radius) ? definition.radius : [0, definition.radius ?? "75%"];
-      const outer = px(radii[1], base);
-      const inner = px(radii[0], base);
-      let band = 0;
-      for (let i = 0; i < data.count(); i++) {
-        const label = data.getItemModel(i).getModel("label");
-        if (label.get("show") === false || !["outer", "outside"].includes(label.get("position"))) {
-          continue;
-        }
-        const line = data.getItemModel(i).getModel("labelLine");
-        const width = echarts.format.getTextRect(data.getName(i), label.getFont()).width;
-        band = Math.max(
-          band,
-          width + px(label.get("edgeDistance"), rect.width) + px(line.get("length"), rect.width) + px(line.get("length2"), rect.width) + (label.get("distanceToLabelLine") || 0) + 4
-        );
-      }
-      const radius = Math.min(outer, Math.max(10, rect.width / 2 - band));
-      return { radius: [outer ? inner * radius / outer : 0, radius] };
-    });
-    if (updates.some((update) => "radius" in update)) chart.setOption({ series: updates });
-  }
-
-  // src/charts/radar/config.ts
-  var RADAR_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "title",
-    "indicators",
-    "group",
-    "aggregate",
-    "area_opacity",
-    "line_width",
-    "palette",
-    "legend_position",
-    "legend_placement",
-    "legend_title"
-  ]);
-  var RADAR_ALL_ROWS = "All rows";
-  var summary = (values, how) => {
-    if (how === "sum") return values.reduce((a, b) => a + b, 0);
-    if (how === "mean") return values.reduce((a, b) => a + b, 0) / values.length;
-    const sorted = [...values].sort((a, b) => a - b);
-    const mid = Math.floor(sorted.length / 2);
-    return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
-  };
-  function radarSeries(data, config) {
-    const indicators = asArray(config.indicators);
-    if (indicators.length < 2) {
-      throw new Error("A radar chart needs at least two columns in the config member 'indicators'.");
-    }
-    const columns = indicators.map((name) => column(data.columns, name, "indicators"));
-    const n = columns[0]?.length ?? 0;
-    const groupName = config.group;
-    const groups = groupName ? textColumn(data, groupName, "group") : null;
-    const names = groups ? distinct(groups, levelsOf(data, groupName)) : n > 0 ? [RADAR_ALL_ROWS] : [];
-    const rowsOf = new Map(names.map((name) => [name, []]));
-    for (let i = 0; i < n; i++) {
-      const name = groups ? groups[i] : RADAR_ALL_ROWS;
-      if (typeof name === "string") rowsOf.get(name)?.push(i);
-    }
-    const aggregate = config.aggregate ?? "none";
-    return names.map((name) => {
-      const rows = rowsOf.get(name);
-      if (aggregate === "none" && rows.length > 1) {
-        throw new Error(
-          `Rows ${rows[0] + 1} and ${rows[1] + 1} both belong to series '${name}', which is one polygon. Set the config member 'aggregate' to sum, mean, or median to combine them${groupName ? "" : ", or set 'group'"}.`
-        );
-      }
-      const values = indicators.map((indicator, j) => {
-        const finite2 = [];
-        for (const i of rows) {
-          const v = columns[j][i];
-          if (typeof v === "number" && Number.isFinite(v)) finite2.push(v);
-          else if (aggregate === "none") {
-            throw new Error(
-              `Column '${indicator}' (config member 'indicators') must hold a finite number; row ${i + 1} holds '${String(v)}'.`
-            );
-          }
-        }
-        if (finite2.length === 0) {
-          throw new Error(
-            `Series '${name}' has no finite value in column '${indicator}' (config member 'indicators').`
-          );
-        }
-        return aggregate === "none" ? finite2[0] : summary(finite2, aggregate);
-      });
-      return { name, values };
-    });
-  }
-  function buildRadarOption(data, config, appearance = {}) {
-    const series = radarSeries(data, config);
-    const indicators = asArray(config.indicators);
-    const own = asArray(config.palette);
-    const palette = own.length > 0 ? own : appearance.palette ?? [];
-    const color = (i) => palette.length > 0 ? palette[i % palette.length] : void 0;
-    const indicator = indicators.map((name, j) => {
-      const values = series.map((s) => s.values[j]);
-      const max = Math.max(...values);
-      const min = Math.min(...values);
-      return { name, max: max > 0 ? max : 1, ...min < 0 ? { min } : { min: 0 } };
-    });
-    return {
-      ...config.title ? { title: { text: config.title, left: "center" } } : {},
-      tooltip: { trigger: "item", valueFormatter: tooltipValue },
-      ...series.length > 1 ? { legend: { data: series.map((s) => s.name) } } : {},
-      // A legend or title above the chart lowers and narrows the radar so the
-      // top indicator's name stays clear of them.
-      radar: series.length > 1 || config.title ? {
-        center: ["50%", "56%"],
-        radius: "62%",
-        indicator,
-        splitArea: { areaStyle: { opacity: 0.25 } }
-      } : { radius: "68%", indicator, splitArea: { areaStyle: { opacity: 0.25 } } },
-      series: [
-        {
-          type: "radar",
-          data: series.map((s, i) => {
-            const c = color(i);
-            return {
-              name: s.name,
-              value: [...s.values],
-              areaStyle: { opacity: config.area_opacity ?? 0.12 },
-              lineStyle: { ...c ? { color: c } : {}, width: config.line_width ?? 2 },
-              ...c ? { itemStyle: { color: c } } : {}
-            };
-          })
-        }
-      ]
-    };
-  }
-
-  // src/charts/sankey/config.ts
-  var SANKEY_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "title",
-    "source",
-    "target",
-    "value",
-    "orient",
-    "node_align",
-    "node_width",
-    "node_gap",
-    "palette",
-    "link_color",
-    "link_opacity",
-    "label_font_size",
-    "margin_top",
-    "margin_right",
-    "margin_bottom",
-    "margin_left"
-  ]);
-  function sankeyLinks(data, config) {
-    const sourceName = config.source ?? "source";
-    const valueName = config.value ?? "value";
-    const sources = completeText(data, sourceName, "source", "a node");
-    const targets = completeText(data, config.target ?? "target", "target", "a node");
-    const values = column(data.columns, valueName, "value");
-    const sums = /* @__PURE__ */ new Map();
-    sources.forEach((source, i) => {
-      const target = targets[i];
-      const v = values[i];
-      if (typeof v !== "number" || !Number.isFinite(v) || v < 0) {
-        throw new Error(
-          `Column '${valueName}' (config member 'value') must hold a finite, nonnegative number in every row; row ${i + 1} holds '${String(v)}'.`
-        );
-      }
-      const key = JSON.stringify([source, target]);
-      const link = sums.get(key);
-      sums.set(key, { source, target, value: (link?.value ?? 0) + v });
-    });
-    const links = [...sums.values()];
-    const cycle = findCycle(links);
-    if (cycle) {
-      throw new Error(`A Sankey diagram's links must not form a cycle; ${cycle.join(" \u2192 ")} is one.`);
-    }
-    return links;
-  }
-  function findCycle(links) {
-    const next = /* @__PURE__ */ new Map();
-    for (const { source, target } of links) next.set(source, [...next.get(source) ?? [], target]);
-    const state = /* @__PURE__ */ new Map();
-    const path = [];
-    const visit = (node) => {
-      state.set(node, "open");
-      path.push(node);
-      for (const to of next.get(node) ?? []) {
-        if (state.get(to) === "open") return [...path.slice(path.indexOf(to)), to];
-        if (!state.has(to)) {
-          const found = visit(to);
-          if (found) return found;
-        }
-      }
-      path.pop();
-      state.set(node, "done");
-      return null;
-    };
-    for (const node of next.keys()) {
-      if (!state.has(node)) {
-        const found = visit(node);
-        if (found) return found;
-      }
-    }
-    return null;
-  }
-  function buildSankeyOption(data, config, appearance = {}) {
-    const links = sankeyLinks(data, config);
-    if (links.length === 0) throw new Error("A Sankey diagram needs at least one link.");
-    const names = [.../* @__PURE__ */ new Set([...links.map((l) => l.source), ...links.map((l) => l.target)])];
-    const memberPalette = asArray(config.palette);
-    const palette = memberPalette.length > 0 ? memberPalette : appearance.palette ?? RTEMIS_PALETTE;
-    const fontSize = config.label_font_size ?? 12;
-    const vertical = config.orient === "vertical";
-    const nodes = names.map((name, i) => ({
-      name,
-      itemStyle: { color: palette[i % palette.length] }
-    }));
-    const sources = new Set(links.map((l) => l.source));
-    const longest = Math.max(0, ...names.filter((n) => !sources.has(n)).map((n) => n.length));
-    const auto = vertical ? { left: 12, right: 12, top: 48, bottom: 24 } : {
-      left: 12,
-      right: Math.max(24, Math.min(Math.ceil(longest * 0.52 * fontSize) + 24, 540)),
-      top: 48,
-      bottom: 24
-    };
-    const box = Object.fromEntries(
-      ["top", "right", "bottom", "left"].map((side) => {
-        const set = config[`margin_${side}`];
-        return [side, typeof set === "number" ? set : auto[side]];
-      })
-    );
-    return {
-      ...config.title ? { title: { text: config.title, left: "center" } } : {},
-      tooltip: { trigger: "item", valueFormatter: tooltipValue },
-      series: [
-        {
-          type: "sankey",
-          data: nodes,
-          links,
-          orient: vertical ? "vertical" : "horizontal",
-          ...config.node_align ? { nodeAlign: config.node_align } : {},
-          ...typeof config.node_width === "number" ? { nodeWidth: config.node_width } : {},
-          ...typeof config.node_gap === "number" ? { nodeGap: config.node_gap } : {},
-          emphasis: { focus: "adjacency" },
-          lineStyle: {
-            color: config.link_color ?? "gradient",
-            opacity: config.link_opacity ?? 0.2,
-            curveness: 0.5
-          },
-          label: { fontSize },
-          ...box
-        }
-      ]
-    };
-  }
-
-  // src/charts/sankey/fit.ts
-  var LABEL_GAP3 = 16;
-  var EDGE_GAP = 4;
-  var NODE_GAP = 8;
-  var MOST_GAPS = 0.5;
-  var MOST_PASSES = 4;
-  var WORD_END = /(?<=[,&?/;\] ])/;
-  function labelWidths(labels, width) {
-    const extra = labels.map((label) => Math.max(0, label.wanted - label.least) / 2);
-    const between = (i) => {
-      const [a, b] = [labels[i], labels[i + 1]];
-      return Math.max(0, b.center - a.center - (a.least + b.least) / 2 - LABEL_GAP3);
-    };
-    const share = (room, other) => Math.max(room / 2, room - other);
-    return labels.map((label, i) => {
-      const edge = Math.min(label.center, width - label.center) - label.least / 2 - EDGE_GAP;
-      const left = i > 0 ? share(between(i - 1), extra[i - 1]) : edge;
-      const right = i < labels.length - 1 ? share(between(i), extra[i + 1]) : edge;
-      return label.least + 2 * Math.max(0, Math.min(extra[i], edge, left, right));
-    });
-  }
-  function shortage(row) {
-    return row.slice(1).reduce((most, b, i) => {
-      const a = row[i];
-      if (a.wanted <= a.least && b.wanted <= b.least) return most;
-      return Math.max(most, (a.wanted + b.wanted) / 2 + LABEL_GAP3 - (b.center - a.center));
-    }, Number.NEGATIVE_INFINITY);
-  }
-  var hasOwnLabel = (node) => node.label?.position != null || node.label?.width != null;
-  function fitSankey(echarts, chart, context) {
-    const option = context.option;
-    const sources = Array.isArray(option.series) ? option.series : [option.series];
-    sources.forEach((source, index) => {
-      if (source?.type !== "sankey" || source.orient !== "vertical" || source.label?.position != null || source.label?.width != null) {
-        return;
-      }
-      const update = (series) => chart.setOption({ series: sources.map((_, i) => i === index ? series : {}) });
-      const pixels = (value, whole) => typeof value === "string" && value.endsWith("%") ? Number.parseFloat(value) * whole / 100 : Number(value) || 0;
-      const model = () => chart.getModel().getSeriesByIndex(index);
-      const fontSize = model().getModel("label").get("fontSize") || 12;
-      const fontFamily = model().getModel("label").get("fontFamily") || "sans-serif";
-      const sizeOf = (text, style = {}) => new echarts.graphic.Text({
-        style: { text, fontSize, fontFamily, ...style }
-      }).getBoundingRect();
-      const all = source.data;
-      const origins = new Set(source.links.map((edge) => edge.source));
-      const targets = new Set(source.links.map((edge) => edge.target));
-      const texts = all.map((node) => {
-        const words = String(node.name).split(WORD_END);
-        return {
-          whole: Math.ceil(sizeOf(String(node.name)).width),
-          word: Math.max(...words.map((word) => Math.ceil(sizeOf(word.trimEnd()).width)))
-        };
-      });
-      const rowsOf = () => {
-        const series = model();
-        const data = series.getData();
-        const rows2 = /* @__PURE__ */ new Map();
-        all.forEach((node, i) => {
-          const { x, y, dx } = data.getItemLayout(i);
-          const { whole, word } = texts[i];
-          const least = Math.max(1, Math.min(dx - EDGE_GAP, whole));
-          const label = {
-            center: series.layoutInfo.x + x + dx / 2,
-            least,
-            wanted: hasOwnLabel(node) ? least : Math.max(least, word)
-          };
-          const row = rows2.get(Math.round(y));
-          if (row) row.push({ i, label });
-          else rows2.set(Math.round(y), [{ i, label }]);
-        });
-        for (const row of rows2.values()) row.sort((a, b) => a.label.center - b.label.center);
-        return [...rows2.values()];
-      };
-      const width = chart.getWidth();
-      const box = {
-        nodeGap: Number(source.nodeGap ?? NODE_GAP),
-        left: pixels(source.left, width),
-        right: pixels(source.right, width)
-      };
-      update(box);
-      let rows = rowsOf();
-      for (let pass = 1; pass < MOST_PASSES; pass++) {
-        const labels = rows.map((row) => row.map(({ label }) => label));
-        const most = Math.max(...labels.map((row) => row.length)) - 1;
-        const widest = MOST_GAPS * (width - box.left - box.right) / Math.max(1, most);
-        const wider = {
-          nodeGap: source.nodeGap == null ? Math.max(
-            box.nodeGap,
-            Math.min(widest, box.nodeGap + Math.max(...labels.map(shortage)))
-          ) : box.nodeGap,
-          left: Math.max(
-            box.left,
-            ...labels.map(([a]) => a ? box.left + a.wanted / 2 + EDGE_GAP - a.center : 0)
-          ),
-          right: Math.max(
-            box.right,
-            ...labels.map((row) => {
-              const b = row[row.length - 1];
-              return b ? box.right + b.center + b.wanted / 2 + EDGE_GAP - width : 0;
-            })
-          )
-        };
-        const grown = Object.keys(box);
-        if (grown.every((side) => wider[side] - box[side] < 0.5)) break;
-        Object.assign(box, wider);
-        update(box);
-        rows = rowsOf();
-      }
-      const widths = [];
-      for (const row of rows) {
-        const fitted = labelWidths(
-          row.map(({ label }) => label),
-          width
-        );
-        row.forEach(({ i }, k) => {
-          widths[i] = fitted[k];
-        });
-      }
-      let top = 0;
-      let bottom = 0;
-      const nodes = all.map((node, i) => {
-        if (hasOwnLabel(node)) return node;
-        const wrapped = { width: widths[i], overflow: "break", lineHeight: fontSize + 2 };
-        const position = origins.has(node.name) ? "top" : "bottom";
-        const height = sizeOf(node.name, wrapped).height + 12;
-        if (!targets.has(node.name)) top = Math.max(top, height);
-        if (!origins.has(node.name)) bottom = Math.max(bottom, height);
-        return { ...node, label: { ...node.label, position, ...wrapped } };
-      });
-      update({
-        data: nodes,
-        top: Math.max(pixels(source.top, chart.getHeight()), top),
-        bottom: Math.max(pixels(source.bottom, chart.getHeight()), bottom)
-      });
-    });
-  }
-
-  // src/charts/scatter3d/config.ts
-  var SCATTER3D_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "title",
-    "x",
-    "y",
-    "z",
-    "group",
-    "alpha",
-    "beta",
-    "projection",
-    "distance",
-    "view_size",
-    "point_size",
-    "opacity",
-    "mode",
-    "order",
-    "line_width",
-    "xlab",
-    "ylab",
-    "zlab",
-    "palette",
-    "fit",
-    "fit_params",
-    "n_fit",
-    "fit_alpha"
-  ]);
-  var OBSERVATIONS = "Observations";
-  var AXIS_KEYS = ["xAxis3D", "yAxis3D", "zAxis3D"];
-  var isMissing2 = (v) => v === null || v === void 0 || typeof v === "number" && Number.isNaN(v);
-  function coordinates(data, name, member) {
-    return column(data.columns, name, member).map((v, i) => {
-      if (isMissing2(v)) return null;
-      if (typeof v !== "number" || !Number.isFinite(v)) {
-        throw new Error(
-          `Column '${name}' (config member '${member}') must hold finite numbers or missing values; row ${i + 1} holds '${String(v)}'.`
-        );
-      }
-      return v;
-    });
-  }
-  function surfaceSeries(surface, opacity = 0.35) {
-    const ix = surface.x.map((_, i) => i).sort((a, b) => surface.x[a] - surface.x[b]);
-    const iy = surface.y.map((_, j) => j).sort((a, b) => surface.y[a] - surface.y[b]);
-    const data = iy.flatMap(
-      (j) => ix.map((i) => {
-        const z = surface.z[i]?.[j];
-        return [surface.x[i], surface.y[j], typeof z === "number" && Number.isFinite(z) ? z : null];
-      })
-    );
-    return {
-      type: "surface",
-      name: surface.name,
-      shading: "color",
-      wireframe: { show: false },
-      dataShape: [iy.length, ix.length],
-      itemStyle: {
-        ...surface.color ? { color: surface.color } : {},
-        opacity: surface.opacity ?? opacity
-      },
-      data
-    };
-  }
-  function axisRange(values) {
-    let lo = Number.POSITIVE_INFINITY;
-    let hi = Number.NEGATIVE_INFINITY;
-    for (const v of values) {
-      if (v < lo) lo = v;
-      if (v > hi) hi = v;
-    }
-    if (lo === hi) {
-      const r = Math.max(1, Math.abs(lo) * 0.05);
-      lo -= r;
-      hi += r;
-    }
-    if (!Number.isFinite(lo) || !Number.isFinite(hi) || !Number.isFinite(hi - lo) || hi - lo <= 0) {
-      throw new Error("Rescale 3D coordinates to a finite nonzero range.");
-    }
-    return [lo, hi];
-  }
-  function axisTicks(nice, skipMin) {
-    const label = tickLabel(nice.decimals);
-    return (value) => skipMin && Math.abs(Number(value) - nice.min) <= nice.interval * 1e-6 ? "" : label(value);
-  }
-  function valueAxis2(min, max) {
-    const nice = niceAxis(min, max);
-    return { min: nice.min, max: nice.max, interval: nice.interval };
-  }
-  function buildScatter3DOption(data, config, appearance = {}) {
-    if (!config.x || !config.y || !config.z) {
-      throw new Error("A 3D scatter chart needs the config members 'x', 'y', and 'z' set.");
-    }
-    const xs = coordinates(data, config.x, "x");
-    const ys = coordinates(data, config.y, "y");
-    const zs = coordinates(data, config.z, "z");
-    const rawGroup = config.group ? column(data.columns, config.group, "group") : null;
-    const group = xs.map((_, i) => {
-      if (!rawGroup) return OBSERVATIONS;
-      const g = rawGroup[i];
-      return isMissing2(g) ? null : categoryText(g);
-    });
-    const keep = xs.map(
-      (x, i) => x !== null && ys[i] !== null && zs[i] !== null && group[i] !== null
-    );
-    const complete = keep.filter(Boolean).length;
-    if (complete === 0)
-      throw new Error("A 3D scatter chart needs at least one complete observation.");
-    const groups = distinct(
-      group.filter((g, i) => keep[i] === true && g !== null),
-      config.group ? levelsOf(data, config.group) : void 0
-    );
-    const mode = config.mode ?? "points";
-    const opacity = config.opacity ?? (mode === "lines" ? 1 : autoAlpha(complete));
-    const series = [];
-    for (const g of groups) {
-      const runs = [];
-      let run = [];
-      group.forEach((value, i) => {
-        if (value !== g) return;
-        if (keep[i]) run.push(i);
-        else if (run.length > 0) {
-          runs.push(run);
-          run = [];
-        }
-      });
-      if (run.length > 0) runs.push(run);
-      const points = runs.map((r) => {
-        const rows = config.order === "x" ? [...r].sort((a, b) => xs[a] - xs[b]) : r;
-        return rows.map((i) => [xs[i], ys[i], zs[i]]);
-      });
-      if (mode === "points" || mode === "both") {
-        series.push({
-          type: "scatter3D",
-          name: g,
-          symbolSize: config.point_size ?? 8,
-          itemStyle: { opacity },
-          data: points.flat()
-        });
-      }
-      if (mode === "lines" || mode === "both") {
-        for (const path of points) {
-          if (path.length < 2) continue;
-          series.push({
-            type: "line3D",
-            name: g,
-            lineStyle: { width: config.line_width ?? 2, opacity },
-            data: path
-          });
-        }
-      }
-    }
-    if (series.length === 0) {
-      throw new Error("A 3D path needs at least two consecutive complete observations in a group.");
-    }
-    const surfaces = (data.surfaces ?? []).map((s) => ({ ...s, name: categoryText(s.name) }));
-    const legendNames = [.../* @__PURE__ */ new Set([...groups, ...surfaces.map((surface) => surface.name)])];
-    for (const surface of surfaces) series.push(surfaceSeries(surface, config.fit_alpha ?? 0.35));
-    const finite2 = (v) => typeof v === "number" && Number.isFinite(v);
-    const values = [xs, ys, zs].map((col, d) => [
-      ...col.filter((v, i) => keep[i] === true && v !== null),
-      ...surfaces.flatMap(
-        (s) => d === 0 ? s.x.filter(finite2) : d === 1 ? s.y.filter(finite2) : s.z.flat().filter(finite2)
-      )
-    ]);
-    const labels = [config.xlab ?? config.x, config.ylab ?? config.y, config.zlab ?? config.z];
-    const axes = values.map((v, d) => {
-      const [min, max] = axisRange(v);
-      return {
-        type: "value",
-        ...valueAxis2(min, max),
-        name: labels[d],
-        nameGap: 25,
-        axisLabel: { formatter: axisTicks(niceAxis(min, max), d === 2) }
-      };
-    });
-    const memberPalette = asArray(config.palette);
-    const palette = memberPalette.length > 0 ? memberPalette : appearance.palette;
-    const viewSize = config.view_size ?? 190;
-    const distance = config.distance ?? 250;
-    return {
-      ...config.title ? { title: { text: config.title } } : {},
-      ...palette && palette.length > 0 ? { color: [...palette] } : {},
-      tooltip: {
-        trigger: "item",
-        formatter: (p) => {
-          const v = Array.isArray(p.value) ? p.value : [];
-          const lines = labels.map((name, d) => `${escapeHtml(name)}: ${formatNumber(v[d])}`);
-          return [`${p.marker ?? ""}${escapeHtml(p.seriesName ?? "")}`, ...lines].join("<br/>");
-        }
-      },
-      legend: legendNames.length > 1 ? { data: legendNames } : { show: false },
-      ...Object.fromEntries(AXIS_KEYS.map((key, d) => [key, axes[d]])),
-      grid3D: {
-        boxWidth: 100,
-        boxDepth: 100,
-        boxHeight: 100,
-        top: 60,
-        bottom: 20,
-        left: 12,
-        right: 12,
-        viewControl: {
-          projection: config.projection ?? "perspective",
-          distance,
-          minDistance: 100,
-          maxDistance: 1e3,
-          alpha: config.alpha ?? 20,
-          beta: config.beta ?? 40,
-          orthographicSize: viewSize - 1,
-          minOrthographicSize: 20,
-          maxOrthographicSize: 1e3,
-          animation: false,
-          autoRotate: false,
-          panMouseButton: "right"
-        },
-        // rtemis.draw's widget scales the camera from these at each width.
-        rtemisViewSize: viewSize,
-        rtemisDistance: distance
-      },
-      series
-    };
-  }
-  function fitSurfaceAxes(option, surfaces, expand = true) {
-    if (surfaces.length === 0) return option;
-    const out = { ...option };
-    AXIS_KEYS.forEach((key, d) => {
-      const axis = option[key];
-      const min = axis?.min;
-      const max = axis?.max;
-      if (!axis || typeof min !== "number" || typeof max !== "number") {
-        throw new Error("A surface layer needs a 3D chart with numeric axis limits.");
-      }
-      const coords = surfaces.flatMap(
-        (s) => (s.data ?? []).map((p) => p[d]).filter((v) => typeof v === "number" && Number.isFinite(v))
-      );
-      const [lo, hi] = axisRange([min, max, ...coords]);
-      if (!expand && (lo < min || hi > max)) {
-        throw new Error(
-          `A surface layer drawn without expanding the axes must lie within them; its ${"xyz"[d]} coordinates span beyond [${min}, ${max}].`
-        );
-      }
-      if (lo < min || hi > max) {
-        const nice = niceAxis(lo, hi);
-        out[key] = {
-          ...axis,
-          ...valueAxis2(lo, hi),
-          axisLabel: { ...axis.axisLabel, formatter: axisTicks(nice, d === 2) }
-        };
-      }
-    });
-    return out;
-  }
-
-  // src/charts/significance/config.ts
-  var SIGNIFICANCE_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "title",
-    "caption",
-    "legend_position",
-    "legend_placement",
-    "legend_title",
-    "view",
-    "estimate",
-    "p_value",
-    "label",
-    "group",
-    "palette",
-    "p_adjust_method",
-    "n_tests",
-    "p_transform",
-    "p_thresh",
-    "x_thresh",
-    "zero_cap",
-    "annotate_n",
-    "reference",
-    "legend",
-    "zoom",
-    "negative_color",
-    "neutral_color",
-    "positive_color",
-    "alpha",
-    "point_size",
-    "xlab",
-    "ylab",
-    "xlim",
-    "ylim",
-    "margin_top",
-    "margin_right",
-    "margin_bottom",
-    "margin_left"
-  ]);
-  var METHOD_LABELS = {
-    holm: "Holm",
-    hochberg: "Hochberg",
-    hommel: "Hommel",
-    bonferroni: "Bonferroni",
-    BH: "BH",
-    BY: "BY",
-    fdr: "FDR",
-    none: ""
-  };
-  function significanceAxisNames(config) {
-    const method = METHOD_LABELS[config.p_adjust_method ?? "holm"];
-    const p = method ? `${method}-adjusted p` : "p";
-    const transform = config.p_transform ?? "neg_log10";
-    const y = transform === "neg_log10" ? `-log10(${p})` : transform === "one_minus" ? `1 - ${p}` : p;
-    return { x: (config.view ?? "volcano") === "volcano" ? "Coefficient" : "Outcome", y };
-  }
-  function significanceGroupNames(x_thresh = 0) {
-    return x_thresh === 0 ? ["Significant negative", "Not significant", "Significant positive"] : ["Significant low", "Not significant", "Significant high"];
-  }
-  function referenceLabelMargin(label) {
-    return Math.max(36, Math.ceil(label.length * 12 * 0.6) + 5 + 8);
-  }
-  var finite = (v) => typeof v === "number" && Number.isFinite(v);
-  function buildSignificanceOption(data, config, appearance = {}) {
-    const n = data.p_value.length;
-    for (const [name, values2] of [
-      ["label", data.label],
-      ["estimate", data.estimate],
-      ["p_adjusted", data.p_adjusted]
-    ]) {
-      if (values2.length !== n) {
-        throw new Error(`Significance data needs one ${name} per p-value.`);
-      }
-    }
-    const grouped = Boolean(config.group) && Array.isArray(data.group);
-    if (grouped && data.group.length !== n) {
-      throw new Error("Significance data needs one group per p-value.");
-    }
-    const volcano = (config.view ?? "volcano") === "volcano";
-    const transform = config.p_transform ?? "neg_log10";
-    const pThresh = config.p_thresh ?? 0.05;
-    const xThresh = config.x_thresh ?? 0;
-    const annotateN = config.annotate_n ?? 7;
-    const reference = config.reference ?? true;
-    const legend = config.legend ?? true;
-    const alpha = config.alpha ?? 0.8;
-    const pointSize = config.point_size ?? 8;
-    const apply = (p) => transform === "neg_log10" ? -Math.log10(p) : transform === "one_minus" ? 1 - p : p;
-    const threshold = apply(pThresh);
-    const keep = data.p_value.map(
-      (p, i) => finite(p) && finite(data.estimate[i]) && (!grouped || data.group?.[i] != null)
-    );
-    if (!keep.some(Boolean)) {
-      throw new Error(
-        "A significance chart needs at least one complete estimate and p-value, with a display group when grouping."
-      );
-    }
-    const adjusted = data.p_adjusted;
-    const values = adjusted.map((p) => finite(p) ? apply(p) : Number.NaN);
-    const capped = adjusted.map((p) => p === 0 && transform === "neg_log10");
-    let cap = null;
-    if (capped.some((c, i) => c && keep[i])) {
-      let highest = Math.max(0, threshold);
-      values.forEach((v, i) => {
-        if (keep[i] && Number.isFinite(v) && v > highest) highest = v;
-      });
-      cap = config.zero_cap ?? Math.ceil(highest) + 1;
-      if (cap <= highest) {
-        throw new Error(
-          "Set zero_cap above all finite displayed heights and the significance threshold."
-        );
-      }
-      capped.forEach((c, i) => {
-        if (c) values[i] = cap;
-      });
-    }
-    const sig = data.p_value.map((_, i) => {
-      const p = adjusted[i];
-      if (!keep[i] || !finite(p) || p >= pThresh) return 1;
-      return data.estimate[i] < xThresh ? 0 : 2;
-    });
-    const annotate = new Array(n).fill(false);
-    if (volcano) {
-      for (const side of [0, 2]) {
-        const at = sig.flatMap((g, i) => keep[i] && g === side ? [i] : []);
-        at.sort((a, b) => data.p_value[a] - data.p_value[b] || a - b);
-        for (const i of at.slice(0, annotateN)) annotate[i] = true;
-      }
-    }
-    const sign = appearance.signColors ?? SIGN_COLORS;
-    let names = significanceGroupNames(xThresh);
-    let colors = [
-      config.negative_color ?? sign.negative,
-      config.neutral_color ?? sign.neutral,
-      config.positive_color ?? sign.positive
-    ];
-    let groupOf = sig;
-    if (grouped) {
-      const labels = data.group;
-      const present3 = distinct(
-        labels.map((g, i) => keep[i] ? g ?? null : null),
-        data.groups ?? void 0
-      );
-      names = present3;
-      const at = new Map(present3.map((g, k) => [g, k]));
-      groupOf = labels.map((g) => g == null ? -1 : at.get(g) ?? -1);
-      const palette2 = asArray(config.palette);
-      colors = present3.map((_, k) => palette2.length > 0 ? palette2[k % palette2.length] : void 0);
-    }
-    const shown = [...new Set(groupOf.filter((g, i) => keep[i] && g >= 0))].sort((a, b) => a - b);
-    const dimensions2 = [
-      volcano ? "Estimate" : "Position",
-      "Display value",
-      { name: "Estimate label", displayName: "Estimate", type: "ordinal" },
-      { name: "Raw p label", displayName: "Raw p-value", type: "ordinal" },
-      { name: "Adjusted p label", displayName: "Adjusted p-value", type: "ordinal" }
-    ];
-    const text = (v) => finite(v) ? String(formatNumber(v)) : "NA";
-    const rowsOf = rowsByValue(groupOf);
-    const series = shown.map((g) => {
-      const color = colors[g];
-      const marks = (rowsOf.get(g) ?? []).flatMap((i) => {
-        if (!keep[i]) return [];
-        const item = {
-          name: data.label[i],
-          value: [
-            volcano ? data.estimate[i] : i,
-            values[i],
-            text(data.estimate[i]),
-            text(data.p_value[i]),
-            text(adjusted[i])
-          ]
-        };
-        if (volcano) {
-          item.symbol = capped[i] ? "triangle" : "circle";
-          if (annotate[i]) {
-            item.label = { show: true, position: "top", formatter: "{b}", fontSize: 11 };
-          }
-        }
-        return [item];
-      });
-      const itemStyle = { ...color ? { color } : {}, opacity: alpha };
-      const common = {
-        name: names[g],
-        data: marks,
-        itemStyle,
-        dimensions: dimensions2,
-        encode: { x: 0, y: 1, tooltip: [2, 3, 4] }
-      };
-      return volcano ? {
-        type: "scatter",
-        ...common,
-        symbolSize: pointSize,
-        rtemisRepelLabels: true,
-        labelLine: { show: true, ...color ? { lineStyle: { color } } : {} }
-      } : (
-        // Disjoint groups share one category position: each outcome has one bar.
-        { type: "bar", ...common, barGap: "-100%" }
-      );
-    });
-    const thresholdLabel = `p < ${pThresh}`;
-    if (reference) {
-      const refs = [
-        // Past the grid's right edge, where no mark sits under it.
-        { yAxis: threshold, label: { formatter: thresholdLabel, position: "end" } }
-      ];
-      if (volcano) refs.push({ xAxis: xThresh, label: { show: false } });
-      series.push({
-        type: "scatter",
-        data: [],
-        silent: true,
-        markLine: {
-          silent: true,
-          animation: false,
-          symbol: "none",
-          lineStyle: { color: sign.neutral, type: "dashed", width: 1 },
-          data: refs
-        }
-      });
-    }
-    const cappedShown = capped.flatMap((c, i) => c && keep[i] ? [i] : []);
-    if (!volcano && cappedShown.length > 0) {
-      const cappedOf = [...rowsByValue(groupOf, cappedShown)].sort(([a], [b]) => a - b);
-      for (const [g, rows] of cappedOf) {
-        const color = colors[g];
-        series.push({
-          type: "scatter",
-          name: names[g],
-          data: rows.map((i) => ({ value: [i, values[i]] })),
-          itemStyle: { ...color ? { color } : {}, opacity: alpha },
-          symbol: "triangle",
-          symbolSize: pointSize,
-          silent: true,
-          z: 5
-        });
-      }
-    }
-    const note = cap !== null && cappedShown.length > 0 ? `p = 0 shown at ${cap} (triangles)` : null;
-    const kept = (v) => v.filter((_, i) => keep[i]);
-    const xRange = volcano ? config.xlim ?? calcLimits([...kept(data.estimate), ...reference ? [xThresh] : []], 0.12) : null;
-    const yRange = config.ylim ?? calcLimits([0, ...kept(values), ...reference ? [threshold] : []], 0.12);
-    if (cap !== null && cappedShown.length > 0 && yRange && (cap < yRange[0] || cap > yRange[1])) {
-      throw new Error("Expand ylim to include zero_cap, or change the display transform.");
-    }
-    const grid = {
-      left: config.margin_left ?? 60,
-      right: config.margin_right ?? (reference ? referenceLabelMargin(thresholdLabel) : 36),
-      top: config.margin_top ?? (note ? 70 : 42),
-      bottom: config.margin_bottom ?? (legend ? 68 : 40)
-    };
-    const zoom = config.zoom ?? false;
-    const xyZoomed = zoom && volcano ? xyZoom(true) : null;
-    const dataZoom = zoom ? volcano ? xyZoomed?.dataZoom : axisZoom("x", grid) : void 0;
-    const axisNames = significanceAxisNames(config);
-    const xlab = config.xlab === void 0 ? axisNames.x : config.xlab;
-    const ylab = config.ylab === void 0 ? axisNames.y : config.ylab;
-    const splitLine = { showMinLine: false, showMaxLine: false };
-    const palette = asArray(config.palette);
-    const dense = !volcano && n > 40;
-    return {
-      ...palette.length > 0 ? { color: [...palette] } : {},
-      ...titleAndCaption(
-        config.title || note ? {
-          ...config.title ? { text: config.title } : {},
-          ...note ? { subtext: note } : {},
-          left: "center"
-        } : null,
-        config
-      ),
-      ...legend ? { legend: { data: shown.map((g) => names[g]), bottom: 0 } } : {},
-      tooltip: { trigger: "item" },
-      xAxis: volcano ? {
-        type: "value",
-        ...xlab ? { name: xlab } : {},
-        scale: true,
-        splitLine,
-        ...xRange ? { min: xRange[0], max: xRange[1] } : {}
-      } : {
-        type: "category",
-        ...xlab ? { name: xlab } : {},
-        data: [...data.label],
-        ...dense ? { axisLabel: { show: false }, axisTick: { show: false } } : {}
-      },
-      yAxis: {
-        type: "value",
-        ...ylab ? { name: ylab } : {},
-        splitLine,
-        ...yRange ? { min: yRange[0], max: yRange[1] } : {}
-      },
-      grid,
-      ...dataZoom ? { dataZoom } : {},
-      ...xyZoomed ? { toolbox: xyZoomed.toolbox } : {},
-      series,
-      ...progressive(series)
-    };
   }
 
   // src/shared/colormaps.ts
@@ -10527,59 +7076,4365 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       "#7A0403"
     ]
   };
+  function schemeColors(name, keywords = []) {
+    if (Object.hasOwn(COLORMAPS, name)) return COLORMAPS[name];
+    const names = [...Object.keys(COLORMAPS), ...keywords].join(", ");
+    throw new Error(`\`colormap\` must be one of ${names}, or two or more colors, not '${name}'.`);
+  }
+  function colormapColors(colormap) {
+    const given = typeof colormap === "string" ? [colormap] : colormap ?? [];
+    if (given.length === 0) return null;
+    return given.length === 1 ? schemeColors(given[0]) : given;
+  }
+
+  // src/shared/legend.ts
+  function legendOrientation(position, orientation, isFree = false) {
+    if (orientation === "vertical" || orientation === "horizontal") return orientation;
+    return isFree || isBeside(position) ? "vertical" : "horizontal";
+  }
+  function isBeside(position) {
+    return position === "left" || position === "right";
+  }
+
+  // src/charts/heatmap/renderers.ts
+  var DENDROGRAM = "rtemis.dendrogram.v1";
+  var HEATMAP_TRACKS = "rtemis.heatmap_tracks.v1";
+  var TRACK_SIZE = 10;
+  var TRACK_STEP = 12;
+  var heatmapRenderers = {
+    // Data: [left position, right position, left height, right height, merge
+    // height]. Each merge draws one three-segment U shape, in its branch color
+    // when the payload has one per merge.
+    [DENDROGRAM]: (params, api) => {
+      const p = params.itemPayload;
+      const [lp, rp, lh, rh, mh] = [0, 1, 2, 3, 4].map((d) => api.value(d));
+      const points = p.orientation === "row" ? [
+        [lh, lp],
+        [mh, lp],
+        [mh, rp],
+        [rh, rp]
+      ] : [
+        [lp, lh],
+        [lp, mh],
+        [rp, mh],
+        [rp, rh]
+      ];
+      return {
+        type: "polyline",
+        shape: { points: points.map((point) => api.coord(point)) },
+        style: { stroke: p.colors ? p.colors[params.dataIndex] : p.color, lineWidth: 1, fill: null }
+      };
+    },
+    // Data: [index]. Each row (or column) draws one rectangle per track, left
+    // of the cells (below them, or above when the column labels are on top).
+    [HEATMAP_TRACKS]: (params, api) => {
+      const p = params.itemPayload;
+      const index = api.value(0);
+      const row = p.orientation === "row";
+      const rect = params.coordSys;
+      const center = api.coord(row ? [0, index] : [index, 0]);
+      const raw = api.size([1, 1]);
+      const size = Array.isArray(raw) ? raw : [raw, raw];
+      const w = Math.abs(size[0]);
+      const h = Math.abs(size[1]);
+      return {
+        type: "group",
+        children: (p.colors[index] ?? []).map((color, track) => ({
+          type: "rect",
+          shape: row ? {
+            x: rect.x - 4 - (track + 1) * TRACK_STEP,
+            y: center[1] - h / 2,
+            width: TRACK_SIZE,
+            height: h
+          } : {
+            x: center[0] - w / 2,
+            y: p.top ? rect.y - 4 - (track + 1) * TRACK_STEP : rect.y + rect.height + 4 + track * TRACK_STEP,
+            width: w,
+            height: TRACK_SIZE
+          },
+          style: { fill: color }
+        }))
+      };
+    }
+  };
+
+  // src/charts/heatmap/config.ts
+  var HEATMAP_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(HEATMAP_DEFAULTS);
+  function axisOrder(n, tree, axis) {
+    const order2 = Array.from({ length: n }, (_, i) => i);
+    if (!tree) return { order: order2, tree: null, positions: [] };
+    const leaves = tree.leaves ?? Array.from({ length: n }, (_, i) => i);
+    const m = tree.order.length;
+    if (tree.merge.length !== m - 1 || tree.height.length !== m - 1 || leaves.length !== m) {
+      throw new Error(
+        `The ${axis} tree needs one merge and height per joined pair, and one leaf per ${axis}.`
+      );
+    }
+    const positions = [...leaves].sort((a, b) => a - b);
+    tree.order.forEach((leaf, k) => {
+      order2[positions[k]] = leaves[leaf - 1];
+    });
+    return { order: order2, tree, positions };
+  }
+  function dendrogramData(a, uniform) {
+    const tree = a.tree;
+    const n = tree.order.length;
+    const leafPos = new Array(n).fill(0);
+    tree.order.forEach((leaf, p) => {
+      leafPos[leaf - 1] = a.positions[p];
+    });
+    const heights = uniform ? tree.merge.map((_, k) => k + 1) : [...tree.height];
+    const nodePos = [];
+    const pos = (j) => j < 0 ? leafPos[-j - 1] : nodePos[j - 1];
+    const hgt = (j) => j < 0 ? 0 : heights[j - 1];
+    const data = tree.merge.map(([l, r], k) => {
+      nodePos[k] = (pos(l) + pos(r)) / 2;
+      return [pos(l), pos(r), hgt(l), hgt(r), heights[k]];
+    });
+    return {
+      data,
+      min: Math.min(...heights),
+      max: Math.max(...heights, Number.EPSILON)
+    };
+  }
+  function dendroAxisMin(min, max, stub = 0.1) {
+    return min >= max ? min * (1 - stub) : (min - stub * max) / (1 - stub);
+  }
+  function branchColors(tree, k, color) {
+    if (k === null || k === void 0) return null;
+    const n = tree.order.length;
+    if (!Number.isInteger(k) || k < 1 || k > n) {
+      throw new Error(`A tree cut needs a whole number of clusters between 1 and ${n}; it is ${k}.`);
+    }
+    const cluster = Array.from({ length: n }, (_, i) => i);
+    const find = (i) => {
+      if (cluster[i] === i) return i;
+      const root = find(cluster[i]);
+      cluster[i] = root;
+      return root;
+    };
+    const rep = [];
+    tree.merge.forEach(([l, r], step) => {
+      const a = l < 0 ? -l - 1 : rep[l - 1];
+      const b = r < 0 ? -r - 1 : rep[r - 1];
+      rep[step] = a;
+      if (step < n - k) cluster[find(b)] = find(a);
+    });
+    const label = /* @__PURE__ */ new Map();
+    for (const leaf of tree.order) {
+      const root = find(leaf - 1);
+      if (!label.has(root)) label.set(root, label.size + 1);
+    }
+    const palette = dark3(k);
+    const group = [];
+    return tree.merge.map(([l, r], step) => {
+      const g = (j) => j < 0 ? label.get(find(-j - 1)) : group[j - 1];
+      const [gl, gr] = [g(l), g(r)];
+      group[step] = gl !== 0 && gl === gr ? gl : 0;
+      return group[step] ? palette[group[step] - 1] : color;
+    });
+  }
+  var MISSING_CELLS_ID = "rtemis-missing-cells";
+  function missingColor(background, neutral) {
+    return colorRamp([background, neutral], 6)[3];
+  }
+  var BRANCH_GRAY = "#99999988";
+  var NAME_ROOM = 24;
+  var RIGHT_MARGIN = 20;
+  var SCALE_ROOM = 70;
+  function hasVerticalScale(config) {
+    const position = config.legend_position ?? HEATMAP_DEFAULTS.legend_position;
+    return legendOrientation(position, config.legend_orientation) === "vertical";
+  }
+  function layout(data, config) {
+    const values = data.values;
+    const nRows = values.length;
+    const nCols = values[0]?.length ?? 0;
+    if (nRows === 0 || nCols === 0)
+      throw new Error("A heatmap needs at least one row and one column.");
+    for (const row of values) {
+      if (row.length !== nCols) throw new Error("Every heatmap row needs one value per column.");
+    }
+    const labels = (given, member, n, axis) => {
+      const names = given ?? (asArray(member).length > 0 ? asArray(member) : Array.from({ length: n }, (_, i) => String(i + 1)));
+      if (names.length !== n) {
+        throw new Error(
+          `Supply one ${axis} label per matrix ${axis}; there are ${n}, and ${names.length} labels.`
+        );
+      }
+      return [...names];
+    };
+    const rowNames = labels(data.row_names, config.row_names, nRows, "row");
+    const colNames = labels(data.col_names, config.col_names, nCols, "column");
+    const longest = (names) => Math.max(0, ...names.map((s) => s.length));
+    const angle = config.category_label_angle ?? HEATMAP_DEFAULTS.category_label_angle;
+    const rotate = longest(colNames) > 4 ? angle : 0;
+    const vertical = hasVerticalScale(config);
+    const showBar = config.show_colorbar ?? HEATMAP_DEFAULTS.show_colorbar;
+    const set = (side, auto) => {
+      const v = config[`margin_${side}`];
+      return typeof v === "number" ? v : auto;
+    };
+    const rowTracks = data.row_colors?.[0]?.length ?? 0;
+    const colTracks = data.col_colors?.[0]?.length ?? 0;
+    const rowTrackPx = rowTracks > 0 ? TRACK_STEP * rowTracks + 4 : 0;
+    const colTrackPx = colTracks > 0 ? TRACK_STEP * colTracks + 4 : 0;
+    const labelPx = {
+      left: Math.min(20 + longest(rowNames) * 8, 200),
+      bottom: rotate > 0 ? Math.min(20 + longest(colNames) * (rotate === 90 ? 7 : 5), 140) : 36
+    };
+    const left = set("left", labelPx.left + (config.ylab ? NAME_ROOM : 0)) + rowTrackPx;
+    const right = set("right", RIGHT_MARGIN + (showBar && vertical ? SCALE_ROOM : 0));
+    const top = set("top", config.title ? 40 : 10);
+    const bottom = set("bottom", labelPx.bottom + (config.xlab ? NAME_ROOM : 0)) + colTrackPx;
+    const rows = axisOrder(nRows, data.row_tree, "row");
+    const cols = axisOrder(nCols, data.col_tree, "column");
+    const rowDendro = rows.tree !== null && (config.show_row_dendro ?? HEATMAP_DEFAULTS.show_row_dendro);
+    const colDendro = cols.tree !== null && (config.show_col_dendro ?? HEATMAP_DEFAULTS.show_col_dendro);
+    const rowSide = config.dendro_row_side ?? HEATMAP_DEFAULTS.dendro_row_side;
+    const colSide = config.dendro_col_side ?? HEATMAP_DEFAULTS.dendro_col_side;
+    const rowWidth = config.dendro_row_width ?? HEATMAP_DEFAULTS.dendro_row_width;
+    const colHeight = config.dendro_col_height ?? HEATMAP_DEFAULTS.dendro_col_height;
+    const labelsTop = colDendro && colSide === "bottom";
+    const hm = {
+      left: left + (rowDendro && rowSide === "left" ? rowWidth : 0),
+      right: right + (rowDendro && rowSide === "right" ? rowWidth : 0),
+      top: top + (colDendro && colSide === "top" ? colHeight : 0) + (labelsTop ? bottom : 0),
+      bottom: labelsTop ? colHeight : bottom + (colDendro && colSide === "bottom" ? colHeight : 0)
+    };
+    return {
+      nRows,
+      nCols,
+      rowNames,
+      colNames,
+      rotate,
+      margins: { left, right, top, bottom },
+      labelPx,
+      rowTrackPx,
+      colTrackPx,
+      rows,
+      cols,
+      rowDendro,
+      colDendro,
+      rowSide,
+      colSide,
+      rowWidth,
+      colHeight,
+      labelsTop,
+      hm,
+      square: config.square_cells ?? nRows === nCols
+    };
+  }
+  function heatmapHints(data, config) {
+    const l = layout(data, config);
+    const vertical = hasVerticalScale(config);
+    return {
+      legendReserveRight: (config.show_colorbar ?? HEATMAP_DEFAULTS.show_colorbar) && vertical && typeof config.margin_right !== "number" ? SCALE_ROOM : 0,
+      squareCells: l.square,
+      nRows: l.nRows,
+      nCols: l.nCols,
+      leftPx: l.hm.left,
+      rightPx: l.hm.right,
+      topPx: l.hm.top,
+      botPx: l.hm.bottom,
+      labelPx: {
+        left: typeof config.margin_left === "number" ? null : l.labelPx.left,
+        bottom: typeof config.margin_bottom === "number" ? null : l.labelPx.bottom
+      }
+    };
+  }
+  function heatmapMargins(data, config) {
+    const l = layout(data, config);
+    return {
+      left: l.margins.left - l.rowTrackPx,
+      right: l.margins.right,
+      top: l.margins.top,
+      bottom: l.margins.bottom - l.colTrackPx
+    };
+  }
+  function fitHeatmap(chart, option, hints) {
+    if (!hints.squareCells) return;
+    const { nRows, nCols, leftPx, rightPx, topPx, botPx } = hints;
+    const width = chart.getWidth() - leftPx - rightPx;
+    const height = chart.getHeight() - topPx - botPx;
+    const cell = Math.min(width / nCols, height / nRows);
+    if (!(cell > 0)) return;
+    const dx = (width - nCols * cell) / 2;
+    const dy = (height - nRows * cell) / 2;
+    const list5 = (v) => [v ?? []].flat();
+    const update = {
+      grid: list5(option.grid).map((grid) => {
+        const fitted = {
+          ...grid,
+          containLabel: false,
+          outerBoundsMode: "none"
+        };
+        for (const side of ["left", "right", "top", "bottom"]) {
+          const v = grid[side];
+          if (typeof v === "number")
+            fitted[side] = v + (side === "left" || side === "right" ? dx : dy);
+        }
+        return fitted;
+      })
+    };
+    const maps = list5(option.visualMap);
+    if (maps.length > 0) {
+      update.visualMap = maps.map((map) => {
+        const side = map.orient === "horizontal" ? "bottom" : "right";
+        const anchor = map[side] === side ? 0 : map[side];
+        return typeof anchor === "number" ? { [side]: anchor + (side === "right" ? dx : dy) } : {};
+      });
+    }
+    chart.setOption(update);
+  }
+  function buildHeatmapOption(data, config, appearance = {}) {
+    const l = layout(data, config);
+    const showValues = config.show_values ?? HEATMAP_DEFAULTS.show_values;
+    const showNotes = config.show_notes ?? HEATMAP_DEFAULTS.show_notes;
+    const notes = data.cell_notes ?? null;
+    if (showNotes && (!notes || showValues)) {
+      throw new Error(
+        "`show_notes` writes the cell notes the data supplies, in place of the values: supply cell notes, and unset `show_values`."
+      );
+    }
+    const rowOrder = l.rows.order;
+    const colOrder = l.cols.order;
+    const cell = (i, j) => data.values[rowOrder[i]]?.[colOrder[j]] ?? null;
+    let lo = Number.POSITIVE_INFINITY;
+    let hi = Number.NEGATIVE_INFINITY;
+    let whole = true;
+    for (let i = 0; i < l.nRows; i++) {
+      for (let j = 0; j < l.nCols; j++) {
+        const v = cell(i, j);
+        if (typeof v === "number" && Number.isFinite(v)) {
+          if (v < lo) lo = v;
+          if (v > hi) hi = v;
+          whole && (whole = Number.isInteger(v));
+        }
+      }
+    }
+    if (lo > hi) throw new Error("A heatmap needs at least one finite value.");
+    const limits = config.value_limits && config.value_limits.length === 2 ? [config.value_limits[0], config.value_limits[1]] : [lo, hi];
+    const digits = config.value_digits ?? (whole && limits.every(Number.isInteger) ? 0 : 2);
+    const memberColors = colormapColors(config.colormap);
+    const isReversed = config.reverse_colormap ?? HEATMAP_DEFAULTS.reverse_colormap;
+    const bg = appearance.background ?? (appearance.dark ? darkThemeTokens() : lightThemeTokens()).bg_color;
+    let colormap;
+    if (memberColors) {
+      colormap = isReversed ? [...memberColors].reverse() : [...memberColors];
+    } else {
+      const sign = appearance.signColors ?? SIGN_COLORS;
+      const [negative, positive] = isReversed ? [sign.positive, sign.negative] : [sign.negative, sign.positive];
+      colormap = limits[0] < 0 && limits[1] > 0 ? divergingRamp(negative, bg, positive, limits) : limits[0] === 0 && limits[1] === 0 ? [bg, bg] : limits[1] <= 0 ? colorRamp([negative, bg], 101) : colorRamp([bg, positive], 101);
+    }
+    const labelled = showValues || notes !== null;
+    const cells = [];
+    const missing = [];
+    const { row_positions: rowAt, col_positions: colAt } = data;
+    const isHidden = (i, j) => {
+      if (!config.triangle) return false;
+      if (!rowAt || !colAt) return true;
+      const above = colAt[colOrder[j]] - rowAt[rowOrder[i]];
+      return config.triangle === "upper" ? above <= 0 : above >= 0;
+    };
+    for (let i = 0; i < l.nRows; i++) {
+      for (let j = 0; j < l.nCols; j++) {
+        const v = cell(i, j);
+        const value = [j, i, v];
+        const note = notes ? notes[rowOrder[i]]?.[colOrder[j]] ?? "" : "";
+        if (v === null && !isHidden(i, j)) missing.push({ value: [j, i, 0], note });
+        if (!labelled) {
+          cells.push(value);
+          continue;
+        }
+        cells.push({
+          value,
+          name: note,
+          note,
+          label: { formatter: showNotes ? "{b}" : v === null ? "" : ddSci(v, digits) }
+        });
+      }
+    }
+    const branch = config.dendro_color ?? BRANCH_GRAY;
+    const colAxis = {
+      type: "category",
+      data: colOrder.map((j) => l.colNames[j]),
+      splitArea: { show: false },
+      axisLine: { show: false },
+      axisLabel: { rotate: l.rotate, margin: 8 + l.colTrackPx },
+      ...categoryLabels(config),
+      ...config.xlab ? { name: config.xlab } : {},
+      boundaryGap: true,
+      ...l.labelsTop ? { position: "top" } : {}
+    };
+    const rowAxis = {
+      type: "category",
+      data: rowOrder.map((i) => l.rowNames[i]),
+      inverse: true,
+      splitArea: { show: false },
+      axisLine: { show: false },
+      axisLabel: { margin: 8 + l.rowTrackPx },
+      ...config.ylab ? { name: config.ylab } : {},
+      boundaryGap: true
+    };
+    const grids = [];
+    const xAxes = [];
+    const yAxes = [];
+    const series = [];
+    const m = l.margins;
+    if (l.rowDendro) {
+      const d = dendrogramData(l.rows, config.dendro_uniform ?? HEATMAP_DEFAULTS.dendro_uniform);
+      const index = grids.length;
+      grids.push(
+        l.rowSide === "right" ? { right: m.right, width: l.rowWidth, top: l.hm.top, bottom: l.hm.bottom } : { left: 0, width: l.rowWidth, top: l.hm.top, bottom: l.hm.bottom }
+      );
+      xAxes.push({
+        type: "value",
+        inverse: l.rowSide === "left",
+        show: false,
+        min: dendroAxisMin(d.min, d.max),
+        max: d.max,
+        gridIndex: index
+      });
+      yAxes.push({
+        type: "value",
+        min: -0.5,
+        max: l.nRows - 0.5,
+        inverse: true,
+        show: false,
+        gridIndex: index
+      });
+      const colors = branchColors(l.rows.tree, config.row_cut, branch);
+      series.push(dendrogramSeries(index, d.data, "row", branch, colors));
+    } else if (config.row_cut !== null && config.row_cut !== void 0) {
+      throw new Error(
+        "`row_cut` colors the branches of the row tree: cluster the rows, or supply a row tree."
+      );
+    }
+    if (l.colDendro) {
+      const d = dendrogramData(l.cols, config.dendro_uniform ?? HEATMAP_DEFAULTS.dendro_uniform);
+      const index = grids.length;
+      grids.push(
+        l.colSide === "top" ? { left: l.hm.left, right: l.hm.right, top: m.top, height: l.colHeight } : { left: l.hm.left, right: l.hm.right, bottom: 0, height: l.colHeight }
+      );
+      xAxes.push({ type: "value", min: -0.5, max: l.nCols - 0.5, show: false, gridIndex: index });
+      yAxes.push({
+        type: "value",
+        show: false,
+        inverse: l.colSide === "bottom",
+        min: dendroAxisMin(d.min, d.max),
+        max: d.max,
+        gridIndex: index
+      });
+      const colors = branchColors(l.cols.tree, config.col_cut, branch);
+      series.push(dendrogramSeries(index, d.data, "column", branch, colors));
+    } else if (config.col_cut !== null && config.col_cut !== void 0) {
+      throw new Error(
+        "`col_cut` colors the branches of the column tree: cluster the columns, or supply a column tree."
+      );
+    }
+    const hmIndex = grids.length;
+    const dendro = l.rowDendro || l.colDendro;
+    grids.push(
+      dendro ? {
+        left: l.hm.left,
+        right: l.hm.right,
+        top: l.hm.top,
+        bottom: l.hm.bottom,
+        containLabel: false
+      } : { left: m.left, right: m.right, top: m.top, bottom: m.bottom, containLabel: false }
+    );
+    withAutoTop(grids[0], typeof config.margin_top !== "number");
+    xAxes.push(dendro ? { ...colAxis, gridIndex: hmIndex } : colAxis);
+    yAxes.push(dendro ? { ...rowAxis, gridIndex: hmIndex } : rowAxis);
+    const heatmapIndex = series.length;
+    series.push({
+      type: "heatmap",
+      // Without animation and hover emphasis, a large matrix neither tweens
+      // every cell on redraw nor recomputes a highlight on each pointer move.
+      animation: false,
+      emphasis: { disabled: true },
+      data: cells,
+      ...showValues || showNotes ? { label: { show: true } } : {},
+      ...dendro ? { xAxisIndex: hmIndex, yAxisIndex: hmIndex } : {},
+      ...showNotes ? { rtemisCellNotes: true } : {}
+    });
+    const missingIndex = series.length;
+    if (missing.length > 0) {
+      series.push({
+        id: MISSING_CELLS_ID,
+        type: "heatmap",
+        animation: false,
+        emphasis: { disabled: true },
+        data: missing,
+        ...dendro ? { xAxisIndex: hmIndex, yAxisIndex: hmIndex } : {}
+      });
+    }
+    for (const [orientation, tracks, order2] of [
+      ["row", data.row_colors, rowOrder],
+      ["column", data.col_colors, colOrder]
+    ]) {
+      if (!tracks) continue;
+      series.push({
+        type: "custom",
+        renderItem: HEATMAP_TRACKS,
+        ...dendro ? { xAxisIndex: hmIndex, yAxisIndex: hmIndex } : {},
+        data: order2.map((_, k) => [k]),
+        silent: true,
+        clip: false,
+        animation: false,
+        itemPayload: {
+          orientation,
+          top: l.labelsTop,
+          colors: order2.map((index) => [...tracks[index] ?? []])
+        }
+      });
+    }
+    const rowLabels = rowAxis.data;
+    const colLabels = colAxis.data;
+    const vertical = hasVerticalScale(config);
+    const single = grids.length === 1;
+    const scale = {
+      type: "continuous",
+      min: limits[0],
+      max: limits[1],
+      precision: digits,
+      calculable: true,
+      show: config.show_colorbar ?? HEATMAP_DEFAULTS.show_colorbar,
+      orient: vertical ? "vertical" : "horizontal",
+      inRange: { color: colormap },
+      // A vertical scale's labels sit right of its bar (`align` names the bar's
+      // side), away from the cells.
+      ...vertical ? { right: "right", top: "middle", align: "left" } : { left: "center", bottom: "bottom" },
+      seriesIndex: heatmapIndex
+    };
+    const gray = missingColor(bg, appearance.neutral ?? SIGN_COLORS.neutral);
+    return {
+      ...titleAndCaption(config.title ? { text: config.title } : null, config),
+      tooltip: {
+        trigger: "item",
+        formatter: (p) => {
+          if (!Array.isArray(p.value)) return "";
+          const v = p.value[2];
+          const isMissing4 = typeof v !== "number" || p.seriesId === MISSING_CELLS_ID;
+          let text = isMissing4 ? "NA" : ddSci(v, digits);
+          if (showValues && p.data?.label?.formatter) text = p.data.label.formatter;
+          const note = p.data?.note ? `<br>${escapeHtml(p.data.note)}` : "";
+          return `${escapeHtml(rowLabels[p.value[1]])} \xD7 ${escapeHtml(colLabels[p.value[0]])}: ${escapeHtml(text)}${note}`;
+        }
+      },
+      grid: single ? grids[0] : grids,
+      xAxis: single ? xAxes[0] : xAxes,
+      yAxis: single ? yAxes[0] : yAxes,
+      // Every heatmap series takes its color from a `visualMap`: a development
+      // build of ECharts refuses one without it. The missing cells have a hidden
+      // scale of one color, after the scale of the values.
+      visualMap: missing.length > 0 ? [
+        scale,
+        {
+          type: "continuous",
+          min: 0,
+          max: 1,
+          show: false,
+          inRange: { color: [gray, gray] },
+          seriesIndex: missingIndex
+        }
+      ] : scale,
+      series,
+      ...progressive(series)
+    };
+  }
+  function dendrogramSeries(index, data, orientation, color, colors) {
+    return {
+      type: "custom",
+      xAxisIndex: index,
+      yAxisIndex: index,
+      data,
+      silent: true,
+      clip: true,
+      animation: false,
+      renderItem: DENDROGRAM,
+      itemPayload: { orientation, color, ...colors ? { colors } : {} }
+    };
+  }
+
+  // src/charts/histogram/renderers.ts
+  var HISTOGRAM = "rtemis.histogram.v1";
+  var histogramRenderers = {
+    // Data: [lower edge, upper edge, height, count]. A bar spans its edges on
+    // a numeric x axis, so unequal widths draw true and a density curve
+    // aligns. Dodging and stacking follow the series the legend shows, so a
+    // hidden group's bars give their room and their stack height back.
+    [HISTOGRAM]: (params, api) => {
+      const settings = params.itemPayload;
+      const height = api.value(2);
+      if (height === 0) return void 0;
+      let lo = api.value(0);
+      let hi = api.value(1);
+      let base = 0;
+      if (settings.mode !== "overlay") {
+        const active = api.currentSeriesIndices();
+        const shown = settings.seriesIndices.filter((i) => active.includes(i));
+        const position = shown.indexOf(params.seriesIndex);
+        if (position < 0) return void 0;
+        if (settings.mode === "group") {
+          const span = (hi - lo) / shown.length;
+          lo += position * span;
+          hi = lo + span;
+        } else {
+          for (const index of shown.slice(0, position)) {
+            const row = settings.heights[settings.seriesIndices.indexOf(index)];
+            const value = row?.[params.dataIndex] ?? 0;
+            if (height >= 0 && value >= 0 || height < 0 && value < 0) base += value;
+          }
+        }
+      }
+      const left = api.coord([lo, base + height]);
+      const right = api.coord([hi, base]);
+      const [x1, y1] = left;
+      const [x2, y2] = right;
+      const color = api.visual("color");
+      return {
+        type: "rect",
+        shape: {
+          x: Math.min(x1, x2),
+          y: Math.min(y1, y2),
+          width: Math.abs(x2 - x1),
+          height: Math.abs(y2 - y1)
+        },
+        style: {
+          fill: color,
+          fillOpacity: settings.fillAlpha,
+          stroke: color,
+          strokeOpacity: settings.borderAlpha,
+          lineWidth: settings.borderAlpha > 0 ? 1 : 0
+        }
+      };
+    }
+  };
+
+  // src/charts/histogram/config.ts
+  var HISTOGRAM_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(HISTOGRAM_DEFAULTS);
+  function heightName(config) {
+    const stat = config.bin_stat ?? HISTOGRAM_DEFAULTS.bin_stat;
+    if (stat !== "count") return stat;
+    switch (config.normalization ?? HISTOGRAM_DEFAULTS.normalization) {
+      case "count":
+        return "Height";
+      case "probability":
+        return "Probability";
+      case "percent":
+        return "Percent";
+      case "density":
+        return "Density";
+      case "count_density":
+        return "Count density";
+    }
+  }
+  function histogramValueLabel(config) {
+    const only = onlyColumn(config.x);
+    switch (config.bin_stat ?? HISTOGRAM_DEFAULTS.bin_stat) {
+      case "sum":
+        return only === null ? "Sum" : `Sum of ${only}`;
+      case "mean":
+        return only === null ? "Mean" : `Mean ${only}`;
+      case "min":
+        return only === null ? "Minimum" : `Minimum ${only}`;
+      case "max":
+        return only === null ? "Maximum" : `Maximum ${only}`;
+      default: {
+        const height = heightName(config);
+        return height === "Height" ? "Count" : height;
+      }
+    }
+  }
+  function histogramAxisNames(config) {
+    return {
+      x: axisName(config.xlab, onlyColumn(config.x)),
+      y: axisName(config.ylab, histogramValueLabel(config))
+    };
+  }
+  function isTimeColumn(data, config) {
+    const xs = asArray(config.x);
+    const times = xs.filter((name) => isTime(data, name));
+    if (times.length === 0) return false;
+    if (times.length < xs.length) {
+      throw new Error(
+        "The columns of `x` must all be times or all be numbers, not both. Draw them in two charts."
+      );
+    }
+    if (config.density ?? HISTOGRAM_DEFAULTS.density) {
+      throw new Error("`density` must be false for a time column, not true. Leave it out.");
+    }
+    const { normalization = "count", bin_stat: stat = "count" } = config;
+    if (normalization === "density" || normalization === "count_density") {
+      throw new Error(
+        `\`normalization\` must be "count", "probability", or "percent" for a time column, not "${normalization}".`
+      );
+    }
+    if (stat !== "count") {
+      throw new Error(`\`bin_stat\` must be "count" for a time column, not "${stat}".`);
+    }
+    return true;
+  }
+  function timeTooltip(names, shown) {
+    return (params) => {
+      const p = params;
+      const lines = shown.map((d) => {
+        const value = p.value[d];
+        return `${names[d]}: ${escapeHtml(d < 2 ? timeLabel(value) : formatNumber(value))}`;
+      });
+      return [`${p.marker ?? ""}${escapeHtml(p.seriesName ?? "")}`, ...lines].join("<br/>");
+    };
+  }
+  function normalize(counts, widths, n, normalization) {
+    if (n === 0) return counts.map(() => 0);
+    const scale = {
+      count: (c) => c,
+      probability: (c) => c / n,
+      percent: (c) => 100 * c / n,
+      density: (c, w) => c / (n * w),
+      count_density: (c, w) => c / w
+    };
+    return counts.map((c, i) => scale[normalization](c, widths[i]));
+  }
+  function buildHistogramOption(data, config, appearance = {}) {
+    const edges = data.edges;
+    if (edges.length < 2 || edges.some((e, i) => i > 0 && !(e > edges[i - 1]))) {
+      throw new Error("Histogram `edges` must be at least two strictly increasing values.");
+    }
+    const samples2 = data.samples;
+    if (samples2.length === 0) {
+      throw new Error("A histogram needs `x` set to one or more columns to draw.");
+    }
+    const nBins = edges.length - 1;
+    for (const s of samples2) {
+      if (s.counts.length !== nBins || s.values && s.values.length !== nBins) {
+        throw new Error(
+          `Each sample needs one count per bin (${nBins}); '${s.name ?? "x"}' has ${s.counts.length}.`
+        );
+      }
+    }
+    const time = isTimeColumn(data, config);
+    const normalization = config.normalization ?? HISTOGRAM_DEFAULTS.normalization;
+    const binStat = config.bin_stat ?? HISTOGRAM_DEFAULTS.bin_stat;
+    const barMode = config.bar_mode ?? HISTOGRAM_DEFAULTS.bar_mode;
+    const ridge = (config.mode ?? HISTOGRAM_DEFAULTS.mode) === "ridge";
+    const density = config.density ?? HISTOGRAM_DEFAULTS.density;
+    if (binStat !== "count" && (normalization !== "count" || density)) {
+      throw new Error(
+        'A `bin_stat` other than count takes `normalization = "count"` and no `density`.'
+      );
+    }
+    if (barMode !== "overlay" && (ridge || density)) {
+      throw new Error('A `bar_mode` other than overlay takes `mode = "overlap"` and no `density`.');
+    }
+    const widths = edges.slice(1).map((e, i) => e - edges[i]);
+    const first = widths[0];
+    const equalWidth = widths.every((w) => Math.abs(w / first - 1) < 1e-7);
+    if (binStat === "count" && !time && !equalWidth && normalization !== "density" && normalization !== "count_density") {
+      throw new Error('Use `normalization = "density"` or `"count_density"` for unequal-width bins.');
+    }
+    const names = samples2.map((s, i) => s.name ?? `Series ${i + 1}`);
+    const nonempty = samples2.filter((s) => s.n > 0).length;
+    const fillAlpha = config.fill_alpha ?? (barMode === "overlay" && !ridge && nonempty > 1 ? 0.5 : 0.75);
+    const borderAlpha = config.border_alpha ?? HISTOGRAM_DEFAULTS.border_alpha;
+    const height = heightName(config);
+    const dimensions2 = ["Lower", "Upper", height, "Count"];
+    const shown = normalization === "count" && binStat === "count" ? [0, 1, 3] : [0, 1, 2, 3];
+    const heights = samples2.map(
+      (s) => binStat === "count" ? normalize(s.counts, widths, s.n, normalization) : [...s.values ?? []]
+    );
+    const series = [];
+    const barIndices = [];
+    samples2.forEach((s, i) => {
+      const name = names[i];
+      barIndices.push(series.length);
+      series.push({
+        type: "custom",
+        name,
+        renderItem: HISTOGRAM,
+        clip: true,
+        z: 2,
+        dimensions: dimensions2,
+        encode: {
+          x: [0, 1],
+          y: 2,
+          tooltip: shown
+        },
+        data: s.counts.map((c, b) => [edges[b], edges[b + 1], heights[i]?.[b] ?? 0, c])
+      });
+      if (density) {
+        const multiplier = normalization === "count" ? s.n * first : normalization === "probability" ? first : normalization === "percent" ? 100 * first : normalization === "density" ? 1 : s.n;
+        const curve = s.density ?? { x: [], y: [] };
+        series.push({
+          type: "line",
+          name,
+          // Transparent point targets give the curve an item tooltip, which an
+          // unmarked line does not; the SVG export draws them invisibly.
+          showSymbol: true,
+          symbol: "circle",
+          symbolSize: 8,
+          itemStyle: { opacity: 0 },
+          lineStyle: { opacity: 1 },
+          emphasis: { itemStyle: { opacity: 1 } },
+          z: 3,
+          data: curve.x.map((x, j) => [x, curve.y[j] * multiplier])
+        });
+      }
+    });
+    const payload = {
+      fillAlpha,
+      borderAlpha,
+      mode: barMode,
+      seriesIndices: barIndices,
+      heights
+    };
+    for (const i of barIndices) series[i].itemPayload = payload;
+    const curveHeights = series.filter((s) => s.type === "line").flatMap((s) => s.data.map((d) => d[1]));
+    const totals = barMode === "stack" ? edges.slice(1).flatMap((_, b) => [
+      heights.reduce((sum, h) => sum + Math.max(h[b] ?? 0, 0), 0),
+      heights.reduce((sum, h) => sum + Math.min(h[b] ?? 0, 0), 0)
+    ]) : heights.flat();
+    const [low, high] = extent([...totals, ...curveHeights], 0, 0);
+    const palette = asArray(config.palette);
+    const colors = palette.length > 0 ? palette : appearance.palette;
+    const { x: xlab, y: ylab } = histogramAxisNames(config);
+    const common = {
+      ...titleAndCaption(config.title ? { text: config.title } : null, config),
+      tooltip: {
+        trigger: "item",
+        ...time ? { formatter: timeTooltip(dimensions2, shown) } : { valueFormatter: tooltipValue }
+      },
+      ...time ? { useUTC: true } : {},
+      // A custom bar hovered during an update transition leaves the y axis at
+      // an intermediate scale (ECharts 6.1.0), so updates apply at once.
+      animationDurationUpdate: 0,
+      ...colors && colors.length > 0 ? { color: [...colors] } : {},
+      ...appearance.animation === void 0 ? {} : { animation: appearance.animation }
+    };
+    const timeAxis = {
+      type: "time",
+      axisTick: { customValues: [...edges] },
+      axisLabel: {
+        customValues: [...edges],
+        showMinLabel: true,
+        hideOverlap: true,
+        formatter: { day: "{MMM} {d}" }
+      }
+    };
+    if (ridge && samples2.length > 1) {
+      const curveX = series.filter((s) => s.type === "line").flatMap((s) => s.data.map((d) => d[0]));
+      return ridgeOption({
+        common,
+        series,
+        names,
+        x: memberLimits(config.xlim, "xlim") ?? extent(curveX, edges[0], edges[edges.length - 1]),
+        y: [low, high],
+        ylim: memberLimits(config.ylim, "ylim"),
+        xlab,
+        ...time ? { xAxis: timeAxis } : {},
+        zoom: config.zoom ?? HISTOGRAM_DEFAULTS.zoom,
+        gridlines: config
+      });
+    }
+    const xAxis = {
+      ...time ? timeAxis : { type: "value", scale: true },
+      ...xlab ? { name: xlab } : {},
+      ...limitRange(config.xlim, "xlim")
+    };
+    const yAxis = {
+      type: "value",
+      min: low < 0 ? low * 1.05 : 0,
+      ...barMode === "stack" && high > 0 ? { max: high * 1.05 } : {},
+      ...ylab ? { name: ylab } : {},
+      ...limitRange(config.ylim, "ylim")
+    };
+    const grid = cartesianGrid(config, Boolean(xlab || ylab));
+    const dataZoom = config.zoom ?? HISTOGRAM_DEFAULTS.zoom ? axisZoom("x", grid, { filterMode: "none" }) : void 0;
+    return {
+      ...common,
+      ...samples2.length > 1 ? { legend: { data: names, itemStyle: { opacity: 1 } } } : {},
+      xAxis: withGridlines(xAxis, config.show_x_grid),
+      yAxis: withGridlines(yAxis, config.show_y_grid),
+      grid,
+      ...dataZoom ? { dataZoom } : {},
+      series
+    };
+  }
+
+  // src/charts/histogram/edges.ts
+  var MAX_CLASSES = 1e6;
+  function classCount(summary2, breaks) {
+    const { n } = summary2;
+    const range3 = summary2.max - summary2.min;
+    switch (breaks) {
+      case "Sturges":
+        return Math.ceil(Math.log2(n) + 1);
+      case "Scott": {
+        const h = 3.5 * (summary2.sd ?? 0) * n ** (-1 / 3);
+        return h > 0 ? Math.max(1, Math.ceil(range3 / h)) : 1;
+      }
+      case "FD":
+      case "Freedman-Diaconis": {
+        const iqr = (summary2.q3 ?? 0) - (summary2.q1 ?? 0);
+        const h = 2 * iqr * n ** (-1 / 3);
+        return h > 0 ? Math.max(1, Math.ceil(range3 / h)) : 1;
+      }
+    }
+  }
+  function pretty(lo, hi, n = 5, minN = Math.floor(n / 3)) {
+    const { first, last, at } = prettySteps(lo, hi, n, minN);
+    const values = Array.from({ length: last - first + 1 }, (_, i) => at(first + i));
+    values[0] = Math.min(lo, values[0]);
+    values[last - first] = Math.max(hi, values[last - first]);
+    return values;
+  }
+  function prettySteps(lo, hi, n, minN) {
+    const h = 1.5;
+    const h5 = 0.5 + 1.5 * h;
+    const shrink = 0.75;
+    const roundingEps = 1e-10;
+    const dx = hi - lo;
+    let cell;
+    let small;
+    if (dx === 0 && hi === 0) {
+      cell = 1;
+      small = true;
+    } else {
+      cell = Math.max(Math.abs(lo), Math.abs(hi));
+      const u = (1 + (h5 >= 1.5 * h + 0.5 ? 1 / (1 + h) : 1.5 / (1 + h5))) * Math.max(1, n);
+      small = dx < cell * u * Number.EPSILON * 3;
+    }
+    if (small) {
+      if (cell > 10) cell = 9 + cell / 10;
+      cell *= shrink;
+      if (minN > 1) cell /= minN;
+    } else {
+      cell = dx;
+      if (n > 1) cell /= n;
+    }
+    const tiny = 2 ** -20 * Number.MIN_VALUE;
+    if (cell < (tiny === 0 ? Number.MIN_VALUE : tiny)) cell = Number.MIN_VALUE;
+    else if (cell > Number.MAX_VALUE / 1.25) cell = 0.1 * Number.MAX_VALUE;
+    const exponent = Math.floor(Math.log10(cell));
+    const base = 10 ** exponent;
+    let digit = 1;
+    let unit = base;
+    if (2 * base - cell < h * (cell - unit)) {
+      digit = 2;
+      unit = 2 * base;
+      if (5 * base - cell < h5 * (cell - unit)) {
+        digit = 5;
+        unit = 5 * base;
+        if (10 * base - cell < h * (cell - unit)) {
+          digit = 10;
+          unit = 10 * base;
+        }
+      }
+    }
+    let ns = Math.floor(lo / unit + roundingEps);
+    let nu = Math.ceil(hi / unit - roundingEps);
+    while (ns * unit > lo + roundingEps * unit) ns--;
+    while (nu * unit < hi - roundingEps * unit) nu++;
+    const k = Math.trunc(0.5 + nu - ns);
+    if (k < minN) {
+      const d = minN - k;
+      if (ns >= 0) {
+        nu += Math.trunc(d / 2);
+        ns -= Math.trunc(d / 2) + d % 2;
+      } else {
+        ns -= Math.trunc(d / 2);
+        nu += Math.trunc(d / 2) + d % 2;
+      }
+    }
+    return { first: ns, last: nu, at: (at) => decimalEdge(BigInt(at), digit, exponent) };
+  }
+  var FEWEST_BINS = 5;
+  var MOST_BINS = 20;
+  var LEAST_EXPONENT = -324;
+  function decimalEdge(k, digit, exponent) {
+    return Number(`${k * BigInt(digit)}e${exponent}`);
+  }
+  function edgesOfWidth(lo, hi, most, digit, exponent) {
+    const width = decimalEdge(1n, digit, exponent);
+    if (width === 0 || (hi / 2 - lo / 2) / width > most) return null;
+    let first = BigInt(Math.floor(lo / width));
+    while (decimalEdge(first, digit, exponent) > lo) first -= 1n;
+    while (decimalEdge(first + 1n, digit, exponent) <= lo) first += 1n;
+    const edges = [decimalEdge(first, digit, exponent)];
+    for (let k = first + 1n; edges.at(-1) <= hi; k += 1n) {
+      const edge = decimalEdge(k, digit, exponent);
+      if (edges.length > most || edge === edges.at(-1)) return null;
+      edges.push(edge);
+    }
+    return edges;
+  }
+  function decimalEdges({ n, min, max }, { bins, isWhole: isWhole2 = false } = {}) {
+    const most = bins ?? Math.min(MOST_BINS, Math.max(FEWEST_BINS, Math.floor(Math.sqrt(4 * n))));
+    const least = isWhole2 ? 0 : LEAST_EXPONENT;
+    if (min === max && !isWhole2) {
+      const exponent = Math.max(Number(min.toExponential().split("e")[1]), LEAST_EXPONENT + 1);
+      const edges = edgesOfWidth(min, max, most, 1, exponent);
+      if (edges) return edges;
+    }
+    const start = Math.floor(Math.log10(max / most - min / most)) - 1;
+    for (let exponent = Math.max(start, least); ; exponent += 1) {
+      for (const digit of [1, 2, 5]) {
+        const edges = edgesOfWidth(min, max, most, digit, exponent);
+        if (edges) return edges;
+      }
+    }
+  }
+  function histogramEdges(summary2, options = {}) {
+    if (!(summary2.n > 0) || !Number.isFinite(summary2.min) || !Number.isFinite(summary2.max)) {
+      throw new Error("A histogram needs at least one finite value to bin.");
+    }
+    const { breaks, bins } = options;
+    const isGiven = bins !== null && bins !== void 0;
+    if (isGiven && !(Number.isInteger(bins) && bins >= 2 && bins <= MAX_CLASSES)) {
+      throw new Error(`\`bins\` must be a whole number from 2 to ${MAX_CLASSES}, not ${bins}.`);
+    }
+    if (isGiven || !breaks) return decimalEdges(summary2, { bins: bins ?? null });
+    const count2 = Math.min(classCount(summary2, breaks), MAX_CLASSES);
+    const { min, max } = summary2;
+    const { first, last, at } = prettySteps(min, max, count2, 1);
+    const from = at(first + 1) <= min ? first + 1 : first;
+    const to = at(last) <= max ? last + 1 : last;
+    const edges = Array.from({ length: to - from + 1 }, (_, i) => at(from + i));
+    edges[0] = Math.min(min, edges[0]);
+    return edges;
+  }
+
+  // src/shared/fit.ts
+  var FIT_MEMBERS = Object.freeze([
+    "fit",
+    "fit_params",
+    "fit_per_group",
+    "se",
+    "se_times",
+    "rsq",
+    "n_fit",
+    "fit_alpha",
+    "fit_name"
+  ]);
+  var POOLED_FIT_COLOR = "#808080";
+  function fitLabel(base, config, rsq) {
+    let name = base;
+    if (config.fit_name) name = [base, config.fit_name].filter(Boolean).join(" - ");
+    if ((config.rsq ?? SCATTER_DEFAULTS.rsq) && rsq !== void 0) {
+      const value = ddSci(rsq, 3);
+      name = `${name ?? "Fit"} (R\xB2 = ${value})`;
+    }
+    return name;
+  }
+  function fitRenames(config) {
+    return Boolean(config.fit) && Boolean(config.fit_name || (config.rsq ?? SCATTER_DEFAULTS.rsq));
+  }
+  function checkCurve(curve, at) {
+    const n = curve.x.length;
+    const where = `fits[${at}]`;
+    if (curve.fitted.length !== n) {
+      throw new Error(`${where}: \`x\` and \`fitted\` must have the same length.`);
+    }
+    const lower = curve.lower ?? null;
+    const upper = curve.upper ?? null;
+    if (lower === null !== (upper === null)) {
+      throw new Error(`${where}: give both interval bounds, \`lower\` and \`upper\`, or neither.`);
+    }
+    if (lower && upper && (lower.length !== n || upper.length !== n)) {
+      throw new Error(`${where}: \`lower\` and \`upper\` must have the length of \`x\`.`);
+    }
+  }
+  function valuesWithFits(values, curves, config) {
+    const points = finiteRange(values);
+    if (!config.fit || !curves?.length || !points) return values;
+    const fitted = curves.flatMap((c) => finiteRange(c.fitted) ?? []);
+    const bounds = config.se ?? SCATTER_DEFAULTS.se ? curves.flatMap((c) => finiteRange([...c.lower ?? [], ...c.upper ?? []]) ?? []) : [];
+    const widest = 2 * (points[1] - points[0]);
+    for (const added of [[...fitted, ...bounds], fitted]) {
+      const range3 = finiteRange([...points, ...added]);
+      if (range3 && range3[1] - range3[0] <= widest) return range3;
+    }
+    return points;
+  }
+  function fitSeries(curves, targets, config, lineType = "solid") {
+    const pooled = !(config.fit_per_group ?? SCATTER_DEFAULTS.fit_per_group);
+    const names = /* @__PURE__ */ new Map();
+    const series = [];
+    const multiY = new Set(targets.map((t) => t.y)).size > 1;
+    curves.forEach((curve, at) => {
+      checkCurve(curve, at);
+      if (curve.x.length === 0) return;
+      const group = curve.group ?? null;
+      const target = targets.find(
+        (t) => (!multiY || t.y === curve.y) && (pooled || t.group === null || group !== null && categoryText(group) === t.group)
+      );
+      if (!target) {
+        throw new Error(
+          `fits[${at}] (y = ${String(curve.y ?? null)}, group = ${String(group)}) matches no series of the chart.`
+        );
+      }
+      const owned = !pooled || targets.every((t) => t.group === null);
+      const name = owned ? fitLabel(target.name, config, curve.rsq) : pooledLabel(multiY ? target.y : null, config, curve.rsq);
+      if (owned && fitRenames(config)) names.set(target, name);
+      const color = owned ? target.color : POOLED_FIT_COLOR;
+      const named = name === null ? {} : { name };
+      if ((config.se ?? SCATTER_DEFAULTS.se) && curve.lower && curve.upper) {
+        const upper = curve.x.map((x, i) => [x, curve.upper?.[i] ?? null]);
+        const lower = curve.x.map((x, i) => [x, curve.lower?.[i] ?? null]).reverse();
+        series.push({
+          type: "line",
+          symbol: "circle",
+          ...named,
+          data: [...upper, ...lower],
+          showSymbol: false,
+          lineStyle: { opacity: 0 },
+          areaStyle: { color, opacity: config.fit_alpha ?? SCATTER_DEFAULTS.fit_alpha },
+          // The legend key of a series sharing the fit's name takes this color.
+          itemStyle: { color },
+          silent: true,
+          z: 0,
+          legendHoverLink: false
+        });
+      }
+      series.push({
+        type: "line",
+        symbol: "circle",
+        ...named,
+        data: curve.x.map((x, i) => [x, curve.fitted[i] ?? null]),
+        showSymbol: false,
+        lineStyle: { color, ...lineType === "dashed" ? { type: "dashed" } : {} },
+        itemStyle: { color },
+        silent: true
+      });
+    });
+    return { series, names };
+  }
+  function pooledLabel(y, config, rsq) {
+    const label = fitLabel(y, config, rsq);
+    if (label !== y && label !== null) return label;
+    return y === null ? "Fit" : `Fit (${y})`;
+  }
+
+  // src/charts/line/config.ts
+  var LINE_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(LINE_DEFAULTS);
+  function lineAxisNames(config) {
+    return { x: axisName(config.xlab, config.x), y: axisName(config.ylab, valueLabel(config)) };
+  }
+  function buildLineOption(data, config, appearance = {}) {
+    const yColumns = asArray(config.y);
+    if (!config.x || yColumns.length === 0) {
+      throw new Error("A line chart needs both `x` and `y` set to draw.");
+    }
+    const xType = xAxisType(data, config.x);
+    const stack = config.stack ?? LINE_DEFAULTS.stack;
+    const area = config.area ?? LINE_DEFAULTS.area;
+    const showPoints = config.points ?? LINE_DEFAULTS.points;
+    const equalAxes = config.equal_axes ?? LINE_DEFAULTS.equal_axes;
+    if (config.group && config.blocks) {
+      throw new Error(
+        "`blocks` shades runs along `x`, and with `group` each x repeats once per group: bind one of the two."
+      );
+    }
+    if (equalAxes && xType !== "value") {
+      throw new Error(
+        `\`equal_axes\` compares the two axes' scales, which needs a numeric x. This chart's x is ${xType === "time" ? "a date or time" : "categorical"}.`
+      );
+    }
+    if (config.xlim && xType === "category") {
+      throw new Error("`xlim` only applies when `x` is numeric or a date.");
+    }
+    if (stack && equalAxes) {
+      throw new Error(
+        "A stacked y axis shows sums, so `equal_axes` cannot apply: unset one of the two."
+      );
+    }
+    if (config.fit && (config.aggregate ?? LINE_DEFAULTS.aggregate) !== "none") {
+      throw new Error(
+        "A fit models observations, and with `aggregate` each point is a summary of several: set `aggregate` to none, or unset `fit`."
+      );
+    }
+    if (config.fit && xType !== "value") {
+      throw new Error(
+        "A fit needs a numeric x; this chart's x is " + (xType === "time" ? "a date or time." : "categorical.")
+      );
+    }
+    if (config.fit && area) {
+      throw new Error("A fit is drawn over lines, and `area` fills them: unset one of the two.");
+    }
+    if (stack && !area) {
+      throw new Error(
+        "`stack` draws each line on the sum of those below it, which only filled bands show: set `area` too."
+      );
+    }
+    const rawX = column(data.columns, config.x, "x");
+    const xNum = xType === "category" ? null : rawX.map(xType === "time" ? timeMs : numberOrNull);
+    const xText = xType === "category" ? textColumn(data, config.x, "x") : null;
+    const categories = xText ? distinct(xText, levelsOf(data, config.x)) : null;
+    const xKey = (row) => (xNum ? xNum[row] : xText?.[row]) ?? null;
+    const series = lineSeries(data, config, yColumns, xKey);
+    for (const s of series) requireOneRowPerX(s, xKey, xType);
+    if (stack) {
+      if (xNum) alignRows(series, xNum);
+      stackOnKnownSums(series, xKey);
+    }
+    const pad = config.pad ?? LINE_DEFAULTS.pad;
+    const yValues = valuesWithFits(
+      series.flatMap((s) => s.y),
+      data.fits,
+      config
+    );
+    const limits = equalAxisLimits(
+      xNum,
+      yValues,
+      config.xlim ?? null,
+      config.ylim ?? null,
+      pad,
+      config.square ?? LINE_DEFAULTS.square,
+      equalAxes
+    );
+    const xLim = xNum ? limits.xlim ?? calcLimits(xNum, pad) : null;
+    const yDerive = area ? calcLimitsFromZero : calcLimits;
+    const yLim = limits.ylim ?? yDerive(stack ? stackedValues(series, xKey) : yValues, pad);
+    const memberPalette = asArray(config.palette);
+    const palette = memberPalette.length > 0 || !config.fit ? memberPalette : appearance.palette ?? RTEMIS_PALETTE;
+    const targets = series.map((s, i) => ({
+      y: s.column,
+      group: s.group,
+      name: series.length === 1 ? null : s.name,
+      color: palette.length > 0 ? palette[i % palette.length] : ""
+    }));
+    const fits = config.fit ? fitSeries(data.fits ?? [], targets, config, "dashed") : null;
+    const dashes = asArray(config.line_style);
+    const at = categories ? new Map(categories.map((c, i) => [c, i])) : null;
+    const inOrder = xText !== null && categories !== null && !config.group && xText.length === categories.length && xText.every((x, i) => x === categories[i]);
+    const builtSeries = series.map((s, i) => {
+      const points = s.rows.map((row, j) => {
+        const y = s.y[j] ?? null;
+        if (inOrder) return y;
+        if (at && xText) return [at.get(xText[row]) ?? null, y];
+        return [xNum?.[row] ?? null, y];
+      });
+      const isolated = new Set(showPoints || s.joined ? [] : isolatedPoints(s.y));
+      const marked = isolated.size > 0;
+      const values = marked ? points.map((value, j) => isolated.has(j) ? value : { value, symbol: "none" }) : points;
+      const color = palette.length > 0 ? palette[i % palette.length] : void 0;
+      const dash = dashes.length > 0 ? dashes[i % dashes.length] : void 0;
+      const name = fits?.names.get(targets[i]) ?? (series.length === 1 ? null : s.name);
+      return {
+        type: "line",
+        symbol: "circle",
+        ...name === null ? {} : { name },
+        data: values,
+        ...config.smooth ?? LINE_DEFAULTS.smooth ? { smooth: true } : {},
+        ...showPoints || marked ? {} : { showSymbol: false },
+        ...stack ? { stack: "total" } : {},
+        ...s.joined ? { connectNulls: true } : {},
+        ...area ? { areaStyle: {} } : {},
+        ...color === void 0 ? {} : { itemStyle: { color } },
+        ...dash === void 0 ? {} : { lineStyle: { type: dash } }
+      };
+    });
+    if (config.blocks) {
+      const markArea = blockMarkArea(data, config, config.blocks, xNum, xText);
+      if (markArea && builtSeries[0]) builtSeries[0].markArea = markArea;
+    }
+    const names = lineAxisNames(config);
+    const xAxis = {
+      type: xType,
+      ...names.x ? { name: names.x } : {},
+      ...categories ? { data: categories } : {},
+      ...xType === "value" ? { scale: true } : {},
+      ...xLim ? { min: xLim[0], max: xLim[1] } : {},
+      ...xType === "category" ? categoryLabels(config) : { splitLine: NO_CORNER_LINES },
+      ...xType === "time" ? { axisLabel: { ...TIME_AXIS_LABEL } } : {},
+      ...yLim ? { axisLine: zeroAxisLine(yLim) } : {}
+    };
+    const yAxis = {
+      type: "value",
+      ...names.y ? { name: names.y } : {},
+      scale: true,
+      ...yLim ? { min: yLim[0], max: yLim[1] } : {},
+      splitLine: NO_CORNER_LINES,
+      ...xLim ? { axisLine: zeroAxisLine(xLim) } : {}
+    };
+    const grid = cartesianGrid(config, Boolean(names.x || names.y));
+    const dataZoom = config.zoom ?? LINE_DEFAULTS.zoom ? axisZoom("x", grid) : void 0;
+    const legendNames = [
+      ...new Set(
+        [...builtSeries, ...fits?.series ?? []].map((s) => s.name).filter((n) => typeof n === "string")
+      )
+    ];
+    return {
+      ...titleAndCaption(config.title ? { text: config.title } : null, config),
+      tooltip: { trigger: "axis", valueFormatter: tooltipValue },
+      ...legendNames.length > 0 ? { legend: { data: legendNames } } : {},
+      xAxis: withGridlines(xAxis, config.show_x_grid),
+      yAxis: withGridlines(yAxis, config.show_y_grid),
+      grid,
+      ...dataZoom ? { dataZoom } : {},
+      ...xType === "time" ? { useUTC: true } : {},
+      series: [...builtSeries, ...fits?.series ?? []],
+      ...appearance.animation === void 0 ? {} : { animation: appearance.animation }
+    };
+  }
+  var NO_CORNER_LINES = Object.freeze({ showMinLine: false, showMaxLine: false });
+  function zeroAxisLine(otherLimits) {
+    return { show: otherLimits[0] <= 0 && otherLimits[1] >= 0, onZero: true };
+  }
+  function xAxisType(data, name) {
+    if (isTime(data, name)) return "time";
+    const values = column(data.columns, name, "x");
+    if (!Array.isArray(data.columns[name])) return "value";
+    const present3 = values.filter((v) => v !== null && v !== void 0);
+    return present3.length > 0 && present3.every((v) => typeof v === "number") ? "value" : "category";
+  }
+  function lineSeries(data, config, yColumns, xKey) {
+    const ys = new Map(yColumns.map((y) => [y, column(data.columns, y, "y").map(numberOrNull)]));
+    const allRows = (ys.get(yColumns[0]) ?? []).map((_, i) => i).filter((row) => xKey(row) !== null);
+    const select = (y, rows) => {
+      const values = ys.get(y) ?? [];
+      return rows.map((row) => values[row] ?? null);
+    };
+    if (!config.group) {
+      return yColumns.map((y) => ({
+        name: y,
+        column: y,
+        group: null,
+        rows: allRows,
+        y: select(y, allRows)
+      }));
+    }
+    const labels = textColumn(data, config.group, "group");
+    const groups = distinct(labels, levelsOf(data, config.group));
+    const rowsOf = rowsByValue(labels, allRows);
+    const multiY = yColumns.length > 1;
+    return groups.flatMap((g) => {
+      const rows = rowsOf.get(g) ?? [];
+      return yColumns.map((y) => ({
+        name: groups.length > 1 ? multiY ? `${y} / ${g}` : g : y,
+        column: y,
+        group: g,
+        rows,
+        y: select(y, rows)
+      }));
+    });
+  }
+  function requireOneRowPerX(line, xKey, type) {
+    const seen = /* @__PURE__ */ new Set();
+    for (const row of line.rows) {
+      const key = xKey(row);
+      if (seen.has(key)) {
+        const shown = type === "category" ? `'${String(key)}'` : type === "time" && typeof key === "number" ? new Date(key).toISOString().slice(0, 19).replace("T", " ") : String(key);
+        throw new Error(
+          `Several rows hold x = ${shown} in line '${line.name}'. Combine them before building, as the \`aggregate\` member says (sum, mean, or median).`
+        );
+      }
+      seen.add(key);
+    }
+  }
+  function alignRows(series, x) {
+    const [first] = series;
+    const sameX = (s) => s.rows.length === first?.rows.length && s.rows.every((row, j) => x[row] === x[first.rows[j]]);
+    if (series.every(sameX)) return;
+    const rowOf = /* @__PURE__ */ new Map();
+    for (const s of series) {
+      for (const row of s.rows) {
+        const at = x[row];
+        if (!rowOf.has(at)) rowOf.set(at, row);
+      }
+    }
+    const all = [...rowOf.keys()].sort((a, b) => a - b);
+    series.forEach((s, i) => {
+      const own = new Map(s.rows.map((row, j) => [x[row], { row, y: s.y[j] ?? null }]));
+      series[i] = {
+        ...s,
+        rows: all.map((at) => own.get(at)?.row ?? rowOf.get(at)),
+        y: all.map((at) => own.get(at)?.y ?? null),
+        joined: own.size > 1 && own.size < all.length && s.y.every((v) => v !== null)
+      };
+    });
+  }
+  function stackOnKnownSums(series, xKey) {
+    const known = [];
+    series.forEach((s, i) => {
+      const below = known.slice(0, i);
+      const y = s.y.map(
+        (value, j) => value !== null && below.every((keys) => keys.has(xKey(s.rows[j]))) ? value : null
+      );
+      const kept = y.every((v, j) => v !== null || s.y[j] === null);
+      series[i] = { ...s, y, joined: kept && s.joined === true };
+      known.push(new Set(s.rows.filter((_, j) => y[j] !== null).map((row) => xKey(row))));
+    });
+  }
+  function stackedValues(series, xKey) {
+    const tops = { positive: /* @__PURE__ */ new Map(), negative: /* @__PURE__ */ new Map() };
+    const out = [];
+    for (const s of series) {
+      s.rows.forEach((row, j) => {
+        const y = s.y[j];
+        if (y === null || y === void 0) return;
+        const key = xKey(row);
+        const side = y >= 0 ? "positive" : "negative";
+        const value = (tops[side].get(key) ?? 0) + y;
+        tops[side].set(key, value);
+        out.push(value);
+      });
+    }
+    return out;
+  }
+  function isolatedPoints(y) {
+    const present3 = (j) => y[j] !== null && y[j] !== void 0;
+    return y.flatMap((_, j) => present3(j) && !present3(j - 1) && !present3(j + 1) ? [j] : []);
+  }
+  function blockMarkArea(data, config, blocks, xNum, xText) {
+    const colors = asArray(config.block_color);
+    if (colors.length === 0) {
+      throw new Error("`block_color` must be set when `blocks` is.");
+    }
+    const raw = column(data.columns, blocks, "blocks");
+    const missing = (v) => v === null || v === void 0 || Number.isNaN(v);
+    const keys = raw.map((v) => missing(v) ? null : String(v));
+    const present3 = new Set(keys.filter((k) => k !== null));
+    const declared = levelsOf(data, blocks);
+    const levels = declared ? declared.filter((level) => present3.has(level)) : sortedLevels(raw.filter((v) => !missing(v)));
+    if (colors.length !== levels.length) {
+      throw new Error(
+        `\`block_color\` must have length ${levels.length} (one per level of \`blocks\`); it has ${colors.length}.`
+      );
+    }
+    const colorOf = new Map(levels.map((level, i) => [level, colors[i] ?? null]));
+    const drawn = (key) => {
+      if (key === null) return false;
+      const color = colorOf.get(key);
+      return typeof color === "string" && color !== "transparent";
+    };
+    const position = (row) => (xNum ? xNum[row] : xText?.[row]) ?? null;
+    const runs = [];
+    keys.forEach((key, row) => {
+      const last = runs[runs.length - 1];
+      if (last && last.key === key) last.end = row;
+      else runs.push({ key, start: row, end: row });
+    });
+    const pairs = runs.flatMap((run, i) => {
+      if (!drawn(run.key)) return [];
+      const next = runs[i + 1];
+      const end = xNum && next && drawn(next.key) ? next.start : run.end;
+      return [
+        [
+          {
+            xAxis: position(run.start),
+            name: run.key,
+            itemStyle: {
+              color: colorOf.get(run.key),
+              opacity: config.block_opacity ?? LINE_DEFAULTS.block_opacity
+            }
+          },
+          { xAxis: position(end) }
+        ]
+      ];
+    });
+    return pairs.length > 0 ? { data: pairs, silent: true } : null;
+  }
+  function sortedLevels(values) {
+    const unique = [...new Set(values)];
+    if (unique.every((v) => typeof v === "number")) {
+      return unique.sort((a, b) => a - b).map(String);
+    }
+    return unique.map(String).sort((a, b) => a.localeCompare(b));
+  }
+  function lineAspect(option, config) {
+    const square = config.square ?? LINE_DEFAULTS.square;
+    const equal = config.equal_axes ?? LINE_DEFAULTS.equal_axes;
+    if (!square && !equal) return null;
+    const request = square ? "square" : "equal_axes";
+    const span = (axis, which) => {
+      const a = axis ?? {};
+      if (typeof a.min !== "number" || typeof a.max !== "number") {
+        throw new Error(
+          `\`${request}\` needs a numeric ${which} axis with known limits, and this chart's is ${a.type === "category" ? "categorical" : "unbounded"}. Plot numeric values, or set \`${which}lim\`.`
+        );
+      }
+      return [a.min, a.max];
+    };
+    const x = span(option.xAxis, "x");
+    const y = span(option.yAxis, "y");
+    const grid = option.grid ?? {};
+    const px = (side) => {
+      const value = grid[side];
+      if (typeof value !== "number" || !Number.isFinite(value)) {
+        throw new Error(
+          `\`square\` and \`equal_axes\` need all four margins as pixel numbers, and \`${side}\` is ${value === void 0 ? "unset" : `'${String(value)}'`}. Set the four \`margin_*\` members.`
+        );
+      }
+      return value;
+    };
+    return {
+      ratio: equal ? (y[1] - y[0]) / (x[1] - x[0]) : 1,
+      leftPx: px("left"),
+      rightPx: px("right"),
+      topPx: px("top"),
+      botPx: px("bottom")
+    };
+  }
+
+  // src/layout/measure.ts
+  var round = (v) => Math.round(v * 10) / 10;
+  var rounded = (r) => ({
+    x: round(r.x),
+    y: round(r.y),
+    width: round(r.width),
+    height: round(r.height)
+  });
+  function blank(color) {
+    if (color === null || color === void 0 || color === "none" || color === "transparent") {
+      return true;
+    }
+    return typeof color === "string" && /^rgba\(.*,\s*0(\.0*)?\s*\)$/.test(color);
+  }
+  function paints(el) {
+    const style = el.style ?? {};
+    if (typeof style.text === "string") return style.text.length > 0;
+    if (!blank(style.fill)) return true;
+    const width = typeof style.lineWidth === "number" ? style.lineWidth : 1;
+    return !blank(style.stroke) && width > 0;
+  }
+  function extent2(root, keep = () => true) {
+    let x0 = Number.POSITIVE_INFINITY;
+    let y0 = Number.POSITIVE_INFINITY;
+    let x1 = Number.NEGATIVE_INFINITY;
+    let y1 = Number.NEGATIVE_INFINITY;
+    const add = (el) => {
+      if (el.isGroup || el.invisible || el.ignore || !paints(el) || !keep(el)) return;
+      const r = el.getBoundingRect().clone();
+      r.applyTransform(el.getComputedTransform());
+      if (!(r.width > 0 || r.height > 0)) return;
+      x0 = Math.min(x0, r.x);
+      y0 = Math.min(y0, r.y);
+      x1 = Math.max(x1, r.x + r.width);
+      y1 = Math.max(y1, r.y + r.height);
+    };
+    if (root.isGroup) root.traverse(add);
+    else add(root);
+    return Number.isFinite(x0) ? rounded({ x: x0, y: y0, width: x1 - x0, height: y1 - y0 }) : null;
+  }
+  function paintedExtent(group, of = "all") {
+    return extent2(group, (el) => of === "all" || typeof el.style?.text === "string");
+  }
+  function paintedExtents(group, of = "all") {
+    const boxes = [];
+    group.traverse((el) => {
+      if (of === "text" && typeof el.style?.text !== "string") return;
+      const box = el.isGroup ? null : extent2(el);
+      if (box) boxes.push(box);
+    });
+    return boxes;
+  }
+  function componentExtent(chart, type, keep) {
+    const model = chart.getModel().getComponent(type);
+    if (!model || model.get("show") === false) return null;
+    const view = chart.getViewOfComponentModel(model);
+    return view ? extent2(view.group, keep) : null;
+  }
+  var isGradient = (el) => {
+    const fill2 = el.style?.fill;
+    return Boolean(fill2 && typeof fill2 === "object" && fill2.colorStops);
+  };
+  function measureLayout(chart) {
+    const model = chart.getModel();
+    const plots = [];
+    for (let i = 0; ; i++) {
+      const grid = model.getComponent("grid", i);
+      if (!grid) break;
+      const rect = grid.coordinateSystem?.getRect?.();
+      if (rect && rect.width > 0) plots.push(rounded(rect));
+    }
+    const fromGrid = plots.length > 0;
+    if (!fromGrid && chart.getViewOfSeriesModel) {
+      for (const series of model.getSeries?.() ?? []) {
+        const view = chart.getViewOfSeriesModel(series);
+        const rect = view ? extent2(view.group) : null;
+        if (rect) plots.push(rect);
+      }
+    }
+    const scale = model.getComponent("visualMap");
+    const scaleView = scale && scale.get("show") !== false ? chart.getViewOfComponentModel(scale) : void 0;
+    return {
+      pane: { width: chart.getWidth(), height: chart.getHeight() },
+      plots,
+      plotsFrom: fromGrid ? "grid" : plots.length > 0 ? "series" : "none",
+      legend: componentExtent(chart, "legend"),
+      colorScale: scaleView ? extent2(scaleView.group) : null,
+      colorScaleBar: scaleView ? extent2(scaleView.group, isGradient) : null,
+      title: componentExtent(chart, "title")
+    };
+  }
+
+  // src/layout/place.ts
+  function placeOf([x, y], element, surface) {
+    return {
+      x: x * Math.max(0, surface.width - element.width),
+      y: (1 - y) * Math.max(0, surface.height - element.height)
+    };
+  }
+  function anchorOf(place, text, surface) {
+    const { x, y } = placeOf(place, text, surface);
+    if (place[0] < 0.25) return { x, y, anchor: "start" };
+    if (place[0] <= 0.75) return { x: x + text.width / 2, y, anchor: "middle" };
+    return { x: x + text.width, y, anchor: "end" };
+  }
+  function drawAt(chart, place, draw, measure) {
+    draw(0, 0);
+    const box = measure();
+    if (!box) return;
+    const at = placeOf(place, box, { width: chart.getWidth(), height: chart.getHeight() });
+    draw(at.x - box.x, at.y - box.y);
+  }
+  function unionOf(boxes) {
+    const drawn = boxes.filter((box) => box !== null);
+    if (drawn.length === 0) return null;
+    const x = Math.min(...drawn.map((box) => box.x));
+    const y = Math.min(...drawn.map((box) => box.y));
+    return {
+      x,
+      y,
+      width: Math.max(...drawn.map((box) => box.x + box.width)) - x,
+      height: Math.max(...drawn.map((box) => box.y + box.height)) - y
+    };
+  }
+  function componentBox(chart, model) {
+    const view = model && chart.getViewOfComponentModel(model);
+    return view ? paintedExtent(view.group) : null;
+  }
+  function graphicBox(chart, id) {
+    const graphic = chart.getModel().getComponent("graphic");
+    const element = graphic && chart.getViewOfComponentModel(graphic)?._elMap?.get(id);
+    return element ? paintedExtent(element) : null;
+  }
+  function legendPlace(chart) {
+    return chart.getModel?.().getTheme?.().get(["legend", "rtemisPlace"]) ?? null;
+  }
+  function titlePlace(chart) {
+    return chart.getModel?.().getTheme?.().get(["title", "rtemisPlace"]) ?? null;
+  }
+
+  // src/layout/keys.ts
+  var SIZE_KEY_ID = "rtemis-size-key";
+  var KEY_GAP = 16;
+  var GAP = KEY_GAP;
+  var LABEL_GAP = 6;
+  var KEY_TITLE_GAP = 8;
+  var DEFAULT_KEY_TEXT = Object.freeze({
+    fontFamily: "sans-serif",
+    titleSize: 12,
+    labelSize: 12,
+    color: "#888888",
+    titleGap: KEY_TITLE_GAP
+  });
+  var CIRCLE_COLOR = "#808080";
+  var COLOR_SCALE_LENGTH = 140;
+  var KEY_COLUMN_WIDTH = 100;
+  function reserveKeyColumn(grid) {
+    const authored = typeof grid.right === "number" ? grid.right : DEFAULT_MARGIN;
+    grid.right = Math.max(authored, KEY_COLUMN_WIDTH);
+    grid.staticKeys = { right: grid.right, authored };
+  }
+  function staticColumn(option) {
+    const grid = [option.grid ?? {}].flat()[0] ?? {};
+    const keys = grid.staticKeys;
+    return keys && grid.right === keys.right ? keys : null;
+  }
+  function withoutKeyColumn(option) {
+    const column2 = staticColumn(option);
+    if (!column2) return option;
+    const [first, ...rest] = [option.grid].flat();
+    return { ...option, grid: [{ ...first, right: column2.authored }, ...rest] };
+  }
+  function sizeKeyValues(min, max) {
+    if (!(max > 0)) return [];
+    const lo = Math.max(0, min);
+    const span = max - lo;
+    if (span <= 0) return [max];
+    const raw = span / 3;
+    const magnitude = 10 ** Math.floor(Math.log10(raw));
+    const step = [1, 2, 5, 10].map((m) => m * magnitude).reduce((best, s) => Math.abs(Math.log(s / raw)) < Math.abs(Math.log(best / raw)) ? s : best);
+    const values = [];
+    for (let v = Math.ceil(lo / step) * step; v <= max + step * 1e-9; v += step) {
+      if (v > 0) values.push(Number(v.toPrecision(12)));
+    }
+    const chosen = values.length >= 2 ? values.slice(-3) : [lo > 0 ? lo : max / 2, max];
+    return [...new Set(chosen)].sort((a, b) => b - a);
+  }
+  function textWidth(text, size) {
+    return text.length * size * 0.6;
+  }
+  function titleHeight(text) {
+    return Math.ceil(text.titleSize * 1.2) + text.titleGap;
+  }
+  function sizeKeyElement(spec, orient, at, text = DEFAULT_KEY_TEXT, labelWidths2, columns) {
+    const largest = Math.max(...spec.items.map((i) => i.diameter), 1);
+    const lead = titleHeight(text);
+    const children = [
+      {
+        id: `${SIZE_KEY_ID}-title`,
+        type: "text",
+        x: 0,
+        y: 0,
+        style: {
+          text: spec.title,
+          fontSize: text.titleSize,
+          fontFamily: text.fontFamily,
+          fontWeight: "bold",
+          fill: text.color,
+          verticalAlign: "top"
+        }
+      }
+    ];
+    let x = 0;
+    let y = lead;
+    for (const [i, item] of spec.items.entries()) {
+      const label = String(formatNumber(item.value));
+      const vertical = orient === "vertical";
+      const cx = vertical && columns ? columns.center : largest / 2;
+      const cy = vertical ? y + largest / 2 : lead + largest / 2;
+      const left = vertical ? 0 : x;
+      const labelX = vertical && columns ? columns.label : left + largest + LABEL_GAP;
+      children.push(
+        {
+          id: `${SIZE_KEY_ID}-circle-${i}`,
+          type: "circle",
+          shape: { cx: left + cx, cy, r: item.diameter / 2 },
+          style: { fill: CIRCLE_COLOR, opacity: 0.6 }
+        },
+        {
+          id: `${SIZE_KEY_ID}-label-${i}`,
+          type: "text",
+          x: labelX,
+          y: cy,
+          style: {
+            text: label,
+            fontSize: text.labelSize,
+            fontFamily: text.fontFamily,
+            fill: text.color,
+            verticalAlign: "middle"
+          }
+        }
+      );
+      if (orient === "vertical") y += largest + LABEL_GAP;
+      else x += largest + LABEL_GAP + (labelWidths2?.[i] ?? textWidth(label, text.labelSize)) + GAP;
+    }
+    return {
+      id: SIZE_KEY_ID,
+      type: "group",
+      silent: true,
+      z: 100,
+      info: { sizeKey: spec },
+      children,
+      ...at
+    };
+  }
+  var COLOR_KEY_TITLE_ID = "rtemis-color-key-title";
+  function sizeKeyOf(option) {
+    const graphics = [option.graphic ?? []].flat().flatMap((g) => g.elements ?? [g]);
+    const info = graphics.find((g) => g.id === SIZE_KEY_ID)?.info;
+    return info?.sizeKey;
+  }
+  function hasKeys(option) {
+    return [option.visualMap ?? []].flat().length > 0 || sizeKeyOf(option) !== void 0;
+  }
+  var reserved = /* @__PURE__ */ new WeakMap();
+  function keyPlacement(legendPosition, legendPlacement, hasLegend, free) {
+    if (free) {
+      if (hasLegend) return { side: "right", inside: false };
+      const isStacked = legendOrientation(null, free.orientation, true) === "vertical";
+      return { side: isStacked ? "right" : "top", inside: true, place: free.place };
+    }
+    const position = legendPosition ?? "right";
+    const side = position.endsWith("right") ? "right" : position.endsWith("left") ? "left" : position === "bottom" ? "bottom" : "top";
+    if (!hasLegend) return { side, inside: legendPlacement === "inside" };
+    return { side: position === "right" ? "left" : "right", inside: false };
+  }
+  function keyText(chart, titleGap) {
+    const global = chart.getModel().getModel?.("textStyle");
+    const scale = chart.getModel().getComponent("visualMap")?.getModel?.("textStyle");
+    const pick = (key) => scale?.get(key) ?? global?.get(key);
+    const number = (v, fallback) => typeof v === "number" && v > 0 ? v : fallback;
+    const titleSize = number(global?.get("fontSize"), DEFAULT_KEY_TEXT.titleSize);
+    return {
+      fontFamily: String(pick("fontFamily") ?? DEFAULT_KEY_TEXT.fontFamily),
+      titleSize,
+      labelSize: number(pick("fontSize"), titleSize),
+      color: String(pick("color") ?? DEFAULT_KEY_TEXT.color),
+      titleGap
+    };
+  }
+  function transparent(fill2) {
+    if (fill2 === void 0 || fill2 === null || fill2 === "none" || fill2 === "transparent") return true;
+    return typeof fill2 === "string" && /^rgba\(.*,\s*0(\.0*)?\s*\)$/.test(fill2);
+  }
+  function measurer(echarts, text) {
+    const regular = (size) => `${size}px ${text.fontFamily}`;
+    return (t, size, bold = false) => {
+      const width = echarts.format.getTextRect(
+        t,
+        bold ? `bold ${regular(size)}` : regular(size)
+      ).width;
+      return bold && width === echarts.format.getTextRect(t, regular(size)).width ? width * 1.1 : width;
+    };
+  }
+  function sizeKeyBox(echarts, spec, orient, text) {
+    const measure = measurer(echarts, text);
+    const title = measure(spec.title, text.titleSize, true);
+    const largest = Math.max(...spec.items.map((i) => i.diameter), 1);
+    const labels = spec.items.map((i) => measure(String(formatNumber(i.value)), text.labelSize));
+    const lead = titleHeight(text);
+    if (orient === "vertical") {
+      const w = Math.max(title, largest + LABEL_GAP + Math.max(0, ...labels));
+      return { w, h: lead + spec.items.length * (largest + LABEL_GAP) - LABEL_GAP, labels };
+    }
+    const row = labels.reduce((sum, l) => sum + largest + LABEL_GAP + l + GAP, 0) - GAP;
+    return { w: Math.max(title, row), h: lead + largest, labels };
+  }
+  function fitKeys(echarts, chart, context) {
+    const option = withoutKeyColumn(context.option);
+    const placement = context.placement ?? { side: "right", inside: false };
+    const vertical = placement.side === "left" || placement.side === "right";
+    const orient = vertical ? "vertical" : "horizontal";
+    const built = sizeKeyOf(option);
+    const share = context.symbolShare ?? 1;
+    const sizeSpec = built && {
+      ...built,
+      items: built.items.map((i) => ({ ...i, diameter: i.diameter * share }))
+    };
+    const scaleOption = [option.visualMap ?? []].flat()[0];
+    const scaleModel = chart.getModel().getComponent("visualMap");
+    const hasScale = Boolean(scaleOption && scaleModel && scaleModel.get("show") !== false);
+    if (!sizeSpec && !hasScale) return null;
+    const scaleTitle = String([scaleOption?.text ?? []].flat()[0] ?? "");
+    const text = keyText(chart, context.titleGap ?? KEY_TITLE_GAP);
+    const width = chart.getWidth();
+    const height = chart.getHeight();
+    const floor = height - (context.foot ?? 0) - GAP;
+    let scaleBox = null;
+    let bar = null;
+    let labelsLeft = null;
+    let symbolTop = null;
+    if (hasScale) {
+      chart.setOption({
+        visualMap: {
+          orient,
+          // ECharts' `align` names the bar's side: left of the labels when
+          // stacked, above them in a row.
+          align: vertical ? "left" : "top",
+          itemHeight: COLOR_SCALE_LENGTH,
+          text: ["", ""],
+          left: 0,
+          top: 0,
+          right: null,
+          bottom: null
+        }
+      });
+      const model = chart.getModel().getComponent("visualMap");
+      const view = model && chart.getViewOfComponentModel(model);
+      if (view) {
+        scaleBox = view.group.getBoundingRect().clone();
+        scaleBox.applyTransform(view.group.getComputedTransform());
+        const absolute = (el) => {
+          const r = el.getBoundingRect().clone();
+          r.applyTransform(el.getComputedTransform());
+          return r;
+        };
+        view.group.traverse((el) => {
+          if (el.isGroup) return;
+          const fill2 = el.style?.fill;
+          if (fill2 && typeof fill2 === "object" && fill2.colorStops) {
+            const r = absolute(el);
+            if (!bar || r.width * r.height > bar.width * bar.height) bar = r;
+            symbolTop = symbolTop === null ? r.y : Math.min(symbolTop, r.y);
+          } else if (el.type === "text" && el.style?.text) {
+            const r = absolute(el);
+            labelsLeft = labelsLeft === null ? r.x : Math.min(labelsLeft, r.x);
+          } else if (!el.invisible && !transparent(el.style?.fill)) {
+            const r = absolute(el);
+            if (r.width > 0 && r.height > 0) {
+              symbolTop = symbolTop === null ? r.y : Math.min(symbolTop, r.y);
+            }
+          }
+        });
+      }
+    }
+    const symbolOffset = scaleBox && symbolTop !== null ? symbolTop - scaleBox.y : 0;
+    const scaleLead = scaleTitle ? titleHeight(text) - symbolOffset : 0;
+    const scaleTitleWidth = scaleTitle ? measurer(echarts, text)(scaleTitle, text.titleSize, true) : 0;
+    const parts = [];
+    if (scaleBox) {
+      parts.push({
+        kind: "scale",
+        w: Math.max(scaleBox.width, scaleTitleWidth),
+        h: scaleBox.height + scaleLead,
+        dx: scaleBox.x,
+        dy: scaleBox.y
+      });
+    }
+    const sized = sizeSpec ? sizeKeyBox(echarts, sizeSpec, orient, text) : null;
+    if (sized) parts.push({ kind: "size", w: sized.w, h: sized.h, dx: 0, dy: 0 });
+    let columns = null;
+    let barLead = 0;
+    if (vertical && scaleBox) {
+      const box2 = scaleBox;
+      const b = bar ?? box2;
+      const largest = sizeSpec ? Math.max(...sizeSpec.items.map((i) => i.diameter), 1) : 0;
+      const symbol = Math.max(b.width, largest);
+      const barOffset = b.x - box2.x;
+      const scaleLeft = Math.max(0, symbol / 2 - b.width / 2 - barOffset);
+      const center = scaleLeft + barOffset + b.width / 2;
+      const scaleLabel = labelsLeft === null ? center + b.width / 2 + LABEL_GAP : scaleLeft + (labelsLeft - box2.x);
+      const label = Math.max(scaleLabel, center + largest / 2 + LABEL_GAP);
+      columns = { center, label, scaleLeft };
+      barLead = center - b.width / 2;
+      for (const part of parts) {
+        if (part.kind === "scale") part.w = Math.max(scaleLeft + box2.width, scaleTitleWidth);
+        else if (sized && sizeSpec) {
+          const titleWidth = measurer(echarts, text)(sizeSpec.title, text.titleSize, true);
+          part.w = Math.max(titleWidth, center + largest / 2, label + Math.max(0, ...sized.labels));
+        }
+      }
+    }
+    if (parts.length === 0) return null;
+    const along = (key) => parts.reduce((sum, p) => sum + p[key], 0) + GAP * (parts.length - 1);
+    const stacked = vertical || along("w") > width - GAP;
+    const blockW = stacked ? Math.max(...parts.map((p) => p.w)) : along("w");
+    const blockH = stacked ? along("h") : Math.max(...parts.map((p) => p.h));
+    const authored = [option.grid ?? {}].flat()[0] ?? {};
+    const px = (v, extent3, fallback) => typeof v === "number" ? v : typeof v === "string" && v.endsWith("%") ? Number.parseFloat(v) * extent3 / 100 : fallback;
+    const side = placement.side;
+    const extra = placement.inside ? 0 : (vertical ? blockW : blockH) + GAP;
+    const margin = (s) => px(authored[s], s === "left" || s === "right" ? width : height, DEFAULT_MARGIN);
+    const before = reserved.get(chart);
+    const refit = context.afterReserve;
+    const grid = refit ? { ...authored } : {};
+    if (staticColumn(chart.getOption())) grid.right = margin("right");
+    if (before && before !== side) grid[before] = margin(before);
+    if (!placement.inside) {
+      Object.assign(grid, { [side]: margin(side) + extra, width: null, height: null });
+    }
+    if (Object.keys(grid).length > 0 && !hasGrids(chart, [grid])) chart.setOption({ grid });
+    if (placement.inside) reserved.delete(chart);
+    else reserved.set(chart, side);
+    refit?.();
+    const box = (type) => {
+      const model = chart.getModel().getComponent(type);
+      const view = model && chart.getViewOfComponentModel(model);
+      if (!view) return null;
+      const r = view.group.getBoundingRect().clone();
+      r.applyTransform(view.group.getComputedTransform());
+      return r.width > 0 && r.height > 0 ? r : null;
+    };
+    let reservedExtra = extra;
+    if (!placement.inside && (side === "left" || side === "bottom")) {
+      const axis = box(side === "left" ? "yAxis" : "xAxis");
+      const deficit = !axis ? 0 : side === "left" ? GAP + blockW + GAP / 2 - axis.x : axis.y + axis.height + GAP / 2 + blockH - floor;
+      if (deficit > 0) {
+        reservedExtra += deficit;
+        chart.setOption({ grid: { ...refit ? grid : {}, [side]: margin(side) + reservedExtra } });
+        refit?.();
+      }
+    }
+    const gridModel = chart.getModel().getComponent("grid");
+    const area = gridModel?.coordinateSystem?.getRect() ?? {
+      x: GAP,
+      y: GAP,
+      width: width - 2 * GAP,
+      height: height - 2 * GAP
+    };
+    let x;
+    let y;
+    if (vertical) {
+      x = placement.inside ? side === "right" ? area.x + area.width - blockW - GAP : area.x + GAP : side === "right" ? area.x + area.width + GAP - barLead : GAP;
+      y = placement.inside ? area.y + GAP : area.y + Math.max(0, (area.height - blockH) / 2);
+    } else {
+      x = placement.inside ? area.x + area.width - blockW - GAP : area.x + (area.width - blockW) / 2;
+      y = placement.inside ? side === "bottom" ? area.y + area.height - blockH - GAP : area.y + GAP : side === "bottom" ? floor - blockH : Math.max(GAP, area.y - GAP - blockH);
+    }
+    if (!placement.inside) {
+      if (side === "bottom") {
+        const axis = box("xAxis");
+        if (axis) y = Math.max(y, axis.y + axis.height + GAP / 2);
+      } else if (side === "left") {
+        const axis = box("yAxis");
+        if (axis) x = Math.min(x, axis.x - GAP / 2 - blockW);
+      } else if (side === "top") {
+        const model = chart.getModel().getComponent("title");
+        const view = model && chart.getViewOfComponentModel(model);
+        const title = view && !titlePlace(chart) ? paintedExtent(view.group) : null;
+        if (title && title.y < height / 2) y = Math.max(y, title.y + title.height + HEADER_GAP);
+      }
+    }
+    x = Math.max(0, Math.min(x, width - blockW - GAP / 2));
+    y = Math.max(0, y);
+    const drawBlock = (blockX, blockY) => {
+      let offset = 0;
+      const elements = [];
+      for (const part of parts) {
+        const left = stacked ? blockX : blockX + offset;
+        const top = stacked ? blockY + offset : blockY;
+        if (part.kind === "scale") {
+          chart.setOption({
+            visualMap: {
+              left: left + (columns?.scaleLeft ?? 0) - part.dx,
+              top: top + scaleLead - part.dy
+            }
+          });
+          elements.push({
+            id: COLOR_KEY_TITLE_ID,
+            type: "text",
+            left,
+            top,
+            silent: true,
+            z: 100,
+            invisible: !scaleTitle,
+            style: {
+              text: scaleTitle,
+              fontSize: text.titleSize,
+              fontFamily: text.fontFamily,
+              fontWeight: "bold",
+              fill: text.color
+            }
+          });
+        } else if (sizeSpec && sized) {
+          elements.push(
+            sizeKeyElement(sizeSpec, orient, { left, top }, text, sized.labels, columns ?? void 0)
+          );
+        }
+        offset += (stacked ? part.h : part.w) + GAP;
+      }
+      if (elements.length > 0) chart.setOption({ graphic: { elements } });
+    };
+    if (placement.place) {
+      drawAt(
+        chart,
+        placement.place,
+        drawBlock,
+        () => unionOf([
+          hasScale ? componentBox(chart, chart.getModel().getComponent("visualMap")) : null,
+          hasScale ? graphicBox(chart, COLOR_KEY_TITLE_ID) : null,
+          sizeSpec ? graphicBox(chart, SIZE_KEY_ID) : null
+        ])
+      );
+    } else drawBlock(x, y);
+    return { side, extra: reservedExtra };
+  }
+  function keyState(chart) {
+    const option = chart.getOption();
+    const first = (v) => [v ?? []].flat()[0] ?? {};
+    const pick = (o, keys2) => keys2.map((k) => o[k] ?? null);
+    const scale = first(option.visualMap);
+    const grid = first(option.grid);
+    const graphics = [option.graphic ?? []].flat().flatMap((g) => g.elements ?? []);
+    const keys = graphics.filter((g) => g?.id === SIZE_KEY_ID || g?.id === COLOR_KEY_TITLE_ID).map((g) => [g.id, ...pick(g, ["left", "top", "right", "invisible"])]);
+    const state = [
+      chart.getWidth(),
+      chart.getHeight(),
+      pick(scale, ["left", "top", "orient", "align", "text"]),
+      pick(grid, ["left", "right", "top", "bottom"]),
+      pick(first(option.legend), ["left", "right", "top", "bottom"]),
+      keys
+    ];
+    return JSON.stringify(
+      state,
+      (_, value) => typeof value === "number" ? Math.round(value * 1e3) / 1e3 : value
+    );
+  }
+  function fitLegend(chart, context) {
+    const authored = [context.option.legend ?? []].flat()[0] ?? null;
+    const model = chart.getModel().getComponent("legend");
+    if (!authored || !model || model.get("show") === false) return;
+    const gridModel = chart.getModel().getComponent("grid");
+    const area = gridModel?.coordinateSystem?.getRect();
+    const view = chart.getViewOfComponentModel(model);
+    if (!area || !view) return;
+    const drawn = paintedExtent(view.group);
+    const isBeside2 = drawn !== null && drawn.y < area.y + area.height && drawn.y + drawn.height > area.y;
+    if (authored.orient === "vertical" && isBeside2) return;
+    const width = chart.getWidth();
+    const { width: entries } = view.group.getBoundingRect();
+    const legendWidth = model.get("type") === "scroll" ? Math.min(entries, area.width) : entries;
+    const anchor = authored.right !== void 0 && authored.right !== null && authored.left === void 0 ? "right" : authored.left === "center" || authored.left === void 0 ? "center" : "left";
+    const padding = model.get("padding");
+    const [end, start] = Array.isArray(padding) ? [padding[1] ?? padding[0], padding[3] ?? padding[1] ?? padding[0]] : [padding ?? 0, padding ?? 0];
+    const position = anchor === "right" ? { right: Math.max(-end, width - (area.x + area.width) - end), left: null } : anchor === "left" ? { left: area.x - start, right: null } : { left: Math.max(0, area.x + (area.width - legendWidth) / 2), right: null };
+    chart.setOption({ legend: position });
+  }
+  function placeColorScale(chart, context = {}) {
+    const model = chart.getModel();
+    const scale = model.getComponent("visualMap");
+    if (!scale || scale.get("show") === false || scale.get("orient") !== "vertical") return false;
+    let right = Number.NEGATIVE_INFINITY;
+    let top = Number.POSITIVE_INFINITY;
+    let bottom = Number.NEGATIVE_INFINITY;
+    for (let i = 0; ; i++) {
+      const grid = model.getComponent("grid", i);
+      if (!grid) break;
+      const rect = grid.coordinateSystem?.getRect();
+      if (!rect || !(rect.width > 0)) continue;
+      right = Math.max(right, rect.x + rect.width);
+      top = Math.min(top, rect.y);
+      bottom = Math.max(bottom, rect.y + rect.height);
+    }
+    if (!Number.isFinite(right)) return false;
+    const authored = [context.option?.visualMap ?? []].flat()[0];
+    const title = String([authored?.text ?? []].flat()[0] ?? "");
+    const text = keyText(chart, context.titleGap ?? KEY_TITLE_GAP);
+    const lead = title ? titleHeight(text) : 0;
+    chart.setOption({
+      visualMap: {
+        left: 0,
+        top: 0,
+        right: null,
+        bottom: null,
+        ...title ? { text: ["", ""] } : {}
+      }
+    });
+    const placed = model.getComponent("visualMap") ?? scale;
+    const view = chart.getViewOfComponentModel(placed);
+    if (!view) return false;
+    const box = view.group.getBoundingRect().clone();
+    box.applyTransform(view.group.getComputedTransform());
+    let barX = null;
+    view.group.traverse((el) => {
+      if (el.isGroup) return;
+      const fill2 = el.style?.fill;
+      if (fill2 && typeof fill2 === "object" && fill2.colorStops) {
+        const r = el.getBoundingRect().clone();
+        r.applyTransform(el.getComputedTransform());
+        barX = barX === null ? r.x : Math.min(barX, r.x);
+      }
+    });
+    const offset = barX ?? box.x;
+    const left = right + KEY_GAP - offset;
+    const blockTop = (top + bottom) / 2 - (box.height + lead) / 2;
+    chart.setOption({
+      visualMap: { left, top: blockTop + lead - box.y },
+      ...title ? {
+        graphic: {
+          elements: [
+            {
+              id: COLOR_KEY_TITLE_ID,
+              type: "text",
+              left: right + KEY_GAP,
+              top: blockTop,
+              silent: true,
+              z: 100,
+              style: {
+                text: title,
+                fontSize: text.titleSize,
+                fontFamily: text.fontFamily,
+                fontWeight: "bold",
+                fill: text.color
+              }
+            }
+          ]
+        }
+      } : {}
+    });
+    return true;
+  }
+
+  // src/layout/symbols.ts
+  var MAX_SYMBOL_SIZE = 30;
+  var LEAST_LARGEST_SYMBOL = 10;
+  var LARGEST_SYMBOL_SHARE = 1 / 12;
+  function largestSymbolAt(width) {
+    const share = Math.round(width * LARGEST_SYMBOL_SHARE);
+    return Math.max(LEAST_LARGEST_SYMBOL, Math.min(MAX_SYMBOL_SIZE, share));
+  }
+  function symbolSizer(scale, largest) {
+    const diameter = (value) => {
+      const v = Number(value[scale.dimension]);
+      return largest * Math.sqrt(v / scale.maximum);
+    };
+    return Object.assign(diameter, { largest });
+  }
+  function fitSymbolsAndKeys(echarts, chart, context) {
+    const reserve = fitKeys(echarts, chart, context);
+    const scale = sizeKeyOf(context.option)?.symbols;
+    const plot = chart.getModel().getComponent("grid")?.coordinateSystem?.getRect();
+    if (!scale || !plot) return reserve;
+    const largest = largestSymbolAt(plot.width);
+    const series = [];
+    let changed = false;
+    chart.getModel().eachRawSeries((model) => {
+      const drawn = model.get("symbolSize")?.largest;
+      const isStale = model.subType === "scatter" && drawn !== largest;
+      series[model.componentIndex] = isStale ? { symbolSize: symbolSizer(scale, largest) } : {};
+      changed || (changed = isStale);
+    });
+    if (changed) chart.setOption({ series });
+    return largest === MAX_SYMBOL_SIZE ? reserve : fitKeys(echarts, chart, { ...context, symbolShare: largest / MAX_SYMBOL_SIZE });
+  }
+
+  // src/charts/scatter/renderers.ts
+  var RUG = "rtemis.rug.v1";
+  var RUG_LENGTH = 6;
+  var scatterRenderers = {
+    // A mark inside the plotting box at the bottom edge for x and at the left
+    // edge for y, so the marks stay on the axes through zoom and resize.
+    [RUG]: (params, api) => {
+      const point = api.coord([api.value(0), api.value(1)]);
+      const box = params.coordSys;
+      const style = { stroke: api.visual("color"), opacity: 0.5, lineWidth: 1 };
+      const px = point[0];
+      const py = point[1];
+      const bottom = box.y + box.height;
+      return {
+        type: "group",
+        children: [
+          { type: "line", shape: { x1: px, x2: px, y1: bottom, y2: bottom - RUG_LENGTH }, style },
+          { type: "line", shape: { x1: box.x, x2: box.x + RUG_LENGTH, y1: py, y2: py }, style }
+        ]
+      };
+    }
+  };
+
+  // src/charts/scatter/config.ts
+  var SCATTER_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(SCATTER_DEFAULTS);
+  function scatterAxisNames(config) {
+    return { x: axisName(config.xlab, config.x), y: axisName(config.ylab, onlyColumn(config.y)) };
+  }
+  var DEFAULT_POINT_SIZE = SCATTER_DEFAULTS.point_size;
+  function autoAlpha(n) {
+    return Math.min(0.9, Math.max(0.15, 0.9 - 0.15 * Math.log10(Math.max(n, 1))));
+  }
+  function buildScatterOption(data, config, appearance = {}) {
+    const yColumns = asArray(config.y);
+    if (!config.x || yColumns.length === 0) {
+      throw new Error("A scatter chart needs both `x` and `y` set to draw.");
+    }
+    if (config.color && config.group) {
+      throw new Error("`color` and `group` both set the color of a point: bind one of the two.");
+    }
+    if (config.color && yColumns.length > 1) {
+      throw new Error(
+        "With `color`, a point's color shows its `color` value, so points of several `y` columns cannot be told apart: bind one `y` column."
+      );
+    }
+    const time = isTime(data, config.x);
+    const xValues2 = time ? column(data.columns, config.x, "x").map(timeMs) : numberColumn(data, config.x, "x");
+    if ((config.equal_axes ?? SCATTER_DEFAULTS.equal_axes) && time) {
+      throw new Error("`equal_axes` compares the two axes' scales, which needs a numeric x.");
+    }
+    const ys = new Map(yColumns.map((y) => [y, numberColumn(data, y, "y")]));
+    const size = config.size ? numberColumn(data, config.size, "size") : null;
+    if (size?.some((v) => v !== null && v < 0)) {
+      throw new Error(
+        `Column '${config.size}' (config member 'size') has negative values; a symbol's area shows a nonnegative quantity.`
+      );
+    }
+    const colorValues = config.color ? numberColumn(data, config.color, "color") : null;
+    const hover = config.hover ? column(data.columns, config.hover, "hover") : null;
+    const memberPalette = asArray(config.palette);
+    const palette = memberPalette.length > 0 ? memberPalette : appearance.palette ?? RTEMIS_PALETTE;
+    const series = pointSeries(data, config, yColumns, xValues2, ys, [size, colorValues], palette).map(
+      (s) => colorValues ? { ...s, color: SIGN_COLORS.neutral } : s
+    );
+    if (series.every((s) => s.rows.length === 0)) {
+      throw new Error("A scatter chart needs at least one row with every bound column set.");
+    }
+    const pad = config.pad ?? SCATTER_DEFAULTS.pad;
+    const drawnX = series.flatMap((s) => s.rows.map((row) => xValues2[row]));
+    const drawnY = valuesWithFits(
+      series.flatMap((s) => s.rows.map((row) => ys.get(s.y)?.[row] ?? null)),
+      data.fits,
+      config
+    );
+    const limits = equalAxisLimits(
+      drawnX,
+      drawnY,
+      config.xlim ?? null,
+      config.ylim ?? null,
+      pad,
+      config.square ?? SCATTER_DEFAULTS.square,
+      config.equal_axes ?? SCATTER_DEFAULTS.equal_axes
+    );
+    const xLim = limits.xlim ?? calcLimits(drawnX, pad);
+    const yLim = limits.ylim ?? calcLimits(drawnY, pad);
+    const fits = config.fit ? fitSeries(data.fits ?? [], series, config) : null;
+    const nameOf = (s) => fits?.names.get(s) ?? s.name;
+    const alpha = config.point_alpha ?? autoAlpha(drawnX.length);
+    const [minSize, largestSize] = extent(
+      size ? series.flatMap((s) => s.rows.map((r) => size[r] ?? 0)) : []
+    );
+    const maxSize = Math.max(0, largestSize);
+    const largestSymbol = MAX_SYMBOL_SIZE * (config.point_size ?? SCATTER_DEFAULTS.point_size) / DEFAULT_POINT_SIZE;
+    const symbolSize = (row) => {
+      const v = size?.[row] ?? 0;
+      return maxSize > 0 ? largestSymbol * Math.sqrt(v / maxSize) : 0;
+    };
+    const symbols = size && maxSize > 0 && typeof config.point_size !== "number" ? { dimension: colorValues ? 3 : 2, maximum: maxSize } : null;
+    const points = series.map((s) => {
+      const y = ys.get(s.y) ?? [];
+      const values = s.rows.map((row) => {
+        const value = [
+          xValues2[row],
+          y[row],
+          ...colorValues ? [colorValues[row]] : [],
+          ...size ? [size[row]] : []
+        ];
+        if ((!size || symbols) && !hover) return value;
+        return {
+          value,
+          ...size && !symbols ? { symbolSize: symbolSize(row) } : {},
+          ...hover ? { name: String(hover[row]) } : {}
+        };
+      });
+      const name = nameOf(s);
+      return {
+        type: "scatter",
+        ...name === null ? {} : { name },
+        data: values,
+        ...symbols ? { symbolSize: symbolSizer(symbols, MAX_SYMBOL_SIZE) } : size ? {} : { symbolSize: config.point_size ?? SCATTER_DEFAULTS.point_size },
+        itemStyle: { ...colorValues ? {} : { color: s.color }, opacity: alpha }
+      };
+    });
+    const rugs = config.rug ?? SCATTER_DEFAULTS.rug ? series.map((s) => {
+      const y = ys.get(s.y) ?? [];
+      const name = nameOf(s);
+      return {
+        type: "custom",
+        ...name === null ? {} : { name },
+        renderItem: RUG,
+        silent: true,
+        clip: true,
+        itemStyle: { color: s.color },
+        data: s.rows.map((row) => [xValues2[row], y[row]]),
+        encode: { x: 0, y: 1 }
+      };
+    }) : [];
+    const diagonal = (config.diagonal ?? SCATTER_DEFAULTS.diagonal) && xLim && yLim ? diagonalSeries(xLim, yLim, config) : [];
+    const legendNames = [
+      ...new Set(
+        [...points, ...fits?.series ?? []].map((s) => s.name).filter((n) => typeof n === "string")
+      )
+    ];
+    const names = scatterAxisNames(config);
+    const xAxis = {
+      type: time ? "time" : "value",
+      ...names.x ? { name: names.x } : {},
+      ...time ? {} : { scale: true },
+      ...xLim ? { min: xLim[0], max: xLim[1] } : {},
+      splitLine: NO_CORNER_LINES2,
+      ...time ? { axisLabel: { ...TIME_AXIS_LABEL } } : {},
+      ...yLim ? { axisLine: zeroAxisLine2(yLim) } : {}
+    };
+    const yAxis = {
+      type: "value",
+      ...names.y ? { name: names.y } : {},
+      scale: true,
+      ...yLim ? { min: yLim[0], max: yLim[1] } : {},
+      splitLine: NO_CORNER_LINES2,
+      ...xLim && !time ? { axisLine: zeroAxisLine2(xLim) } : {}
+    };
+    const grid = cartesianGrid(config, Boolean(names.x || names.y));
+    const sizeKey = size && maxSize > 0 ? {
+      title: config.size_title ?? config.size,
+      items: sizeKeyValues(minSize, maxSize).map((value) => ({
+        value,
+        diameter: largestSymbol * Math.sqrt(value / maxSize)
+      })),
+      ...symbols ? { symbols } : {}
+    } : null;
+    if ((colorValues || sizeKey) && typeof config.margin_right !== "number") {
+      reserveKeyColumn(grid);
+    }
+    const keysTop = typeof grid.top === "number" ? grid.top : 36;
+    const zoom = config.zoom ?? SCATTER_DEFAULTS.zoom ? xyZoom(
+      !((config.square ?? SCATTER_DEFAULTS.square) || (config.equal_axes ?? SCATTER_DEFAULTS.equal_axes))
+    ) : null;
+    return {
+      ...titleAndCaption(config.title ? { text: config.title } : null, config),
+      tooltip: {
+        trigger: "item",
+        formatter: pointTooltip(
+          config,
+          series.length > 1,
+          names.x ?? config.x,
+          names.y ?? onlyColumn(yColumns) ?? "y",
+          time
+        )
+      },
+      ...legendNames.length > 0 ? { legend: { data: legendNames, itemStyle: { opacity: 1 } } } : {},
+      xAxis: withGridlines(xAxis, config.show_x_grid),
+      yAxis: withGridlines(yAxis, config.show_y_grid),
+      grid,
+      ...zoom ? zoom : {},
+      ...colorValues ? { visualMap: colorScale(config, colorValues, points.length, keysTop) } : {},
+      ...sizeKey ? {
+        graphic: {
+          elements: [
+            sizeKeyElement(sizeKey, "vertical", {
+              right: 10,
+              top: keysTop + (colorValues ? COLOR_SCALE_LENGTH + 60 : 0)
+            })
+          ]
+        }
+      } : {},
+      ...time ? { useUTC: true } : {},
+      series: [...points, ...fits?.series ?? [], ...rugs, ...diagonal],
+      ...progressive([...points, ...rugs]),
+      ...appearance.animation === void 0 ? {} : { animation: appearance.animation }
+    };
+  }
+  var NO_CORNER_LINES2 = Object.freeze({ showMinLine: false, showMaxLine: false });
+  function zeroAxisLine2(otherLimits) {
+    return { show: otherLimits[0] <= 0 && otherLimits[1] >= 0, onZero: true };
+  }
+  function numberColumn(data, name, member) {
+    const values = column(data.columns, name, member);
+    const out = values.map(numberOrNull);
+    const text = values.findIndex((v) => v !== null && v !== void 0 && typeof v !== "number");
+    if (text >= 0) {
+      throw new Error(
+        `Column '${name}' (config member '${member}') must be numeric; row ${text + 1} holds '${String(values[text])}'.`
+      );
+    }
+    return out;
+  }
+  function pointSeries(data, config, yColumns, x, ys, extra, palette) {
+    const complete = (row) => x[row] !== null && extra.every((values) => values === null || values[row] !== null);
+    const rowsOf = (y, candidates) => candidates.filter((row) => complete(row) && (ys.get(y)?.[row] ?? null) !== null);
+    const all = x.map((_, row) => row);
+    const color = (i) => palette[i % palette.length];
+    if (!config.group) {
+      return yColumns.map((y, i) => ({
+        y,
+        group: null,
+        name: yColumns.length > 1 ? y : null,
+        color: color(i),
+        rows: rowsOf(y, all)
+      }));
+    }
+    const labels = textColumn(data, config.group, "group");
+    const groups = distinct(labels, levelsOf(data, config.group));
+    const byGroup = rowsByValue(labels);
+    const multiY = yColumns.length > 1;
+    return groups.flatMap((g, gi) => {
+      const rows = byGroup.get(g) ?? [];
+      return yColumns.map((y, yi) => ({
+        y,
+        group: g,
+        name: multiY ? `${y} / ${g}` : g,
+        color: color(gi * yColumns.length + yi),
+        rows: rowsOf(y, rows)
+      }));
+    });
+  }
+  function diagonalSeries(xLim, yLim, config) {
+    const lo = Math.max(xLim[0], yLim[0]);
+    const hi = Math.min(xLim[1], yLim[1]);
+    if (!(lo < hi)) return [];
+    return [
+      {
+        type: "line",
+        symbol: "circle",
+        data: [
+          [lo, lo],
+          [hi, hi]
+        ],
+        showSymbol: false,
+        silent: true,
+        legendHoverLink: false,
+        lineStyle: { color: config.diagonal_color ?? SIGN_COLORS.neutral, type: "dashed" },
+        z: 1
+      }
+    ];
+  }
+  function colorScale(config, values, pointSeriesCount, top) {
+    const finite2 = values.filter((v) => v !== null);
+    const diverging = (config.color_scale_type ?? SCATTER_DEFAULTS.color_scale_type) === "diverging";
+    let [min, max] = extent(finite2);
+    if (diverging) {
+      const m = Math.max(Math.abs(min), Math.abs(max)) || 1;
+      min = -m;
+      max = m;
+    } else if (min === max) {
+      max = min + 1;
+    }
+    const colors = colormapColors(config.colormap) ?? (diverging ? [SIGN_COLORS.negative, SIGN_COLORS.neutral, SIGN_COLORS.positive] : [SIGN_COLORS.neutral, SIGN_COLORS.positive]);
+    const isReversed = config.reverse_colormap ?? SCATTER_DEFAULTS.reverse_colormap;
+    return {
+      type: "continuous",
+      dimension: 2,
+      seriesIndex: Array.from({ length: pointSeriesCount }, (_, i) => i),
+      min,
+      max,
+      // ECharts labels the ends with `precision` decimals (default 0, which
+      // reads 0.4 to 0.65 as 0 to 1): two significant digits of the span.
+      precision: Math.max(0, 1 - Math.floor(Math.log10(max - min))),
+      calculable: true,
+      orient: "vertical",
+      itemHeight: COLOR_SCALE_LENGTH,
+      right: 10,
+      top,
+      inRange: { color: isReversed ? [...colors].reverse() : colors },
+      text: [config.color_title ?? config.color, ""]
+    };
+  }
+  function pointTooltip(config, named, xName, yName, time) {
+    return (params) => {
+      const p = params;
+      const value = Array.isArray(p.value) ? p.value : [];
+      const x = time && typeof value[0] === "number" ? new Date(value[0]).toISOString().slice(0, 19).replace("T", " ") : formatNumber(value[0]);
+      const lines = [
+        ...config.hover && p.name ? [`<b>${escapeHtml(p.name)}</b>`] : [],
+        ...named && p.seriesName ? [`${p.marker ?? ""}${escapeHtml(p.seriesName)}`] : [],
+        `${escapeHtml(xName)}: ${escapeHtml(x)}`,
+        `${escapeHtml(yName)}: ${escapeHtml(formatNumber(value[1]))}`,
+        ...config.color ? [`${escapeHtml(config.color)}: ${escapeHtml(formatNumber(value[2]))}`] : [],
+        ...config.size ? [`${escapeHtml(config.size)}: ${escapeHtml(formatNumber(value[config.color ? 3 : 2]))}`] : []
+      ];
+      return lines.join("<br/>");
+    };
+  }
+
+  // src/charts/pairs/config.ts
+  var PAIRS_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(PAIRS_DEFAULTS);
+  var ASSOCIATION_SYMBOLS = Object.freeze({
+    pearson: "r",
+    spearman: "\u03C1",
+    kendall: "\u03C4",
+    eta: "\u03B7",
+    cramer: "V"
+  });
+  var DEFAULT_PAIRS_POINT_SIZE = PAIRS_DEFAULTS.point_size;
+  var PAIRS_CELL_GAP = 10;
+  var PAIRS_NAME_ID = "rtemis-pairs-name-";
+  var PAIRS_ASSOCIATION_ID = "rtemis-pairs-association-";
+  var PAIRS_NAME_ROOM = 1.35;
+  var PAIRS_COUNTS_ID = "rtemis-pairs-counts-";
+  var COUNT_ALPHA = [0, 0.6];
+  var PAIRS_CATEGORY_WIDTH = 72;
+  var PAIRS_LARGE_POINTS = 2e4;
+  var ALL_ROWS = "All rows";
+  function associationText(association) {
+    return `${ASSOCIATION_SYMBOLS[association.statistic]} = ${associationValue(association.value)}`;
+  }
+  function associationValue(value) {
+    if (value === null || !Number.isFinite(value)) return "NA";
+    const text = value.toFixed(2);
+    return Number(text) === 0 ? "0.00" : text;
+  }
+  function buildPairsOption(data, config, appearance = {}) {
+    const variables = asArray(config.variables);
+    const k = variables.length;
+    if (k < 2) {
+      throw new Error("A pairs chart needs `variables` set to two or more columns.");
+    }
+    const mirror = (config.upper_panel ?? PAIRS_DEFAULTS.upper_panel) === "mirror";
+    const columns = variables.map((name) => column(data.columns, name, "variables"));
+    const levels = variables.map((name) => levelsOf(data, name) ?? null);
+    const values = columns.map((cells, i) => {
+      const categories = levels[i];
+      if (!categories) return cells.map((v) => numberOrNull(v));
+      const index = new Map(categories.map((level, j) => [level, j]));
+      return cells.map(
+        (v) => v === null || v === void 0 ? null : index.get(categoryText(v)) ?? null
+      );
+    });
+    const rowGroups = config.group ? column(data.columns, config.group, "group").map(
+      (v) => v === null || v === void 0 ? null : categoryText(v)
+    ) : null;
+    const groups = rowGroups ? distinct(
+      rowGroups.filter((v) => v !== null),
+      levelsOf(data, config.group)
+    ) : null;
+    const names = groups ?? [ALL_ROWS];
+    const rowsOf = names.map(
+      (name) => values[0].flatMap(
+        (_, row) => rowGroups === null || rowGroups[row] === name ? [row] : []
+      )
+    );
+    const drawn = rowsOf.reduce((sum, rows) => sum + rows.length, 0);
+    const alpha = config.point_alpha ?? autoAlpha(drawn);
+    const size = config.point_size ?? PAIRS_DEFAULTS.point_size;
+    const pad = config.pad ?? PAIRS_DEFAULTS.pad;
+    const everyRow = levels.some((l) => l !== null);
+    const limits = values.map(
+      (v, i) => levels[i] ? null : calcLimits(everyRow ? v : rowsOf.flatMap((rows) => rows.map((row) => v[row])), pad)
+    );
+    const densities = new Map(data.densities.map((d) => [d.variable, d.samples]));
+    const associations = new Map(
+      (data.associations ?? []).map((a) => [JSON.stringify(a.variables), a])
+    );
+    const margin = (side) => config[`margin_${side}`] ?? DEFAULT_MARGIN;
+    const margins = {
+      top: margin("top"),
+      right: margin("right"),
+      bottom: margin("bottom"),
+      left: margin("left"),
+      outerBoundsMode: "none"
+    };
+    const grid = [withAutoTop(margins, config.margin_top == null)];
+    const xAxis = [];
+    const yAxis = [];
+    const points = [];
+    const curves = [];
+    const texts = [];
+    const summaries = [];
+    const visualMap = [];
+    const mark = groups ? { color: appearance.neutral ?? SIGN_COLORS.neutral } : {};
+    const axisOf = (i, index, outer, position) => {
+      const categories = levels[i];
+      return withGridlines(
+        categories ? categoryAxis(index, categories, outer, position) : valueAxis(index, limits[i] ?? null, outer, position),
+        position === "bottom" ? config.show_x_grid : config.show_y_grid
+      );
+    };
+    const numeric = levels.filter((l) => l === null).length;
+    const scatterplots = numeric * (numeric - 1) / 2 * (mirror ? 2 : 1);
+    const large = scatterplots * rowsOf.reduce((sum, rows) => sum + rows.length, 0) > PAIRS_LARGE_POINTS;
+    for (let r = 0; r < k; r++) {
+      for (let c = 0; c < k; c++) {
+        const index = r * k + c;
+        const axes = { xAxisIndex: index, yAxisIndex: index };
+        const x = variables[c];
+        const y = variables[r];
+        grid.push({
+          left: `${100 * c / k}%`,
+          top: `${100 * r / k}%`,
+          width: `${90 / k}%`,
+          height: `${90 / k}%`,
+          show: true,
+          outerBoundsMode: "none"
+        });
+        if (c > r && !mirror) {
+          xAxis.push(hiddenAxis(index, 0, 1));
+          yAxis.push(hiddenAxis(index, 0, 1));
+          const association = associations.get(JSON.stringify([y, x]));
+          if (!association) {
+            throw new Error(`The data holds no association of '${y}' and '${x}'.`);
+          }
+          texts.push(textSeries(`${PAIRS_ASSOCIATION_ID}${index}`, axes, [0.5, 0.5], association));
+          continue;
+        }
+        xAxis.push(axisOf(c, index, r === k - 1, "bottom"));
+        const own = levels[c];
+        if (r === c && own) {
+          const counts = countOf(values[c], own.length);
+          const total = counts.reduce((sum, n) => sum + n, 0);
+          const peak = Math.max(0, ...counts);
+          yAxis.push(hiddenAxis(index, 0, peak > 0 ? peak * PAIRS_NAME_ROOM : 1));
+          summaries.push({
+            type: "bar",
+            name: ALL_ROWS,
+            ...axes,
+            barWidth: "70%",
+            itemStyle: { ...mark, opacity: 0.6 },
+            data: counts,
+            tooltip: { formatter: countTooltip([x], [own], total) }
+          });
+          texts.push({
+            ...textSeries(
+              `${PAIRS_NAME_ID}${index}`,
+              axes,
+              [0, peak > 0 ? peak * PAIRS_NAME_ROOM : 1],
+              null
+            ),
+            label: { show: true, position: [6, 6], formatter: escapeFormatter(x) }
+          });
+          continue;
+        }
+        if (r === c) {
+          const samples2 = densities.get(x) ?? [];
+          const peak = Math.max(0, ...samples2.flatMap((s) => s.y));
+          yAxis.push(hiddenAxis(index, 0, peak > 0 ? peak * PAIRS_NAME_ROOM : 1));
+          for (const s of samples2) {
+            curves.push({
+              type: "line",
+              name: groups ? s.name : ALL_ROWS,
+              ...axes,
+              symbol: "circle",
+              showSymbol: false,
+              silent: true,
+              lineStyle: { width: 1.5 },
+              areaStyle: { opacity: 0.25 },
+              data: s.x.map((v, i) => [v, s.y[i]])
+            });
+          }
+          const lim = limits[c];
+          texts.push({
+            ...textSeries(
+              `${PAIRS_NAME_ID}${index}`,
+              axes,
+              [lim ? lim[0] : 0, peak > 0 ? peak * PAIRS_NAME_ROOM : 1],
+              null
+            ),
+            label: { show: true, position: [6, 6], formatter: escapeFormatter(x) }
+          });
+          continue;
+        }
+        const outer = r > 0 ? c === 0 : c === k - 1;
+        yAxis.push(axisOf(r, index, outer, r > 0 ? "left" : "right"));
+        const across = levels[r];
+        if (own && across) {
+          const counts = countTable(values[c], values[r], own, across);
+          const id = `${PAIRS_COUNTS_ID}${index}`;
+          summaries.push({
+            type: "heatmap",
+            // ECharts draws every cell again at each render, and fades each new label in.
+            animation: false,
+            id,
+            name: ALL_ROWS,
+            ...axes,
+            itemStyle: { ...mark },
+            label: { show: true, formatter: countLabel },
+            data: counts,
+            tooltip: { formatter: countTooltip([x, y], [own, across], null) }
+          });
+          visualMap.push({
+            type: "continuous",
+            show: false,
+            seriesId: id,
+            dimension: 2,
+            min: 0,
+            max: Math.max(1, ...counts.map((cell) => cell[2])),
+            // `colorAlpha` shades the cell alone; `opacity` would fade its count too.
+            inRange: { colorAlpha: [...COUNT_ALPHA] }
+          });
+          continue;
+        }
+        if (own || across) {
+          const vertical = own !== null;
+          summaries.push(
+            ...boxSeries(
+              values[vertical ? c : r],
+              values[vertical ? r : c],
+              own ?? across,
+              { vertical, axes, mark, size, names: vertical ? [x, y] : [y, x] }
+            )
+          );
+          continue;
+        }
+        names.forEach((name, g) => {
+          points.push({
+            type: "scatter",
+            name,
+            ...axes,
+            datasetIndex: g,
+            encode: { x: `v${c}`, y: `v${r}`, tooltip: [`v${c}`, `v${r}`] },
+            symbolSize: size,
+            itemStyle: { opacity: alpha },
+            ...large ? { large: true, largeThreshold: 0 } : {},
+            tooltip: { formatter: pointTooltip2(c, r, x, y, groups !== null) }
+          });
+        });
+      }
+    }
+    const palette = asArray(config.palette);
+    const colors = palette.length > 0 ? palette : appearance.palette;
+    const dataset = rowsOf.map((rows) => ({
+      dimensions: variables.map((_, i) => ({ name: `v${i}`, type: "number" })),
+      source: rows.map((row) => values.map((v, i) => levels[i] ? null : v[row]))
+    }));
+    return {
+      ...config.title ? { title: { text: config.title } } : {},
+      ...colors && colors.length > 0 ? { color: [...colors] } : {},
+      tooltip: { trigger: "item" },
+      ...groups ? { legend: { data: groups, itemStyle: { opacity: 1 } } } : {},
+      dataset,
+      grid,
+      xAxis,
+      yAxis,
+      ...visualMap.length > 0 ? { visualMap } : {},
+      series: [...points, ...curves, ...summaries, ...texts],
+      ...progressive([...points, ...dataset]),
+      ...appearance.animation === void 0 ? {} : { animation: appearance.animation }
+    };
+  }
+  function countOf(values, categories) {
+    const counts = new Array(categories).fill(0);
+    for (const v of values) if (v !== null) counts[v] = counts[v] + 1;
+    return counts;
+  }
+  function countTable(x, y, own, across) {
+    const cells = across.flatMap((_, j) => own.map((__, i) => [i, j, 0]));
+    x.forEach((i, row) => {
+      const j = y[row] ?? null;
+      if (i === null || j === null) return;
+      cells[j * own.length + i][2] += 1;
+    });
+    return cells;
+  }
+  function countLabel(params) {
+    return formatCount(params.value[2]);
+  }
+  var formatCount = (n) => n.toLocaleString("en-US");
+  function boxSeries(category, value, categories, options) {
+    const samples2 = categories.map(() => []);
+    category.forEach((j, row) => {
+      const v = value[row] ?? null;
+      if (j !== null && v !== null) samples2[j]?.push(v);
+    });
+    const boxes = samples2.map((sample) => boxplotStats(sample));
+    const [group, name] = options.names;
+    const color = options.mark.color;
+    const outliers = samples2.flatMap(
+      (sample, j) => sample.filter((_, i) => boxes[j]?.outlier[i]).map((v) => options.vertical ? [j, v] : [v, j])
+    );
+    return [
+      {
+        type: "boxplot",
+        name: ALL_ROWS,
+        ...options.axes,
+        boxWidth: ["20%", "60%"],
+        itemStyle: { color: "transparent", ...color ? { borderColor: color } : {} },
+        data: boxes.map((box) => box ? [...box.stats] : []),
+        tooltip: {
+          formatter: (params) => {
+            const j = params.dataIndex;
+            const [low, q1, median, q3, high] = boxes[j]?.stats ?? [];
+            return [
+              `${escapeHtml(group)}: ${escapeHtml(categories[j])}`,
+              `<b>${escapeHtml(name)}</b>`,
+              `Upper whisker: ${formatNumber(high)}`,
+              `Q3: ${formatNumber(q3)}`,
+              `Median: ${formatNumber(median)}`,
+              `Q1: ${formatNumber(q1)}`,
+              `Lower whisker: ${formatNumber(low)}`,
+              `n = ${formatCount(samples2[j]?.length ?? 0)}`
+            ].join("<br/>");
+          }
+        }
+      },
+      ...outliers.length > 0 ? [
+        {
+          type: "scatter",
+          name: ALL_ROWS,
+          ...options.axes,
+          symbolSize: options.size,
+          itemStyle: { ...options.mark },
+          data: outliers,
+          tooltip: {
+            formatter: (params) => {
+              const at = params.value;
+              const [j, v] = options.vertical ? at : [at[1], at[0]];
+              return `${escapeHtml(group)}: ${escapeHtml(categories[j])}<br/>${escapeHtml(name)}: ${formatNumber(v)}`;
+            }
+          }
+        }
+      ] : []
+    ];
+  }
+  function countTooltip(names, categories, total) {
+    return (params) => {
+      const p = params;
+      const at = Array.isArray(p.value) ? p.value : [p.dataIndex, p.value];
+      const n = at[at.length - 1];
+      const share = total ? ` (${(100 * n / total).toFixed(1)}%)` : "";
+      return [
+        ...names.map(
+          (name, i) => `${escapeHtml(name)}: ${escapeHtml(categories[i]?.[at[i]])}`
+        ),
+        `n = ${formatCount(n)}${share}`
+      ].join("<br/>");
+    };
+  }
+  function hiddenAxis(index, min, max) {
+    return { type: "value", gridIndex: index + 1, min, max, show: false };
+  }
+  function valueAxis(index, limits, outer, position) {
+    return {
+      type: "value",
+      gridIndex: index + 1,
+      position,
+      scale: true,
+      splitNumber: 3,
+      ...limits && limits[0] < limits[1] ? { min: limits[0], max: limits[1] } : {},
+      axisLine: { show: false, onZero: false },
+      ...outer ? {} : { axisTick: { show: false } },
+      axisLabel: { show: outer, hideOverlap: true, formatter: tickText },
+      splitLine: { showMinLine: false, showMaxLine: false }
+    };
+  }
+  function categoryAxis(index, categories, outer, position) {
+    return {
+      type: "category",
+      gridIndex: index + 1,
+      position,
+      data: [...categories],
+      ...position === "bottom" ? {} : { inverse: true },
+      axisLine: { show: false, onZero: false },
+      axisTick: { show: false },
+      axisLabel: { show: outer, width: PAIRS_CATEGORY_WIDTH, overflow: "truncate" },
+      splitLine: { show: false }
+    };
+  }
+  function tickText(value) {
+    const magnitude = Math.abs(value);
+    return magnitude >= 1e5 || magnitude > 0 && magnitude < 1e-3 ? value.toExponential().replace("e+", "e") : value.toLocaleString("en-US", { maximumFractionDigits: 6 });
+  }
+  function textSeries(id, axes, at, association) {
+    return {
+      type: "scatter",
+      // ECharts fades a new label in, which leaves the cell empty at first.
+      animation: false,
+      id,
+      ...axes,
+      symbolSize: 1,
+      itemStyle: { color: "transparent", opacity: 1 },
+      emphasis: { disabled: true },
+      z: 3,
+      data: [{ value: at, ...association ? { association } : {} }],
+      ...association ? {
+        label: {
+          show: true,
+          position: "inside",
+          formatter: escapeFormatter(associationText(association))
+        },
+        tooltip: { formatter: associationTooltip(association) }
+      } : { silent: true }
+    };
+  }
+  function escapeFormatter(text) {
+    return () => text;
+  }
+  function pointTooltip2(c, r, x, y, grouped) {
+    return (params) => {
+      const p = params;
+      const row = Array.isArray(p.value) ? p.value : [];
+      return [
+        ...grouped ? [`${p.marker ?? ""}${escapeHtml(p.seriesName)}`] : [],
+        `${escapeHtml(x)}: ${escapeHtml(formatNumber(row[c]))}`,
+        `${escapeHtml(y)}: ${escapeHtml(formatNumber(row[r]))}`
+      ].join("<br/>");
+    };
+  }
+  var STATISTIC_NAMES = Object.freeze({
+    pearson: "Pearson correlation",
+    spearman: "Spearman correlation",
+    kendall: "Kendall correlation",
+    eta: "Correlation ratio",
+    cramer: "Cram\xE9r's V"
+  });
+  function associationTooltip(association) {
+    const symbol = ASSOCIATION_SYMBOLS[association.statistic];
+    const line = (name, value, n) => `${escapeHtml(name)}: ${symbol} = ${associationValue(value)}, n = ${n}`;
+    return () => [
+      `<b>${association.variables.map(escapeHtml).join(", ")}</b>`,
+      STATISTIC_NAMES[association.statistic],
+      line(ALL_ROWS, association.value, association.n),
+      ...(association.groups ?? []).map((g) => line(g.name, g.value, g.n))
+    ].join("<br/>");
+  }
+
+  // src/charts/histogram/fit.ts
+  var LABEL_SPACE = 8;
+  var UNITS = [
+    { start: "-01-01T00:00:00.000Z", sample: "0000" },
+    { start: "-01T00:00:00.000Z", sample: "MMM" },
+    { start: "T00:00:00.000Z", sample: "MMM 00" },
+    { start: ":00.000Z", sample: "00:00" },
+    { start: ".000Z", sample: "00:00:00" },
+    { start: "Z", sample: "00:00:00 000" }
+  ];
+  function labeledEdges(edges, position, width) {
+    const units = edges.map((edge) => {
+      const iso = new Date(edge).toISOString();
+      return UNITS.findIndex(({ start }) => iso.endsWith(start));
+    });
+    const placed = [];
+    UNITS.forEach(({ sample }, unit) => {
+      if (!units.includes(unit)) return;
+      const half = width(sample) / 2;
+      edges.forEach((edge, i) => {
+        if (units[i] !== unit) return;
+        const at = position(edge);
+        if (placed.every((p) => Math.abs(p.at - at) >= p.half + half + LABEL_SPACE)) {
+          placed.push({ edge, at, half });
+        }
+      });
+    });
+    return placed.map((p) => p.edge).sort((a, b) => a - b);
+  }
+  function roundInterval(span, splitNumber) {
+    const raw = span / splitNumber;
+    const power = 10 ** Math.floor(Math.log10(raw));
+    const f = raw / power;
+    return (f < 1.5 ? 1 : f < 2.5 ? 2 : f < 4 ? 3 : f < 7 ? 5 : 10) * power;
+  }
+  var MOST_INTERVALS = 1.5;
+  function edgeInterval(edges, span, splitNumber) {
+    const first = edges[0];
+    const width = Number(((edges.at(-1) - first) / (edges.length - 1)).toPrecision(12));
+    const isMultiple = (value) => Math.abs(value / width - Math.round(value / width)) < 1e-6 * Math.max(1, Math.abs(value / width));
+    const isRegular = edges.every((edge, i) => Math.abs(edge - first - i * width) < 1e-6 * width);
+    if (!isRegular || !isMultiple(first) || !(span >= width)) return null;
+    const natural = roundInterval(span, splitNumber);
+    if (natural > width / 2 && isMultiple(natural)) return Number(natural.toPrecision(12));
+    for (let power = 1; ; power *= 10) {
+      for (const step of [1, 2, 5]) {
+        const interval = Number((width * step * power).toPrecision(12));
+        if (span / interval <= splitNumber * MOST_INTERVALS) return interval;
+      }
+    }
+  }
+  function xValues(series) {
+    const data = series.data ?? [];
+    return series.renderItem === HISTOGRAM ? [...data.map((d) => d[0]), data.at(-1)?.[1]] : data.map((d) => d[0]);
+  }
+  function fitBinTicks(chart, context) {
+    const source = context?.option;
+    if (typeof chart?.getModel !== "function" || !source) return;
+    const series = [].concat(source.series ?? []);
+    if (!series.some((s) => s?.renderItem === HISTOGRAM)) return;
+    const defined = [].concat(source.xAxis ?? []);
+    const axes = [];
+    let changed = false;
+    chart.getModel().eachComponent("xAxis", (model) => {
+      const index = model.componentIndex;
+      const own = series.filter((s) => (s.xAxisIndex ?? 0) === index);
+      const bars = own.find((s) => s.renderItem === HISTOGRAM);
+      const { axis } = model;
+      const set = defined[index] ?? {};
+      axes[index] = {};
+      if (!bars || !axis) return;
+      const edges = xValues(bars);
+      const [low, high] = axis.scale.getExtent();
+      if (axis.type === "time") {
+        if (!set.axisTick?.customValues) return;
+        const visible = edges.filter((edge) => edge >= low && edge <= high);
+        const label = model.getModel("axisLabel");
+        const labeled = labeledEdges(
+          visible,
+          (edge) => axis.dataToCoord(edge),
+          (text) => label.getTextRect(text).width
+        );
+        const values = labeled.length ? labeled : null;
+        if (String(label.get("customValues") ?? null) === String(values)) return;
+        changed = true;
+        axes[index] = {
+          axisLabel: { customValues: values, showMinLabel: values !== null },
+          axisTick: { customValues: values && edges }
+        };
+      } else if (axis.type === "value") {
+        const ticks = [set.interval, set.minInterval, set.maxInterval, set.axisLabel?.customValues];
+        if (ticks.some((v) => v !== void 0 && v !== null)) return;
+        const [least, most] = extent(own.flatMap(xValues));
+        const span = Math.min(high, most) - Math.max(low, least);
+        const interval = edgeInterval(edges, span, model.get("splitNumber") ?? 5);
+        if ((model.get("minInterval") ?? null) === interval) return;
+        changed = true;
+        axes[index] = { minInterval: interval, maxInterval: interval };
+      }
+    });
+    if (changed) chart.setOption({ xAxis: axes });
+  }
+
+  // src/layout/axes.ts
+  function fitEndpointLabels(chart, context) {
+    const source = context?.option;
+    if (typeof chart?.getModel !== "function" || !source) return false;
+    fitBinTicks(chart, context);
+    const update = {};
+    for (const type of ["xAxis", "yAxis"]) {
+      const defined = [].concat(source[type] ?? []);
+      const axes = [];
+      let changed = false;
+      chart.getModel().eachComponent(type, (model) => {
+        const label = defined[model.componentIndex]?.axisLabel || {};
+        const scale = model.axis?.scale;
+        const next = {};
+        const interval = scale?.getConfig?.()?.interval ?? scale?.getInterval?.();
+        if (model.axis?.type === "value" && Number.isFinite(interval)) {
+          const extent3 = scale.getExtent();
+          const onTick = (v) => interval > 0 && Math.abs(v / interval - Math.round(v / interval)) < 1e-6;
+          if (label.showMinLabel === void 0) next.showMinLabel = onTick(extent3[0]);
+          if (label.showMaxLabel === void 0) next.showMaxLabel = onTick(extent3[1]);
+          const current = model.get("axisLabel");
+          if (Object.keys(next).some((k) => current?.[k] !== next[k])) changed = true;
+        }
+        axes[model.componentIndex] = Object.keys(next).length ? { axisLabel: next } : {};
+      });
+      if (changed) update[type] = axes;
+    }
+    const isChanged = Object.keys(update).length > 0;
+    if (isChanged) chart.setOption(update);
+    return isChanged;
+  }
+  var TIME_INTERVAL_WIDTH = 60;
+  var TIME_SPLIT_NUMBER = 6;
+  function fitTimeTicks(chart, context) {
+    const source = context?.option;
+    if (typeof chart?.getModel !== "function" || !source) return;
+    const series = [].concat(source.series ?? []);
+    if (series.some((s) => s?.renderItem === GANTT_BAR)) return;
+    const defined = [].concat(source.xAxis ?? []);
+    const axes = [];
+    let changed = false;
+    chart.getModel().eachComponent("xAxis", (model) => {
+      const { axis } = model;
+      const next = {};
+      if (axis?.type === "time" && defined[model.componentIndex]?.splitNumber === void 0) {
+        const [start, end] = axis.getExtent();
+        const fitting = Math.floor(Math.abs(end - start) / TIME_INTERVAL_WIDTH);
+        next.splitNumber = Math.max(1, Math.min(TIME_SPLIT_NUMBER, fitting));
+        if (model.get("splitNumber") !== next.splitNumber) changed = true;
+      }
+      axes[model.componentIndex] = next;
+    });
+    if (changed) chart.setOption({ xAxis: axes });
+  }
+  var LABEL_SPACE2 = { xAxis: 4, yAxis: 2 };
+  var VALUE_SPLIT_NUMBER = 5;
+  function isCrowded(chart, model, kind) {
+    const spans = [];
+    chart.getViewOfComponentModel(model)?.group.traverse((el) => {
+      if (el.type !== "text" || !String(el.anid).startsWith("label_")) return;
+      const box = el.getBoundingRect().clone();
+      box.applyTransform(el.getComputedTransform());
+      const [start, length] = kind === "xAxis" ? [box.x, box.width] : [box.y, box.height];
+      spans.push({ start, end: start + length, isShown: !el.ignore });
+    });
+    spans.sort((a, b) => a.start - b.start);
+    if (kind === "yAxis" && spans.slice(1, -1).some((span) => !span.isShown)) return true;
+    const shown = spans.filter((span) => span.isShown);
+    return shown.some(
+      ({ start }, i) => i > 0 && start - (shown[i - 1]?.end ?? start) < LABEL_SPACE2[kind]
+    );
+  }
+  function fitValueTicks(chart, context) {
+    const source = context?.option;
+    if (typeof chart?.getModel !== "function" || !source) return;
+    for (const kind of ["xAxis", "yAxis"]) {
+      const axis = source[kind];
+      if (!axis || Array.isArray(axis) || axis.type !== "value" || axis.show === false) continue;
+      const label = axis.axisLabel ?? {};
+      const isSet = [axis.splitNumber, axis.interval, label.customValues, label.rotate];
+      if (isSet.some((v) => v !== void 0 && v !== null)) continue;
+      const model = () => chart.getModel().getComponent(kind);
+      for (let n = VALUE_SPLIT_NUMBER; n >= 1; n--) {
+        if (model().get("splitNumber") !== n) {
+          chart.setOption({ [kind]: { splitNumber: n } });
+          fitEndpointLabels(chart, context);
+        }
+        if (!isCrowded(chart, model(), kind)) break;
+      }
+    }
+  }
+  var LEVEL_SPACE = 4;
+  var LINE_SPACE = 2;
+  var LABEL_SAMPLE = 200;
+  var LABEL_MEMBERS = ["interval", "rotate", "customValues", "width", "overflow"];
+  function turnedLine(height, angle) {
+    return (height + LINE_SPACE) / Math.sin(angle * Math.PI / 180);
+  }
+  function measureLabels(echarts, model, { band, angle } = {
+    band: Number.POSITIVE_INFINITY,
+    angle: 90
+  }) {
+    const { scale } = model.axis;
+    const font = model.getModel("axisLabel").getFont();
+    const formatter = model.get(["axisLabel", "formatter"]);
+    const height = echarts.format.getTextRect("Mg", font).height;
+    const ticks = scale.getTicks();
+    const step = band < turnedLine(height, angle) ? Math.ceil(ticks.length / LABEL_SAMPLE) : 1;
+    const widths = ticks.filter((_, i) => i % step === 0).map((tick) => {
+      const name = scale.getLabel(tick);
+      const text = typeof formatter === "function" ? formatter(name, tick.value) : formatter?.replace("{value}", name) ?? name;
+      return echarts.format.getTextRect(text, font).width;
+    });
+    const widest = widths.reduce((a, b) => Math.max(a, b), 0);
+    return { widths, widest, height, isSample: step > 1 };
+  }
+  function placeLabels({ widths, widest, height, isSample }, band, angle) {
+    const line = turnedLine(height, angle);
+    const fits = (width, i) => i === 0 || (width + widths[i - 1]) / 2 + LEVEL_SPACE <= band;
+    if (!isSample && widths.every(fits)) return { interval: 0, rotate: 0 };
+    if (band >= line) return { interval: 0, rotate: angle };
+    return { interval: "auto", rotate: widest > 2 * line ? angle : 0 };
+  }
+  function fitCategoryLabels(echarts, chart, context) {
+    const source = context?.option;
+    const defined = source?.xAxis;
+    if (typeof chart?.getModel !== "function" || !defined || Array.isArray(defined)) return;
+    if (defined.type !== "category" || defined.show === false) return;
+    const label = defined.axisLabel ?? {};
+    if (label.show === false || LABEL_MEMBERS.some((member) => label[member] != null)) return;
+    const series = [].concat(source?.series ?? []);
+    if (series.some((s) => s?.type === "heatmap")) return;
+    const model = () => chart.getModel().getComponent("xAxis");
+    const place = (interval2, rotate2) => {
+      const { interval: atInterval, rotate: atRotate } = model().get("axisLabel");
+      if ((atInterval ?? "auto") === interval2 && (atRotate ?? 0) === rotate2) return;
+      chart.setOption({ xAxis: { axisLabel: { interval: interval2, rotate: rotate2 } } });
+    };
+    place("auto", 0);
+    const { axis } = model();
+    const band = axis.getBandWidth();
+    const angle = defined.rtemisLabelAngle ?? CATEGORY_LABEL_ANGLE;
+    const sizes = measureLabels(echarts, model(), { band, angle });
+    const { interval, rotate } = placeLabels(sizes, band, angle);
+    place(interval, rotate);
+  }
+
+  // src/charts/pairs/fit.ts
+  var TEXT_SIZE = [8, 14];
+  var LINE = 1.35;
+  var TEXT_INSET = 6;
+  var COUNT_SIZE = [8, 12];
+  var LABEL_GAP2 = 4;
+  var NAME_HEIGHT = 26;
+  function fitPairs(echarts, chart, context) {
+    const source = context.option;
+    const k = Math.round(Math.sqrt(source.grid.length - 1));
+    const area = chart.getModel().getComponent("grid", 0).coordinateSystem.getRect();
+    let cell = placeCells(echarts, chart, k, area, source);
+    cell = placeCells(echarts, chart, k, area, source);
+    fitCategoryLabels2(echarts, chart);
+    separateColumnLabels(echarts, chart);
+    fitTexts(echarts, chart, source, cell);
+  }
+  function placeCells(echarts, chart, k, area, option) {
+    fitEndpointLabels(chart, { option });
+    fitCategoryLabels2(echarts, chart);
+    const room = labelRoom(echarts, chart);
+    const width = Math.max(1, (area.width - room.left - room.right - (k - 1) * PAIRS_CELL_GAP) / k);
+    const height = Math.max(1, (area.height - room.bottom - (k - 1) * PAIRS_CELL_GAP) / k);
+    const grid = [{}];
+    for (let r = 0; r < k; r++) {
+      for (let c = 0; c < k; c++) {
+        grid.push({
+          left: area.x + room.left + c * (width + PAIRS_CELL_GAP),
+          top: area.y + r * (height + PAIRS_CELL_GAP),
+          width,
+          height
+        });
+      }
+    }
+    chart.setOption({ grid });
+    return { width, height };
+  }
+  function fitCategoryLabels2(echarts, chart) {
+    const update = { xAxis: [], yAxis: [] };
+    for (const type of ["xAxis", "yAxis"]) {
+      chart.getModel().eachComponent(type, (model) => {
+        const axis = {};
+        if (model.get("type") === "category" && model.get(["axisLabel", "show"])) {
+          const font = model.getModel("axisLabel").getFont();
+          const boxes = model.getCategories().map(
+            (c) => echarts.format.getTextRect(c, font)
+          );
+          const [start, end] = model.axis.getExtent();
+          const band = Math.max(1, Math.abs(end - start) / boxes.length);
+          const level = type === "xAxis" && boxes.every((box) => box.width <= band - 4);
+          const line = Math.max(...boxes.map((box) => box.height));
+          axis.axisLabel = {
+            ...type === "xAxis" ? { rotate: level ? 0 : 90 } : {},
+            interval: level ? 0 : Math.ceil(line / band) - 1
+          };
+        }
+        update[type]?.push(axis);
+      });
+    }
+    chart.setOption(update);
+  }
+  function separateColumnLabels(echarts, chart) {
+    const columns = [];
+    const xAxis = [];
+    chart.getModel().eachComponent("xAxis", (model) => {
+      const numeric = model.get("type") === "value" && model.get(["axisLabel", "show"]);
+      const index = xAxis.length;
+      xAxis.push(numeric ? { axisLabel: { formatter: tickText } } : {});
+      if (!numeric) return;
+      const labels = model.axis.getViewLabels();
+      if (model.get(["axisLabel", "showMaxLabel"]) === false) labels.pop();
+      if (model.get(["axisLabel", "showMinLabel"]) === false) labels.shift();
+      const first = labels[0];
+      const last = labels[labels.length - 1];
+      if (!first || !last) return;
+      const font = model.getModel("axisLabel").getFont();
+      const at = (value) => model.axis.toGlobalCoord(model.axis.dataToCoord(value));
+      const half = (value) => echarts.format.getTextRect(tickText(value), font).width / 2;
+      columns.push({
+        index,
+        last: last.tick.value,
+        left: at(first.tick.value) - half(first.tick.value),
+        right: at(last.tick.value) + half(last.tick.value)
+      });
+    });
+    columns.forEach((column2, i) => {
+      const next = columns[i + 1];
+      if (!next || next.index !== column2.index + 1 || column2.right + LABEL_GAP2 <= next.left) return;
+      const formatter = (value) => value === column2.last ? "" : tickText(value);
+      xAxis[column2.index] = { axisLabel: { formatter } };
+    });
+    chart.setOption({ xAxis });
+  }
+  function labelRoom(echarts, chart) {
+    const room = { left: 0, right: 0, bottom: 0 };
+    for (const type of ["xAxis", "yAxis"]) {
+      chart.getModel().eachComponent(type, (model) => {
+        if (!model.get("show") || !model.get(["axisLabel", "show"])) return;
+        const font = model.getModel("axisLabel").getFont();
+        const gap = model.get(["axisLabel", "margin"]) ?? 8;
+        const categories = model.get("type") === "category" ? model.getCategories() : null;
+        const labels = categories ? categories.map((formattedLabel) => ({ formattedLabel })) : model.axis.getViewLabels();
+        if (model.get(["axisLabel", "showMaxLabel"]) === false) labels.pop();
+        if (model.get(["axisLabel", "showMinLabel"]) === false) labels.shift();
+        for (const { formattedLabel } of labels) {
+          const box = echarts.format.getTextRect(formattedLabel, font);
+          const side = model.get("position");
+          const level = type === "xAxis" && model.get(["axisLabel", "rotate"]) !== 90;
+          const length = categories ? Math.min(box.width, PAIRS_CATEGORY_WIDTH) : box.width;
+          const extent3 = (level ? box.height : length) + gap;
+          room[side] = Math.max(room[side], Math.ceil(extent3));
+        }
+      });
+    }
+    return room;
+  }
+  function fitTexts(echarts, chart, source, cell) {
+    const text = chart.getModel().getModel("textStyle");
+    const color = text.getShallow("color") || "#333";
+    const family = text.getShallow("fontFamily") || "sans-serif";
+    const room = { width: cell.width - 2 * TEXT_INSET, height: cell.height - 2 * TEXT_INSET };
+    const width = (t, size) => echarts.format.getTextRect(t, `${size}px ${family}`).width;
+    const colors = /* @__PURE__ */ new Map();
+    chart.getModel().eachSeries((model) => {
+      if (!colors.has(model.name)) {
+        colors.set(model.name, model.getData().getVisual("style")?.fill);
+      }
+    });
+    const all = source.series;
+    const cells = all.filter((s) => String(s.id ?? "").startsWith(PAIRS_ASSOCIATION_ID));
+    const layout2 = associationLayout(
+      cells.map((s) => s.data[0].association),
+      room,
+      width
+    );
+    const series = cells.map((s) => ({
+      id: s.id,
+      label: associationLabel(s.data[0].association, layout2, color, colors)
+    }));
+    const yAxis = source.yAxis.map(() => ({}));
+    for (const s of all) {
+      if (!String(s.id ?? "").startsWith(PAIRS_COUNTS_ID)) continue;
+      const own = source.xAxis[s.xAxisIndex].data.length;
+      const across = source.yAxis[s.yAxisIndex].data.length;
+      const counts = s.data.map((d) => s.label.formatter({ value: d }));
+      const size = countSize(
+        counts,
+        { width: cell.width / own, height: cell.height / across },
+        width
+      );
+      series.push({ id: s.id, label: size === null ? { show: false } : { color, fontSize: size } });
+    }
+    const nameRoom = Math.min(NAME_HEIGHT, cell.height / 2);
+    for (const s of all) {
+      if (!String(s.id ?? "").startsWith(PAIRS_NAME_ID)) continue;
+      const categories = source.xAxis[s.xAxisIndex].data;
+      const peak = source.yAxis[s.yAxisIndex].max / PAIRS_NAME_ROOM;
+      const max = peak * cell.height / (cell.height - nameRoom);
+      yAxis[s.yAxisIndex] = { max };
+      series.push({
+        id: s.id,
+        data: [{ value: [s.data[0].value[0], max] }],
+        label: {
+          color,
+          width: Math.max(1, room.width),
+          overflow: "truncate",
+          // The first category's point is at the middle of its band.
+          ...categories ? { position: [6 - cell.width / (2 * categories.length), 6] } : {}
+        }
+      });
+    }
+    chart.setOption({ yAxis, series });
+  }
+  function countSize(counts, cell, measure) {
+    const [smallest, largest] = COUNT_SIZE;
+    for (let size = largest; size >= smallest; size--) {
+      if (size * 1.2 <= cell.height && counts.every((t) => measure(t, size) <= cell.width - 4)) {
+        return size;
+      }
+    }
+    return null;
+  }
+  function overallText(association, symbol) {
+    return symbol ? associationText(association) : associationValue(association.value);
+  }
+  function associationLines(association, groups) {
+    if (groups === "none") return [];
+    return (association.groups ?? []).map(
+      (g) => groups === "named" ? `${g.name} ${associationValue(g.value)}` : associationValue(g.value)
+    );
+  }
+  function associationLayout(associations, room, measure) {
+    const [smallest, largest] = TEXT_SIZE;
+    const layouts = [
+      { groups: "named", symbol: true },
+      { groups: "values", symbol: true },
+      { groups: "none", symbol: true },
+      { groups: "none", symbol: false }
+    ];
+    for (const layout2 of layouts) {
+      const cells = associations.map((a) => [
+        overallText(a, layout2.symbol),
+        ...associationLines(a, layout2.groups)
+      ]);
+      const height = LINE * Math.max(0, ...cells.map((lines) => lines.length));
+      for (let size = largest; size >= smallest; size--) {
+        if (height * size <= room.height && cells.every((lines) => lines.every((line) => measure(line, size) <= room.width))) {
+          return { ...layout2, size };
+        }
+      }
+    }
+    return { groups: "none", symbol: false, size: smallest };
+  }
+  function associationLabel(association, layout2, color, colors) {
+    const style = (fill2) => ({
+      color: fill2,
+      fontSize: layout2.size,
+      lineHeight: layout2.size * LINE
+    });
+    const rich = { overall: style(color) };
+    const segment = (name, t) => `{${name}|${t.replaceAll("}", "")}}`;
+    const lines = associationLines(association, layout2.groups).map((line, i) => {
+      rich[`g${i}`] = style(colors.get(association.groups?.[i]?.name ?? "") ?? color);
+      return segment(`g${i}`, line);
+    });
+    const text = [segment("overall", overallText(association, layout2.symbol)), ...lines].join("\n");
+    return { rich, formatter: () => text };
+  }
+
+  // src/charts/pie/fit.ts
+  function fitPieLabels(echarts, chart, context) {
+    const definitions = context.option.series;
+    const source = Array.isArray(definitions) ? definitions : [definitions];
+    const updates = source.map((definition, index) => {
+      if (definition?.type !== "pie" || definition.label?.alignTo !== "edge") return {};
+      const model = chart.getModel().getSeriesByIndex(index);
+      const data = model.getData();
+      const rect = data.getLayout("viewRect");
+      const px = (value, extent3) => typeof value === "string" && value.endsWith("%") ? Number.parseFloat(value) * extent3 / 100 : +value || 0;
+      const base = Math.min(rect.width, rect.height) / 2;
+      const radii = Array.isArray(definition.radius) ? definition.radius : [0, definition.radius ?? "75%"];
+      const outer = px(radii[1], base);
+      const inner = px(radii[0], base);
+      let band = 0;
+      for (let i = 0; i < data.count(); i++) {
+        const label = data.getItemModel(i).getModel("label");
+        if (label.get("show") === false || !["outer", "outside"].includes(label.get("position"))) {
+          continue;
+        }
+        const line = data.getItemModel(i).getModel("labelLine");
+        const width = echarts.format.getTextRect(data.getName(i), label.getFont()).width;
+        band = Math.max(
+          band,
+          width + px(label.get("edgeDistance"), rect.width) + px(line.get("length"), rect.width) + px(line.get("length2"), rect.width) + (label.get("distanceToLabelLine") || 0) + 4
+        );
+      }
+      const radius = Math.min(outer, Math.max(10, rect.width / 2 - band));
+      return { radius: [outer ? inner * radius / outer : 0, radius] };
+    });
+    if (updates.some((update) => "radius" in update)) chart.setOption({ series: updates });
+  }
+
+  // src/charts/radar/config.ts
+  var RADAR_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(RADAR_DEFAULTS);
+  var RADAR_ALL_ROWS = "All rows";
+  var summary = (values, how) => {
+    if (how === "sum") return values.reduce((a, b) => a + b, 0);
+    if (how === "mean") return values.reduce((a, b) => a + b, 0) / values.length;
+    const sorted = [...values].sort((a, b) => a - b);
+    const mid = Math.floor(sorted.length / 2);
+    return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  };
+  function radarSeries(data, config) {
+    const indicators = asArray(config.indicators);
+    if (indicators.length < 2) {
+      throw new Error("A radar chart needs at least two columns in the config member 'indicators'.");
+    }
+    const columns = indicators.map((name) => column(data.columns, name, "indicators"));
+    const n = columns[0]?.length ?? 0;
+    const groupName = config.group;
+    const groups = groupName ? textColumn(data, groupName, "group") : null;
+    const names = groups ? distinct(groups, levelsOf(data, groupName)) : n > 0 ? [RADAR_ALL_ROWS] : [];
+    const rowsOf = new Map(names.map((name) => [name, []]));
+    for (let i = 0; i < n; i++) {
+      const name = groups ? groups[i] : RADAR_ALL_ROWS;
+      if (typeof name === "string") rowsOf.get(name)?.push(i);
+    }
+    const aggregate = config.aggregate ?? RADAR_DEFAULTS.aggregate;
+    return names.map((name) => {
+      const rows = rowsOf.get(name);
+      if (aggregate === "none" && rows.length > 1) {
+        throw new Error(
+          `Rows ${rows[0] + 1} and ${rows[1] + 1} both belong to series '${name}', which is one polygon. Set the config member 'aggregate' to sum, mean, or median to combine them${groupName ? "" : ", or set 'group'"}.`
+        );
+      }
+      const values = indicators.map((indicator, j) => {
+        const finite2 = [];
+        for (const i of rows) {
+          const v = columns[j][i];
+          if (typeof v === "number" && Number.isFinite(v)) finite2.push(v);
+          else if (aggregate === "none") {
+            throw new Error(
+              `Column '${indicator}' (config member 'indicators') must hold a finite number; row ${i + 1} holds '${String(v)}'.`
+            );
+          }
+        }
+        if (finite2.length === 0) {
+          throw new Error(
+            `Series '${name}' has no finite value in column '${indicator}' (config member 'indicators').`
+          );
+        }
+        return aggregate === "none" ? finite2[0] : summary(finite2, aggregate);
+      });
+      return { name, values };
+    });
+  }
+  function buildRadarOption(data, config, appearance = {}) {
+    const series = radarSeries(data, config);
+    const indicators = asArray(config.indicators);
+    const own = asArray(config.palette);
+    const palette = own.length > 0 ? own : appearance.palette ?? [];
+    const color = (i) => palette.length > 0 ? palette[i % palette.length] : void 0;
+    const indicator = indicators.map((name, j) => {
+      const values = series.map((s) => s.values[j]);
+      const max = Math.max(...values);
+      const min = Math.min(...values);
+      return { name, max: max > 0 ? max : 1, ...min < 0 ? { min } : { min: 0 } };
+    });
+    return {
+      ...config.title ? { title: { text: config.title } } : {},
+      tooltip: { trigger: "item", valueFormatter: tooltipValue },
+      ...series.length > 1 ? { legend: { data: series.map((s) => s.name) } } : {},
+      // A legend or title above the chart lowers and narrows the radar so the
+      // top indicator's name stays clear of them.
+      radar: series.length > 1 || config.title ? {
+        center: ["50%", "56%"],
+        radius: "62%",
+        indicator,
+        splitArea: { areaStyle: { opacity: 0.25 } }
+      } : { radius: "68%", indicator, splitArea: { areaStyle: { opacity: 0.25 } } },
+      series: [
+        {
+          type: "radar",
+          data: series.map((s, i) => {
+            const c = color(i);
+            return {
+              name: s.name,
+              value: [...s.values],
+              areaStyle: { opacity: config.area_opacity ?? RADAR_DEFAULTS.area_opacity },
+              lineStyle: {
+                ...c ? { color: c } : {},
+                width: config.line_width ?? RADAR_DEFAULTS.line_width
+              },
+              ...c ? { itemStyle: { color: c } } : {}
+            };
+          })
+        }
+      ]
+    };
+  }
+
+  // src/charts/sankey/config.ts
+  var SANKEY_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(SANKEY_DEFAULTS);
+  function sankeyLinks(data, config) {
+    const sourceName = config.source ?? SANKEY_DEFAULTS.source;
+    const valueName = config.value ?? SANKEY_DEFAULTS.value;
+    const sources = completeText(data, sourceName, "source", "a node");
+    const targets = completeText(data, config.target ?? SANKEY_DEFAULTS.target, "target", "a node");
+    const values = column(data.columns, valueName, "value");
+    const sums = /* @__PURE__ */ new Map();
+    sources.forEach((source, i) => {
+      const target = targets[i];
+      const v = values[i];
+      if (typeof v !== "number" || !Number.isFinite(v) || v < 0) {
+        throw new Error(
+          `Column '${valueName}' (config member 'value') must hold a finite, nonnegative number in every row; row ${i + 1} holds '${String(v)}'.`
+        );
+      }
+      const key = JSON.stringify([source, target]);
+      const link = sums.get(key);
+      sums.set(key, { source, target, value: (link?.value ?? 0) + v });
+    });
+    const links = [...sums.values()];
+    const cycle = findCycle(links);
+    if (cycle) {
+      throw new Error(`A Sankey diagram's links must not form a cycle; ${cycle.join(" \u2192 ")} is one.`);
+    }
+    return links;
+  }
+  function findCycle(links) {
+    const next = /* @__PURE__ */ new Map();
+    for (const { source, target } of links) next.set(source, [...next.get(source) ?? [], target]);
+    const state = /* @__PURE__ */ new Map();
+    const path = [];
+    const visit = (node) => {
+      state.set(node, "open");
+      path.push(node);
+      for (const to of next.get(node) ?? []) {
+        if (state.get(to) === "open") return [...path.slice(path.indexOf(to)), to];
+        if (!state.has(to)) {
+          const found = visit(to);
+          if (found) return found;
+        }
+      }
+      path.pop();
+      state.set(node, "done");
+      return null;
+    };
+    for (const node of next.keys()) {
+      if (!state.has(node)) {
+        const found = visit(node);
+        if (found) return found;
+      }
+    }
+    return null;
+  }
+  function buildSankeyOption(data, config, appearance = {}) {
+    const links = sankeyLinks(data, config);
+    if (links.length === 0) throw new Error("A Sankey diagram needs at least one link.");
+    const names = [.../* @__PURE__ */ new Set([...links.map((l) => l.source), ...links.map((l) => l.target)])];
+    const memberPalette = asArray(config.palette);
+    const palette = memberPalette.length > 0 ? memberPalette : appearance.palette ?? RTEMIS_PALETTE;
+    const fontSize = config.label_font_size ?? SANKEY_DEFAULTS.label_font_size;
+    const vertical = (config.orientation ?? SANKEY_DEFAULTS.orientation) === "vertical";
+    const nodes = names.map((name, i) => ({
+      name,
+      itemStyle: { color: palette[i % palette.length] }
+    }));
+    const sources = new Set(links.map((l) => l.source));
+    const longest = Math.max(0, ...names.filter((n) => !sources.has(n)).map((n) => n.length));
+    const auto = vertical ? { left: 12, right: 12, top: 48, bottom: 24 } : {
+      left: 12,
+      right: Math.max(24, Math.min(Math.ceil(longest * 0.52 * fontSize) + 24, 540)),
+      top: 48,
+      bottom: 24
+    };
+    const box = Object.fromEntries(
+      ["top", "right", "bottom", "left"].map((side) => {
+        const set = config[`margin_${side}`];
+        return [side, typeof set === "number" ? set : auto[side]];
+      })
+    );
+    return {
+      ...config.title ? { title: { text: config.title } } : {},
+      tooltip: { trigger: "item", valueFormatter: tooltipValue },
+      series: [
+        {
+          type: "sankey",
+          data: nodes,
+          links,
+          orient: vertical ? "vertical" : "horizontal",
+          ...config.node_align ? { nodeAlign: config.node_align } : {},
+          ...typeof config.node_width === "number" ? { nodeWidth: config.node_width } : {},
+          ...typeof config.node_gap === "number" ? { nodeGap: config.node_gap } : {},
+          emphasis: { focus: "adjacency" },
+          lineStyle: {
+            color: config.link_color ?? SANKEY_DEFAULTS.link_color,
+            opacity: config.link_opacity ?? SANKEY_DEFAULTS.link_opacity,
+            curveness: 0.5
+          },
+          label: { fontSize },
+          ...box
+        }
+      ]
+    };
+  }
+
+  // src/charts/sankey/fit.ts
+  var LABEL_GAP3 = 16;
+  var EDGE_GAP = 4;
+  var NODE_GAP = 8;
+  var MOST_GAPS = 0.5;
+  var SPARE = 1;
+  var MOST_PASSES = 8;
+  function labelWidths(labels, width) {
+    const extra = labels.map((label) => Math.max(0, label.wanted - label.least) / 2);
+    const between = (i) => {
+      const [a, b] = [labels[i], labels[i + 1]];
+      return Math.max(0, b.center - a.center - (a.least + b.least) / 2 - LABEL_GAP3);
+    };
+    const share = (room, other) => Math.max(room / 2, room - other);
+    return labels.map((label, i) => {
+      const edge = Math.min(label.center, width - label.center) - label.least / 2 - EDGE_GAP;
+      const left = i > 0 ? share(between(i - 1), extra[i - 1]) : edge;
+      const right = i < labels.length - 1 ? share(between(i), extra[i + 1]) : edge;
+      return label.least + 2 * Math.max(0, Math.min(extra[i], edge, left, right));
+    });
+  }
+  function shortage(row) {
+    return row.slice(1).reduce((most, b, i) => {
+      const a = row[i];
+      if (a.wanted <= a.least && b.wanted <= b.least) return most;
+      return Math.max(most, (a.wanted + b.wanted) / 2 + LABEL_GAP3 - (b.center - a.center));
+    }, Number.NEGATIVE_INFINITY);
+  }
+  var hasOwnLabel = (node) => node.label?.position != null || node.label?.width != null;
+  function fitSankey(echarts, chart, context) {
+    const option = context.option;
+    const sources = Array.isArray(option.series) ? option.series : [option.series];
+    sources.forEach((source, index) => {
+      if (source?.type !== "sankey" || source.orient !== "vertical" || source.label?.position != null || source.label?.width != null) {
+        return;
+      }
+      const update = (series) => chart.setOption({ series: sources.map((_, i) => i === index ? series : {}) });
+      const pixels = (value, whole) => typeof value === "string" && value.endsWith("%") ? Number.parseFloat(value) * whole / 100 : Number(value) || 0;
+      const model = () => chart.getModel().getSeriesByIndex(index);
+      const styles = [model().getModel("label"), chart.getModel().getModel("textStyle")];
+      const fontSize = styles[0].getShallow("fontSize") || styles[1].getShallow("fontSize") || 12;
+      const font = styles[0].getFont();
+      const measure = (text) => echarts.format.getTextRect(text, font).width;
+      const all = source.data;
+      const origins = new Set(source.links.map((edge) => edge.source));
+      const targets = new Set(source.links.map((edge) => edge.target));
+      const texts = all.map((node) => {
+        const name = String(node.name);
+        return {
+          whole: Math.ceil(measure(name)),
+          word: Math.ceil(Math.max(...name.split(/\s+/).map(measure)))
+        };
+      });
+      const rowsOf = () => {
+        const series = model();
+        const data = series.getData();
+        const rows2 = /* @__PURE__ */ new Map();
+        all.forEach((node, i) => {
+          const { x, y, dx } = data.getItemLayout(i);
+          const { whole, word } = texts[i];
+          const least = Math.max(1, Math.min(dx - EDGE_GAP, whole));
+          const label = {
+            center: series.layoutInfo.x + x + dx / 2,
+            least,
+            wanted: hasOwnLabel(node) ? least : Math.max(least, word)
+          };
+          const row = rows2.get(Math.round(y));
+          if (row) row.push({ i, label });
+          else rows2.set(Math.round(y), [{ i, label }]);
+        });
+        for (const row of rows2.values()) row.sort((a, b) => a.label.center - b.label.center);
+        return [...rows2.values()];
+      };
+      const width = chart.getWidth();
+      const box = {
+        nodeGap: Number(source.nodeGap ?? NODE_GAP),
+        left: pixels(source.left, width),
+        right: pixels(source.right, width)
+      };
+      update(box);
+      let rows = rowsOf();
+      for (let pass = 1; pass < MOST_PASSES; pass++) {
+        const labels = rows.map((row) => row.map(({ label }) => label));
+        const most = Math.max(...labels.map((row) => row.length)) - 1;
+        const widest = MOST_GAPS * (width - box.left - box.right) / Math.max(1, most);
+        const grown = (side, lacks) => {
+          const lack = Math.max(...lacks);
+          return lack > 0 ? side + lack + SPARE : side;
+        };
+        const wider = {
+          nodeGap: source.nodeGap == null ? Math.max(box.nodeGap, Math.min(widest, grown(box.nodeGap, labels.map(shortage)))) : box.nodeGap,
+          left: grown(
+            box.left,
+            labels.map(([a]) => a ? a.wanted / 2 + EDGE_GAP - a.center : 0)
+          ),
+          right: grown(
+            box.right,
+            labels.map((row) => {
+              const b = row[row.length - 1];
+              return b ? b.center + b.wanted / 2 + EDGE_GAP - width : 0;
+            })
+          )
+        };
+        const sides = Object.keys(box);
+        if (sides.every((side) => wider[side] - box[side] < 0.5)) break;
+        Object.assign(box, wider);
+        update(box);
+        rows = rowsOf();
+      }
+      const widths = [];
+      for (const row of rows) {
+        const fitted = labelWidths(
+          row.map(({ label }) => label),
+          width
+        );
+        row.forEach(({ i }, k) => {
+          widths[i] = fitted[k];
+        });
+      }
+      let top = 0;
+      let bottom = 0;
+      const nodes = all.map((node, i) => {
+        if (hasOwnLabel(node)) return node;
+        const width2 = widths[i];
+        const lineHeight = fontSize + 2;
+        const lines = breakLines(String(node.name), measure, width2 + 0.5);
+        const text = lines.join("\n");
+        const wrapped = (node.label?.formatter ?? source.label?.formatter) == null ? { formatter: () => text, lineHeight } : { width: width2, overflow: "break", lineHeight };
+        const position = origins.has(node.name) ? "top" : "bottom";
+        const height = lines.length * lineHeight + 12;
+        if (!targets.has(node.name)) top = Math.max(top, height);
+        if (!origins.has(node.name)) bottom = Math.max(bottom, height);
+        return { ...node, label: { ...node.label, position, ...wrapped } };
+      });
+      update({
+        data: nodes,
+        top: Math.max(pixels(source.top, chart.getHeight()), top),
+        bottom: Math.max(pixels(source.bottom, chart.getHeight()), bottom)
+      });
+    });
+  }
+
+  // src/charts/scatter3d/config.ts
+  var SCATTER3D_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(SCATTER3D_DEFAULTS);
+  var OBSERVATIONS = "Observations";
+  var AXIS_KEYS = ["xAxis3D", "yAxis3D", "zAxis3D"];
+  var isMissing2 = (v) => v === null || v === void 0 || typeof v === "number" && Number.isNaN(v);
+  function coordinates(data, name, member) {
+    return column(data.columns, name, member).map((v, i) => {
+      if (isMissing2(v)) return null;
+      if (typeof v !== "number" || !Number.isFinite(v)) {
+        throw new Error(
+          `Column '${name}' (config member '${member}') must hold finite numbers or missing values; row ${i + 1} holds '${String(v)}'.`
+        );
+      }
+      return v;
+    });
+  }
+  function surfaceSeries(surface, opacity = 0.35) {
+    const ix = surface.x.map((_, i) => i).sort((a, b) => surface.x[a] - surface.x[b]);
+    const iy = surface.y.map((_, j) => j).sort((a, b) => surface.y[a] - surface.y[b]);
+    const data = iy.flatMap(
+      (j) => ix.map((i) => {
+        const z = surface.z[i]?.[j];
+        return [surface.x[i], surface.y[j], typeof z === "number" && Number.isFinite(z) ? z : null];
+      })
+    );
+    return {
+      type: "surface",
+      name: surface.name,
+      shading: "color",
+      wireframe: { show: false },
+      dataShape: [iy.length, ix.length],
+      itemStyle: {
+        ...surface.color ? { color: surface.color } : {},
+        opacity: surface.opacity ?? opacity
+      },
+      data
+    };
+  }
+  function axisRange(values) {
+    let lo = Number.POSITIVE_INFINITY;
+    let hi = Number.NEGATIVE_INFINITY;
+    for (const v of values) {
+      if (v < lo) lo = v;
+      if (v > hi) hi = v;
+    }
+    if (lo === hi) {
+      const r = Math.max(1, Math.abs(lo) * 0.05);
+      lo -= r;
+      hi += r;
+    }
+    if (!Number.isFinite(lo) || !Number.isFinite(hi) || !Number.isFinite(hi - lo) || hi - lo <= 0) {
+      throw new Error("Rescale 3D coordinates to a finite nonzero range.");
+    }
+    return [lo, hi];
+  }
+  function axisTicks(nice, skipMin) {
+    const label = tickLabel(nice.decimals);
+    const isAt = (value, tick) => Math.abs(value - tick) <= nice.interval * 1e-6;
+    return (value) => {
+      const v = Number(value);
+      if (skipMin && isAt(v, nice.min)) return "";
+      return isAt(v, Math.round(v / nice.interval) * nice.interval) ? label(value) : "";
+    };
+  }
+  function valueAxis2(min, max) {
+    const nice = niceAxis(min, max);
+    return { min: nice.min, max: nice.max, interval: nice.interval };
+  }
+  function surfaceWithin(surface, isWithin) {
+    const { x, y, z } = surface;
+    const at = (v, i, j) => isWithin(x[i], 0) && isWithin(y[j], 1) && isWithin(v, 2) ? v : null;
+    return { ...surface, z: z.map((row, i) => row.map((v, j) => at(v, i, j))) };
+  }
+  function buildScatter3DOption(data, config, appearance = {}) {
+    if (!config.x || !config.y || !config.z) {
+      throw new Error("A 3D scatter chart needs the config members 'x', 'y', and 'z' set.");
+    }
+    const xs = coordinates(data, config.x, "x");
+    const ys = coordinates(data, config.y, "y");
+    const zs = coordinates(data, config.z, "z");
+    const rawGroup = config.group ? column(data.columns, config.group, "group") : null;
+    const group = xs.map((_, i) => {
+      if (!rawGroup) return OBSERVATIONS;
+      const g = rawGroup[i];
+      return isMissing2(g) ? null : categoryText(g);
+    });
+    const isComplete = xs.map(
+      (x, i) => x !== null && ys[i] !== null && zs[i] !== null && group[i] !== null
+    );
+    const complete = isComplete.filter(Boolean).length;
+    if (complete === 0)
+      throw new Error("A 3D scatter chart needs at least one complete observation.");
+    const limits = [
+      memberLimits(config.xlim, "xlim"),
+      memberLimits(config.ylim, "ylim"),
+      memberLimits(config.zlim, "zlim")
+    ];
+    const isWithin = (value, d) => {
+      const own = limits[d];
+      return !own || typeof value === "number" && value >= own[0] && value <= own[1];
+    };
+    const isLimited = limits.some((own) => own !== null);
+    const keep = isLimited ? isComplete.map((c, i) => c && [xs, ys, zs].every((col, d) => isWithin(col[i], d))) : isComplete;
+    if (!keep.includes(true)) {
+      throw new Error("`xlim`, `ylim`, and `zlim` must leave at least one complete observation.");
+    }
+    const groups = distinct(
+      group.filter((g, i) => isComplete[i] === true && g !== null),
+      config.group ? levelsOf(data, config.group) : void 0
+    );
+    const mode = config.mode ?? SCATTER3D_DEFAULTS.mode;
+    const opacity = config.opacity ?? (mode === "lines" ? 1 : autoAlpha(complete));
+    const series = [];
+    for (const g of groups) {
+      const runs = [];
+      let run = [];
+      group.forEach((value, i) => {
+        if (value !== g) return;
+        if (keep[i]) run.push(i);
+        else if (run.length > 0) {
+          runs.push(run);
+          run = [];
+        }
+      });
+      if (run.length > 0) runs.push(run);
+      const points = runs.map((r) => {
+        const rows = (config.order ?? SCATTER3D_DEFAULTS.order) === "x" ? [...r].sort((a, b) => xs[a] - xs[b]) : r;
+        return rows.map((i) => [xs[i], ys[i], zs[i]]);
+      });
+      if (mode === "points" || mode === "both") {
+        series.push({
+          type: "scatter3D",
+          name: g,
+          symbolSize: config.point_size ?? SCATTER3D_DEFAULTS.point_size,
+          itemStyle: { opacity },
+          data: points.flat()
+        });
+      }
+      if (mode === "lines" || mode === "both") {
+        for (const path of points) {
+          if (path.length < 2) continue;
+          series.push({
+            type: "line3D",
+            name: g,
+            lineStyle: { width: config.line_width ?? SCATTER3D_DEFAULTS.line_width, opacity },
+            data: path
+          });
+        }
+      }
+    }
+    if (series.length === 0) {
+      throw new Error("A 3D path needs at least two consecutive complete observations in a group.");
+    }
+    const pooled = config.group && !(config.fit_per_group ?? SCATTER3D_DEFAULTS.fit_per_group);
+    const surfaces = (data.surfaces ?? []).map((s) => {
+      const color = s.color ?? (pooled ? POOLED_FIT_COLOR : null);
+      const surface = { ...s, name: categoryText(s.name), color };
+      return isLimited ? surfaceWithin(surface, isWithin) : surface;
+    });
+    const legendNames = [.../* @__PURE__ */ new Set([...groups, ...surfaces.map((surface) => surface.name)])];
+    for (const surface of surfaces)
+      series.push(surfaceSeries(surface, config.fit_alpha ?? SCATTER3D_DEFAULTS.fit_alpha));
+    const finite2 = (v) => typeof v === "number" && Number.isFinite(v);
+    const values = [xs, ys, zs].map((col, d) => [
+      ...col.filter((v, i) => keep[i] === true && v !== null),
+      ...surfaces.flatMap(
+        (s) => d === 0 ? s.x.filter(finite2) : d === 1 ? s.y.filter(finite2) : s.z.flat().filter(finite2)
+      )
+    ]);
+    const labels = [config.xlab ?? config.x, config.ylab ?? config.y, config.zlab ?? config.z];
+    const gridlines = [config.show_x_grid, config.show_y_grid, config.show_z_grid];
+    const axes = values.map((v, d) => {
+      const own = limits[d];
+      const [min, max] = own ?? axisRange(v);
+      return withGridlines(
+        {
+          type: "value",
+          ...valueAxis2(min, max),
+          ...own ? { min, max } : {},
+          name: labels[d],
+          nameGap: 25,
+          axisLabel: { formatter: axisTicks(niceAxis(min, max), d === 2) }
+        },
+        gridlines[d]
+      );
+    });
+    const memberPalette = asArray(config.palette);
+    const palette = memberPalette.length > 0 ? memberPalette : appearance.palette;
+    const viewSize = config.view_size ?? SCATTER3D_DEFAULTS.view_size;
+    const distance = config.distance ?? SCATTER3D_DEFAULTS.distance;
+    return {
+      ...config.title ? { title: { text: config.title } } : {},
+      ...palette && palette.length > 0 ? { color: [...palette] } : {},
+      tooltip: {
+        trigger: "item",
+        formatter: (p) => {
+          const v = Array.isArray(p.value) ? p.value : [];
+          const lines = labels.map((name, d) => `${escapeHtml(name)}: ${formatNumber(v[d])}`);
+          return [`${p.marker ?? ""}${escapeHtml(p.seriesName ?? "")}`, ...lines].join("<br/>");
+        }
+      },
+      legend: legendNames.length > 1 ? { data: legendNames } : { show: false },
+      ...Object.fromEntries(AXIS_KEYS.map((key, d) => [key, axes[d]])),
+      grid3D: {
+        boxWidth: 100,
+        boxDepth: 100,
+        boxHeight: 100,
+        top: 60,
+        bottom: 20,
+        left: 12,
+        right: 12,
+        viewControl: {
+          projection: config.projection ?? SCATTER3D_DEFAULTS.projection,
+          distance,
+          minDistance: 100,
+          maxDistance: 1e3,
+          alpha: config.alpha ?? SCATTER3D_DEFAULTS.alpha,
+          beta: config.beta ?? SCATTER3D_DEFAULTS.beta,
+          orthographicSize: viewSize - 1,
+          minOrthographicSize: 20,
+          maxOrthographicSize: 1e3,
+          animation: false,
+          autoRotate: false,
+          panMouseButton: "right"
+        },
+        // rtemis.draw's widget scales the camera from these at each width.
+        rtemisViewSize: viewSize,
+        rtemisDistance: distance
+      },
+      series
+    };
+  }
+  function fitSurfaceAxes(option, surfaces, expand = true) {
+    if (surfaces.length === 0) return option;
+    const out = { ...option };
+    AXIS_KEYS.forEach((key, d) => {
+      const axis = option[key];
+      const min = axis?.min;
+      const max = axis?.max;
+      if (!axis || typeof min !== "number" || typeof max !== "number") {
+        throw new Error("A surface layer needs a 3D chart with numeric axis limits.");
+      }
+      const coords = surfaces.flatMap(
+        (s) => (s.data ?? []).map((p) => p[d]).filter((v) => typeof v === "number" && Number.isFinite(v))
+      );
+      const [lo, hi] = axisRange([min, max, ...coords]);
+      if (!expand && (lo < min || hi > max)) {
+        throw new Error(
+          `A surface layer drawn without expanding the axes must lie within them; its ${"xyz"[d]} coordinates span beyond [${min}, ${max}].`
+        );
+      }
+      if (lo < min || hi > max) {
+        const nice = niceAxis(lo, hi);
+        out[key] = {
+          ...axis,
+          ...valueAxis2(lo, hi),
+          axisLabel: { ...axis.axisLabel, formatter: axisTicks(nice, d === 2) }
+        };
+      }
+    });
+    return out;
+  }
+
+  // src/charts/significance/config.ts
+  var SIGNIFICANCE_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(SIGNIFICANCE_DEFAULTS);
+  var METHOD_LABELS = {
+    holm: "Holm",
+    hochberg: "Hochberg",
+    hommel: "Hommel",
+    bonferroni: "Bonferroni",
+    BH: "BH",
+    BY: "BY",
+    fdr: "FDR",
+    none: ""
+  };
+  function significanceAxisNames(config) {
+    const method = METHOD_LABELS[config.p_adjust_method ?? SIGNIFICANCE_DEFAULTS.p_adjust_method];
+    const p = method ? `${method}-adjusted p` : "p";
+    const transform = config.p_transform ?? SIGNIFICANCE_DEFAULTS.p_transform;
+    const y = transform === "neg_log10" ? `-log10(${p})` : transform === "one_minus" ? `1 - ${p}` : p;
+    return {
+      x: (config.view ?? SIGNIFICANCE_DEFAULTS.view) === "volcano" ? "Coefficient" : "Outcome",
+      y
+    };
+  }
+  function significanceGroupNames(x_thresh = 0) {
+    return x_thresh === 0 ? ["Significant negative", "Not significant", "Significant positive"] : ["Significant low", "Not significant", "Significant high"];
+  }
+  function referenceLabelMargin(label) {
+    return Math.max(36, Math.ceil(label.length * 12 * 0.6) + 5 + 8);
+  }
+  var finite = (v) => typeof v === "number" && Number.isFinite(v);
+  function buildSignificanceOption(data, config, appearance = {}) {
+    const n = data.p_value.length;
+    for (const [name, values2] of [
+      ["label", data.label],
+      ["estimate", data.estimate],
+      ["p_adjusted", data.p_adjusted]
+    ]) {
+      if (values2.length !== n) {
+        throw new Error(`Significance data needs one ${name} per p-value.`);
+      }
+    }
+    const grouped = Boolean(config.group) && Array.isArray(data.group);
+    if (grouped && data.group.length !== n) {
+      throw new Error("Significance data needs one group per p-value.");
+    }
+    const volcano = (config.view ?? SIGNIFICANCE_DEFAULTS.view) === "volcano";
+    const transform = config.p_transform ?? SIGNIFICANCE_DEFAULTS.p_transform;
+    const pThresh = config.p_thresh ?? SIGNIFICANCE_DEFAULTS.p_thresh;
+    const xThresh = config.x_thresh ?? SIGNIFICANCE_DEFAULTS.x_thresh;
+    const annotateN = config.annotate_n ?? SIGNIFICANCE_DEFAULTS.annotate_n;
+    const reference = config.reference ?? SIGNIFICANCE_DEFAULTS.reference;
+    const legend = config.legend ?? SIGNIFICANCE_DEFAULTS.legend;
+    const alpha = config.alpha ?? SIGNIFICANCE_DEFAULTS.alpha;
+    const pointSize = config.point_size ?? SIGNIFICANCE_DEFAULTS.point_size;
+    const apply = (p) => transform === "neg_log10" ? -Math.log10(p) : transform === "one_minus" ? 1 - p : p;
+    const threshold = apply(pThresh);
+    const keep = data.p_value.map(
+      (p, i) => finite(p) && finite(data.estimate[i]) && (!grouped || data.group?.[i] != null)
+    );
+    if (!keep.some(Boolean)) {
+      throw new Error(
+        "A significance chart needs at least one complete estimate and p-value, with a display group when grouping."
+      );
+    }
+    const adjusted = data.p_adjusted;
+    const values = adjusted.map((p) => finite(p) ? apply(p) : Number.NaN);
+    const capped = adjusted.map((p) => p === 0 && transform === "neg_log10");
+    let cap = null;
+    if (capped.some((c, i) => c && keep[i])) {
+      let highest = Math.max(0, threshold);
+      values.forEach((v, i) => {
+        if (keep[i] && Number.isFinite(v) && v > highest) highest = v;
+      });
+      cap = config.zero_cap ?? Math.ceil(highest) + 1;
+      if (cap <= highest) {
+        throw new Error(
+          "Set zero_cap above all finite displayed heights and the significance threshold."
+        );
+      }
+      capped.forEach((c, i) => {
+        if (c) values[i] = cap;
+      });
+    }
+    const sig = data.p_value.map((_, i) => {
+      const p = adjusted[i];
+      if (!keep[i] || !finite(p) || p >= pThresh) return 1;
+      return data.estimate[i] < xThresh ? 0 : 2;
+    });
+    const annotate = new Array(n).fill(false);
+    if (volcano) {
+      for (const side of [0, 2]) {
+        const at = sig.flatMap((g, i) => keep[i] && g === side ? [i] : []);
+        at.sort((a, b) => data.p_value[a] - data.p_value[b] || a - b);
+        for (const i of at.slice(0, annotateN)) annotate[i] = true;
+      }
+    }
+    const sign = appearance.signColors ?? SIGN_COLORS;
+    let names = significanceGroupNames(xThresh);
+    let colors = [
+      config.negative_color ?? sign.negative,
+      config.neutral_color ?? sign.neutral,
+      config.positive_color ?? sign.positive
+    ];
+    let groupOf = sig;
+    if (grouped) {
+      const labels = data.group;
+      const present3 = distinct(
+        labels.map((g, i) => keep[i] ? g ?? null : null),
+        data.groups ?? void 0
+      );
+      names = present3;
+      const at = new Map(present3.map((g, k) => [g, k]));
+      groupOf = labels.map((g) => g == null ? -1 : at.get(g) ?? -1);
+      const palette2 = asArray(config.palette);
+      colors = present3.map((_, k) => palette2.length > 0 ? palette2[k % palette2.length] : void 0);
+    }
+    const shown = [...new Set(groupOf.filter((g, i) => keep[i] && g >= 0))].sort((a, b) => a - b);
+    const dimensions2 = [
+      volcano ? "Estimate" : "Position",
+      "Display value",
+      { name: "Estimate label", displayName: "Estimate", type: "ordinal" },
+      { name: "Raw p label", displayName: "Raw p-value", type: "ordinal" },
+      { name: "Adjusted p label", displayName: "Adjusted p-value", type: "ordinal" }
+    ];
+    const text = (v) => finite(v) ? String(formatNumber(v)) : "NA";
+    const rowsOf = rowsByValue(groupOf);
+    const series = shown.map((g) => {
+      const color = colors[g];
+      const marks = (rowsOf.get(g) ?? []).flatMap((i) => {
+        if (!keep[i]) return [];
+        const item = {
+          name: data.label[i],
+          value: [
+            volcano ? data.estimate[i] : i,
+            values[i],
+            text(data.estimate[i]),
+            text(data.p_value[i]),
+            text(adjusted[i])
+          ]
+        };
+        if (volcano) {
+          item.symbol = capped[i] ? "triangle" : "circle";
+          if (annotate[i]) {
+            item.label = { show: true, position: "top", formatter: "{b}", fontSize: 11 };
+          }
+        }
+        return [item];
+      });
+      const itemStyle = { ...color ? { color } : {}, opacity: alpha };
+      const common = {
+        name: names[g],
+        data: marks,
+        itemStyle,
+        dimensions: dimensions2,
+        encode: { x: 0, y: 1, tooltip: [2, 3, 4] }
+      };
+      return volcano ? {
+        type: "scatter",
+        ...common,
+        symbolSize: pointSize,
+        rtemisRepelLabels: true,
+        labelLine: { show: true, ...color ? { lineStyle: { color } } : {} }
+      } : (
+        // Disjoint groups share one category position: each outcome has one bar.
+        { type: "bar", ...common, barGap: "-100%" }
+      );
+    });
+    const thresholdLabel = `p < ${pThresh}`;
+    if (reference) {
+      const refs = [
+        // Past the grid's right edge, where no mark sits under it.
+        { yAxis: threshold, label: { formatter: thresholdLabel, position: "end" } }
+      ];
+      if (volcano) refs.push({ xAxis: xThresh, label: { show: false } });
+      series.push({
+        type: "scatter",
+        data: [],
+        silent: true,
+        markLine: {
+          silent: true,
+          animation: false,
+          symbol: "none",
+          lineStyle: { color: sign.neutral, type: "dashed", width: 1 },
+          data: refs
+        }
+      });
+    }
+    const cappedShown = capped.flatMap((c, i) => c && keep[i] ? [i] : []);
+    if (!volcano && cappedShown.length > 0) {
+      const cappedOf = [...rowsByValue(groupOf, cappedShown)].sort(([a], [b]) => a - b);
+      for (const [g, rows] of cappedOf) {
+        const color = colors[g];
+        series.push({
+          type: "scatter",
+          name: names[g],
+          data: rows.map((i) => ({ value: [i, values[i]] })),
+          itemStyle: { ...color ? { color } : {}, opacity: alpha },
+          symbol: "triangle",
+          symbolSize: pointSize,
+          silent: true,
+          z: 5
+        });
+      }
+    }
+    const note = cap !== null && cappedShown.length > 0 ? `p = 0 shown at ${cap} (triangles)` : null;
+    const kept = (v) => v.filter((_, i) => keep[i]);
+    const xRange = volcano ? config.xlim ?? calcLimits([...kept(data.estimate), ...reference ? [xThresh] : []], 0.12) : null;
+    const yDerive = volcano ? calcLimits : calcLimitsFromZero;
+    const yRange = config.ylim ?? yDerive([0, ...kept(values), ...reference ? [threshold] : []], 0.12);
+    if (cap !== null && cappedShown.length > 0 && yRange && (cap < yRange[0] || cap > yRange[1])) {
+      throw new Error("Expand ylim to include zero_cap, or change the display transform.");
+    }
+    const grid = {
+      left: config.margin_left ?? 60,
+      right: config.margin_right ?? (reference ? referenceLabelMargin(thresholdLabel) : 36),
+      top: config.margin_top ?? (note ? 70 : 42),
+      bottom: config.margin_bottom ?? (legend ? 68 : 40)
+    };
+    withAutoTop(grid, config.margin_top == null);
+    const zoom = config.zoom ?? SIGNIFICANCE_DEFAULTS.zoom;
+    const xyZoomed = zoom && volcano ? xyZoom(true) : null;
+    const dataZoom = zoom ? volcano ? xyZoomed?.dataZoom : axisZoom("x", grid) : void 0;
+    const axisNames = significanceAxisNames(config);
+    const xlab = config.xlab === void 0 ? axisNames.x : config.xlab;
+    const ylab = config.ylab === void 0 ? axisNames.y : config.ylab;
+    const splitLine = { showMinLine: false, showMaxLine: false };
+    const palette = asArray(config.palette);
+    const dense = !volcano && n > 40;
+    return {
+      ...palette.length > 0 ? { color: [...palette] } : {},
+      ...titleAndCaption(
+        config.title || note ? {
+          ...config.title ? { text: config.title } : {},
+          ...note ? { subtext: note } : {}
+        } : null,
+        config
+      ),
+      ...legend ? { legend: { data: shown.map((g) => names[g]), bottom: 0 } } : {},
+      tooltip: { trigger: "item" },
+      xAxis: withGridlines(
+        volcano ? {
+          type: "value",
+          ...xlab ? { name: xlab } : {},
+          scale: true,
+          splitLine,
+          ...xRange ? { min: xRange[0], max: xRange[1] } : {}
+        } : {
+          type: "category",
+          ...xlab ? { name: xlab } : {},
+          data: [...data.label],
+          ...dense ? { axisLabel: { show: false }, axisTick: { show: false } } : {}
+        },
+        config.show_x_grid
+      ),
+      yAxis: withGridlines(
+        {
+          type: "value",
+          ...ylab ? { name: ylab } : {},
+          splitLine,
+          ...yRange ? { min: yRange[0], max: yRange[1] } : {}
+        },
+        config.show_y_grid
+      ),
+      grid,
+      ...dataZoom ? { dataZoom } : {},
+      ...xyZoomed ? { toolbox: xyZoomed.toolbox } : {},
+      series,
+      ...progressive(series)
+    };
+  }
 
   // src/charts/spectrogram/config.ts
-  var SPECTROGRAM_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "title",
-    "caption",
-    "sample_rate",
-    "n_fft",
-    "window",
-    "overlap",
-    "power",
-    "db",
-    "db_range",
-    "freq_scale",
-    "freq_range",
-    "time_range",
-    "freq_unit",
-    "time_unit",
-    "colormap",
-    "colormap_reverse",
-    "n_colors",
-    "zlim",
-    "show_colorbar",
-    "colorbar_title",
-    "xlab",
-    "ylab",
-    "margin_top",
-    "margin_right",
-    "margin_bottom",
-    "margin_left",
-    "legend_position",
-    "legend_placement",
-    "legend_title"
-  ]);
-  function spectrogramColors(colormap, n, reverse, zlim, appearance = {}) {
+  var SPECTROGRAM_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(SPECTROGRAM_DEFAULTS);
+  function spectrogramColors(colormap, n, reverse, limits, appearance = {}) {
     let colors;
     const name = typeof colormap === "string" ? colormap : colormap.length === 1 ? colormap[0] : null;
     if (name !== null && name !== void 0) {
-      if (name === "diverging") {
-        const sym = zlim[0] < 0 && zlim[1] > 0 ? [
-          -Math.max(Math.abs(zlim[0]), Math.abs(zlim[1])),
-          Math.max(Math.abs(zlim[0]), Math.abs(zlim[1]))
-        ] : zlim[0] === zlim[1] ? [-1, 1] : [zlim[0], zlim[1]];
+      if (name === "theme") {
+        const sym = limits[0] < 0 && limits[1] > 0 ? [
+          -Math.max(Math.abs(limits[0]), Math.abs(limits[1])),
+          Math.max(Math.abs(limits[0]), Math.abs(limits[1]))
+        ] : limits[0] === limits[1] ? [-1, 1] : [limits[0], limits[1]];
         const sign = appearance.signColors ?? SIGN_COLORS;
         const bg = appearance.background ?? (appearance.dark ? darkThemeTokens() : lightThemeTokens()).bg_color;
         colors = divergingRamp(sign.negative, bg, sign.positive, sym, n);
       } else {
-        const table = COLORMAPS[name];
-        if (!table) {
-          throw new Error(
-            `Colormap '${name}' is not recognized; use one of ${Object.keys(COLORMAPS).join(", ")}, diverging, or two or more colors.`
-          );
-        }
+        const table = schemeColors(name, ["theme"]);
         colors = n === table.length ? [...table] : colorRamp(table, n);
       }
     } else {
@@ -10666,7 +11521,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const byColumn = ascending(time);
     time = byColumn.map((j) => time[j]);
     rows = rows.map((row) => byColumn.map((j) => row[j] ?? null));
-    const log = config.freq_scale === "log";
+    const log = (config.freq_scale ?? SPECTROGRAM_DEFAULTS.freq_scale) === "log";
     const keepRows = (keep) => {
       freq = freq.filter((_, i) => keep[i]);
       rows = rows.filter((_, i) => keep[i]);
@@ -10711,12 +11566,12 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       rows = logFreq.map((_, i) => cols.map((col) => col[i] ?? null));
       freq = logFreq;
     }
-    const timeUnit = config.time_unit ?? "s";
-    const freqUnit = config.freq_unit ?? "Hz";
+    const timeUnit = config.time_unit ?? SPECTROGRAM_DEFAULTS.time_unit;
+    const freqUnit = config.freq_unit ?? SPECTROGRAM_DEFAULTS.freq_unit;
     const timeShown = time.map((t) => timeUnit === "ms" ? t * 1e3 : t);
     const freqShown = freq.map((f) => freqUnit === "kHz" ? f / 1e3 : f);
-    let zlim = range2(config.zlim);
-    if (!zlim) {
+    let limits = range2(config.value_limits);
+    if (!limits) {
       let lo = Number.POSITIVE_INFINITY;
       let hi = Number.NEGATIVE_INFINITY;
       for (const row of rows) {
@@ -10728,22 +11583,24 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         }
       }
       if (!Number.isFinite(lo)) {
-        throw new Error("A spectrogram needs a finite value, or zlim, for its color scale.");
+        throw new Error(
+          "A spectrogram needs a finite value, or `value_limits`, for its color scale."
+        );
       }
-      zlim = [lo, hi];
+      limits = [lo, hi];
     }
-    const db = config.db ?? true;
-    const power = config.power ?? true;
+    const db = config.db ?? SPECTROGRAM_DEFAULTS.db;
+    const power = config.power ?? SPECTROGRAM_DEFAULTS.power;
     const colors = spectrogramColors(
-      config.colormap ?? "magma",
-      config.n_colors ?? 256,
-      config.colormap_reverse ?? false,
-      zlim,
+      config.colormap ?? SPECTROGRAM_DEFAULTS.colormap,
+      config.n_colors ?? SPECTROGRAM_DEFAULTS.n_colors,
+      config.reverse_colormap ?? SPECTROGRAM_DEFAULTS.reverse_colormap,
+      limits,
       appearance
     );
     const timeDigits = timeUnit === "ms" ? 1 : 3;
     const freqDigits = freqUnit === "kHz" ? 3 : 1;
-    const valueDigits = db ? 1 : niceAxis(zlim[0], zlim[1]).decimals + 1;
+    const valueDigits = db ? 1 : niceAxis(limits[0], limits[1]).decimals + 1;
     const xlab = config.xlab ?? `Time (${timeUnit})`;
     const ylab = config.ylab ?? `Frequency (${freqUnit})`;
     const valueName = config.colorbar_title ?? (db ? "dB" : power ? "Power" : "Amplitude");
@@ -10759,12 +11616,13 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const anyMargin = ["top", "right", "bottom", "left"].some(
       (side) => typeof set(side) === "number"
     );
-    const grid = anyMargin ? Object.fromEntries(
+    const margins = anyMargin ? Object.fromEntries(
       ["top", "right", "bottom", "left"].flatMap((side) => {
         const v = set(side);
         return typeof v === "number" ? [[side, v]] : [];
       })
     ) : { top: config.title ? 50 : 36, right: 90, bottom: 36, left: 36 };
+    const grid = withAutoTop(margins, typeof set("top") !== "number");
     const axis = (name, labels, ticks) => ({
       type: "category",
       data: labels,
@@ -10772,7 +11630,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       boundaryGap: true,
       splitArea: { show: false },
       axisLine: { show: false },
-      // Labels and ticks sit at the bins nearest the axis's nice values.
+      // Labels and ticks sit at the bins nearest the round values of the axis.
       axisLabel: {
         interval: (index) => ticks.has(index),
         formatter: (_value, index) => ticks.get(index) ?? ""
@@ -10794,11 +11652,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       yAxis: axis(ylab, freqLabels, niceBinTicks(freqShown, log)),
       visualMap: {
         type: "continuous",
-        min: zlim[0],
-        max: zlim[1],
+        min: limits[0],
+        max: limits[1],
         precision: valueDigits,
         calculable: true,
-        show: config.show_colorbar ?? true,
+        show: config.show_colorbar ?? SPECTROGRAM_DEFAULTS.show_colorbar,
         orient: "vertical",
         // The labels sit right of the bar (`align` names the bar's side), away
         // from the cells.
@@ -10884,15 +11742,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
 
   // src/charts/treemap/config.ts
-  var TREEMAP_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "title",
-    "levels",
-    "value",
-    "show_labels",
-    "border_width",
-    "palette"
-  ]);
+  var TREEMAP_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(TREEMAP_DEFAULTS);
   function hierarchyBorder(appearance) {
     return appearance.background ?? (appearance.dark ? darkThemeTokens().bg_color : lightThemeTokens().bg_color);
   }
@@ -10904,7 +11754,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const tree = hierarchyOf(data, config, "A treemap");
     const palette = hierarchyPalette(config, appearance);
     return {
-      ...config.title ? { title: { text: config.title, left: "center" } } : {},
+      ...config.title ? { title: { text: config.title } } : {},
       ...palette.length > 0 ? { color: [...palette] } : {},
       tooltip: { trigger: "item", valueFormatter: tooltipValue },
       series: [
@@ -10919,13 +11769,13 @@ ${rate(r.balancedAccuracy)}`, summary2) }
           roam: false,
           nodeClick: false,
           breadcrumb: { show: false },
-          label: { show: config.show_labels !== false, formatter: "{b}" },
+          label: { show: config.show_labels ?? TREEMAP_DEFAULTS.show_labels, formatter: "{b}" },
           upperLabel: { show: false },
           // The border alone separates siblings; a gap would add a second band
           // in the parent's color.
           itemStyle: {
             borderColor: hierarchyBorder(appearance),
-            borderWidth: config.border_width ?? 1,
+            borderWidth: config.border_width ?? TREEMAP_DEFAULTS.border_width,
             gapWidth: 0
           },
           data: tree
@@ -10935,48 +11785,124 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
 
   // src/charts/sunburst/config.ts
-  var SUNBURST_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "title",
-    "levels",
-    "value",
-    "label_depth",
-    "min_angle",
-    "label_rotate",
-    "radius",
-    "inner_radius",
-    "border_width",
-    "palette"
-  ]);
+  var SUNBURST_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(SUNBURST_DEFAULTS);
   function buildSunburstOption(data, config, appearance = {}) {
     const tree = hierarchyOf(data, config, "A sunburst");
     const palette = hierarchyPalette(config, appearance);
-    const labelDepth = config.label_depth ?? 2;
-    const minAngle = config.min_angle ?? 0;
-    const rotate = config.label_rotate === "horizontal" ? 0 : config.label_rotate ?? "radial";
+    const labelDepth = config.label_depth ?? SUNBURST_DEFAULTS.label_depth;
+    const minAngle = config.min_angle ?? SUNBURST_DEFAULTS.min_angle;
+    const labelRotate = config.label_rotate ?? SUNBURST_DEFAULTS.label_rotate;
+    const rotate = labelRotate === "horizontal" ? 0 : labelRotate;
     const levels = Array.from({ length: hierarchyDepth(tree) + 1 }, (_, i) => ({
       label: { show: i > 0 && i <= labelDepth, rotate, minAngle }
     }));
     return {
-      ...config.title ? { title: { text: config.title, left: "center" } } : {},
+      ...config.title ? { title: { text: config.title } } : {},
       ...palette.length > 0 ? { color: [...palette] } : {},
       tooltip: { trigger: "item", valueFormatter: tooltipValue },
       series: [
         {
           type: "sunburst",
-          radius: [config.inner_radius ?? "18%", config.radius ?? "85%"],
+          radius: [
+            config.inner_radius ?? SUNBURST_DEFAULTS.inner_radius,
+            config.radius ?? SUNBURST_DEFAULTS.radius
+          ],
           ...config.title ? { center: ["50%", "54%"] } : {},
           nodeClick: false,
           data: tree,
           label: { rotate, minAngle },
           itemStyle: {
             borderColor: hierarchyBorder(appearance),
-            borderWidth: config.border_width ?? 1
+            borderWidth: config.border_width ?? SUNBURST_DEFAULTS.border_width
           },
           levels
         }
       ]
     };
+  }
+
+  // src/theme/backends.ts
+  function overlayBackground(dark) {
+    return dark ? "rgba(40,40,40,0.85)" : "rgba(255,255,255,0.85)";
+  }
+  function networkTheme(tokens) {
+    const dark = tokens.scheme === "dark";
+    return {
+      palette: [...tokens.palette],
+      positive_color: tokens.positive_color,
+      negative_color: tokens.negative_color,
+      label_color: tokens.fg_color,
+      font_family: fontStack(tokens.font_family),
+      scheme: tokens.scheme,
+      background: tokens.bg_color,
+      tooltip_background: overlayBackground(dark)
+    };
+  }
+  function choroplethTheme(tokens) {
+    const dark = tokens.scheme === "dark";
+    return {
+      scheme: tokens.scheme,
+      background: tokens.bg_color,
+      foreground: tokens.fg_color,
+      font_family: fontStack(tokens.font_family),
+      overlay: {
+        background: overlayBackground(dark),
+        foreground: tokens.fg_color,
+        muted: dark ? "rgba(230,230,230,0.7)" : "rgba(26,26,26,0.65)"
+      }
+    };
+  }
+  var DIAGRAM_GRAYS = Object.freeze({
+    light: Object.freeze({
+      muted: "#6e6e6e",
+      line: "#5c5c5c",
+      surface: "#f3f3f3",
+      "surface-alt": "#e6e6e6",
+      border: "#8a8a8a"
+    }),
+    dark: Object.freeze({
+      muted: "#999999",
+      line: "#a3a3a3",
+      surface: "#232323",
+      "surface-alt": "#2e2e2e",
+      border: "#6a6a6a"
+    })
+  });
+  var DIAGRAM_SERIES = 8;
+  function hex6(color) {
+    let h = color.trim().replace("#", "");
+    if (h.length === 3) h = [...h].map((c) => c + c).join("");
+    return /^[0-9a-f]{6}$/i.test(h) ? h.toLowerCase() : null;
+  }
+  function flattenColor(color, background) {
+    const m = /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+)\s*)?\)$/i.exec(
+      color.trim()
+    );
+    if (!m) return color;
+    const a = m[4] === void 0 ? 1 : Number(m[4]);
+    const base = hex6(background) ?? "ffffff";
+    const channels2 = [m[1], m[2], m[3]].map((c, i) => {
+      const under = Number.parseInt(base.slice(2 * i, 2 * i + 2), 16);
+      const v = Math.round(a * Number(c) + (1 - a) * under);
+      return Math.max(0, Math.min(255, v)).toString(16).padStart(2, "0");
+    });
+    return `#${channels2.join("")}`;
+  }
+  function diagramTheme(tokens) {
+    const out = {
+      bg: tokens.bg_color,
+      fg: flattenColor(tokens.fg_color, tokens.bg_color),
+      ...DIAGRAM_GRAYS[tokens.scheme],
+      font: fontStack(tokens.font_family)
+    };
+    const palette = tokens.palette;
+    if (palette.length > 0) {
+      for (let i = 0; i < DIAGRAM_SERIES; i++) {
+        out[`series-${i + 1}`] = palette[i % palette.length];
+      }
+      out.accent = palette[0];
+    }
+    return out;
   }
 
   // src/charts/survival/renderers.ts
@@ -10995,6 +11921,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       const [x, edge] = api.coord([api.value(0), 0]);
       const top = edge + p.offset;
       const row = api.value(1);
+      const font = api.font({ fontSize: p.fontSize });
       if (row < 0 && p.name !== null) {
         return {
           type: "text",
@@ -11004,7 +11931,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
             text: p.heading,
             align: "right",
             verticalAlign: "middle",
-            fontSize: p.fontSize,
+            font,
             fill: p.textColor
           }
         };
@@ -11019,7 +11946,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
             text: p.heading,
             align: "center",
             verticalAlign: "middle",
-            fontSize: p.fontSize,
+            font,
             fill: p.textColor
           }
         };
@@ -11036,7 +11963,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
             width: Math.max(0, x - p.nameGap - NAME_MARGIN),
             overflow: "truncate",
             ellipsis: "\u2026",
-            fontSize: p.fontSize,
+            font,
             fill: api.visual("color")
           }
         };
@@ -11049,7 +11976,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
           text: p.labels[params.dataIndex] ?? "",
           align: "center",
           verticalAlign: "middle",
-          fontSize: p.fontSize,
+          font,
           fill: api.visual("color")
         }
       };
@@ -11103,21 +12030,37 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       return [lineBox(point, corner, width), lineBox(corner, next, width)];
     });
   }
-  function fitRiskNames(echarts, chart, option) {
+  function fitRiskNames(echarts, chart, option, isLeast = false) {
     const grid = option.grid;
-    if (grid?.left !== GRID_LEFT) return option;
-    const rows = [].concat(option.series ?? []).filter((s) => s?.renderItem === SURVIVAL_RISK).map((s) => s.itemPayload);
-    if (rows.length === 0) return option;
-    const widths = rows.map(({ name, nameGap, fontSize }) => {
-      if (!name) return 0;
-      const { width } = echarts.format.getTextRect(name, `${fontSize}px sans-serif`);
-      return NAME_MARGIN + Math.ceil(width) + 1 + nameGap;
-    });
-    const widest = Math.min(Math.max(GRID_LEFT, ...widths), NAME_SHARE * chart.getWidth());
-    const left = Math.max(GRID_LEFT, Math.round(widest));
+    if (!(grid?.left === GRID_LEFT || isLeast && typeof grid?.left === "number")) return option;
+    const room = namesRoom(echarts, chart, option);
+    if (room === 0) return option;
+    const widest = Math.min(NAME_MARGIN + Math.ceil(room) + 1, NAME_SHARE * chart.getWidth());
+    const left = Math.max(grid.left, Math.round(widest));
     if (chart.getModel().getComponent("grid").get("left") !== left)
       chart.setOption({ grid: { left } });
     return { ...option, grid: { ...grid, left } };
+  }
+  var riskRows = (option) => [].concat(option.series ?? []).filter((s) => s?.renderItem === SURVIVAL_RISK).map((s) => s.itemPayload);
+  function namesRoom(echarts, chart, option) {
+    const theme = chart.getModel().getModel("textStyle");
+    const [weight, family] = ["fontWeight", "fontFamily"].map((key) => theme.get(key));
+    const rows = riskRows(option).filter(({ name }) => name);
+    return Math.max(
+      0,
+      ...rows.flatMap(({ name, heading, nameGap, fontSize }) => {
+        const font = `${weight ?? "normal"} ${fontSize}px ${family ?? "sans-serif"}`;
+        return [name, heading].map(
+          (text) => nameGap + echarts.format.getTextRect(text, font).width
+        );
+      })
+    );
+  }
+  function riskNamesEdge(echarts, chart, option) {
+    const room = namesRoom(echarts, chart, option);
+    if (room === 0) return null;
+    const plot = chart.getModel().getComponent("grid").coordinateSystem.getRect();
+    return Math.max(NAME_MARGIN, plot.x - room);
   }
   function fitSurvivalLabels(echarts, chart, context) {
     const series = [].concat(context.option.series ?? []);
@@ -11208,35 +12151,15 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
 
   // src/charts/survival/config.ts
-  var SURVIVAL_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "title",
-    "caption",
-    "legend_position",
-    "legend_placement",
-    "legend_title",
-    "time",
-    "survival",
-    "group",
-    "lower",
-    "upper",
-    "n_censor",
-    "n_risk",
-    "show_ci",
-    "show_censors",
-    "show_median",
-    "landmarks",
-    "risk_table",
-    "show_risk_names",
-    "ci_opacity",
-    "line_width",
-    "censor_size",
-    "digits",
-    "palette",
-    "legend",
-    "xlab",
-    "ylab"
-  ]);
+  var SURVIVAL_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(SURVIVAL_DEFAULTS);
+  var OUTLINE_WIDTH = 3;
+  function outlineColor({ background, dark }) {
+    if (background === void 0 && dark === void 0) return void 0;
+    const theme = (dark ? darkThemeTokens() : lightThemeTokens()).bg_color;
+    if (background === void 0 || background === "transparent") return theme;
+    const channels2 = channelsOf(background);
+    return channels2 ? flattenColor(`rgba(${channels2.join(",")})`, theme) : background;
+  }
   function survivalMedian(curve) {
     const tol = Math.sqrt(Number.EPSILON);
     const s = curve.survival;
@@ -11254,7 +12177,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     return (t[i] + end) / 2;
   }
   var RISK_GAP = 12;
-  var NAME_GAP = 8;
+  var NAME_GAP = 1.5;
   var Y_NAME_GAP = 45;
   var RISK_PAD = 10;
   function buildSurvivalOption(data, config, appearance = {}) {
@@ -11265,13 +12188,18 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         throw new Error("A survival curve needs one survival value per time.");
       }
     }
-    const digits = config.digits ?? 3;
+    const digits = config.digits ?? SURVIVAL_DEFAULTS.digits;
     const fmt = (v) => ddSci(v, digits);
     const count2 = (v) => typeof v === "number" && Number.isFinite(v) ? String(v) : "NA";
     const palette = asArray(config.palette);
     const colors = palette.length > 0 ? palette : appearance.palette ?? [];
     const colorOf = (i) => colors.length > 0 ? colors[i % colors.length] : void 0;
     const styled = (color) => color ? { color } : {};
+    const outline = outlineColor(appearance);
+    const legible = {
+      opacity: 1,
+      ...outline ? { textBorderColor: outline, textBorderWidth: OUTLINE_WIDTH } : {}
+    };
     const names = curves.map((c, i) => c.name ?? (curves.length > 1 ? `Curve ${i + 1}` : "Survival"));
     let lo = Number.POSITIVE_INFINITY;
     let hi = Number.NEGATIVE_INFINITY;
@@ -11290,7 +12218,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     ];
     const encode = { x: 0, y: 1, tooltip: [0, 2, 3, 4, 5, 6] };
     const series = [];
-    const showMedian = config.show_median ?? true;
+    const showMedian = config.show_median ?? SURVIVAL_DEFAULTS.show_median;
     const landmarks = [...new Set(asArray(config.landmarks))].sort((a, b) => a - b);
     curves.forEach((c, i) => {
       const name = names[i];
@@ -11314,7 +12242,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         symbol: "circle",
         symbolSize: 6,
         clip: false,
-        lineStyle: { ...styled(color), width: config.line_width ?? 2 },
+        lineStyle: { ...styled(color), width: config.line_width ?? SURVIVAL_DEFAULTS.line_width },
         // Transparent symbols are the hover targets of each step.
         itemStyle: { ...styled(color), opacity: c.time.length === 1 ? 1 : 0 },
         emphasis: { itemStyle: { opacity: 1 } },
@@ -11322,7 +12250,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         encode,
         z: 3
       });
-      if ((config.show_ci ?? true) && c.lower && c.upper) {
+      if ((config.show_ci ?? SURVIVAL_DEFAULTS.show_ci) && c.lower && c.upper) {
         const lower = c.lower;
         const upper = c.upper;
         const known = c.time.map((_, j) => lower[j] != null && upper[j] != null);
@@ -11349,13 +12277,13 @@ ${rate(r.balancedAccuracy)}`, summary2) }
             lineStyle: { opacity: 0 },
             areaStyle: {
               ...styled(color),
-              opacity: band === "lower" ? 0 : config.ci_opacity ?? 0.15
+              opacity: band === "lower" ? 0 : config.ci_opacity ?? SURVIVAL_DEFAULTS.ci_opacity
             },
             z: 1
           });
         }
       }
-      if ((config.show_censors ?? true) && c.n_censor) {
+      if ((config.show_censors ?? SURVIVAL_DEFAULTS.show_censors) && c.n_censor) {
         const censored = values.filter((_, j) => (c.n_censor?.[j] ?? 0) > 0);
         if (censored.length > 0) {
           series.push({
@@ -11363,7 +12291,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
             name,
             data: censored,
             symbol: "rect",
-            symbolSize: [1.5, config.censor_size ?? 8],
+            symbolSize: [1.5, config.censor_size ?? SURVIVAL_DEFAULTS.censor_size],
             clip: false,
             itemStyle: styled(color),
             dimensions: dimensions2,
@@ -11412,7 +12340,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
             verticalAlign: "bottom",
             formatter: "{b}",
             color: "inherit",
-            fontSize: 11
+            fontSize: 11,
+            ...legible
           },
           z: 5
         });
@@ -11446,7 +12375,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
             align: "left",
             verticalAlign: "bottom",
             formatter: "{b}",
-            color: "inherit"
+            color: "inherit",
+            ...legible
           },
           z: 5
         });
@@ -11473,17 +12403,21 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         }
       });
     }
-    const risk = config.risk_table ? data.risk : null;
-    if (config.risk_table && !risk) {
+    const riskTable = config.risk_table ?? SURVIVAL_DEFAULTS.risk_table;
+    const risk = riskTable ? data.risk : null;
+    if (riskTable && !risk) {
       throw new Error("Supply risk records to draw the number-at-risk table.");
     }
-    const grid = {
-      left: GRID_LEFT,
-      right: 30,
-      top: config.title ? 50 : 25,
-      bottom: 60,
-      containLabel: false
-    };
+    const grid = withAutoTop(
+      {
+        left: config.margin_left ?? GRID_LEFT,
+        right: config.margin_right ?? 30,
+        top: config.margin_top ?? (config.title ? 50 : 25),
+        bottom: config.margin_bottom ?? 60,
+        containLabel: false
+      },
+      config.margin_top == null
+    );
     if (risk) {
       if (risk.counts.length !== curves.length || risk.counts.some((r) => r.length !== risk.time.length)) {
         throw new Error("Supply one risk count per curve and risk time.");
@@ -11500,7 +12434,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         headingOffset: 0,
         textColor: appearance.textColor ?? (appearance.dark ? darkThemeTokens() : lightThemeTokens()).fg_color
       };
-      const isNamed = config.show_risk_names === true && (curves.length > 1 || curves[0]?.name != null);
+      const isNamed = (config.show_risk_names ?? SURVIVAL_DEFAULTS.show_risk_names) && (curves.length > 1 || curves[0]?.name != null);
       curves.forEach((_, i) => {
         const payload = {
           ...base,
@@ -11532,30 +12466,34 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         z: 5
       });
     }
-    const legendShown = (config.legend ?? true) && !(curves.length === 1 && curves[0]?.name == null);
+    const legendShown = (config.legend ?? SURVIVAL_DEFAULTS.legend) && !(curves.length === 1 && curves[0]?.name == null);
     const riskTimes = risk ? [...risk.time] : null;
     return layoutSurvivalRisk({
-      ...titleAndCaption(
-        config.title ? { text: config.title, left: "center", textAlign: "center" } : null,
-        config
-      ),
+      ...titleAndCaption(config.title ? { text: config.title } : null, config),
       grid,
-      xAxis: {
-        type: "value",
-        min: domain[0],
-        max: domain[1],
-        name: config.xlab ?? "Time",
-        nameGap: 30,
-        // With the strip, the axis labels exactly the risk times.
-        ...riskTimes ? { axisLabel: { customValues: riskTimes }, axisTick: { customValues: riskTimes } } : {}
-      },
-      yAxis: {
-        type: "value",
-        min: 0,
-        max: 1,
-        name: config.ylab ?? "Survival probability",
-        nameGap: Y_NAME_GAP
-      },
+      xAxis: withGridlines(
+        {
+          type: "value",
+          min: domain[0],
+          max: domain[1],
+          name: config.xlab ?? SURVIVAL_DEFAULTS.xlab,
+          nameGap: 30,
+          // With the strip, the axis labels exactly the risk times.
+          ...riskTimes ? { axisLabel: { customValues: riskTimes }, axisTick: { customValues: riskTimes } } : {}
+        },
+        config.show_x_grid
+      ),
+      yAxis: withGridlines(
+        {
+          type: "value",
+          min: 0,
+          max: 1,
+          name: config.ylab ?? SURVIVAL_DEFAULTS.ylab,
+          nameGap: Y_NAME_GAP,
+          axisLabel: { formatter: probabilityLabel }
+        },
+        config.show_y_grid
+      ),
       legend: {
         show: legendShown,
         data: names,
@@ -11566,6 +12504,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       series,
       ...progressive(series)
     });
+  }
+  function probabilityLabel(value) {
+    const decimals = String(value).split(".")[1]?.length ?? 0;
+    return value.toFixed(Math.max(2, decimals));
   }
   function firstMargin(margin, fallback) {
     if (Array.isArray(margin)) return Number(margin[0]) || 0;
@@ -11607,7 +12549,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const header = first.name === null ? 0 : lineHeight;
     const start = strips[0]?.data?.[0]?.[0];
     const digits = start === x?.min ? Math.max(...payloads.map((p) => p.labels[0]?.length ?? 0)) : 0;
-    const riskNameGap = NAME_GAP + Math.ceil(digits * 0.6 * fontSize / 2);
+    const riskNameGap = Math.ceil((NAME_GAP + digits * 0.6 / 2) * fontSize);
     strips.forEach((s, i) => {
       s.itemPayload = {
         ...payloads[i],
@@ -11643,41 +12585,21 @@ ${rate(r.balancedAccuracy)}`, summary2) }
           align: "center",
           verticalAlign: "top",
           fill: api.visual("color"),
-          font: api.font({ fontSize: 12 })
+          font: api.font({})
         }
       };
     }
   };
 
   // src/charts/timeseries/config.ts
-  var TIMESERIES_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "title",
-    "legend_position",
-    "legend_placement",
-    "legend_title",
-    "x",
-    "y",
-    "group",
-    "xlab",
-    "ylab",
-    "palette",
-    "zoom",
-    "x2",
-    "zt",
-    "shade_bin",
-    "show_zt_every",
-    "y2",
-    "y2lab",
-    "window",
-    "roll_fn",
-    "align",
-    "min_obs",
-    "roll_width",
-    "roll_color",
-    "raw_opacity",
-    "points"
-  ]);
+  var TIMESERIES_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(TIMESERIES_DEFAULTS);
+  function timeSeriesAxisNames(config) {
+    return {
+      x: axisName(config.xlab, config.x),
+      y: axisName(config.ylab, onlyColumn(config.y)),
+      y2: axisName(config.y2lab, onlyColumn(config.y2))
+    };
+  }
   var SUMMARIES = {
     mean: (v) => v.reduce((a, b) => a + b, 0) / v.length,
     min: (v) => extent(v)[0],
@@ -11712,11 +12634,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     });
   }
   function rollingValues(values, config) {
-    const fn = config.roll_fn ?? "none";
+    const fn = config.roll_fn ?? TIMESERIES_DEFAULTS.roll_fn;
     if (fn === "none") return values.map(() => null);
-    const width = config.window ?? 7;
+    const width = config.window ?? TIMESERIES_DEFAULTS.window;
     const required = config.min_obs ?? (fn === "sum" ? width : Math.floor(width / 2) + 1);
-    const align = config.align ?? "center";
+    const align = config.align ?? TIMESERIES_DEFAULTS.align;
     const offset = align === "right" ? width - 1 : align === "left" ? 0 : Math.floor((width - 1) / 2);
     if (fn === "median") return rollingMedian(values, width, offset, required);
     return values.map((_, i) => {
@@ -11816,11 +12738,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   function buildTimeSeriesOption(data, config, appearance = {}) {
     const neutral = appearance.neutral ?? SIGN_COLORS.neutral;
     const { primary, secondary, time } = samples(data, config);
-    const points = config.points ?? true;
-    const rawOpacity = config.raw_opacity ?? 0.5;
+    const points = config.points ?? TIMESERIES_DEFAULTS.points;
+    const rawOpacity = config.raw_opacity ?? TIMESERIES_DEFAULTS.raw_opacity;
     const pair = (xs2, ys) => xs2.map((t, i) => [t, ys[i] ?? null]);
     const series = [];
-    const rolling = config.roll_fn ?? "none";
+    const rolling = config.roll_fn ?? TIMESERIES_DEFAULTS.roll_fn;
     const rolledIndices = /* @__PURE__ */ new Set();
     for (const s of [...primary, ...secondary]) {
       const raw = {
@@ -11848,18 +12770,20 @@ ${rate(r.balancedAccuracy)}`, summary2) }
           data: pair(s.x, rolled),
           showSymbol: false,
           lineStyle: {
-            width: config.roll_width ?? 2,
+            width: config.roll_width ?? TIMESERIES_DEFAULTS.roll_width,
             ...config.roll_color ? { color: config.roll_color } : {}
           },
           itemStyle: { opacity: 1 }
         });
       }
     }
+    const names = timeSeriesAxisNames(config);
     const xAxis = {
       type: time ? "time" : "value",
       scale: true,
       ...time ? { axisLabel: { ...TIME_AXIS_LABEL } } : {},
-      ...config.xlab ? { name: config.xlab } : {}
+      ...names.x ? { name: names.x } : {},
+      ...limitRange(config.xlim, "xlim")
     };
     if (config.zt || config.shade_bin) {
       if (config.x2) {
@@ -11871,7 +12795,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     );
     const order2 = sortedRows(xs);
     if (config.zt) {
-      const every = config.show_zt_every ?? 1;
+      const every = config.show_zt_every ?? TIMESERIES_DEFAULTS.show_zt_every;
       const labels = column(data.columns, config.zt, "zt");
       labels.forEach((v, i) => {
         if (typeof v !== "number" || !Number.isFinite(v)) {
@@ -11880,7 +12804,14 @@ ${rate(r.balancedAccuracy)}`, summary2) }
           );
         }
       });
-      const keep = order2.filter((row, k) => k % every === 0 || labels[row] === 0);
+      const [from, to] = memberLimits(config.xlim, "xlim") ?? [
+        Number.NEGATIVE_INFINITY,
+        Number.POSITIVE_INFINITY
+      ];
+      const isShown = (t) => t >= from && t <= to;
+      const keep = order2.filter(
+        (row, k) => (k % every === 0 || labels[row] === 0) && isShown(xs[row])
+      );
       xAxis.axisLabel = { show: false };
       series.push({
         type: "custom",
@@ -11928,23 +12859,27 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       }
     }
     const yAxis = [
-      {
-        type: "value",
-        scale: true,
-        ...config.ylab ? { name: config.ylab } : {}
-      }
+      withGridlines(
+        {
+          type: "value",
+          scale: true,
+          ...names.y ? { name: names.y } : {},
+          ...limitRange(config.ylim, "ylim")
+        },
+        config.show_y_grid
+      )
     ];
     if (secondary.length > 0) {
       yAxis.push({
         type: "value",
         scale: true,
         position: "right",
-        ...config.y2lab ? { name: config.y2lab } : {},
+        ...names.y2 ? { name: names.y2 } : {},
         splitLine: { show: false }
       });
     }
-    const grid = cartesianGrid({}, Boolean(config.xlab || config.ylab || config.y2lab));
-    const dataZoom = config.zoom ? axisZoom("x", grid) : void 0;
+    const grid = cartesianGrid(config, Boolean(names.x || names.y || names.y2));
+    const dataZoom = config.zoom ?? TIMESERIES_DEFAULTS.zoom ? axisZoom("x", grid) : void 0;
     const palette = asArray(config.palette);
     return {
       ...config.title ? { title: { text: config.title } } : {},
@@ -11960,7 +12895,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       },
       grid,
       ...dataZoom ? { dataZoom } : {},
-      xAxis,
+      xAxis: withGridlines(xAxis, config.show_x_grid),
       // One left axis is an object, as in the other builders; with `y2`, the
       // two axes are an array.
       yAxis: yAxis.length === 1 ? yAxis[0] : yAxis,
@@ -11968,10 +12903,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     };
   }
   function axisTooltip(params, rolledIndices, rolling) {
-    const list2 = [params].flat();
-    if (list2.length === 0) return "";
+    const list5 = [params].flat();
+    if (list5.length === 0) return "";
     const rows = /* @__PURE__ */ new Map();
-    for (const p of list2) {
+    for (const p of list5) {
       const y = Array.isArray(p.value) ? p.value[1] : p.value;
       if (typeof y !== "number" || !Number.isFinite(y)) continue;
       const name = p.seriesName ?? "";
@@ -11985,7 +12920,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       const summary2 = row.roll === void 0 ? "" : ` <span style="opacity:0.7">${rolling} ${value(row.roll)}</span>`;
       return `${row.marker}${escapeHtml(name)}&nbsp;&nbsp;<b>${value(row.raw)}</b>${summary2}`;
     });
-    return [escapeHtml(list2[0]?.axisValueLabel ?? ""), ...lines].join("<br/>");
+    return [escapeHtml(list5[0]?.axisValueLabel ?? ""), ...lines].join("<br/>");
   }
 
   // src/charts/choropleth/locations.ts
@@ -12313,31 +13248,196 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     "spectral",
     "brbg"
   ]);
-  var CHOROPLETH_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "title",
-    "location",
-    "value",
-    "tooltip",
-    "resolution",
-    "aggregate",
-    "classification",
-    "num_classes",
-    "colormap",
-    "opacity",
-    "show_boundaries",
-    "outline_width",
-    "show_legend",
-    "legend_position",
-    "tooltip_position",
-    "value_label"
-  ]);
+  var CHOROPLETH_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(CHOROPLETH_DEFAULTS);
+  var UNITED_STATES = {
+    center: [-96, 38],
+    zoom: 2.6,
+    bounds: [-124.8, 24.5, -66.9, 49.4]
+  };
   var CHOROPLETH_GEOMETRY = Object.freeze({
-    country: { object: "countries", center: [0, 20], zoom: 0.4 },
-    state: { object: "states", center: [-96, 38], zoom: 2.6 },
-    county: { object: "counties", center: [-96, 38], zoom: 2.6 }
+    country: {
+      object: "countries",
+      center: [0, 20],
+      zoom: 0.4,
+      // Without Antarctica, which a map of values can leave behind its legend.
+      bounds: [-180, -56, 180, 84]
+    },
+    state: { object: "states", ...UNITED_STATES },
+    county: { object: "counties", ...UNITED_STATES }
   });
-  function mapFeatures(topology, resolution, feature) {
+  var WORLD_SIZE = 512;
+  var VIEW_PADDING = 8;
+  var mercator = (latitude) => Math.asinh(Math.tan(latitude * Math.PI / 180)) / (2 * Math.PI);
+  var latitudeOf = (share) => Math.atan(Math.sinh(2 * Math.PI * share)) * 180 / Math.PI;
+  function choroplethView(resolution, width, height, config = {}) {
+    const { center, zoom, bounds } = CHOROPLETH_GEOMETRY[resolution];
+    let [x, y] = center;
+    let world = width;
+    if (resolution !== "country") {
+      let [west, south, east, north] = bounds;
+      if (insetsOf(resolution, config).length > 0) {
+        south = INSETS_SOUTH;
+        y = latitudeOf((mercator(north) + mercator(south)) / 2);
+      }
+      const across = Math.max(x - west, east - x) / 360;
+      const up = Math.max(mercator(north) - mercator(y), mercator(y) - mercator(south));
+      world = Math.min((width / 2 - VIEW_PADDING) / across, (height / 2 - VIEW_PADDING) / up);
+    }
+    const fitted = world > 0 ? Math.log2(world / WORLD_SIZE) : zoom;
+    return { center: [x, y], zoom: resolution === "country" ? Math.min(zoom, fitted) : fitted };
+  }
+  function coversRegion({ features }, resolution, width, height, box, config = {}) {
+    const { center, zoom } = choroplethView(resolution, width, height, config);
+    const south = resolution === "country" ? CHOROPLETH_GEOMETRY.country.bounds[1] : -90;
+    const world = Math.max(WORLD_SIZE * 2 ** zoom, height);
+    const inBox = ([lon, lat]) => [
+      width / 2 + (lon - center[0]) / 360 * world - box.x,
+      height / 2 + (mercator(center[1]) - mercator(lat)) * world - box.y
+    ];
+    const covers = (coordinates2) => {
+      if (typeof coordinates2[0] !== "number") return coordinates2.some(covers);
+      const place = coordinates2;
+      if (place[1] < south) return false;
+      const [x, y] = inBox(place);
+      return x > 0 && x < box.width && y > 0 && y < box.height;
+    };
+    const coversFrame = ({ frame }) => {
+      const corners = frame.map(inBox);
+      const [xs, ys] = [corners.map(([x]) => x), corners.map(([, y]) => y)];
+      return Math.max(...xs) > 0 && Math.min(...xs) < box.width && Math.max(...ys) > 0 && Math.min(...ys) < box.height;
+    };
+    if (insetsOf(resolution, config).some(coversFrame)) return true;
+    return features.some((f) => covers(f.geometry.coordinates));
+  }
+  var INSETS_SOUTH = 19.6;
+  var US_INSETS = [
+    {
+      id: "02",
+      name: "Alaska",
+      share: 1 / 2,
+      from: [-152, 62],
+      to: [-111.15, 24.9],
+      frame: [
+        [-124.8, INSETS_SOUTH],
+        [-124.8, 30.8],
+        [-107.6, 30.8],
+        [-102.6, 26.05],
+        [-102.6, INSETS_SOUTH]
+      ],
+      corner: "top-left"
+    },
+    {
+      id: "15",
+      name: "Hawaii",
+      share: 1,
+      from: [-157.5, 20.5],
+      to: [-96.7, 22.1],
+      frame: [
+        [-101.9, INSETS_SOUTH],
+        [-101.9, 24.85],
+        [-92.6, 24.85],
+        [-92.6, INSETS_SOUTH]
+      ],
+      corner: "bottom-left"
+    }
+  ];
+  var insetsOf = (resolution, { show_insets = false }) => show_insets && resolution !== "country" ? US_INSETS : [];
+  var RADIANS = Math.PI / 180;
+  function moveToInset(coordinates2, inset) {
+    if (typeof coordinates2[0] !== "number") {
+      return coordinates2.map((part) => moveToInset(part, inset));
+    }
+    const { share, from, to } = inset;
+    const [longitude, latitude] = coordinates2;
+    const east = (longitude - from[0]) * RADIANS;
+    const [north, middle] = [latitude * RADIANS, from[1] * RADIANS];
+    const ahead = Math.cos(north) * Math.cos(east);
+    const k = Math.sqrt(2 / (1 + Math.sin(middle) * Math.sin(north) + Math.cos(middle) * ahead));
+    const radian = share / (2 * Math.PI * Math.cos(UNITED_STATES.center[1] * RADIANS));
+    const x = k * Math.cos(north) * Math.sin(east);
+    const y = k * (Math.cos(middle) * Math.sin(north) - Math.sin(middle) * ahead);
+    return [to[0] + 360 * radian * x, latitudeOf(mercator(to[1]) + radian * y)];
+  }
+  function mapInsets(resolution, config = {}) {
+    const features = insetsOf(resolution, config).flatMap(
+      ({ name, share, frame, corner }) => {
+        const [south, north] = frame;
+        return [
+          {
+            type: "Feature",
+            properties: {},
+            geometry: { type: "LineString", coordinates: [...frame, south] }
+          },
+          {
+            type: "Feature",
+            properties: {
+              label: share === 1 ? name : `${name}
+1/${Math.round(1 / share)} scale`,
+              anchor: corner
+            },
+            geometry: { type: "Point", coordinates: corner === "top-left" ? north : south }
+          }
+        ];
+      }
+    );
+    return { type: "FeatureCollection", features };
+  }
+  var MAP_INSET_STYLE = Object.freeze({
+    lineWidth: 1,
+    lineOpacity: 0.65,
+    fontSize: 11,
+    lineHeight: 1.2,
+    /** Pixels between the name and the lines of its corner. */
+    offset: 5,
+    /** Width of the background's color around the letters. */
+    halo: 1.5
+  });
+  function mapInsetLayers(source, theme) {
+    const { lineWidth, lineOpacity, fontSize, lineHeight, offset, halo } = MAP_INSET_STYLE;
+    const aside = offset / fontSize;
+    return [
+      {
+        id: `${source}-frame`,
+        type: "line",
+        source,
+        paint: {
+          "line-color": theme.foreground,
+          "line-width": lineWidth,
+          "line-opacity": lineOpacity
+        }
+      },
+      {
+        id: `${source}-label`,
+        type: "symbol",
+        source,
+        filter: ["has", "label"],
+        layout: {
+          "text-field": ["get", "label"],
+          "text-font": theme.font_family.split(",").map((name) => name.trim()),
+          "text-size": fontSize,
+          "text-line-height": lineHeight,
+          "text-justify": "left",
+          "text-anchor": ["get", "anchor"],
+          "text-offset": [
+            "match",
+            ["get", "anchor"],
+            "top-left",
+            ["literal", [aside, aside]],
+            ["literal", [aside, -aside]]
+          ],
+          "text-allow-overlap": true,
+          "text-ignore-placement": true
+        },
+        paint: {
+          "text-color": theme.foreground,
+          "text-halo-color": theme.background,
+          "text-halo-width": halo
+        }
+      }
+    ];
+  }
+  function mapFeatures(topology, resolution, feature, config = {}) {
+    const insets = insetsOf(resolution, config);
     const name = CHOROPLETH_GEOMETRY[resolution].object;
     const object = topology.objects[name];
     if (!object) throw new Error(`The map geometry has no object '${name}'.`);
@@ -12347,8 +13447,19 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       const id = f.id === void 0 || f.id === null ? "" : String(f.id);
       f.properties = { ...f.properties ?? {}, joinId: id };
       if (id) ids.add(id);
+      const inset = insets.find((state) => id.startsWith(state.id));
+      if (inset) {
+        const geometry = f.geometry;
+        geometry.coordinates = moveToInset(geometry.coordinates, inset);
+      }
     }
     return { features: collection, ids };
+  }
+  var US_TERRITORIES = /* @__PURE__ */ new Set(["60", "66", "69", "72", "78"]);
+  function drawnRegions({ features }, resolution, values) {
+    if (resolution === "country") return features;
+    const isDrawn = ({ properties: { joinId } }) => values.has(joinId) || !US_TERRITORIES.has(joinId.slice(0, 2));
+    return { ...features, features: features.features.filter(isDrawn) };
   }
   var fieldText = (v) => typeof v === "number" ? String(formatNumber(v)) : v;
   function combine(values, aggregate) {
@@ -12493,21 +13604,24 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     }
     return breaks.reverse();
   }
-  var boundText = (v) => String(formatNumber(v));
+  var boundText = (v) => String(formatNumber(v)).replace(/^-?\d+$/, (n) => Number(n).toLocaleString("en-US"));
   function buildChoroplethScale(values, config, appearance, interpolators) {
     const dark = appearance.scheme === "dark";
-    const missingColor = CHOROPLETH_COLORS.missing[dark ? "dark" : "light"];
-    const colormap = config.colormap ?? "blues";
+    const missingColor2 = CHOROPLETH_COLORS.missing[dark ? "dark" : "light"];
+    const colormap = config.colormap ?? CHOROPLETH_DEFAULTS.colormap;
     const interp = interpolators[INTERPOLATOR[colormap] ?? "interpolateBlues"];
-    const classes = Math.max(2, Math.min(12, Math.round(config.num_classes ?? 5)));
+    const classes = Math.max(
+      2,
+      Math.min(12, Math.round(config.num_classes ?? CHOROPLETH_DEFAULTS.num_classes))
+    );
     const colorsOf = (n) => rampColors(interp, n, dark, DIVERGING.has(colormap));
     const sorted = [...values].filter((v) => typeof v === "number" && Number.isFinite(v)).sort((a, b) => a - b);
     if (sorted.length === 0) {
-      return { thresholds: [], colors: colorsOf(1), missingColor, min: 0, max: 0, legend: [] };
+      return { thresholds: [], colors: colorsOf(1), missingColor: missingColor2, min: 0, max: 0, legend: [] };
     }
     const min = sorted[0];
     const max = sorted[sorted.length - 1];
-    const method = config.classification ?? "quantile";
+    const method = config.classification ?? CHOROPLETH_DEFAULTS.classification;
     const raw = min === max ? [] : method === "equal" ? equalBreaks(min, max, classes) : method === "jenks" ? jenksBreaks(sorted, classes) : quantileBreaks(sorted, classes);
     const thresholds = [];
     for (const t of raw) {
@@ -12520,7 +13634,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     return {
       thresholds,
       colors: used,
-      missingColor,
+      missingColor: missingColor2,
       min,
       max,
       legend: used.map((color, i) => {
@@ -12546,28 +13660,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
 
   // src/charts/network/config.ts
-  var NETWORK_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "title",
-    "directed",
-    "threshold",
-    "self_loops",
-    "layout",
-    "seed",
-    "cluster_resolution",
-    "scale_by_degree",
-    "color_by_group",
-    "blend_edges",
-    "show_labels",
-    "node_size",
-    "edge_scale",
-    "node_opacity",
-    "edge_opacity",
-    "palette",
-    "node_color",
-    "positive_color",
-    "negative_color"
-  ]);
+  var NETWORK_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(NETWORK_DEFAULTS);
   function seededRandom(start) {
     let seed = Math.trunc(start) >>> 0;
     return () => {
@@ -12583,7 +13676,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
   function buildNetworkGraph(model, config, libraries) {
     const { Graph, louvain, forceAtlas2, circlepack, random } = libraries;
-    const rng = seededRandom(config.seed ?? 1);
+    const rng = seededRandom(config.seed ?? NETWORK_DEFAULTS.seed);
     const graph = new Graph({ type: model.directed ? "directed" : "undirected" });
     const nodes = model.nodes;
     const maxValue = nodes.reduce((m, n) => Math.max(m, n.value ?? 0), 1);
@@ -12644,11 +13737,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       louvain.assign(graph, {
         nodeCommunityAttribute: "community",
         getEdgeWeight: "louvainWeight",
-        resolution: config.cluster_resolution ?? 1,
+        resolution: config.cluster_resolution ?? NETWORK_DEFAULTS.cluster_resolution,
         rng
       });
     }
-    const layout2 = config.layout ?? "force";
+    const layout2 = config.layout ?? NETWORK_DEFAULTS.layout;
     if (layout2 === "circular") {
       const community = (id) => nodeAttributes(graph, id).community;
       const ids = graph.nodes().sort((a, b) => community(a) - community(b));
@@ -12693,17 +13786,17 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const memberPalette = asArray(config.palette);
     const palette = memberPalette.length > 0 ? memberPalette : appearance.palette && appearance.palette.length > 0 ? appearance.palette : RTEMIS_PALETTE;
     const nodeColor = config.node_color ?? palette[0];
-    const byGroup = config.color_by_group ?? false;
+    const byGroup = config.color_by_group ?? NETWORK_DEFAULTS.color_by_group;
     const colorOf = (community) => byGroup ? palette[(community % palette.length + palette.length) % palette.length] : nodeColor;
     const positive = config.positive_color ?? appearance.positive_color ?? SIGN_COLORS.positive;
     const negative = config.negative_color ?? appearance.negative_color ?? SIGN_COLORS.negative;
     const dark = appearance.scheme === "dark";
     const labelColor = appearance.label_color ?? (dark ? "#e6e6e6" : "#1a1a1a");
-    const nodeSize = config.node_size ?? 10;
-    const byDegree = config.scale_by_degree ?? true;
-    const nodeOpacity = config.node_opacity ?? 0.95;
-    const edgeScale = config.edge_scale ?? 3;
-    const edgeOpacity = config.edge_opacity ?? 0.4;
+    const nodeSize = config.node_size ?? NETWORK_DEFAULTS.node_size;
+    const byDegree = config.scale_by_degree ?? NETWORK_DEFAULTS.scale_by_degree;
+    const nodeOpacity = config.node_opacity ?? NETWORK_DEFAULTS.node_opacity;
+    const edgeScale = config.edge_scale ?? NETWORK_DEFAULTS.edge_scale;
+    const edgeOpacity = config.edge_opacity ?? NETWORK_DEFAULTS.edge_opacity;
     let minX = Number.POSITIVE_INFINITY;
     let maxX = Number.NEGATIVE_INFINITY;
     for (const id of graph.nodes()) {
@@ -12741,7 +13834,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       edgeReducer(edge, data) {
         const attrs = edgeAttributes(graph, edge);
         const [source, target] = graph.extremities(edge);
-        const color = config.blend_edges ? blendColors(
+        const color = config.blend_edges ?? NETWORK_DEFAULTS.blend_edges ? blendColors(
           colorOf(nodeAttributes(graph, source).community),
           colorOf(nodeAttributes(graph, target).community)
         ) : attrs.sign > 0 ? positive : attrs.sign < 0 ? negative : NEUTRAL_EDGE_COLOR;
@@ -12789,14 +13882,23 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       height: null
     };
   }
+  function aspectRect(rect, { ratio: ratio2 }) {
+    const width = Math.min(rect.width, rect.height / ratio2);
+    const height = width * ratio2;
+    return {
+      x: rect.x + (rect.width - width) / 2,
+      y: rect.y + (rect.height - height) / 2,
+      width,
+      height
+    };
+  }
   function fitAspectAxes(chart, aspect) {
-    const rect = chart.getModel().getComponent("grid").coordinateSystem.getRect();
-    const width = Math.min(rect.width, rect.height / aspect.ratio);
-    const height = width * aspect.ratio;
+    const drawn = chart.getModel().getComponent("grid").coordinateSystem.getRect();
+    const { x, y, width, height } = aspectRect(drawn, aspect);
     chart.setOption({
       grid: {
-        left: rect.x + (rect.width - width) / 2,
-        top: rect.y + (rect.height - height) / 2,
+        left: x,
+        top: y,
         width,
         height,
         containLabel: false,
@@ -12805,21 +13907,66 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     });
   }
 
-  // src/layout/wrap.ts
-  function wrapWords(text, measure, maxWidth) {
-    const lines = [];
-    let current = "";
-    for (const word of text.split(/\s+/)) {
-      const next = current ? `${current} ${word}` : word;
-      if (current && measure(next) > maxWidth) {
-        lines.push(current);
-        current = word;
-      } else {
-        current = next;
+  // src/charts/radar/fit.ts
+  var LEAST_RADIUS = 16;
+  function widestRadius(ends, from, to) {
+    let radius = Number.POSITIVE_INFINITY;
+    for (const a of ends) {
+      for (const b of ends) {
+        const apart = b.direction - a.direction;
+        if (apart > 1e-9) radius = Math.min(radius, (to - from + a.near - b.far) / apart);
       }
     }
-    lines.push(current);
-    return lines;
+    return radius;
+  }
+  function centerWithin(ends, radius, center, from, to) {
+    const least = Math.max(...ends.map((e) => from - radius * e.direction - e.near));
+    const most = Math.min(...ends.map((e) => to - radius * e.direction - e.far));
+    return least > most ? (least + most) / 2 : Math.min(most, Math.max(least, center));
+  }
+  function resetRadar(chart, { option }) {
+    const { center, radius } = [option.radar].flat()[0] ?? {};
+    const model = chart.getModel().getComponent("radar");
+    if (!model || !center || String(model.get("center")) === String(center)) return;
+    chart.setOption({ radar: { center, radius } });
+  }
+  function fitRadar(chart, room) {
+    const model = chart.getModel().getComponent("radar");
+    const radar = model?.coordinateSystem;
+    if (!radar) return false;
+    const names = paintedExtents(chart.getViewOfComponentModel(model).group, "text");
+    const axes = radar.getIndicatorAxes();
+    if (names.length !== axes.length) return false;
+    const { cx, cy, r } = radar;
+    const ends = axes.map(({ angle }, i) => {
+      const box = names[i];
+      const [x, y] = [Math.cos(angle), -Math.sin(angle)];
+      const span = (start, length, end) => ({
+        near: Math.min(0, start - end),
+        far: Math.max(0, start + length - end)
+      });
+      return {
+        x: { direction: x, ...span(box.x, box.width, cx + r * x) },
+        y: { direction: y, ...span(box.y, box.height, cy + r * y) }
+      };
+    });
+    const [across, down] = [ends.map((end) => end.x), ends.map((end) => end.y)];
+    const radius = Math.max(
+      Math.min(LEAST_RADIUS, r),
+      Math.min(
+        r,
+        widestRadius(across, room.left, room.right),
+        widestRadius(down, room.top, room.bottom)
+      )
+    );
+    const center = [
+      centerWithin(across, radius, cx, room.left, room.right),
+      centerWithin(down, radius, cy, room.top, room.bottom)
+    ];
+    const moves = [radius - r, center[0] - cx, center[1] - cy];
+    if (moves.every((by) => Math.abs(by) < 0.5)) return false;
+    chart.setOption({ radar: { center, radius } });
+    return true;
   }
 
   // src/layout/caption.ts
@@ -12848,11 +13995,9 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const font = model.getModel("subtextStyle").getFont();
     const measure = (text2) => echarts.format.getTextRect(text2, font).width;
     const { subtext: caption } = titles.find((title) => title.id === CAPTION_ID);
-    const subtext = String(caption).split("\n").flatMap((line) => wrapWords(line, measure, width)).join("\n");
-    if (model.get("subtext") !== subtext || model.get(["subtextStyle", "width"]) !== width) {
-      chart.setOption({
-        title: [{ id: CAPTION_ID, subtext, subtextStyle: { width, overflow: "break" } }]
-      });
+    const subtext = String(caption).split("\n").flatMap((line) => breakLines(line, measure, width)).join("\n");
+    if (model.get("subtext") !== subtext) {
+      chart.setOption({ title: [{ id: CAPTION_ID, subtext }] });
     }
     const text = chart.getViewOfComponentModel(model).group.getBoundingRect().height;
     const foot = Math.ceil(text) + CAPTION_MARGIN;
@@ -12881,48 +14026,16 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     return { option: next, foot, shift };
   }
 
-  // src/layout/hold.ts
-  var DRAWS = ["render", "incrementalPrepareRender", "incrementalRender"];
-  function holdSeries(chart, layout2) {
-    if (typeof chart?.getViewOfSeriesModel !== "function") return layout2();
-    const views = /* @__PURE__ */ new Set();
-    chart.getModel().eachSeries((model) => {
-      const view = chart.getViewOfSeriesModel(model);
-      if (view) views.add(view);
-    });
-    const zr = chart.getZr();
-    const flush = Object.getOwnPropertyDescriptor(zr, "flush");
-    let held = false;
-    for (const view of views) {
-      for (const name of DRAWS) {
-        if (typeof view[name] === "function") {
-          view[name] = () => {
-            held = true;
-          };
-        }
-      }
-    }
-    zr.flush = () => {
-    };
-    try {
-      return layout2();
-    } finally {
-      for (const view of views) for (const name of DRAWS) delete view[name];
-      if (flush) Object.defineProperty(zr, "flush", flush);
-      else delete zr.flush;
-      if (held) chart.setOption({});
-    }
-  }
-
   // src/layout/legend.ts
   var LEGEND_TITLE_ID = "rtemis-legend-title";
+  var LEGEND_SHARE = 1 / 3;
   function measureLegendTitle(echarts, chart, model, text, maxWidth = Number.POSITIVE_INFINITY) {
     if (!text || !echarts) return null;
     const own = model.getModel("textStyle");
     const global = chart.getModel().getModel("textStyle");
     const fontSize = own.get("fontSize") || global.getShallow("fontSize") || 12;
     const fontFamily = own.get("fontFamily") || global.getShallow("fontFamily") || "sans-serif";
-    const fill = own.get("color") || global.getShallow("color") || "#333";
+    const fill2 = own.get("color") || global.getShallow("color") || "#333";
     const font = `bold ${fontSize}px ${fontFamily}`;
     const regularFont = `${fontSize}px ${fontFamily}`;
     const measure = (t) => {
@@ -12940,7 +14053,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       text: lines.join("\n"),
       fontSize,
       fontFamily,
-      fill,
+      fill: fill2,
       line,
       lineHeight,
       width: Math.ceil(Math.max(...lines.map(measure))),
@@ -12974,16 +14087,19 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     });
   }
   function layoutLegend(echarts, chart, context) {
-    const position = context.position;
-    if (!position || context.target === "visualMap") return;
-    const inside = (context.placement || "inside") === "inside";
-    const vertical = position === "left" || position === "right";
+    const place = context.place ?? null;
+    const position = context.position ?? "";
+    if (!(position || place) || context.target === "visualMap") return;
+    const inside = place !== null || (context.placement || "inside") === "inside";
+    const beside = place === null && isBeside(position);
+    const vertical = legendOrientation(position, context.orientation, place !== null) === "vertical";
     const lower = position.startsWith("bottom");
     const right = position.endsWith("right");
     const left = position.endsWith("left");
     const width = chart.getWidth();
     const height = chart.getHeight();
-    const gap = 12;
+    const gap = HEADER_GAP;
+    const offset = context.offset ?? 0;
     const source = context.option;
     let models = [];
     chart.getModel().eachComponent("legend", (model) => {
@@ -12998,11 +14114,15 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     };
     const px = (value, extent3, fallback) => typeof value === "number" ? value : typeof value === "string" && value.endsWith("%") ? Number.parseFloat(value) * extent3 / 100 : fallback;
     let header = gap;
-    for (const type of ["title", "toolbox"]) {
+    const above = [];
+    let titleLine = null;
+    for (const type of titlePlace(chart) ? ["toolbox"] : ["title", "toolbox"]) {
       chart.getModel().eachComponent(type, (model) => {
-        const box = bounds(model);
-        if (box.width && box.height && box.y < height / 2) {
+        const box = paintedExtent(chart.getViewOfComponentModel(model).group);
+        if (box && box.y < height / 2) {
+          above.push(box);
           header = Math.max(header, box.y + box.height + gap);
+          if (type === "title") titleLine ?? (titleLine = box.y + box.height / 2);
         }
       });
     }
@@ -13016,13 +14136,13 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     if (isGantt) {
       grids = grids.map((g) => ({ ...g, right: 16, top: Math.max(g.top, header) }));
     }
-    if (grids.length) chart.setOption({ grid: grids });
+    if (grids.length && !hasGrids(chart, grids)) chart.setOption({ grid: grids });
     const area = () => {
       const model = chart.getModel().getComponent("grid");
       return model ? model.coordinateSystem.getRect() : { x: gap, y: header, width: width - 2 * gap, height: height - header - gap };
     };
-    const initial = area();
-    const availableWidth = vertical ? Math.max(60, Math.min(initial.width * 0.4, 240)) : Math.max(1, initial.width - (inside ? 2 * gap : 0));
+    const initial = place ? { x: 0, y: 0, width, height } : area();
+    const availableWidth = beside ? Math.max(60, Math.min(initial.width * 0.4, 240)) : Math.max(1, initial.width - (inside ? 2 * gap : 0));
     let title = measureLegendTitle(echarts, chart, models[0], context.title);
     const inline = !!title && !vertical && !context.titleAbove && title.width + 10 <= availableWidth / 2;
     if (title && !inline) {
@@ -13037,7 +14157,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const indent = inline && title ? title.width + 10 : 0;
     const lead = title && !inline ? title.height + 2 : 0;
     const itemsWidth = availableWidth - indent;
-    const availableHeight = Math.max(1, initial.height - (inside ? 2 * gap : 0) - lead);
+    const share = beside || inside ? Number.POSITIVE_INFINITY : height * LEGEND_SHARE;
+    const availableHeight = Math.max(
+      1,
+      Math.min(initial.height - (inside ? 2 * gap : 0), share) - lead
+    );
     const legends = models.map((model) => {
       const font = model.getModel("textStyle").getFont();
       const natural = Math.max(
@@ -13059,7 +14183,14 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     });
     chart.setOption({ legend: legends });
     models = models.map((model) => chart.getModel().getComponent("legend", model.componentIndex));
-    const boxes = models.map(bounds);
+    const boxes = models.map((model) => {
+      const box = bounds(model);
+      return {
+        ...box,
+        height: vertical ? Math.min(box.height, availableHeight) : box.height,
+        width: Math.min(box.width, itemsWidth)
+      };
+    });
     const rows = [];
     boxes.forEach((box, index) => {
       let row = rows[rows.length - 1];
@@ -13077,73 +14208,696 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       indent + Math.max(...rows.map((row) => row.width)),
       title && !inline ? title.width + 2 * title.padLeft : 0
     );
-    const extra = vertical ? legendWidth + gap : legendHeight + gap;
+    const extra = beside ? legendWidth + gap : legendHeight + gap + (lower ? offset : 0);
+    const rowX = (w, grid2) => beside ? inside ? right ? grid2.x + grid2.width - w - gap : grid2.x + gap : right ? width - gap - w : gap : right ? grid2.x + grid2.width - w - (inside ? gap : 0) : left ? grid2.x + (inside ? gap : 0) : grid2.x + (grid2.width - w) / 2;
+    const pad = [].concat(models[0].get("padding") ?? 5)[0];
+    const upperTop = () => {
+      const x = rowX(legendWidth, aspect ? aspectRect(area(), aspect) : area());
+      const met = above.filter((b) => b.x < x + legendWidth + gap && x < b.x + b.width + gap);
+      if (met.length > 0) return Math.max(...met.map((b) => b.y + b.height)) + gap - pad + offset;
+      if (titleLine === null) return HEADER_TOP + offset;
+      const text = models[0].getModel("textStyle").getTextRect("Mg").height;
+      const line = Math.max(models[0].get("itemHeight"), text);
+      return Math.max(0, titleLine - lead - pad - line / 2 + offset);
+    };
+    const upper = !beside && !lower && !inside ? upperTop() : 0;
+    const underLegend = Math.max(header, upper + legendHeight - pad + gap);
     if (!inside) {
       grids = grids.map((g) => {
         const next = { ...g };
-        if (vertical) {
+        if (beside) {
           const side = right ? "right" : "left";
           next[side] = px(g[side], width, 36) + extra;
         } else if (lower) {
-          next.bottom = px(g.bottom, height, 36) + extra;
-        } else {
-          next.top = Math.max(px(g.top, height, 36), header + extra);
+          next.bottom = px(g.bottom, height, 36) + extra + (context.under ?? 0);
+        } else if (!hasAutoTop(g)) {
+          next.top = Math.max(px(g.top, height, 36), underLegend);
         }
         return next;
       });
       const update = {};
       if (grids.length) {
-        update.grid = grids;
+        if (!hasGrids(chart, grids)) update.grid = grids;
       } else {
         update.series = series.map((s) => {
           if (s?.type !== "pie") return {};
           return {
-            left: gap + (vertical && left ? extra : 0),
-            right: gap + (vertical && right ? extra : 0),
-            top: header + (!vertical && !lower ? extra : 0),
-            bottom: gap + (!vertical && lower ? extra : 0)
+            left: gap + (beside && left ? extra : 0),
+            right: gap + (beside && right ? extra : 0),
+            top: !beside && !lower ? underLegend : header,
+            bottom: gap + (!beside && lower ? extra : 0)
           };
         });
       }
       const zooms = source.dataZoom ? Array.isArray(source.dataZoom) ? source.dataZoom : [source.dataZoom] : null;
-      if (!vertical && lower && zooms) {
+      if (!beside && lower && zooms) {
         update.dataZoom = zooms.map(
           (z) => z.type === "slider" ? { bottom: px(z.bottom, height, 0) + extra } : {}
         );
       } else if (zooms) {
         update.dataZoom = zooms.map((z) => z.type === "slider" ? { bottom: z.bottom ?? null } : {});
       }
-      chart.setOption(update);
+      if (Object.keys(update).length > 0) chart.setOption(update);
     }
     if (aspect) fitAspectAxes(chart, aspect);
     const grid = area();
-    let top = inside ? lower ? grid.y + grid.height - legendHeight - gap : vertical ? grid.y + (grid.height - legendHeight) / 2 : grid.y + gap : vertical ? grid.y + (grid.height - legendHeight) / 2 : lower ? height - (context.foot ?? 0) - gap - legendHeight : header;
-    const rowX = (w) => vertical ? inside ? right ? grid.x + grid.width - w - gap : grid.x + gap : right ? width - gap - w : gap : right ? grid.x + grid.width - w - (inside ? gap : 0) : left ? grid.x + (inside ? gap : 0) : grid.x + (grid.width - w) / 2;
-    const blockX = rowX(legendWidth);
-    if (title) {
-      drawLegendTitle(
-        chart,
-        title,
-        blockX + title.padLeft,
-        top + title.padTop + (inline ? (title.line - title.height) / 2 : 0)
-      );
+    const anchorY = inside ? lower ? grid.y + grid.height - legendHeight - gap : beside ? grid.y + (grid.height - legendHeight) / 2 : grid.y + gap : beside ? grid.y + (grid.height - legendHeight) / 2 : lower ? height - (context.foot ?? 0) - gap - legendHeight - offset : upper;
+    const drawBlock = (x, y, startOf) => {
+      let top = y;
+      if (title) {
+        drawLegendTitle(
+          chart,
+          title,
+          x + title.padLeft,
+          top + title.padTop + (inline ? (title.line - title.height) / 2 : 0)
+        );
+      }
+      top += lead;
+      const updates = [];
+      for (const row of rows) {
+        for (const item of row.items) {
+          updates.push({
+            id: models[item.index].id,
+            left: startOf(row.width) + item.offset,
+            right: null,
+            top,
+            bottom: null
+          });
+        }
+        top += row.height + 6;
+      }
+      chart.setOption({ legend: updates });
+    };
+    if (!place) {
+      const x = rowX(legendWidth, grid);
+      drawBlock(x, anchorY, (w) => title ? x + indent : rowX(w, grid));
+      return;
     }
-    top += lead;
-    const updates = [];
-    for (const row of rows) {
-      const x = title ? blockX + indent : rowX(row.width);
-      for (const item of row.items) {
-        updates.push({
-          id: models[item.index].id,
-          left: x + item.offset,
-          right: null,
-          top,
-          bottom: null
+    const drawn = () => {
+      const box = unionOf([
+        ...models.map(
+          (model) => componentBox(chart, chart.getModel().getComponent("legend", model.componentIndex))
+        ),
+        title ? graphicBox(chart, LEGEND_TITLE_ID) : null
+      ]);
+      return box && { ...box, height: Math.min(box.height, legendHeight) };
+    };
+    drawAt(chart, place, (x, y) => drawBlock(x, y, () => x + indent), drawn);
+  }
+
+  // src/layout/title.ts
+  var list2 = (value) => [value ?? []].flat();
+  var BESIDE = ["legend", "visualMap", "radar"];
+  var KEYS = [SIZE_KEY_ID, COLOR_KEY_TITLE_ID, LEGEND_TITLE_ID];
+  function hasPlotEdges(chart, type) {
+    return type !== "a3" && Boolean(chart.getModel?.().getComponent("grid"));
+  }
+  function drawnBoxes(chart, byPlot) {
+    const model = chart.getModel();
+    const boxes = [];
+    const measure = (type, of) => model.eachComponent(type, (component) => {
+      const view = chart.getViewOfComponentModel(component);
+      if (view && component.get("show") !== false) boxes.push(paintedExtent(view.group, of));
+    });
+    for (const type of BESIDE) measure(type, "all");
+    model.eachComponent("graphic", (graphic) => {
+      const elements = chart.getViewOfComponentModel(graphic)?._elMap;
+      for (const id of KEYS) {
+        const element = elements?.get(id);
+        if (element) boxes.push(paintedExtent(element));
+      }
+    });
+    if (byPlot) {
+      model.eachComponent("grid", (grid) => {
+        boxes.push(grid.coordinateSystem?.getRect() ?? null);
+      });
+      measure("yAxis", "text");
+    } else {
+      boxes.push(...seriesBoxes(chart));
+    }
+    return boxes.filter((box) => box !== null && box.width > 0);
+  }
+  function leftToGo(el, axis) {
+    for (const animator of [...el.animators ?? []].reverse()) {
+      const end = animator.getTrack?.(axis)?.keyframes?.at(-1)?.value;
+      if (typeof end === "number") return end - el[axis];
+    }
+    return 0;
+  }
+  function seriesBoxes(chart) {
+    const boxes = [];
+    chart.getModel().eachSeries((series) => {
+      const view = chart.getViewOfSeriesModel(series);
+      if (!view) return;
+      boxes.push(circleOf(series) ?? paintedExtent(view.group));
+      view.group.traverse((el) => {
+        const label = el.getTextContent?.();
+        const box = label && !label.ignore ? paintedExtent(label) : null;
+        if (box)
+          boxes.push({ ...box, x: box.x + leftToGo(label, "x"), y: box.y + leftToGo(label, "y") });
+      });
+    });
+    return boxes;
+  }
+  function contentTop(chart) {
+    const boxes = seriesBoxes(chart);
+    chart.getModel().eachComponent("radar", (radar) => {
+      boxes.push(paintedExtent(chart.getViewOfComponentModel(radar).group));
+    });
+    chart.getModel().eachSeries((series) => {
+      if (series.layoutInfo?.height > 0) boxes.push(series.layoutInfo);
+    });
+    return Math.min(...boxes.filter((box) => box !== null).map((box) => box.y));
+  }
+  function circleOf(series) {
+    const data = series.getData();
+    let circle = null;
+    for (let i = 0; i < data.count(); i++) {
+      const { cx, cy, r } = data.getItemLayout(i) ?? {};
+      if (![cx, cy, r].every(Number.isFinite) || 2 * r <= (circle?.width ?? 0)) continue;
+      circle = { x: cx - r, y: cy - r, width: 2 * r, height: 2 * r };
+    }
+    return circle;
+  }
+  function plotSpan(chart) {
+    const span = { from: Infinity, to: -Infinity };
+    chart.getModel().eachComponent("grid", (grid) => {
+      const rect = grid.coordinateSystem?.getRect();
+      if (!rect) return;
+      span.from = Math.min(span.from, rect.x);
+      span.to = Math.max(span.to, rect.x + rect.width);
+    });
+    return span.to > span.from ? span : null;
+  }
+  function fitTitle(echarts, chart, { option, byPlot }) {
+    const titles = list2(option.title);
+    if (titles.length === 0 || typeof chart.getViewOfComponentModel !== "function") return;
+    const model = chart.getModel();
+    const themed = model.getTheme?.().get(["title", "left"]);
+    const sideOf = (title) => {
+      const side = title.right == null && title.textAlign == null ? title.left ?? themed : null;
+      const isAligned = title.id !== CAPTION_ID && Boolean(title.text || title.subtext);
+      return isAligned && ["left", "center", "right"].includes(side) ? side : null;
+    };
+    if (!titles.some(sideOf)) return;
+    const place = titlePlace(chart);
+    if (place) {
+      const free = titles.findIndex((title) => sideOf(title) !== null);
+      placeTitle(chart, titles, free, place);
+      return;
+    }
+    const surface = { x: CAPTION_MARGIN, width: chart.getWidth() - 2 * CAPTION_MARGIN };
+    const drawn = option.grid3D ? [] : drawnBoxes(chart, byPlot);
+    const boxes = drawn.length > 0 ? drawn : [surface];
+    const names = byPlot ? riskNamesEdge(echarts, chart, option) : null;
+    const west = Math.max(0, Math.min(...boxes.map((box) => box.x), names ?? Infinity));
+    const east = Math.min(chart.getWidth(), Math.max(...boxes.map((box) => box.x + box.width)));
+    const [first, last] = [CAPTION_MARGIN, chart.getWidth() - CAPTION_MARGIN];
+    const plot = byPlot ? plotSpan(chart) : null;
+    const placeOf2 = (side, width, toPlot) => {
+      const isWithin = plot !== null && toPlot && width <= plot.to - plot.from;
+      if (side === "left")
+        return isWithin ? plot.from : Math.min(west, Math.max(first, last - width));
+      if (side === "right") return isWithin ? plot.to : Math.max(east, first + width);
+      const middle = toPlot && plot ? (plot.from + plot.to) / 2 : chart.getWidth() / 2;
+      return width > last - first ? chart.getWidth() / 2 : Math.min(last - width / 2, Math.max(first + width / 2, middle));
+    };
+    let isMoved = false;
+    const update = titles.map((title, i) => {
+      const same = title.id === void 0 ? {} : { id: title.id };
+      const side = sideOf(title);
+      const own = model.getComponent("title", i);
+      if (!side || !own) return same;
+      const width = paintedExtent(chart.getViewOfComponentModel(own).group)?.width ?? 0;
+      const padding = own.get("padding");
+      const inset = Array.isArray(padding) ? padding[3] ?? padding[1] ?? padding[0] : padding;
+      const edge = placeOf2(side, width, own.get("rtemisAlignTo") !== "chart");
+      const left = edge - (inset ?? 0);
+      if (Math.abs(own.get("left") - left) < 0.01 && own.get("textAlign") === side) return same;
+      isMoved = true;
+      return { ...same, left, textAlign: side };
+    });
+    if (isMoved) chart.setOption({ title: update });
+  }
+  function placeTitle(chart, titles, index, place) {
+    const own = () => chart.getModel().getComponent("title", index);
+    const textAlign = chart.getModel().getTheme().get(["title", "left"]) ?? "left";
+    const move = (left, top) => {
+      const at2 = {
+        left,
+        top,
+        right: null,
+        bottom: null,
+        textAlign,
+        textVerticalAlign: "top"
+      };
+      const update = titles.map(({ id }, i) => ({
+        ...id === void 0 ? {} : { id },
+        ...i === index ? at2 : {}
+      }));
+      chart.setOption({ title: update });
+    };
+    if (!own()) return;
+    if (own().get("textAlign") !== textAlign || typeof own().get("left") !== "number") move(0, 0);
+    const box = paintedExtent(chart.getViewOfComponentModel(own()).group);
+    if (!box) return;
+    const at = placeOf(place, box, { width: chart.getWidth(), height: chart.getHeight() });
+    const [dx, dy] = [at.x - box.x, at.y - box.y];
+    if (Math.abs(dx) > 0.1 || Math.abs(dy) > 0.1) move(own().get("left") + dx, own().get("top") + dy);
+  }
+  function clearTitle(chart, { option }) {
+    const top = list2(option.legend)[0]?.top;
+    const model = chart.getModel?.();
+    const legend = model?.getComponent("legend");
+    if (typeof top !== "number" || !legend || legend.get("show") === false) return;
+    const extentOf = (component) => {
+      const view = component && chart.getViewOfComponentModel(component);
+      return view ? paintedExtent(view.group) : null;
+    };
+    const row = extentOf(legend);
+    if (!row) return;
+    const title = list2(option.title)[0]?.text && !titlePlace(chart) ? extentOf(model.getComponent("title")) : null;
+    const y = row.y + top - legend.get("top");
+    const below = title ? title.y + title.height + HEADER_GAP : 0;
+    const isMet = title !== null && title.x < row.x + row.width + HEADER_GAP && row.x < title.x + title.width + HEADER_GAP && title.y < y + row.height && y < below;
+    const place = isMet ? top + below - y : top;
+    if (Math.abs(legend.get("top") - place) >= 0.01) chart.setOption({ legend: { top: place } });
+  }
+
+  // src/layout/header.ts
+  var TITLE_PADDING = 5;
+  var TOLERANCE = 0.5;
+  var settled = /* @__PURE__ */ new WeakMap();
+  var list3 = (value) => [value ?? []].flat();
+  var bottomOf = (box) => box.y + box.height;
+  function wrapLegend(chart, { option, members }) {
+    const [authored] = list3(option.legend);
+    if (!authored || members && authored.type !== "scroll") return;
+    const plot = chart.getModel().getComponent("grid")?.coordinateSystem?.getRect();
+    const model = chart.getModel().getComponent("legend");
+    if (!plot || !model || model.get("show") === false) return;
+    const isVertical = members ? !isBeside(members.position) && legendOrientation(members.position, members.orientation, legendPlace(chart) !== null) === "vertical" : authored.orient === "vertical";
+    const most = Math.floor(chart.getHeight() * LEGEND_SHARE);
+    const textStyle = model.getModel("textStyle");
+    const gap = model.get("itemGap");
+    const line = Math.max(model.get("itemHeight"), textStyle.getTextRect("Mg").height);
+    const formatter = model.get("formatter");
+    const widths = model.getData().map((item) => {
+      const name = String(item.get("name"));
+      const text = typeof formatter === "function" ? formatter(name) : name;
+      return model.get("itemWidth") + 5 + textStyle.getTextRect(text).width;
+    });
+    let rows = isVertical ? widths.length : 1;
+    if (!isVertical) {
+      let x = 0;
+      for (const width of widths) {
+        if (x > 0 && x + width > plot.width) {
+          rows += 1;
+          x = 0;
+        }
+        x += width + gap;
+      }
+    }
+    const isPaged = authored.type === "scroll" && rows * (line + gap) - gap > most;
+    const type = isPaged ? "scroll" : "plain";
+    const size = members ? {} : isVertical ? { height: type === "scroll" ? most : null } : { width: Math.round(plot.width) };
+    const isDrawn = (model.get("type") ?? "plain") === type && Object.entries(size).every(([key, value]) => (model.get(key) ?? null) === value);
+    if (isDrawn) return;
+    const { top, bottom, left, right } = model.option;
+    const selected = model.get("selected");
+    chart.setOption({ legend: { ...authored, top, bottom, left, right, selected, type, ...size } });
+  }
+  function isSameLine(box, width, before, after) {
+    const distances = [before, after].map((x) => Math.max(box.x - x - width, x - box.x - box.width));
+    return distances.every((d) => d > 2 * HEADER_GAP) || distances.every((d) => d < 0);
+  }
+  function titleTop(chart, option) {
+    if (titlePlace(chart)) return null;
+    const model = chart.getModel();
+    const top = list3(option.title)[0]?.top ?? model.getTheme?.().get(["title", "top"]) ?? model.getComponent("title")?.getDefaultOption?.().top;
+    return typeof top === "number" ? top : null;
+  }
+  function boxHeader(chart, { option, members }) {
+    const top = titleTop(chart, option);
+    const [authored] = list3(option.legend);
+    const isPlaced = members?.position != null;
+    const isAbove = isPlaced ? members?.placement === "outside" && String(members.position).startsWith("top") : typeof authored?.top === "number";
+    const component = (type) => chart.getModel().getComponent(type);
+    const boxOf = (type) => {
+      const model = component(type);
+      return model ? paintedExtent(chart.getViewOfComponentModel(model).group) : null;
+    };
+    const move = (title, legend, by = 0) => {
+      const isMoved = (type, top2) => top2 !== null && component(type) && component(type).get("top") !== top2;
+      const update = {};
+      if (isMoved("title", title)) update.title = [{ top: title }];
+      if (isMoved("legend", legend)) update.legend = [{ top: legend }];
+      const heading = by !== 0 && legend !== null ? graphicBox(chart, LEGEND_TITLE_ID) : null;
+      if (heading) {
+        update.graphic = { elements: [{ id: LEGEND_TITLE_ID, top: heading.y + by }] };
+      }
+      if (Object.keys(update).length > 0) chart.setOption(update);
+    };
+    const above = () => [
+      top === null ? null : boxOf("title"),
+      ...isAbove ? [boxOf("legend"), graphicBox(chart, LEGEND_TITLE_ID)] : []
+    ].filter((box) => box !== null);
+    return {
+      reset: () => move(top, isAbove && !isPlaced ? authored?.top : null),
+      room: () => {
+        const [width, height] = [chart.getWidth(), chart.getHeight()];
+        const room = {
+          left: CAPTION_MARGIN,
+          right: width - CAPTION_MARGIN,
+          top: Math.max(CAPTION_MARGIN, ...above().map((box) => bottomOf(box) + HEADER_GAP)),
+          bottom: height - CAPTION_MARGIN
+        };
+        const beside = unionOf([boxOf("legend"), graphicBox(chart, LEGEND_TITLE_ID)]);
+        const position = isPlaced ? String(members?.position) : "bottom";
+        const isOutside = isPlaced ? members?.placement === "outside" : typeof authored?.bottom === "number";
+        if (!beside || !isOutside || isAbove) return room;
+        if (position.startsWith("bottom")) room.bottom = beside.y - HEADER_GAP;
+        if (position === "left") room.left = beside.x + beside.width + HEADER_GAP;
+        if (position === "right") room.right = beside.x - HEADER_GAP;
+        return room;
+      },
+      drop: () => {
+        const legend = isAbove ? boxOf("legend") : null;
+        const boxes = above();
+        if (boxes.length === 0) return;
+        const by = contentTop(chart) - HEADER_GAP - Math.max(...boxes.map(bottomOf));
+        if (!(by > TOLERANCE) || !Number.isFinite(by)) return;
+        const at = legend ? component("legend").get("top") : null;
+        move(top === null ? null : top + by, typeof at === "number" ? at + by : null, by);
+      }
+    };
+  }
+  function fitHeader(chart, context) {
+    const { option, members } = context;
+    const hint = context.hints?.header;
+    const grids = list3(option.grid);
+    const [first] = grids;
+    if (!first || !(members || hint)) return null;
+    const titles = list3(option.title);
+    const hasOneTitle = titles.filter((title) => title.id !== CAPTION_ID).length < 2;
+    const isPanelTitle = (title) => !hasOneTitle && title?.id !== CAPTION_ID && title?.textAlign != null && Boolean(title.text);
+    const hasPanelTitles = titles.some(isPanelTitle);
+    const isAuto = !hasPanelTitles && (hint != null || grids.some(hasAutoTop));
+    const gap = hint?.gap ?? HEADER_GAP;
+    const model = () => chart.getModel();
+    const position = members?.position ?? "";
+    const isOutside = members?.placement === "outside";
+    const [authored] = list3(option.legend);
+    const hasKeysAbove = hasKeys(option) && members?.target !== "visualMap" && (context.placement ? context.placement.side === "top" && !context.placement.inside : isOutside && keyPlacement(members?.position, members?.placement, false).side === "top" && drawnLegends().length === 0);
+    const isAbove = members ? isOutside && position.startsWith("top") && members.target !== "visualMap" : typeof authored?.top === "number";
+    const hasSlider = list3(option.dataZoom).some((zoom) => zoom.type === "slider");
+    const isBelow = !hasSlider && (members ? isOutside && position.startsWith("bottom") && members.target !== "visualMap" && (hint ? hint.bottom !== void 0 : hasDefaultMargins(first)) : typeof authored?.bottom === "number" && hint?.bottom !== void 0);
+    const centered = context.hints?.aspect || context.hints?.heatmap?.squareCells;
+    const px = (value, fallback) => typeof value === "number" ? value : typeof value === "string" && value.endsWith("%") ? Number.parseFloat(value) * chart.getHeight() / 100 : fallback;
+    const topOf = (grid) => context.hints?.aspect?.topPx ?? px(grid.top, DEFAULT_MARGIN);
+    const leastTop = (all) => Math.min(...all.filter((g) => g.top != null || hasAutoTop(g)).map(topOf));
+    let builtTop = leastTop(grids);
+    const shift = { top: 0, bottom: 0 };
+    const settings = JSON.stringify([members, hint, context.placement]);
+    const last = settled.get(chart);
+    const isRefit = last?.option === option && last.settings === settings;
+    function drawnLegends() {
+      const legends = [];
+      chart.getModel().eachComponent("legend", (legend) => {
+        if (legend.get("show") !== false && legend.getData().length > 0) legends.push(legend);
+      });
+      return legends;
+    }
+    const boxOf = (component) => {
+      const view = component && chart.getViewOfComponentModel(component);
+      return view ? paintedExtent(view.group) : null;
+    };
+    const isFree = titlePlace(chart) !== null;
+    const isTitled = !isFree && titles[0]?.id !== CAPTION_ID && !isPanelTitle(titles[0]);
+    const titleModel = () => isTitled ? model().getComponent("title") : null;
+    const legendTitle = () => graphicBox(chart, LEGEND_TITLE_ID);
+    const keyBoxes = () => [
+      boxOf(model().getComponent("visualMap")),
+      graphicBox(chart, COLOR_KEY_TITLE_ID),
+      graphicBox(chart, SIZE_KEY_ID)
+    ];
+    const plot = () => {
+      const rects = [];
+      model().eachComponent("grid", (grid) => {
+        const rect = grid.coordinateSystem?.getRect();
+        if (rect?.width > 0) rects.push(rect);
+      });
+      const [top, bottom] = [
+        Math.min(...rects.map((r) => r.y)),
+        Math.max(...rects.map((r) => r.y + r.height))
+      ];
+      const texts = [];
+      for (const type of ["xAxis", "yAxis"]) {
+        model().eachComponent(type, (axis) => {
+          const view = chart.getViewOfComponentModel(axis);
+          if (view && axis.get("show") !== false) texts.push(...paintedExtents(view.group, "text"));
         });
       }
-      top += row.height + 6;
+      titles.forEach((title, i) => {
+        const box = isPanelTitle(title) ? boxOf(model().getComponent("title", i)) : null;
+        if (box) texts.push(box);
+      });
+      const above = texts.filter((box) => bottomOf(box) <= top + 1).map((box) => box.y);
+      const below = texts.filter((box) => box.y >= bottom - 1).map(bottomOf);
+      model().eachComponent({ mainType: "dataZoom", subType: "slider" }, (zoom) => {
+        const box = zoom.get("show") !== false && zoom.get("orient") !== "vertical" && boxOf(zoom);
+        if (box) below.push(bottomOf(box));
+      });
+      return { edge: top, top: Math.min(top, ...above), bottom: Math.max(bottom, ...below) };
+    };
+    const headerBoxes = () => [
+      boxOf(titleModel()),
+      ...isAbove ? [...drawnLegends().map(boxOf), legendTitle()] : [],
+      ...hasKeysAbove ? keyBoxes() : []
+    ].filter((box) => box !== null);
+    const alignTools = () => {
+      const tools = model().getComponent("toolbox");
+      const icons = boxOf(tools);
+      const top = tools?.get("top");
+      if (!icons || typeof top !== "number" || bottomOf(icons) > chart.getHeight() / 2) return;
+      const text = boxOf(titleModel());
+      const line = text ? text.y + text.height / 2 : HEADER_TOP + TITLE_PADDING + icons.height / 2;
+      const by = line - icons.y - icons.height / 2;
+      if (Math.abs(by) > TOLERANCE) chart.setOption({ toolbox: { top: top + by } });
+    };
+    const own = titleModel();
+    const authoredTop = titleTop(chart, option);
+    if (own && authoredTop !== null && own.get("top") !== authoredTop) {
+      chart.setOption({ title: [{ top: authoredTop }] });
     }
-    chart.setOption({ legend: updates });
+    if (!members && isAbove && model().getComponent("legend")?.get("top") !== authored?.top) {
+      chart.setOption({ legend: { top: authored?.top } });
+    }
+    alignTools();
+    const titled = boxOf(titleModel());
+    if (isRefit) Object.assign(shift, { top: last.top, bottom: last.bottom });
+    else if (isAuto && titled) shift.top = bottomOf(titled) + gap + (hint?.top ?? 0) - builtTop;
+    const apply = (current) => {
+      const rows = list3(current.option.grid);
+      builtTop = leastTop(rows);
+      if (shift.top === 0 && shift.bottom === 0 && !hint) return current;
+      const isShared = rows.length > 1 && rows.every((g) => String(g.height).endsWith("%"));
+      const start = topOf(rows[0]);
+      const end = Math.max(...rows.map((g) => topOf(g) + px(g.height, 0)));
+      const scale = isShared ? (end - start - shift.top) / (end - start) : 1;
+      const grid = rows.map((g) => ({
+        ...withAutoTop({ ...g }, isAuto && g.top != null),
+        ...g.top != null || hasAutoTop(g) ? { top: isShared ? start + shift.top + (topOf(g) - start) * scale : topOf(g) + shift.top } : {},
+        ...isShared ? { height: px(g.height, 0) * scale } : {},
+        ...!members && typeof g.bottom === "number" && g.height == null ? { bottom: g.bottom + shift.bottom } : {}
+      }));
+      const drawn = [];
+      model().eachComponent("grid", (own2) => drawn.push(own2));
+      const isSet = grid.every(
+        (g, i) => ["top", "bottom", "height"].every((key) => g[key] == null || drawn[i]?.get(key) === g[key])
+      );
+      if (!isSet && !(isRefit && hasKeysAbove)) chart.setOption({ grid });
+      const deep = (box) => box && {
+        ...box,
+        topPx: (box.topPx ?? 0) + shift.top,
+        botPx: (box.botPx ?? 0) + (members ? 0 : shift.bottom)
+      };
+      const { heatmap, aspect } = current.hints ?? {};
+      return {
+        ...current,
+        option: { ...current.option, grid: Array.isArray(current.option.grid) ? grid : grid[0] },
+        hints: {
+          ...current.hints,
+          ...heatmap ? { heatmap: deep(heatmap) } : {},
+          ...aspect ? { aspect: deep(aspect) } : {}
+        }
+      };
+    };
+    let titleLeft = titled?.x ?? 0;
+    const settle = () => {
+      if (members?.target === "visualMap") return true;
+      const title = boxOf(titleModel());
+      const left = title?.x ?? 0;
+      const isMoved = isAbove && Math.abs(left - titleLeft) > TOLERANCE && [...drawnLegends().map(boxOf), legendTitle()].some(
+        (box) => box && title && !isSameLine(box, title.width, titleLeft, left)
+      );
+      titleLeft = left;
+      const boxes = headerBoxes();
+      const drawn = plot();
+      let by = 0;
+      if (!isAuto || hasKeysAbove && centered) {
+      } else if (boxes.length > 0) {
+        const wanted = Math.max(...boxes.map(bottomOf)) + gap + (hint?.top ?? 0);
+        const top = centered ? builtTop + shift.top - (drawn.edge - drawn.top) : drawn.top;
+        by = wanted - top;
+      } else {
+        const spare = isFree ? Math.min(0, endMargin(chart.getHeight()) - builtTop) : 0;
+        by = spare - shift.top;
+      }
+      const legends = isBelow ? [...drawnLegends().map(boxOf), legendTitle()].filter((box) => box !== null) : [];
+      const under = legends.length > 0 ? drawn.bottom + gap + (hint?.bottom ?? 0) - Math.min(...legends.map((box) => box.y)) : 0;
+      if (Math.abs(by) <= TOLERANCE && Math.abs(under) <= TOLERANCE) {
+        settled.set(chart, { option, settings, ...shift });
+        return !isMoved;
+      }
+      shift.top += by;
+      shift.bottom += under;
+      return false;
+    };
+    const drop = () => {
+      if (members?.target === "visualMap" && position.startsWith("top")) return;
+      const keys = hasKeysAbove ? keyBoxes().filter((box) => box !== null) : [];
+      const boxes = keys.length > 0 ? [boxOf(titleModel())].filter((b) => b !== null) : headerBoxes();
+      if (boxes.length === 0) return;
+      const under = keys.length > 0 ? Math.min(...keys.map((box) => box.y)) : plot().top;
+      const by = under - gap - Math.max(...boxes.map(bottomOf));
+      if (!(by > TOLERANCE)) return;
+      const update = {};
+      const title = titleModel();
+      if (boxOf(title) && authoredTop !== null) update.title = [{ top: authoredTop + by }];
+      const tools = model().getComponent("toolbox");
+      const icons = boxOf(tools);
+      if (icons && typeof tools.get("top") === "number" && bottomOf(icons) < chart.getHeight() / 2) {
+        update.toolbox = { top: tools.get("top") + by };
+      }
+      if (isAbove) {
+        update.legend = drawnLegends().map((legend) => ({
+          id: legend.id,
+          top: legend.get("top") + by
+        }));
+        const heading = legendTitle();
+        if (heading) {
+          update.graphic = { elements: [{ id: LEGEND_TITLE_ID, top: heading.y + by }] };
+        }
+      }
+      chart.setOption(update);
+    };
+    return { shift, apply, settle, drop };
+  }
+
+  // src/layout/heatmap.ts
+  var LABEL_PAD = 12;
+  var LABEL_ROOM = 200;
+  var LABEL_SHARE = 0.5;
+  var list4 = (value) => [value ?? []].flat();
+  function heatmapLabels(echarts, chart, context) {
+    const hints = context.hints?.heatmap;
+    const { labelPx } = hints ?? {};
+    if (!hints || !labelPx) return null;
+    const option = context.option;
+    const cells = () => {
+      let model;
+      chart.getModel().eachSeriesByType("heatmap", (series) => {
+        model ?? (model = series);
+      });
+      return model;
+    };
+    const axisOf = (dim) => cells().coordinateSystem.getAxis(dim);
+    const rows = measureLabels(echarts, axisOf("y").model);
+    const columns = measureLabels(echarts, axisOf("x").model);
+    const columnAxis = list4(option.xAxis).at(-1);
+    const angle = columnAxis.rtemisLabelAngle ?? CATEGORY_LABEL_ANGLE;
+    const [sin, cos] = [Math.sin(angle * Math.PI / 180), Math.cos(angle * Math.PI / 180)];
+    const side = columnAxis.position === "top" ? "top" : "bottom";
+    let turned = false;
+    const setLabel = (kind, label) => {
+      const model = axisOf(kind === "xAxis" ? "x" : "y").model;
+      if (Object.keys(label).every((key) => model.get(["axisLabel", key]) === label[key])) return;
+      const before = list4(option[kind]).slice(1).map(() => ({}));
+      chart.setOption({ [kind]: [...before, { axisLabel: label }] });
+    };
+    const size = (extra = 0) => {
+      const width = chart.getWidth();
+      const isFree = context.bounded === false && hints.squareCells === true;
+      const room = (extent3) => Math.min(LABEL_ROOM, extent3 * LABEL_SHARE);
+      const rowRoom = room(width);
+      const columnRoom = room(isFree ? width : chart.getHeight());
+      const depth = turned ? Math.min(columns.widest * sin + columns.height * cos, columnRoom) : columns.height;
+      const grown = (fixed, label) => fixed === null ? 0 : Math.ceil(label) + LABEL_PAD - fixed;
+      const left = grown(labelPx.left, Math.min(rows.widest, rowRoom));
+      const deep = grown(labelPx.bottom, depth);
+      const grids = list4(option.grid).map((grid) => ({
+        ...grid,
+        ...grid.width == null ? { left: grid.left + left } : {},
+        ...grid.height == null ? { [side]: grid[side] + deep } : {}
+      }));
+      const key = side === "top" ? "topPx" : "botPx";
+      const heatmap = {
+        ...hints,
+        leftPx: (hints.leftPx ?? 0) + left,
+        [key]: (hints[key] ?? 0) + deep
+      };
+      if (labelPx.left !== null) setLabel("yAxis", { width: rowRoom, overflow: "truncate" });
+      setLabel("xAxis", {
+        rotate: turned ? angle : 0,
+        ...labelPx.bottom === null || !turned ? { width: null, overflow: null } : { width: (columnRoom - columns.height * cos) / sin, overflow: "truncate" }
+      });
+      chart.setOption({ grid: grids });
+      let height;
+      const { leftPx = 0, rightPx = 0, topPx = 0, botPx = 0, nRows = 1, nCols = 1 } = heatmap;
+      if (isFree && width > leftPx + rightPx) {
+        height = Math.round(nRows * (width - leftPx - rightPx) / nCols + topPx + botPx + extra);
+        if (height !== chart.getHeight()) resizeSurface(chart, { width, height });
+      }
+      return {
+        context: {
+          ...context,
+          option: { ...option, grid: grids },
+          hints: { ...context.hints, heatmap }
+        },
+        ...height === void 0 ? {} : { height }
+      };
+    };
+    const valuesFit = (model, data, x, y) => {
+      const font = model.getModel("label").getFont();
+      const patterns = new Set(
+        data.map((cell) => String(cell.label?.formatter ?? "").replace(/\d/g, "0"))
+      );
+      const { height } = echarts.format.getTextRect("0", font);
+      const fits = (text) => echarts.format.getTextRect(text, font).width + LEVEL_SPACE <= x;
+      return height <= y && [...patterns].every(fits);
+    };
+    const place = () => {
+      const [x, y] = [axisOf("x").getBandWidth(), axisOf("y").getBandWidth()];
+      const { interval, rotate } = placeLabels(columns, x, angle);
+      if (rotate > 0 && !turned) {
+        turned = true;
+        return true;
+      }
+      setLabel("xAxis", { interval });
+      setLabel("yAxis", { interval: y >= rows.height ? 0 : "auto" });
+      const series = list4(option.series);
+      const drawn = series.find((s) => s.type === "heatmap");
+      if (drawn.label?.show && !drawn.rtemisCellNotes) {
+        const model = cells();
+        const show = valuesFit(model, drawn.data, x, y);
+        if (model.get(["label", "show"]) !== show) {
+          chart.setOption({ series: series.map((s) => s === drawn ? { label: { show } } : {}) });
+        }
+      }
+      return false;
+    };
+    return { size, place };
   }
 
   // src/layout/margins.ts
@@ -13155,7 +14909,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const margins = {
       left: side,
       right: side,
-      top: hasHeader(option) ? Math.max(DEFAULT_MARGIN, titleBottom(chart)) : end,
+      top: hasHeader(option) ? DEFAULT_MARGIN : end,
       bottom: end
     };
     const fitted = Object.fromEntries(
@@ -13171,24 +14925,14 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const titles = [option.title ?? []].flat();
     return option.toolbox != null || titles.some((title) => title?.id !== CAPTION_ID && (title?.text || title?.subtext));
   }
-  function titleBottom(chart) {
-    let bottom = 0;
-    chart.getModel().eachComponent("title", (model) => {
-      const { group } = chart.getViewOfComponentModel(model);
-      const box = group.getBoundingRect().clone();
-      box.applyTransform(group.getComputedTransform());
-      if (box.y < chart.getHeight() / 2) bottom = Math.max(bottom, Math.ceil(box.y + box.height));
-    });
-    return bottom;
-  }
   function narrowedAspect(aspect, option, width) {
     const [grid] = [option.grid ?? []].flat();
     if (!(grid && hasDefaultMargins(grid))) return aspect;
     const margin = (set) => set === DEFAULT_MARGIN || set === grid.staticKeys?.right ? sideMargin(width) : set;
-    const top = typeof grid.top === "number" ? grid.top : 0;
     return {
       ...aspect,
-      topPx: Math.max(aspect.topPx, top),
+      // The top of a grid with a height is that of its box, centered between the margins.
+      topPx: typeof grid.top === "number" && grid.height == null ? grid.top : aspect.topPx,
       leftPx: margin(aspect.leftPx),
       rightPx: margin(aspect.rightPx)
     };
@@ -13196,16 +14940,18 @@ ${rate(r.balancedAccuracy)}`, summary2) }
 
   // src/layout/scales.ts
   function layoutColorScale(echarts, chart, context) {
-    const position = context.position;
+    const place = context.place ?? null;
+    const position = context.position ?? "";
     const model = chart.getModel().getComponent("visualMap");
-    if (!position || !model?.get("show")) return;
+    if (!(position || place) || !model?.get("show")) return;
     const source = context.option;
     const hints = context.heatmap ?? {};
     const gap = 12;
     const width = chart.getWidth();
     const height = chart.getHeight();
-    const vertical = position === "left" || position === "right";
-    const inside = context.placement === "inside";
+    const beside = place === null && isBeside(position);
+    const vertical = legendOrientation(position, context.orientation, place !== null) === "vertical";
+    const inside = place !== null || context.placement === "inside";
     const right = position.endsWith("right");
     const left = position.endsWith("left");
     const lower = position.startsWith("bottom");
@@ -13223,6 +14969,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     for (const g of grids) {
       if (g.right != null) g.right = px(g.right, width) - reserved2;
     }
+    const room = vertical ? beside || place ? height - 160 : height * LEGEND_SHARE : beside ? width * 0.4 - 80 : width - 160;
     chart.setOption({
       grid: grids,
       visualMap: {
@@ -13231,9 +14978,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         top: 0,
         right: null,
         bottom: null,
-        itemHeight: Math.min(140, Math.max(30, (vertical ? height : width) - 160))
+        itemHeight: Math.min(140, Math.max(30, room))
       }
     });
+    const narrow = vertical || beside;
     const native = bounds(model);
     let barX = native.x;
     chart.getViewOfComponentModel(model).group.traverse((el) => {
@@ -13243,14 +14991,14 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       barX = Math.min(barX === native.x ? r.x : barX, r.x);
     });
     let title = measureLegendTitle(echarts, chart, model, context.title);
-    const inline = !!title && !vertical && title.width + 10 + native.width <= width - 2 * gap;
+    const inline = !!title && !narrow && title.width + 10 + native.width <= width - 2 * gap;
     if (title && !inline) {
       title = measureLegendTitle(
         echarts,
         chart,
         model,
         context.title,
-        vertical ? Math.max(native.width, Math.min(160, width / 4)) - 2 * title.padLeft : width - 2 * gap
+        narrow ? Math.max(native.width, Math.min(160, width / 4)) - 2 * title.padLeft : width - 2 * gap
       );
     }
     const indent = inline && title ? title.width + 10 : 0;
@@ -13259,17 +15007,19 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       width: Math.max(native.width + indent, lead && title ? title.width + 2 * title.padLeft : 0),
       height: Math.max(native.height + lead, title ? title.height : 0)
     };
-    const side = vertical ? right ? "right" : "left" : lower ? "bottom" : "top";
+    const side = beside ? right ? "right" : "left" : lower ? "bottom" : "top";
     let header = gap;
     chart.getModel().eachComponent("title", (component) => {
+      if (titlePlace(chart)) return;
       const t = bounds(component);
       if (t.width && t.height && t.y < height / 2) header = Math.max(header, t.y + t.height + gap);
     });
     const firstTop = Math.min(...grids.map((g) => px(g.top, height)));
-    const extra = inside ? 0 : side === "top" ? Math.max(0, header + box.height + gap - firstTop) : (vertical ? box.width : box.height) + gap;
+    const spare = side === "right" && reserved2 > 0 ? RIGHT_MARGIN : 0;
+    const extra = inside ? 0 : side === "top" ? Math.max(0, header + box.height + gap - firstTop) : (beside ? box.width : box.height) + gap - spare;
     const adjusted = { ...hints, rightPx: (hints.rightPx ?? Number.NaN) - reserved2 };
     for (const g of grids) {
-      if (g[side] != null) g[side] = px(g[side], vertical ? width : height) + extra;
+      if (g[side] != null) g[side] = px(g[side], beside ? width : height) + extra;
     }
     const key = { top: "topPx", bottom: "botPx", left: "leftPx", right: "rightPx" }[side];
     if (Number.isFinite(adjusted[key])) adjusted[key] += extra;
@@ -13298,21 +15048,37 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       const r = g.coordinateSystem?.getRect?.();
       if (r && r.width > 0) plotRight = Math.max(plotRight, r.x + r.width);
     });
-    const x = vertical ? inside ? right ? grid.x + grid.width - box.width - gap : grid.x + gap : right ? plotRight + KEY_GAP - (barX - native.x) - (title ? 0 : native.x) : gap + dx : left ? grid.x + (inside ? gap : 0) : right ? grid.x + grid.width - box.width - (inside ? gap : 0) : grid.x + (grid.width - box.width) / 2;
-    const y = vertical ? grid.y + (grid.height - box.height) / 2 : inside ? lower ? grid.y + grid.height - box.height - gap : grid.y + gap : lower ? height - (context.foot ?? 0) - gap - box.height : header;
-    if (title) {
-      drawLegendTitle(
-        chart,
-        title,
-        x + title.padLeft,
-        y + (inline ? (native.height - title.height) / 2 : title.padTop)
-      );
-    }
+    const anchor = beside ? inside ? right ? grid.x + grid.width - box.width - gap : grid.x + gap : right ? plotRight + KEY_GAP - (barX - native.x) - (title ? 0 : native.x) : gap + dx : left ? grid.x + (inside ? gap : 0) : right ? grid.x + grid.width - box.width - (inside ? gap : 0) : grid.x + (grid.width - box.width) / 2;
+    const x = beside ? anchor : Math.max(gap, Math.min(anchor, width - gap - box.width));
+    const y = beside ? grid.y + (grid.height - box.height) / 2 : inside ? lower ? grid.y + grid.height - box.height - gap : grid.y + gap : lower ? height - (context.foot ?? 0) - gap - box.height : header;
     const shiftX = title ? indent - native.x : 0;
     const shiftY = title ? lead - native.y : 0;
-    chart.setOption({
-      visualMap: { left: x + shiftX, right: null, top: y + shiftY, bottom: null }
-    });
+    const drawBlock = (left2, top) => {
+      if (title) {
+        drawLegendTitle(
+          chart,
+          title,
+          left2 + title.padLeft,
+          top + (inline ? (native.height - title.height) / 2 : title.padTop)
+        );
+      }
+      chart.setOption({
+        visualMap: { left: left2 + shiftX, right: null, top: top + shiftY, bottom: null }
+      });
+    };
+    if (!place) {
+      drawBlock(x, y);
+      return;
+    }
+    drawAt(
+      chart,
+      place,
+      drawBlock,
+      () => unionOf([
+        componentBox(chart, chart.getModel().getComponent("visualMap")),
+        title ? graphicBox(chart, LEGEND_TITLE_ID) : null
+      ])
+    );
   }
   function centerColorScales(chart, context) {
     const definitions = context.option.visualMap;
@@ -13341,7 +15107,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
 
   // src/layout/steps.ts
-  var TOLERANCE = 0.25;
+  var TOLERANCE2 = 0.25;
   function drawSteps(sink, points, from, to, isStart) {
     const direction = to < from ? -1 : 1;
     let penX = points[2 * from];
@@ -13352,7 +15118,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       i += direction;
       const x = points[2 * i];
       const y = points[2 * i + 1];
-      const isNear = Math.abs(x - penX) <= TOLERANCE && Math.abs(y - penY) <= TOLERANCE;
+      const isNear = Math.abs(x - penX) <= TOLERANCE2 && Math.abs(y - penY) <= TOLERANCE2;
       if (isNear && i !== to || x === penX && y === penY) continue;
       if (x !== penX && y !== penY) {
         const isHorizontal = points[2 * (i - direction) + 1] === y;
@@ -13412,29 +15178,90 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     "restore"
   ]);
   var OWN_LAYOUT = /* @__PURE__ */ new Set(["a3"]);
-  function fit(echarts, chart, context) {
+  var OWN_HEADER = /* @__PURE__ */ new Set(["gantt"]);
+  function fit(echarts, chart, given) {
+    const context = legendPlace(chart) ? withoutPosition(chart, given) : given;
+    const isBox = !hasPlotEdges(chart, context.type) && !OWN_LAYOUT.has(context.type ?? "") && !context.option.grid3D && typeof chart.getViewOfSeriesModel === "function";
+    const header = isBox ? boxHeader(chart, context) : null;
+    const isRadar = isBox && context.type === "radar";
+    if (isRadar) resetRadar(chart, context);
+    header?.reset();
     const { height } = holdSeries(chart, () => layOut(echarts, chart, context));
+    if (!hasPlotEdges(chart, context.type)) {
+      const placeHeader = () => {
+        titleAndLegend(echarts, chart, context, false);
+        if (isTitleMet(chart, context)) {
+          holdSeries(chart, () => layOut(echarts, chart, context));
+          titleAndLegend(echarts, chart, context, false);
+        }
+      };
+      placeHeader();
+      for (let pass = 0; isRadar && header && pass < MAX_PASSES; pass++) {
+        if (!fitRadar(chart, header.room())) break;
+        placeHeader();
+      }
+      header?.drop();
+    }
     fitSteps(chart);
     return { state: fitState(chart), ...height === void 0 ? {} : { height } };
   }
-  var MAX_PASSES = 3;
+  function withoutPosition(chart, given) {
+    const model = chart.getModel();
+    const hasScale = given.type !== "scatter" && !model.getComponent("legend");
+    const members = given.members ?? { target: hasScale ? "visualMap" : null };
+    return {
+      ...given,
+      placement: null,
+      members: { ...members, position: null, placement: "inside" }
+    };
+  }
+  var MAX_PASSES = 5;
   function layOut(echarts, chart, context) {
     const instance = chart;
     const { members, option } = context;
+    const heatmap = heatmapLabels(echarts, instance, context);
+    const isPlaced = hasPlotEdges(instance, context.type) && !OWN_HEADER.has(context.type ?? "");
+    const header = isPlaced ? fitHeader(instance, context) : null;
     let height;
     for (let pass = 0; pass < MAX_PASSES; pass++) {
-      if (members) height = fitWithMembers(echarts, chart, context, members);
-      else fitWithoutMembers(echarts, chart, context);
+      const sized = heatmap?.size(
+        header ? header.shift.top + header.shift.bottom : 0
+      ) ?? { context };
+      const current = header?.apply(sized.context) ?? sized.context;
+      if (members) {
+        height = fitWithMembers(echarts, chart, current, members, header?.shift.bottom ?? 0);
+      } else fitWithoutMembers(echarts, chart, current);
+      height = sized.height ?? height;
       const placed = plotArea(instance);
       fitTimeTicks(instance, { option });
       fitCategoryLabels(echarts, instance, { option });
       fitBinTicks(instance, { option });
       if (members) fitValueTicks(instance, { option });
-      if (plotArea(instance) === placed) break;
+      const isAgain = heatmap?.place() ?? false;
+      if (header) titleAndLegend(echarts, instance, context, true);
+      const isSettled = header?.settle() ?? true;
+      if (!isAgain && isSettled && plotArea(instance) === placed) break;
     }
     if (members) fitEndpointLabels(instance, { option });
     fitSurvivalLabels(echarts, instance, { option });
+    if (hasPlotEdges(instance, context.type)) titleAndLegend(echarts, instance, context, true);
+    header?.drop();
     return { height };
+  }
+  function isTitleMet(chart, { members }) {
+    const instance = chart;
+    if (!members?.position || typeof instance.getViewOfComponentModel !== "function") return false;
+    const [title, legend] = ["title", "legend"].map((type) => {
+      const model = instance.getModel().getComponent(type);
+      return model ? paintedExtent(instance.getViewOfComponentModel(model).group) : null;
+    });
+    return [legend, graphicBox(instance, LEGEND_TITLE_ID)].some(
+      (box) => title && box && title.x < box.x + box.width + HEADER_GAP && box.x < title.x + title.width + HEADER_GAP && title.y < box.y + box.height && box.y < title.y + title.height
+    );
+  }
+  function titleAndLegend(echarts, chart, { option, type, members }, byPlot) {
+    fitTitle(echarts, chart, { option, byPlot });
+    if (!members && !(type && OWN_LAYOUT.has(type))) clearTitle(chart, { option });
   }
   function plotArea(chart) {
     const rect = chart.getModel?.().getComponent("grid")?.coordinateSystem?.getRect();
@@ -13443,7 +15270,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   function fitWithoutMembers(echarts, chart, context) {
     const { type } = context;
     const instance = chart;
-    const named = fitRiskNames(echarts, instance, context.option);
+    const named = fitRiskNames(echarts, instance, context.option, true);
     const { option, foot, shift } = fitCaption(echarts, instance, named);
     const a3 = context.hints?.a3;
     if (a3) {
@@ -13460,13 +15287,15 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       } else {
         placeColorScale(chart, { option });
       }
+      if (context.hints?.header) wrapLegend(instance, { option });
       fitLegend(chart, { option });
       if (type === "pairs") fitPairs(echarts, chart, { option });
     }
   }
-  function fitWithMembers(echarts, chart, context, members) {
+  function fitWithMembers(echarts, chart, context, members, under) {
     const instance = chart;
     const { type } = context;
+    const place = legendPlace(instance);
     const named = fitRiskNames(
       echarts,
       instance,
@@ -13479,31 +15308,41 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       aspect: context.hints?.aspect && deepened(context.hints.aspect, shift)
     };
     const bounded = context.bounded ?? true;
-    fitGantt(echarts, instance, { option, legendPosition: members.position ?? null });
+    fitGantt(echarts, instance, {
+      option,
+      legendPosition: place ? "free" : members.position ?? null
+    });
     let height;
     if (hints.a3) {
       fitA3(instance, { option, hints: hints.a3, bounded });
       if (!bounded && hints.a3.autoHeight) height = instance.getHeight();
     }
     const aspect = hints.aspect && narrowedAspect(hints.aspect, option, instance.getWidth());
-    if (aspect) {
+    const fitBox = () => {
+      if (!aspect) return;
       instance.setOption({ grid: aspectGrid(option, aspect) });
       fitAspectAxes(instance, aspect);
-    }
+    };
+    fitBox();
     if (hints.heatmap?.squareCells) fitSquareCells(instance, option, hints.heatmap);
     fitSankey(echarts, instance, { option });
-    fitEndpointLabels(instance, { option });
+    if (fitEndpointLabels(instance, { option })) fitBox();
+    wrapLegend(instance, { option, members });
     layoutLegend(echarts, instance, {
       // The first grid of a pairs chart is its plotting area; fitPairs() places
       // the cells in what the legend leaves of it.
       option: type === "pairs" ? { ...option, grid: [option.grid].flat().slice(0, 1) } : option,
       position: members.position ?? null,
       placement: members.placement ?? null,
+      place,
+      orientation: members.orientation ?? null,
       title: members.title ?? null,
       titleAbove: members.titleAbove ?? false,
       target: members.target ?? null,
       aspect: aspect ?? null,
-      foot
+      foot,
+      offset: context.hints?.header?.offset ?? 0,
+      under
     });
     if (type === "pairs") fitPairs(echarts, instance, { option });
     fitPieLabels(echarts, instance, { option });
@@ -13514,7 +15353,12 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       });
       fitSymbolsAndKeys(echarts, chart, {
         option: aspect ? { ...option, grid: aspectGrid(option, aspect) } : option,
-        placement: keyPlacement(members.position, members.placement, hasLegend),
+        placement: context.placement ?? keyPlacement(
+          members.position,
+          members.placement,
+          hasLegend,
+          place ? { place, orientation: members.orientation ?? null } : null
+        ),
         foot,
         ...aspect ? { afterReserve: () => fitAspectAxes(instance, aspect) } : {}
       });
@@ -13523,6 +15367,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         option,
         position: members.position ?? null,
         placement: members.placement ?? null,
+        place,
+        orientation: members.orientation ?? null,
         title: members.title ?? null,
         heatmap: hints.heatmap ?? null,
         foot
@@ -13552,101 +15398,6 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
   function fitState(chart) {
     return hasUnfittedSteps(chart) ? `${keyState(chart)} steps` : keyState(chart);
-  }
-
-  // src/layout/measure.ts
-  var round = (v) => Math.round(v * 10) / 10;
-  var rounded = (r) => ({
-    x: round(r.x),
-    y: round(r.y),
-    width: round(r.width),
-    height: round(r.height)
-  });
-  function blank(color) {
-    if (color === null || color === void 0 || color === "none" || color === "transparent") {
-      return true;
-    }
-    return typeof color === "string" && /^rgba\(.*,\s*0(\.0*)?\s*\)$/.test(color);
-  }
-  function paints(el) {
-    const style = el.style ?? {};
-    if (typeof style.text === "string") return style.text.length > 0;
-    if (!blank(style.fill)) return true;
-    const width = typeof style.lineWidth === "number" ? style.lineWidth : 1;
-    return !blank(style.stroke) && width > 0;
-  }
-  function extent2(group, keep = () => true) {
-    let x0 = Number.POSITIVE_INFINITY;
-    let y0 = Number.POSITIVE_INFINITY;
-    let x1 = Number.NEGATIVE_INFINITY;
-    let y1 = Number.NEGATIVE_INFINITY;
-    group.traverse((el) => {
-      if (el.isGroup || el.invisible || el.ignore || !paints(el) || !keep(el)) return;
-      const r = el.getBoundingRect().clone();
-      r.applyTransform(el.getComputedTransform());
-      if (!(r.width > 0 || r.height > 0)) return;
-      x0 = Math.min(x0, r.x);
-      y0 = Math.min(y0, r.y);
-      x1 = Math.max(x1, r.x + r.width);
-      y1 = Math.max(y1, r.y + r.height);
-    });
-    return Number.isFinite(x0) ? rounded({ x: x0, y: y0, width: x1 - x0, height: y1 - y0 }) : null;
-  }
-  function componentExtent(chart, type, keep) {
-    const model = chart.getModel().getComponent(type);
-    if (!model || model.get("show") === false) return null;
-    const view = chart.getViewOfComponentModel(model);
-    return view ? extent2(view.group, keep) : null;
-  }
-  var isGradient = (el) => {
-    const fill = el.style?.fill;
-    return Boolean(fill && typeof fill === "object" && fill.colorStops);
-  };
-  function measureLayout(chart) {
-    const model = chart.getModel();
-    const plots = [];
-    for (let i = 0; ; i++) {
-      const grid = model.getComponent("grid", i);
-      if (!grid) break;
-      const rect = grid.coordinateSystem?.getRect?.();
-      if (rect && rect.width > 0) plots.push(rounded(rect));
-    }
-    const fromGrid = plots.length > 0;
-    if (!fromGrid && chart.getViewOfSeriesModel) {
-      for (const series of model.getSeries?.() ?? []) {
-        const view = chart.getViewOfSeriesModel(series);
-        const rect = view ? extent2(view.group) : null;
-        if (rect) plots.push(rect);
-      }
-    }
-    const scale = model.getComponent("visualMap");
-    const scaleView = scale && scale.get("show") !== false ? chart.getViewOfComponentModel(scale) : void 0;
-    return {
-      pane: { width: chart.getWidth(), height: chart.getHeight() },
-      plots,
-      plotsFrom: fromGrid ? "grid" : plots.length > 0 ? "series" : "none",
-      legend: componentExtent(chart, "legend"),
-      colorScale: scaleView ? extent2(scaleView.group) : null,
-      colorScaleBar: scaleView ? extent2(scaleView.group, isGradient) : null,
-      title: componentExtent(chart, "title")
-    };
-  }
-
-  // src/shared/labels.ts
-  function valueLabel(config, name = (column2) => column2) {
-    const ys = asArray(config.y);
-    if (ys.length === 0) return "Count";
-    const only = ys.length === 1 ? name(ys[0]) : null;
-    switch (config.aggregate ?? "none") {
-      case "mean":
-        return only === null ? "Mean" : `Mean ${only}`;
-      case "median":
-        return only === null ? "Median" : `Median ${only}`;
-      case "sum":
-        return only === null ? "Sum" : `Sum of ${only}`;
-      default:
-        return only;
-    }
   }
 
   // src/shared/layers.ts
@@ -13769,90 +15520,6 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       });
     }
     return option;
-  }
-
-  // src/theme/backends.ts
-  function overlayBackground(dark) {
-    return dark ? "rgba(40,40,40,0.85)" : "rgba(255,255,255,0.85)";
-  }
-  function networkTheme(tokens) {
-    const dark = tokens.scheme === "dark";
-    return {
-      palette: [...tokens.palette],
-      positive_color: tokens.positive_color,
-      negative_color: tokens.negative_color,
-      label_color: tokens.fg_color,
-      font_family: fontStack(tokens.font_family),
-      scheme: tokens.scheme,
-      background: tokens.bg_color,
-      tooltip_background: overlayBackground(dark)
-    };
-  }
-  function choroplethTheme(tokens) {
-    const dark = tokens.scheme === "dark";
-    return {
-      scheme: tokens.scheme,
-      background: tokens.bg_color,
-      foreground: tokens.fg_color,
-      font_family: fontStack(tokens.font_family),
-      overlay: {
-        background: overlayBackground(dark),
-        foreground: tokens.fg_color,
-        muted: dark ? "rgba(230,230,230,0.7)" : "rgba(26,26,26,0.65)"
-      }
-    };
-  }
-  var DIAGRAM_GRAYS = Object.freeze({
-    light: Object.freeze({
-      muted: "#6e6e6e",
-      line: "#5c5c5c",
-      surface: "#f3f3f3",
-      "surface-alt": "#e6e6e6",
-      border: "#8a8a8a"
-    }),
-    dark: Object.freeze({
-      muted: "#999999",
-      line: "#a3a3a3",
-      surface: "#232323",
-      "surface-alt": "#2e2e2e",
-      border: "#6a6a6a"
-    })
-  });
-  var DIAGRAM_SERIES = 8;
-  function hex6(color) {
-    let h = color.trim().replace("#", "");
-    if (h.length === 3) h = [...h].map((c) => c + c).join("");
-    return /^[0-9a-f]{6}$/i.test(h) ? h.toLowerCase() : null;
-  }
-  function flattenColor(color, background) {
-    const m = /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+)\s*)?\)$/i.exec(
-      color.trim()
-    );
-    if (!m) return color;
-    const a = m[4] === void 0 ? 1 : Number(m[4]);
-    const base = hex6(background) ?? "ffffff";
-    const channels2 = [m[1], m[2], m[3]].map((c, i) => {
-      const under = Number.parseInt(base.slice(2 * i, 2 * i + 2), 16);
-      const v = Math.round(a * Number(c) + (1 - a) * under);
-      return Math.max(0, Math.min(255, v)).toString(16).padStart(2, "0");
-    });
-    return `#${channels2.join("")}`;
-  }
-  function diagramTheme(tokens) {
-    const out = {
-      bg: tokens.bg_color,
-      fg: flattenColor(tokens.fg_color, tokens.bg_color),
-      ...DIAGRAM_GRAYS[tokens.scheme],
-      font: fontStack(tokens.font_family)
-    };
-    const palette = tokens.palette;
-    if (palette.length > 0) {
-      for (let i = 0; i < DIAGRAM_SERIES; i++) {
-        out[`series-${i + 1}`] = palette[i % palette.length];
-      }
-      out.accent = palette[0];
-    }
-    return out;
   }
 
   // src/index.ts

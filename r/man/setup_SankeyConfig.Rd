@@ -8,14 +8,14 @@ setup_SankeyConfig(
   source = "source",
   target = "target",
   value = "value",
-  orient = "horizontal",
+  orientation = "horizontal",
   node_align = NULL,
   node_width = NULL,
   node_gap = NULL,
   palette = NULL,
   link_color = "gradient",
   link_opacity = 0.2,
-  label_font_size = 12,
+  label_font_size = 14,
   margin_top = NULL,
   margin_right = NULL,
   margin_bottom = NULL,
@@ -23,7 +23,8 @@ setup_SankeyConfig(
   title = NULL,
   dat_path = NULL,
   origin = NULL,
-  writer = NULL
+  writer = NULL,
+  orient = NULL
 )
 }
 \arguments{
@@ -33,7 +34,7 @@ setup_SankeyConfig(
 
 \item{value}{Character: Column holding each link's magnitude.}
 
-\item{orient}{Character \{"horizontal", "vertical"\}: Layout direction.}
+\item{orientation}{Character \{"horizontal", "vertical"\}: Layout direction.}
 
 \item{node_align}{Optional Character \{"left", "right", "justify"\}: How nodes
 are aligned along the flow.}
@@ -69,6 +70,9 @@ computed from which arguments were supplied; pass it only when restoring a
 config that already carries provenance.}
 
 \item{writer}{Optional Named character: Which interface wrote the config.}
+
+\item{orient}{Deprecated Character: Old name of \code{orientation}, which the next
+release removes.}
 }
 \value{
 \link{SankeyConfig} object.

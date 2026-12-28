@@ -25,6 +25,7 @@ HTMLWidgets.widget({
     const FILL_LAYER = "regions-fill";
     const LINE_LAYER = "regions-outline";
     const BG_LAYER = "bg";
+    const INSET_SOURCE_ID = "insets";
 
 
     // The payload last rendered, and the color scheme it was rendered in, so a
@@ -67,10 +68,13 @@ HTMLWidgets.widget({
       return d;
     };
     const legendEl = makeOverlay();
+    // Of the row that `placeLegend()` makes of it.
+    legendEl.style.cssText += "flex-wrap:wrap;justify-content:center;column-gap:16px;";
     const tooltipEl = makeOverlay();
     tooltipEl.style.pointerEvents = "none";
     const titleEl = makeOverlay();
-    titleEl.style.cssText += "left:12px;top:10px;font-size:14px;font-weight:600;padding:0;pointer-events:none;";
+    // The overlay blurs the map under it, so it is as wide as its text.
+    titleEl.style.cssText += "left:8px;right:8px;width:fit-content;top:10px;font-size:14px;font-weight:600;padding:0;pointer-events:none;";
 
     const overlayColors = (theme) => ({
       bg: theme.dark ? "rgba(40,40,40,0.85)" : "rgba(255,255,255,0.85)",
@@ -89,6 +93,8 @@ HTMLWidgets.widget({
     // ── Render ────────────────────────────────────────────────────────────────
     let valueById = new Map();
     let extrasById = new Map();
+    // Whether the reader has moved the map.
+    let isMoved = false;
 
     // `view` ({center, zoom}) restores the viewer's position when re-rendering
     // the same map in a new theme; a new payload starts from its own view.
@@ -121,10 +127,11 @@ HTMLWidgets.widget({
       el.style.fontFamily = theme.fontFamily;
 
       // A geometry or join error replaces the map with its message.
-      let regions, joined;
+      let regions, joined, drawn;
       try {
-        regions = draw.mapFeatures(JSON.parse(geo.topojson), resolution, topojsonFeature);
+        regions = draw.mapFeatures(JSON.parse(geo.topojson), resolution, topojsonFeature, s);
         joined = draw.joinChoropleth({ ...model, resolution }, regions.ids, s.aggregate);
+        drawn = draw.drawnRegions(regions, resolution, joined.values);
       } catch (err) {
         // Thrown on, it would leave the later widgets of the page undrawn.
         container.textContent = "Map error: " + err.message;
@@ -138,10 +145,24 @@ HTMLWidgets.widget({
       extrasById = joined.extras;
       const outline = draw.CHOROPLETH_COLORS.outline[theme.dark ? "dark" : "light"];
 
+      // The map opens with its regions inside the panel, and is fitted again
+      // when the panel changes size, until the reader moves it.
+      const fitted = () =>
+        draw.choroplethView(resolution, container.clientWidth, container.clientHeight, s);
+      if (!view) isMoved = false;
+      renderLegend(s, valueLabel, scale, oc);
+      // A title at a free place takes no height from the legend and the map.
+      const above = theme.titlePlace ? null : x.title;
+      const place = () => {
+        placeLegend(s, oc, theme.legendPlace, above, (box) => draw.coversRegion(
+          drawn, resolution, el.clientWidth, el.clientHeight, box, s
+        ));
+        placeTitle(theme);
+      };
+      place();
       map = new maplibregl.Map({
         container: container,
-        center: view ? view.center : (geo.center || [0, 20]),
-        zoom: view ? view.zoom : (geo.zoom != null ? geo.zoom : 0.4),
+        ...(isMoved ? view : fitted()),
         attributionControl: false,
         dragRotate: false,
         canvasContextAttributes: { preserveDrawingBuffer: true },
@@ -158,10 +179,13 @@ HTMLWidgets.widget({
         },
       });
 
+      // A move of the reader carries the event that caused it.
+      map.on("movestart", (e) => { if (e.originalEvent) isMoved = true; });
+
       map.on("load", () => {
         map.addSource(SOURCE_ID, {
           type: "geojson",
-          data: regions.features,
+          data: drawn,
           promoteId: "joinId",
         });
         map.addLayer({
@@ -183,14 +207,26 @@ HTMLWidgets.widget({
           },
           layout: { visibility: s.show_boundaries === false ? "none" : "visible" },
         });
+        // The frames and the names of the insets, which move with the map.
+        const insets = draw.mapInsets(resolution, s);
+        if (insets.features.length) {
+          map.addSource(INSET_SOURCE_ID, { type: "geojson", data: insets });
+          for (const layer of draw.mapInsetLayers(INSET_SOURCE_ID, {
+            background: theme.bg, foreground: theme.fg, font_family: theme.fontFamily,
+          })) map.addLayer(layer);
+        }
         for (const [id, v] of valueById) {
           map.setFeatureState({ source: SOURCE_ID, id: id }, { v: v });
         }
 
-        renderLegend(s, valueLabel, scale, oc);
         // Processing diagnostics belong in the console, not on the figure.
         if (joined.unmatched) console.warn("rtemis-map: unmatched locations:", joined.unmatchedKeys);
-        if (x.title) { titleEl.textContent = x.title; titleEl.style.color = theme.fg; titleEl.style.display = "block"; }
+        if (x.title) {
+          titleEl.textContent = x.title;
+          titleEl.style.color = theme.fg;
+          titleEl.style.display = "block";
+          placeTitle(theme);
+        }
       });
 
       // Hover tooltip.
@@ -243,7 +279,10 @@ HTMLWidgets.widget({
 
       if (resizeObserver) resizeObserver.disconnect();
       resizeObserver = new ResizeObserver(() => {
-        if (map) map.resize();
+        if (!map) return;
+        place();
+        map.resize();
+        if (!isMoved) map.jumpTo(fitted());
       });
       resizeObserver.observe(container);
     };
@@ -256,7 +295,7 @@ HTMLWidgets.widget({
       let html = "";
       if (valueLabel) {
         html +=
-          '<div style="font-weight:500;margin-bottom:4px">' +
+          '<div style="font-weight:500;margin-bottom:var(--gap)">' +
           escapeHtml(valueLabel) +
           "</div>";
       }
@@ -275,18 +314,63 @@ HTMLWidgets.widget({
           "</span></div>";
       }
       html +=
-        '<div style="display:flex;align-items:center;gap:8px;margin-top:4px;color:' +
+        '<div style="display:flex;align-items:center;gap:8px;margin-top:var(--gap);color:' +
         oc.muted +
         '">' +
         swatch(scale.missingColor) +
         "<span>No data</span></div>";
-      legendEl.style.cssText =
-        legendEl.style.cssText.replace(/top:[^;]*;|bottom:[^;]*;|left:[^;]*;|right:[^;]*;/g, "") +
-        cornerStyle(s.legend_position || "bottom-right");
-      legendEl.style.backgroundColor = oc.bg;
       legendEl.style.color = oc.fg;
       legendEl.innerHTML = html;
       legendEl.style.display = "block";
+    };
+
+    // Puts the title at the side or the free place that the theme gives it.
+    const placeTitle = (theme) => {
+      if (titleEl.style.display === "none") return;
+      if (theme.titlePlace) {
+        titleEl.style.textAlign = theme.titlePosition;
+        window.RtemisVectorTheme.placeElement(titleEl, el, theme.titlePlace);
+        return;
+      }
+      Object.assign(titleEl.style, {
+        inset: "10px 8px auto", width: "fit-content", textAlign: theme.titlePosition,
+        marginLeft: theme.titlePosition === "left" ? "0" : "auto",
+        marginRight: theme.titlePosition === "right" ? "0" : "auto",
+      });
+    };
+
+    // Puts the legend at its free place, in its corner, or, where its box there covers a region, in
+    // a row above or below the map, which takes the height that remains between
+    // the row and the title.
+    const placeLegend = (s, oc, free, title, covers) => {
+      container.style.inset = "0px";
+      if (legendEl.style.display === "none") return;
+      if (free) {
+        Object.assign(legendEl.style, {
+          display: "block", padding: "6px 10px", backgroundColor: oc.bg,
+        });
+        legendEl.style.setProperty("--gap", "4px");
+        window.RtemisVectorTheme.placeElement(legendEl, el, free);
+        return;
+      }
+      const [side, end] = (s.legend_position || "bottom-right").split("-");
+      const under = title ? 30 : 0;
+      const inset = side === "top" && title ? under + 4 : 12;
+      Object.assign(legendEl.style, {
+        display: "block", width: "auto", inset: "auto", [side]: inset + "px", [end]: "12px",
+        padding: "6px 10px", backgroundColor: oc.bg,
+      });
+      legendEl.style.setProperty("--gap", "4px");
+      if (!covers({
+        x: legendEl.offsetLeft, y: legendEl.offsetTop,
+        width: legendEl.offsetWidth, height: legendEl.offsetHeight,
+      })) return;
+      Object.assign(legendEl.style, {
+        display: "flex", left: "12px", right: "12px", padding: "0", backgroundColor: "transparent",
+      });
+      legendEl.style.setProperty("--gap", "0px");
+      container.style.top = under + "px";
+      container.style[side] = inset + legendEl.offsetHeight + 4 + "px";
     };
 
     // Re-render in the new theme when the host switches between light and

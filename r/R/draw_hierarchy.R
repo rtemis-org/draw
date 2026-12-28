@@ -148,7 +148,7 @@ draw_sunburst <- function(
 #' @param x Data frame: The table.
 #' @inheritParams RadarConfig
 #' @inheritParams draw_treemap
-#' @inheritParams draw_line legend_position legend_placement legend_title
+#' @inheritParams draw_line legend_position legend_placement legend_orientation legend_title
 #'
 #' @return htmlwidget: Widget object.
 #'
@@ -178,8 +178,9 @@ draw_radar <- function(
   height = NULL,
   element_id = NULL,
   filename = NULL,
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL
 ) {
   rtemis.core::check_tabular(x)
@@ -193,6 +194,7 @@ draw_radar <- function(
     title = title,
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title
   )
   draw(
@@ -219,7 +221,7 @@ draw_radar <- function(
 #' @param labels Optional Character: Stage labels; `names(values)` when omitted.
 #' @inheritParams FunnelConfig
 #' @inheritParams draw_treemap
-#' @inheritParams draw_line legend_position legend_placement legend_title
+#' @inheritParams draw_line legend_position legend_placement legend_orientation legend_title
 #'
 #' @return htmlwidget: Widget object.
 #'
@@ -244,8 +246,9 @@ draw_funnel <- function(
   height = NULL,
   element_id = NULL,
   filename = NULL,
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL
 ) {
   values <- as_doubles(values)
@@ -260,6 +263,7 @@ draw_funnel <- function(
     title = title,
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title
   )
   draw(

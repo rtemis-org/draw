@@ -23,11 +23,11 @@ draw_heatmap(
   dendro_col_side = "top",
   square_cells = NULL,
   colormap = NULL,
-  zlim = NULL,
+  reverse_colormap = FALSE,
+  value_limits = NULL,
   show_values = FALSE,
   value_digits = NULL,
   show_colorbar = TRUE,
-  colorbar_orient = "vertical",
   title = NULL,
   theme = NULL,
   margins = NULL,
@@ -35,8 +35,9 @@ draw_heatmap(
   height = NULL,
   element_id = NULL,
   filename = NULL,
-  legend_position = if (colorbar_orient == "horizontal") "bottom" else "right",
+  legend_position = "right",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
   row_tree = NULL,
   col_tree = NULL,
@@ -48,32 +49,41 @@ draw_heatmap(
   col_cut = NULL,
   caption = NULL,
   xlab = NULL,
-  ylab = NULL
+  ylab = NULL,
+  category_label_angle = 90,
+  colorbar_orient = NULL,
+  zlim = NULL
 )
 }
 \arguments{
 \item{x}{Numeric matrix: Input data. Rows map to y-axis categories and columns
-to x-axis categories.}
+to x-axis categories. The cell of a missing value (\code{NA}) is gray, the
+theme's \code{neutral_color} mixed with its background, and reads "NA" on hover.
+The default color scales hold no such gray; a \code{colormap} with gray in it
+can.}
 
 \item{row_names}{Optional Character: Row labels. Defaults to \code{rownames(x)}, or
 \code{"1"}, \code{"2"}, ... when row names are absent.}
 
 \item{col_names}{Optional Character: Column labels. Defaults to \code{colnames(x)}.}
 
-\item{triangle}{Optional Character \{"upper", "lower"\}: Mask one triangle of the
-matrix to \code{NA}. \code{"upper"} keeps only the upper triangle; \code{"lower"} keeps
-only the lower triangle. The diagonal is always masked, as it is
+\item{triangle}{Optional Character \{"upper", "lower"\}: Show one triangle of the
+matrix. \code{"upper"} keeps only the upper triangle; \code{"lower"} keeps
+only the lower triangle. The cells of the other one are blank. The diagonal is always masked, as it is
 uninformative for symmetric matrices (e.g. always 1 for correlations).}
 
 \item{cluster_rows}{Logical: Whether to reorder rows via hierarchical clustering.}
 
 \item{cluster_cols}{Logical: Whether to reorder columns via hierarchical clustering.}
 
-\item{dist_method}{Character: Distance method passed to \code{\link[stats:dist]{stats::dist()}}.
-Common values: \code{"euclidean"}, \code{"manhattan"}.}
+\item{dist_method}{Character \{"euclidean", "maximum", "manhattan",
+"canberra", "binary", "minkowski"\}: Distance measure for clustering, a
+method of \code{\link[stats:dist]{stats::dist()}}. The next release takes full names alone.}
 
-\item{hclust_method}{Character: Linkage method passed to \code{\link[stats:hclust]{stats::hclust()}}.
-Common values: \code{"complete"}, \code{"ward.D2"}, \code{"average"}.}
+\item{hclust_method}{Character \{"ward.D", "ward.D2", "single", "complete",
+"average", "mcquitty", "median", "centroid"\}: Linkage method for
+clustering, a method of \code{\link[stats:hclust]{stats::hclust()}}. The next release takes full names
+alone.}
 
 \item{show_row_dendro}{Logical: Whether to render the row dendrogram panel
 when \code{cluster_rows = TRUE}. Set to \code{FALSE} to reorder rows but suppress the
@@ -113,22 +123,28 @@ matrices (e.g. correlation matrices). When \code{TRUE}, both \code{width} and \c
 are calculated from the number of cells; supply explicit \code{width}/\code{height} to
 override.}
 
-\item{colormap}{Optional Character: Color palette — a vector of 2 or more colors
-defining the continuous color scale from \code{zlim[1]} to \code{zlim[2]}. When \code{NULL}
-(default) a diverging negative-background-positive palette in the theme's
-sign colors is used when data spans zero (with the theme's background
-pinned exactly at 0, even for asymmetric ranges), otherwise the half of
-that scale matching the sign of the data: negative to background when no
-value is positive, background to positive when no value is negative. Two
-variants (light / dark) are computed automatically and the JS binding
-selects the correct one based on the active theme.}
+\item{colormap}{Optional Character: The name of a color scheme (\code{"magma"},
+\code{"inferno"}, \code{"plasma"}, \code{"viridis"}, \code{"cividis"}, \code{"rocket"}, \code{"mako"},
+\code{"turbo"}), or a vector of 2 or more colors, which defines
+the continuous color scale from \code{value_limits[1]} to \code{value_limits[2]}.
+When \code{NULL} (default) a diverging negative-background-positive palette in
+the theme's sign colors is used when data spans zero (with the theme's
+background pinned exactly at 0, even for asymmetric ranges), otherwise the
+half of that scale matching the sign of the data: negative to background
+when no value is positive, background to positive when no value is
+negative. Two variants (light / dark) are computed automatically and the JS
+binding selects the correct one based on the active theme.}
 
-\item{zlim}{Optional Numeric: Length-2 vector \code{c(min, max)} for the color scale.
+\item{reverse_colormap}{Logical: Reverse the color scale. Without a
+\code{colormap}, negative and positive values exchange their colors.}
+
+\item{value_limits}{Optional Numeric: Length-2 vector \code{c(min, max)} for the color scale.
 Defaults to the observed data range. For correlation matrices, \code{c(-1, 1)} is
 recommended.}
 
 \item{show_values}{Logical: Whether to print the cell value as a label inside
-each cell.}
+each cell. No value is printed where the widest one does not fit its cell;
+the tooltip shows each value, and a larger \code{width} makes room for them.}
 
 \item{value_digits}{Optional Integer \verb{[0, Inf)}: Decimal places of the printed
 values, the tooltip, and the color scale, written as
@@ -136,9 +152,6 @@ values, the tooltip, and the color scale, written as
 limits of the color scale are whole numbers, such as counts, and 2 otherwise.}
 
 \item{show_colorbar}{Logical: Whether to display the continuous color-scale bar.}
-
-\item{colorbar_orient}{Character \{"vertical", "horizontal"\}: Orientation of the
-color bar.}
 
 \item{title}{Optional Character: Chart title.}
 
@@ -148,8 +161,10 @@ color bar.}
 auto-computed heatmap plot-area margins in pixels (or percentage strings)
 for any of \code{"top"}, \code{"right"}, \code{"bottom"}, \code{"left"} — e.g.
 \code{c(left = 200)} to widen the left gutter for long row labels. Unspecified
-sides use the values computed from label lengths, title, colorbar, and
-dendrogram panels. See \code{\link[=draw_line]{draw_line()}} for the general convention.}
+sides hold the labels, title, colorbar, and dendrogram panels as drawn. A
+label wider than half of the chart, or than 200 pixels, ends with an
+ellipsis there, and the tooltip holds its full text. See \code{\link[=draw_line]{draw_line()}} for
+the general convention.}
 
 \item{width}{Optional Character or Numeric: Widget width.}
 
@@ -163,16 +178,25 @@ container. \code{NULL} lets htmlwidgets generate one.}
 
 \item{legend_position}{Character \{"top", "bottom", "left", "right",
 "top-left", "top-right", "bottom-left", "bottom-right"\}: Legend anchor.
-Top/bottom anchors use horizontal rows; left/right anchors use a vertical
-column. Corner anchors align within the top or bottom row.}
+Corner anchors align the legend with a side of the plotting area, above or
+below the plot, and the color and size keys of \code{draw_scatter()} stand
+beside it there. \code{legend_coordinates} of the theme places the legend
+anywhere on the chart instead.}
 
 \item{legend_placement}{Character \{"outside", "inside"\}: Relation to the
 plotting area. Outside placement reserves space for the complete legend;
 inside placement overlays the data. Neither setting adds a missing legend.}
 
+\item{legend_orientation}{Optional Character \{"horizontal", "vertical"\}:
+Entries of the legend in rows (\code{"horizontal"}) or in one column
+(\code{"vertical"}), and the direction of a color scale's bar. \code{NULL} follows
+\code{legend_position}: vertical at the left or right, horizontal elsewhere.
+A column above or below the plot takes at most a third of the chart's
+height.}
+
 \item{legend_title}{Optional Character: Title drawn with the legend or
-colorbar: above left/right legends and vertical colorbars, before the
-first row of top/bottom legends and horizontal colorbars. \code{NULL} draws no
+colorbar: above vertical legends and colorbars, before the first row of
+horizontal legends and colorbars. \code{NULL} draws no
 title. A title does not add a missing legend.}
 
 \item{row_tree, col_tree}{Optional hclust, dendrogram, or List: Supplied trees.
@@ -201,6 +225,19 @@ chart, and the bottom margin grows by its height. \code{NULL} draws none.}
 
 \item{xlab, ylab}{Optional Character: Names of the columns' axis and the rows'
 axis. \code{NULL} and \code{""} draw none.}
+
+\item{category_label_angle}{Numeric \{90, 45\}: Angle in degrees of the labels
+under a horizontal category axis where they do not all fit level. Labels
+that fit stay level, and so do those of a vertical axis. See "Category
+labels" in \code{\link[=draw_bar]{draw_bar()}}.}
+
+\item{colorbar_orient}{Deprecated Character \{"vertical", "horizontal"\}: Old
+name of \code{legend_orientation}, which the next release removes.
+\code{"horizontal"} also sets \code{legend_position = "bottom"}, unless the call gives
+a position.}
+
+\item{zlim}{Deprecated Numeric: Old name of \code{value_limits}, which the next
+release removes.}
 }
 \value{
 htmlwidget: Widget object.

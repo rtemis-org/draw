@@ -22,8 +22,9 @@ for (const item of input.charts) {
       rect.applyTransform(lines[0].getComputedTransform());
       const coordinate = item.horizontal ? rect.x + rect.width / 2 : rect.y + rect.height / 2;
       const zero = chart.convertToPixel(item.horizontal ? {xAxisIndex: 0} : {yAxisIndex: 0}, 0);
-      // Native subpixel stroke alignment can offset a one-pixel line by .5px.
-      assert.ok(Math.abs(coordinate - zero) <= .51, 'Emphasis line is not at zero');
+      // zrender's subPixelOptimize() rounds a position to half a pixel (.25) and
+      // moves a one-pixel line between two pixels (.5).
+      assert.ok(Math.abs(coordinate - zero) <= .76, `Emphasis line at ${coordinate}, zero at ${zero}`);
     }
     const svg = chart.renderToSVGString();
     assert.ok(!/missing|omitted/.test(svg), 'Console diagnostic leaked into SVG');

@@ -9,17 +9,17 @@
       }
     ],
     "legend": {
-      "x": 202.1,
+      "x": 130,
       "y": 101,
-      "width": 376.9,
-      "height": 285
+      "width": 449,
+      "height": 288
     },
     "colorScale": null,
     "title": {
-      "x": 38,
+      "x": 13.2,
       "y": 13,
-      "width": 128.5,
-      "height": 14
+      "width": 156.1,
+      "height": 17
     }
   },
   "390x420": {
@@ -32,17 +32,17 @@
       }
     ],
     "legend": {
-      "x": 104.2,
-      "y": 101.4,
-      "width": 264.8,
-      "height": 303.2
+      "x": 73.6,
+      "y": 101,
+      "width": 295.4,
+      "height": 310
     },
     "colorScale": null,
     "title": {
-      "x": 26.5,
+      "x": 8.5,
       "y": 13,
-      "width": 128.5,
-      "height": 14
+      "width": 156.1,
+      "height": 17
     }
   }
 }

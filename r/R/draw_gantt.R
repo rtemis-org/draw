@@ -44,7 +44,7 @@ gantt_height <- function(rows) {
 #' @param axis_type Character \{"value", "time"\}: Type of the x-axis. Use
 #'   `"value"` for numeric offsets (e.g. milliseconds from start) and `"time"`
 #'   for absolute timestamps in milliseconds. `POSIXct` and `Date` `start` and
-#'   `end` columns take a time axis with either, placed and labeled in UTC.
+#'   `end` columns take a time axis in UTC with either.
 #' @param bar_height Numeric `(0, 1]`: Bar thickness as a fraction of one
 #'   category band.
 #' @param bar_radius Numeric `[0, Inf)`: Bar corner radius in pixels.
@@ -87,7 +87,7 @@ gantt_height <- function(rows) {
 #'   status = c("completed", "completed", "completed", "failed")
 #' )
 #' draw_gantt(tasks, group = "status")
-#' @inheritParams draw_line legend_position legend_placement legend_title
+#' @inheritParams draw_line legend_position legend_placement legend_orientation legend_title show_x_grid show_y_grid
 draw_gantt <- function(
   tasks,
   group = NULL,
@@ -108,9 +108,12 @@ draw_gantt <- function(
   height = NULL,
   element_id = NULL,
   filename = NULL,
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
-  legend_title = NULL
+  legend_orientation = NULL,
+  legend_title = NULL,
+  show_x_grid = NULL,
+  show_y_grid = NULL
 ) {
   rtemis.core::check_tabular(tasks)
   config <- setup_GanttConfig(
@@ -129,7 +132,10 @@ draw_gantt <- function(
     title = title,
     legend_position = legend_position,
     legend_placement = legend_placement,
-    legend_title = legend_title
+    legend_orientation = legend_orientation,
+    legend_title = legend_title,
+    show_x_grid = show_x_grid,
+    show_y_grid = show_y_grid
   )
   draw(
     config,

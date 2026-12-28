@@ -18,7 +18,7 @@ SigmaOption(
   resolution = 1,
   blend_edges = FALSE,
   palette = NULL,
-  node_color = rtemis_colors[["teal"]],
+  node_color = NULL,
   positive_color = "#C55E28",
   negative_color = "#2D83D3",
   title = NULL
@@ -61,8 +61,8 @@ node colors instead of by sign.}
 \item{palette}{Optional Character: Categorical colors for communities. \code{NULL}
 uses the theme's palette.}
 
-\item{node_color}{Character: Single node color used when \code{color_by_group} is
-\code{FALSE}.}
+\item{node_color}{Optional Character: Single node color used when
+\code{color_by_group} is \code{FALSE}. \code{NULL} uses the first color of \code{palette}.}
 
 \item{positive_color}{Character: Edge color for positive-sign edges.}
 

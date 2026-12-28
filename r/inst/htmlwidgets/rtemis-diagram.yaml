@@ -4,7 +4,7 @@ dependencies:
     src: htmlwidgets/lib/pele
     script: pele.global.js
   - name: rtemis-draw-builders
-    version: 0.14.0
+    version: 0.16.0
     src: htmlwidgets/lib/draw
     script: rtemis-draw-builders.js
   - name: rtemis-diagram-theme
@@ -12,6 +12,6 @@ dependencies:
     src: htmlwidgets/lib/draw
     script: diagram_theme.js
   - name: rtemis-theme-watch
-    version: 1.0.0
+    version: 1.1.0
     src: htmlwidgets/lib/draw
     script: theme_watch.js

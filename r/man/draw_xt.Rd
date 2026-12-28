@@ -13,6 +13,7 @@ draw_xt(
   shade_bin = NULL,
   zt = NULL,
   show_zt_every = 1L,
+  roll_fn = "none",
   ...,
   theme = NULL,
   width = NULL,
@@ -37,6 +38,9 @@ and last observation. A single observation has zero interval width.}
 \item{zt}{Optional Numeric: Zeitgeber labels aligned with a single x vector.}
 
 \item{show_zt_every}{Integer \verb{[1, Inf)}: Keep every nth label, always including zero phase.}
+
+\item{roll_fn}{Character \verb{\{"none", "mean", "median", "min", "max", "sum"\}}:
+Rolling summary drawn over each series. \code{"none"} draws the records alone.}
 
 \item{...}{Additional settings passed to \code{\link[=setup_TimeSeriesConfig]{setup_TimeSeriesConfig()}}.}
 

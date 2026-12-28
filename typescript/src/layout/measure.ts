@@ -92,13 +92,13 @@ function paints(el: Element): boolean {
   return !blank(style.stroke) && width > 0;
 }
 
-/** The union of the visible drawn elements of a group, in surface pixels. */
-function extent(group: Group, keep: (el: Element) => boolean = () => true): LayoutRect | null {
+/** The union of the visible drawn elements of a group, or of one element, in surface pixels rounded to 0.1. */
+function extent(root: Element, keep: (el: Element) => boolean = () => true): LayoutRect | null {
   let x0 = Number.POSITIVE_INFINITY;
   let y0 = Number.POSITIVE_INFINITY;
   let x1 = Number.NEGATIVE_INFINITY;
   let y1 = Number.NEGATIVE_INFINITY;
-  group.traverse((el) => {
+  const add = (el: Element) => {
     if (el.isGroup || el.invisible || el.ignore || !paints(el) || !keep(el)) return;
     const r = el.getBoundingRect().clone();
     r.applyTransform(el.getComputedTransform());
@@ -107,8 +107,29 @@ function extent(group: Group, keep: (el: Element) => boolean = () => true): Layo
     y0 = Math.min(y0, r.y);
     x1 = Math.max(x1, r.x + r.width);
     y1 = Math.max(y1, r.y + r.height);
-  });
+  };
+  if (root.isGroup) (root as Group).traverse(add);
+  else add(root);
   return Number.isFinite(x0) ? rounded({ x: x0, y: y0, width: x1 - x0, height: y1 - y0 }) : null;
+}
+
+/**
+ * The box in surface pixels of what a component or a series paints, or of its
+ * text alone, or null where it paints none.
+ */
+export function paintedExtent(group: unknown, of: "all" | "text" = "all"): LayoutRect | null {
+  return extent(group as Element, (el) => of === "all" || typeof el.style?.text === "string");
+}
+
+/** The boxes in surface pixels of each element that a component paints, or of its texts alone. */
+export function paintedExtents(group: unknown, of: "all" | "text" = "all"): LayoutRect[] {
+  const boxes: LayoutRect[] = [];
+  (group as Group).traverse((el) => {
+    if (of === "text" && typeof el.style?.text !== "string") return;
+    const box = el.isGroup ? null : extent(el);
+    if (box) boxes.push(box);
+  });
+  return boxes;
 }
 
 /** The extent of a component's view, or null when it is hidden or absent. */

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildSurvivalOption,
   layoutSurvivalRisk,
+  type SurvivalAppearance,
   type SurvivalData,
   survivalMedian,
 } from "../src/charts/survival/config.ts";
@@ -68,6 +69,29 @@ describe("buildSurvivalOption", () => {
     expect(series[5]?.data).toEqual([{ value: [5, 0], name: "Median 5" }]);
   });
 
+  it("outlines the labels in the opaque color behind them", () => {
+    const labels = (appearance: SurvivalAppearance) =>
+      seriesOf(buildSurvivalOption(data, { landmarks: [1] }, appearance))
+        .filter((s) => s.label)
+        .map((s) => s.label as { opacity: number; textBorderColor?: string });
+    const outlines = (appearance: SurvivalAppearance) => [
+      ...new Set(labels(appearance).map((l) => l.textBorderColor)),
+    ];
+    expect(labels({}).length).toBeGreaterThan(1);
+    expect(labels({}).every((l) => l.opacity === 1)).toBe(true);
+    // Without the background or the scheme, the color behind is unknown.
+    expect(outlines({})).toEqual([undefined]);
+    expect(outlines({ dark: false })).toEqual(["#ffffff"]);
+    expect(outlines({ dark: true })).toEqual(["#181818"]);
+    expect(outlines({ dark: false, background: "#fff8e7" })).toEqual(["#fff8e7"]);
+    expect(outlines({ dark: false, background: "ivory" })).toEqual(["ivory"]);
+    for (const background of ["transparent", "rgba(0, 0, 0, 0)", "#FFFFFF00"]) {
+      expect(outlines({ dark: false, background })).toEqual(["#ffffff"]);
+      expect(outlines({ dark: true, background })).toEqual(["#181818"]);
+    }
+    expect(outlines({ dark: false, background: "rgba(0, 0, 0, 0.5)" })).toEqual(["#808080"]);
+  });
+
   it("labels landmark survival as a percent within each curve's range", () => {
     const series = seriesOf(
       buildSurvivalOption(data, { show_median: false, landmarks: [-1, 1, 3, 9] }),
@@ -107,7 +131,7 @@ describe("buildSurvivalOption", () => {
       lineHeight: 19,
       fontSize: 12,
       name: "A",
-      nameGap: 8 + Math.ceil(0.6 * 12),
+      nameGap: Math.ceil((1.5 + 0.6) * 12),
     });
     // The row's name follows its counts, at the plot's left edge.
     expect(rows[0]?.data).toEqual([
@@ -144,6 +168,7 @@ describe("the risk strip renderer", () => {
     coord: ([t]: number[]) => [100 + 10 * (t as number), 300],
     value: (d: number) => (d === 0 ? time : row),
     visual: () => "#ff0000",
+    font: ({ fontSize }: { fontSize: number }) => `${fontSize}px Inter`,
   });
   const render = survivalRenderers["rtemis.survival_risk.v1"] as (
     p: unknown,
@@ -159,6 +184,7 @@ describe("the risk strip renderer", () => {
       x: 150,
       y: 300 + 54 + 1.5 * 19,
       text: "8",
+      font: `${payload.fontSize}px Inter`,
       fill: "#ff0000",
     });
   });
@@ -182,6 +208,20 @@ describe("the risk strip renderer", () => {
     const heading = render({ itemPayload: named, dataIndex: 0 }, api(0, -1));
     expect(heading.rotation).toBeUndefined();
     expect(heading.style).toMatchObject({ x: 85, y: 300 + 54 - 9.5, text: "At risk" });
+  });
+});
+
+describe("the axis of probabilities", () => {
+  it("gives every label two decimals, and more on a closer zoom", () => {
+    const { yAxis } = buildSurvivalOption({ curves: [curve] }, {});
+    const { axisLabel } = yAxis as { axisLabel: { formatter: (value: number) => string } };
+    expect([0, 0.2, 0.25, 1, 0.125].map(axisLabel.formatter)).toEqual([
+      "0.00",
+      "0.20",
+      "0.25",
+      "1.00",
+      "0.125",
+    ]);
   });
 });
 

@@ -1,8 +1,10 @@
+import { SPECTROGRAM_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { colorRamp, divergingRamp } from "../../shared/color.ts";
-import { COLORMAPS, type ColormapName } from "../../shared/colormaps.ts";
+import { schemeColors } from "../../shared/colormaps.ts";
 import { ddSci, escapeHtml, tickLabel } from "../../shared/format.ts";
-import type { MarginMembers } from "../../shared/layout.ts";
+import { type MarginMembers, withAutoTop } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { niceAxis } from "../../shared/limits.ts";
 import { progressive } from "../../shared/progressive.ts";
@@ -38,14 +40,15 @@ export interface SpectrogramChartConfig extends CaptionMember, MarginMembers, Le
   readonly time_unit?: string;
   /**
    * A color scheme (magma, inferno, plasma, viridis, cividis, rocket, mako,
-   * turbo, or diverging), or two or more colors defining one. Default `"magma"`.
+   * turbo), `"theme"` for a diverging scale in the theme's sign colors, or two or
+   * more colors defining one. Default `"magma"`.
    */
   readonly colormap?: string | readonly string[];
-  readonly colormap_reverse?: boolean;
+  readonly reverse_colormap?: boolean;
   /** Number of colors of the scale. Default 256. */
   readonly n_colors?: number;
   /** Color scale limits; unset is the range of the values. */
-  readonly zlim?: readonly number[] | null;
+  readonly value_limits?: readonly number[] | null;
   readonly show_colorbar?: boolean;
   /** Color bar title; unset is "dB", "Power", or "Amplitude". */
   readonly colorbar_title?: string | null;
@@ -55,45 +58,7 @@ export interface SpectrogramChartConfig extends CaptionMember, MarginMembers, Le
 }
 
 /** Every member of {@link SpectrogramChartConfig}, checked against `chart/spectrogram/v1`. */
-export const SPECTROGRAM_CHART_CONFIG_MEMBERS = Object.freeze([
-  "type",
-  "title",
-  "caption",
-  "sample_rate",
-  "n_fft",
-  "window",
-  "overlap",
-  "power",
-  "db",
-  "db_range",
-  "freq_scale",
-  "freq_range",
-  "time_range",
-  "freq_unit",
-  "time_unit",
-  "colormap",
-  "colormap_reverse",
-  "n_colors",
-  "zlim",
-  "show_colorbar",
-  "colorbar_title",
-  "xlab",
-  "ylab",
-  "margin_top",
-  "margin_right",
-  "margin_bottom",
-  "margin_left",
-  "legend_position",
-  "legend_placement",
-  "legend_title",
-] as const satisfies readonly (keyof SpectrogramChartConfig)[]);
-
-type Missing = Exclude<
-  keyof SpectrogramChartConfig,
-  (typeof SPECTROGRAM_CHART_CONFIG_MEMBERS)[number]
->;
-const _everyMember: Missing extends never ? true : never = true;
-void _everyMember;
+export const SPECTROGRAM_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(SPECTROGRAM_DEFAULTS);
 
 /**
  * A spectrogram's values: `values[i][j]` at `frequency[i]` (Hz) and `time[j]`
@@ -125,34 +90,29 @@ export function spectrogramColors(
   colormap: string | readonly string[],
   n: number,
   reverse: boolean,
-  zlim: readonly [number, number],
+  limits: readonly [number, number],
   appearance: SpectrogramAppearance = {},
 ): string[] {
   let colors: string[];
   const name = typeof colormap === "string" ? colormap : colormap.length === 1 ? colormap[0] : null;
   if (name !== null && name !== undefined) {
-    if (name === "diverging") {
+    if (name === "theme") {
       const sym: [number, number] =
-        zlim[0] < 0 && zlim[1] > 0
+        limits[0] < 0 && limits[1] > 0
           ? [
-              -Math.max(Math.abs(zlim[0]), Math.abs(zlim[1])),
-              Math.max(Math.abs(zlim[0]), Math.abs(zlim[1])),
+              -Math.max(Math.abs(limits[0]), Math.abs(limits[1])),
+              Math.max(Math.abs(limits[0]), Math.abs(limits[1])),
             ]
-          : zlim[0] === zlim[1]
+          : limits[0] === limits[1]
             ? [-1, 1]
-            : [zlim[0], zlim[1]];
+            : [limits[0], limits[1]];
       const sign = appearance.signColors ?? SIGN_COLORS;
       const bg =
         appearance.background ??
         (appearance.dark ? darkThemeTokens() : lightThemeTokens()).bg_color;
       colors = divergingRamp(sign.negative, bg, sign.positive, sym, n);
     } else {
-      const table = COLORMAPS[name as ColormapName];
-      if (!table) {
-        throw new Error(
-          `Colormap '${name}' is not recognized; use one of ${Object.keys(COLORMAPS).join(", ")}, diverging, or two or more colors.`,
-        );
-      }
+      const table = schemeColors(name, ["theme"]);
       colors = n === table.length ? [...table] : colorRamp(table, n);
     }
   } else {
@@ -253,7 +213,7 @@ function ascending(values: readonly number[]): number[] {
  * scale drops bins at or below 0 Hz and resamples the values onto as many
  * log-spaced bins; `freq_range` and `time_range` keep the bins and frames
  * within them; the axes read in `freq_unit` and `time_unit`. The continuous
- * color scale spans `zlim`, or the range of the finite values.
+ * color scale spans `value_limits`, or the range of the finite values.
  */
 export function buildSpectrogramOption(
   data: SpectrogramData,
@@ -276,7 +236,7 @@ export function buildSpectrogramOption(
   const byColumn = ascending(time);
   time = byColumn.map((j) => time[j] as number);
   rows = rows.map((row) => byColumn.map((j) => row[j] ?? null));
-  const log = config.freq_scale === "log";
+  const log = (config.freq_scale ?? SPECTROGRAM_DEFAULTS.freq_scale) === "log";
   const keepRows = (keep: boolean[]) => {
     freq = freq.filter((_, i) => keep[i]);
     rows = rows.filter((_, i) => keep[i]);
@@ -321,12 +281,12 @@ export function buildSpectrogramOption(
     rows = logFreq.map((_, i) => cols.map((col) => col[i] ?? null));
     freq = logFreq;
   }
-  const timeUnit = config.time_unit ?? "s";
-  const freqUnit = config.freq_unit ?? "Hz";
+  const timeUnit = config.time_unit ?? SPECTROGRAM_DEFAULTS.time_unit;
+  const freqUnit = config.freq_unit ?? SPECTROGRAM_DEFAULTS.freq_unit;
   const timeShown = time.map((t) => (timeUnit === "ms" ? t * 1000 : t));
   const freqShown = freq.map((f) => (freqUnit === "kHz" ? f / 1000 : f));
-  let zlim = range2(config.zlim);
-  if (!zlim) {
+  let limits = range2(config.value_limits);
+  if (!limits) {
     let lo = Number.POSITIVE_INFINITY;
     let hi = Number.NEGATIVE_INFINITY;
     for (const row of rows) {
@@ -338,24 +298,26 @@ export function buildSpectrogramOption(
       }
     }
     if (!Number.isFinite(lo)) {
-      throw new Error("A spectrogram needs a finite value, or zlim, for its color scale.");
+      throw new Error(
+        "A spectrogram needs a finite value, or `value_limits`, for its color scale.",
+      );
     }
-    zlim = [lo, hi];
+    limits = [lo, hi];
   }
-  const db = config.db ?? true;
-  const power = config.power ?? true;
+  const db = config.db ?? SPECTROGRAM_DEFAULTS.db;
+  const power = config.power ?? SPECTROGRAM_DEFAULTS.power;
   const colors = spectrogramColors(
-    config.colormap ?? "magma",
-    config.n_colors ?? 256,
-    config.colormap_reverse ?? false,
-    zlim,
+    config.colormap ?? SPECTROGRAM_DEFAULTS.colormap,
+    config.n_colors ?? SPECTROGRAM_DEFAULTS.n_colors,
+    config.reverse_colormap ?? SPECTROGRAM_DEFAULTS.reverse_colormap,
+    limits,
     appearance,
   );
   const timeDigits = timeUnit === "ms" ? 1 : 3;
   const freqDigits = freqUnit === "kHz" ? 3 : 1;
   // dB values take one decimal; other values one more than the decimals of a
   // nice interval of the color scale.
-  const valueDigits = db ? 1 : niceAxis(zlim[0], zlim[1]).decimals + 1;
+  const valueDigits = db ? 1 : niceAxis(limits[0], limits[1]).decimals + 1;
   const xlab = config.xlab ?? `Time (${timeUnit})`;
   const ylab = config.ylab ?? `Frequency (${freqUnit})`;
   const valueName = config.colorbar_title ?? (db ? "dB" : power ? "Power" : "Amplitude");
@@ -372,7 +334,7 @@ export function buildSpectrogramOption(
   const anyMargin = (["top", "right", "bottom", "left"] as const).some(
     (side) => typeof set(side) === "number",
   );
-  const grid = anyMargin
+  const margins = anyMargin
     ? Object.fromEntries(
         (["top", "right", "bottom", "left"] as const).flatMap((side) => {
           const v = set(side);
@@ -380,6 +342,7 @@ export function buildSpectrogramOption(
         }),
       )
     : { top: config.title ? 50 : 36, right: 90, bottom: 36, left: 36 };
+  const grid = withAutoTop(margins, typeof set("top") !== "number");
   const axis = (name: string, labels: string[], ticks: ReadonlyMap<number, string>) => ({
     type: "category",
     data: labels,
@@ -387,7 +350,7 @@ export function buildSpectrogramOption(
     boundaryGap: true,
     splitArea: { show: false },
     axisLine: { show: false },
-    // Labels and ticks sit at the bins nearest the axis's nice values.
+    // Labels and ticks sit at the bins nearest the round values of the axis.
     axisLabel: {
       interval: (index: number) => ticks.has(index),
       formatter: (_value: unknown, index: number) => ticks.get(index) ?? "",
@@ -409,11 +372,11 @@ export function buildSpectrogramOption(
     yAxis: axis(ylab, freqLabels, niceBinTicks(freqShown, log)),
     visualMap: {
       type: "continuous",
-      min: zlim[0],
-      max: zlim[1],
+      min: limits[0],
+      max: limits[1],
       precision: valueDigits,
       calculable: true,
-      show: config.show_colorbar ?? true,
+      show: config.show_colorbar ?? SPECTROGRAM_DEFAULTS.show_colorbar,
       orient: "vertical",
       // The labels sit right of the bar (`align` names the bar's side), away
       // from the cells.

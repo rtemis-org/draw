@@ -9,7 +9,6 @@ export type {
 export {
   buildHistogramOption,
   HISTOGRAM_CHART_CONFIG_MEMBERS,
-  histogramValueLabel,
 } from "./config.ts";
 export type { BreaksRule, HistogramSummary } from "./edges.ts";
 export { classCount, histogramEdges, pretty } from "./edges.ts";

@@ -60,6 +60,8 @@ describe("buildSignificanceOption", () => {
     const option = buildSignificanceOption(data, { xlab: "Coefficient of x1" });
     expect(option.xAxis).toMatchObject({ name: "Coefficient of x1" });
     expect(option.yAxis).toMatchObject({ name: "-log10(Holm-adjusted p)" });
+    // The labels under the bars stand at the axis line, which is at zero.
+    expect(buildSignificanceOption(data, { view: "manhattan" }).yAxis).toMatchObject({ min: 0 });
     expect(significanceAxisNames({ view: "manhattan", p_adjust_method: "none" })).toEqual({
       x: "Outcome",
       y: "-log10(p)",

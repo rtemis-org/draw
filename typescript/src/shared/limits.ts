@@ -4,11 +4,45 @@
  * runs to record the limits in a config.
  */
 
+import { SCATTER_DEFAULTS } from "../options/defaults.ts";
+
 /** An axis's `[min, max]`. */
 export type AxisLimits = readonly [number, number];
 
+/** The limit members of a config whose axes ECharts scales to the data. */
+export interface LimitMembers {
+  /** X axis limits; unset derives them from the data. On a time axis, epoch milliseconds. */
+  readonly xlim?: readonly number[] | null;
+  /** Y axis limits; unset derives them from the data. */
+  readonly ylim?: readonly number[] | null;
+}
+
+/** The limits of a member of two numbers, or `null` where unset; another length or order stops with an error. */
+export function memberLimits(
+  limits: readonly number[] | null | undefined,
+  member: string,
+): AxisLimits | null {
+  if (!limits || limits.length === 0) return null;
+  const [min, max] = limits as [number, number];
+  if (limits.length !== 2 || !(min < max) || !Number.isFinite(max - min)) {
+    throw new Error(
+      `\`${member}\` must hold two increasing finite numbers, not [${limits.join(", ")}].`,
+    );
+  }
+  return [min, max];
+}
+
+/** The `min` and `max` of an ECharts axis with the limits of a member; none where unset. */
+export function limitRange(
+  limits: readonly number[] | null | undefined,
+  member: string,
+): { min?: number; max?: number } {
+  const own = memberLimits(limits, member);
+  return own ? { min: own[0], max: own[1] } : {};
+}
+
 /** Fraction of the data range each axis extends by when its limits are unset. */
-export const DEFAULT_PAD = 0.04;
+export const DEFAULT_PAD: number = SCATTER_DEFAULTS.pad;
 
 /** The lowest and the highest of the finite values, or `null` without one. */
 export function finiteRange(values: readonly unknown[]): AxisLimits | null {

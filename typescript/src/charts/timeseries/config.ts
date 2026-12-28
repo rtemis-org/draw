@@ -1,7 +1,16 @@
+import { TIMESERIES_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import { escapeHtml, tooltipValue } from "../../shared/format.ts";
-import { axisZoom, cartesianGrid, TIME_AXIS_LABEL } from "../../shared/layout.ts";
+import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
+import { type AxisNames, axisName, onlyColumn } from "../../shared/labels.ts";
+import {
+  axisZoom,
+  cartesianGrid,
+  type MarginMembers,
+  TIME_AXIS_LABEL,
+} from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
-import { extent } from "../../shared/limits.ts";
+import { extent, type LimitMembers, limitRange, memberLimits } from "../../shared/limits.ts";
 import {
   asArray,
   type ColumnNames,
@@ -28,9 +37,13 @@ export type RollFn = "none" | "mean" | "median" | "min" | "max" | "sum";
 /**
  * An instance of the `chart/timeseries/v1` schema, written by rtemis.draw's
  * `TimeSeriesConfig` class. Every member is optional. `x`, `y`, `group`,
- * `x2`, `y2`, `zt`, and `shade_bin` name columns.
+ * `x2`, `y2`, `zt`, and `shade_bin` name columns. `ylim` sets the left axis.
  */
-export interface TimeSeriesChartConfig extends LegendMembers {
+export interface TimeSeriesChartConfig
+  extends MarginMembers,
+    GridlineMembers,
+    LegendMembers,
+    LimitMembers {
   readonly type?: "timeseries";
   /** Time column: numbers, or a column the data declares `"time"`. */
   readonly x?: string | null;
@@ -50,7 +63,7 @@ export interface TimeSeriesChartConfig extends LegendMembers {
   readonly show_zt_every?: number;
   /** Observations per rolling window. Default 7. */
   readonly window?: number;
-  /** Rolling summary. Default `"none"`. */
+  /** Rolling summary. Default `"mean"`. */
   readonly roll_fn?: RollFn;
   /** Window alignment. Default `"center"`. */
   readonly align?: "center" | "left" | "right";
@@ -66,8 +79,11 @@ export interface TimeSeriesChartConfig extends LegendMembers {
   readonly points?: boolean;
   /** A slider, Shift+wheel zoom, and drag panning on the time axis. Default `false`. */
   readonly zoom?: boolean;
+  /** Time axis name; unset, from {@link timeSeriesAxisNames}; an empty string draws none. */
   readonly xlab?: string | null;
+  /** Left axis name; unset, from {@link timeSeriesAxisNames}; an empty string draws none. */
   readonly ylab?: string | null;
+  /** Right axis name; unset, from {@link timeSeriesAxisNames}; an empty string draws none. */
   readonly y2lab?: string | null;
   /** Series colors; unset uses the theme palette. */
   readonly palette?: ColumnNames | null;
@@ -75,41 +91,21 @@ export interface TimeSeriesChartConfig extends LegendMembers {
 }
 
 /** Every member of {@link TimeSeriesChartConfig}, checked against `chart/timeseries/v1`. */
-export const TIMESERIES_CHART_CONFIG_MEMBERS = Object.freeze([
-  "type",
-  "title",
-  "legend_position",
-  "legend_placement",
-  "legend_title",
-  "x",
-  "y",
-  "group",
-  "xlab",
-  "ylab",
-  "palette",
-  "zoom",
-  "x2",
-  "zt",
-  "shade_bin",
-  "show_zt_every",
-  "y2",
-  "y2lab",
-  "window",
-  "roll_fn",
-  "align",
-  "min_obs",
-  "roll_width",
-  "roll_color",
-  "raw_opacity",
-  "points",
-] as const satisfies readonly (keyof TimeSeriesChartConfig)[]);
+export const TIMESERIES_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(TIMESERIES_DEFAULTS);
 
-type Missing = Exclude<
-  keyof TimeSeriesChartConfig,
-  (typeof TIMESERIES_CHART_CONFIG_MEMBERS)[number]
->;
-const _everyMember: Missing extends never ? true : never = true;
-void _everyMember;
+/**
+ * The axis names of a time series chart. Unset, the time axis is named after
+ * the `x` column, and each value axis after its column where it has one alone.
+ */
+export function timeSeriesAxisNames(
+  config: TimeSeriesChartConfig,
+): AxisNames & { readonly y2: string | null } {
+  return {
+    x: axisName(config.xlab, config.x),
+    y: axisName(config.ylab, onlyColumn(config.y)),
+    y2: axisName(config.y2lab, onlyColumn(config.y2)),
+  };
+}
 
 /** The rolling-window members of a config. */
 export type RollingMembers = Pick<
@@ -177,11 +173,11 @@ export function rollingValues(
   values: readonly (number | null)[],
   config: RollingMembers,
 ): (number | null)[] {
-  const fn = config.roll_fn ?? "none";
+  const fn = config.roll_fn ?? TIMESERIES_DEFAULTS.roll_fn;
   if (fn === "none") return values.map(() => null);
-  const width = config.window ?? 7;
+  const width = config.window ?? TIMESERIES_DEFAULTS.window;
   const required = config.min_obs ?? (fn === "sum" ? width : Math.floor(width / 2) + 1);
-  const align = config.align ?? "center";
+  const align = config.align ?? TIMESERIES_DEFAULTS.align;
   const offset = align === "right" ? width - 1 : align === "left" ? 0 : Math.floor((width - 1) / 2);
   if (fn === "median") return rollingMedian(values, width, offset, required);
   return values.map((_, i) => {
@@ -332,12 +328,12 @@ export function buildTimeSeriesOption(
 ): Record<string, unknown> {
   const neutral = appearance.neutral ?? SIGN_COLORS.neutral;
   const { primary, secondary, time } = samples(data, config);
-  const points = config.points ?? true;
-  const rawOpacity = config.raw_opacity ?? 0.5;
+  const points = config.points ?? TIMESERIES_DEFAULTS.points;
+  const rawOpacity = config.raw_opacity ?? TIMESERIES_DEFAULTS.raw_opacity;
   const pair = (xs: readonly number[], ys: readonly (number | null)[]) =>
     xs.map((t, i) => [t, ys[i] ?? null]);
   const series: Record<string, unknown>[] = [];
-  const rolling = config.roll_fn ?? "none";
+  const rolling = config.roll_fn ?? TIMESERIES_DEFAULTS.roll_fn;
   // Series indices of the rolling lines, which the tooltip writes beside
   // their observations.
   const rolledIndices = new Set<number>();
@@ -367,7 +363,7 @@ export function buildTimeSeriesOption(
         data: pair(s.x, rolled),
         showSymbol: false,
         lineStyle: {
-          width: config.roll_width ?? 2,
+          width: config.roll_width ?? TIMESERIES_DEFAULTS.roll_width,
           ...(config.roll_color ? { color: config.roll_color } : {}),
         },
         itemStyle: { opacity: 1 },
@@ -375,11 +371,13 @@ export function buildTimeSeriesOption(
     }
   }
 
+  const names = timeSeriesAxisNames(config);
   const xAxis: Record<string, unknown> = {
     type: time ? "time" : "value",
     scale: true,
     ...(time ? { axisLabel: { ...TIME_AXIS_LABEL } } : {}),
-    ...(config.xlab ? { name: config.xlab } : {}),
+    ...(names.x ? { name: names.x } : {}),
+    ...limitRange(config.xlim, "xlim"),
   };
   if (config.zt || config.shade_bin) {
     if (config.x2) {
@@ -393,7 +391,7 @@ export function buildTimeSeriesOption(
       );
   const order = sortedRows(xs);
   if (config.zt) {
-    const every = config.show_zt_every ?? 1;
+    const every = config.show_zt_every ?? TIMESERIES_DEFAULTS.show_zt_every;
     const labels = column(data.columns, config.zt, "zt");
     labels.forEach((v, i) => {
       if (typeof v !== "number" || !Number.isFinite(v)) {
@@ -402,7 +400,15 @@ export function buildTimeSeriesOption(
         );
       }
     });
-    const keep = order.filter((row, k) => k % every === 0 || labels[row] === 0);
+    // The labels stand outside the plot, which does not cut them off.
+    const [from, to] = memberLimits(config.xlim, "xlim") ?? [
+      Number.NEGATIVE_INFINITY,
+      Number.POSITIVE_INFINITY,
+    ];
+    const isShown = (t: number) => t >= from && t <= to;
+    const keep = order.filter(
+      (row, k) => (k % every === 0 || labels[row] === 0) && isShown(xs[row] as number),
+    );
     xAxis.axisLabel = { show: false };
     series.push({
       type: "custom",
@@ -451,24 +457,29 @@ export function buildTimeSeriesOption(
     }
   }
 
+  // The gridlines of the right axis would cross those of the left one.
   const yAxis: Record<string, unknown>[] = [
-    {
-      type: "value",
-      scale: true,
-      ...(config.ylab ? { name: config.ylab } : {}),
-    },
+    withGridlines(
+      {
+        type: "value",
+        scale: true,
+        ...(names.y ? { name: names.y } : {}),
+        ...limitRange(config.ylim, "ylim"),
+      },
+      config.show_y_grid,
+    ),
   ];
   if (secondary.length > 0) {
     yAxis.push({
       type: "value",
       scale: true,
       position: "right",
-      ...(config.y2lab ? { name: config.y2lab } : {}),
+      ...(names.y2 ? { name: names.y2 } : {}),
       splitLine: { show: false },
     });
   }
-  const grid = cartesianGrid({}, Boolean(config.xlab || config.ylab || config.y2lab));
-  const dataZoom = config.zoom ? axisZoom("x", grid) : undefined;
+  const grid = cartesianGrid(config, Boolean(names.x || names.y || names.y2));
+  const dataZoom = (config.zoom ?? TIMESERIES_DEFAULTS.zoom) ? axisZoom("x", grid) : undefined;
   const palette = asArray(config.palette);
   return {
     ...(config.title ? { title: { text: config.title } } : {}),
@@ -484,7 +495,7 @@ export function buildTimeSeriesOption(
     },
     grid,
     ...(dataZoom ? { dataZoom } : {}),
-    xAxis,
+    xAxis: withGridlines(xAxis, config.show_x_grid),
     // One left axis is an object, as in the other builders; with `y2`, the
     // two axes are an array.
     yAxis: yAxis.length === 1 ? yAxis[0] : yAxis,

@@ -93,6 +93,64 @@
     return out + svg.slice(last);
   }
 
+  // The title of a Pele SVG at the free place that `theme` gives it, or at the
+  // left or the right edge, `padding` pixels inside it; Pele centers the title
+  // over the diagram. `measure(text, font)` returns the width in pixels of a
+  // text in a CSS font.
+  function placeTitle(svg, theme, padding, measure) {
+    const position = theme?.title_position;
+    const place = theme?.title_coordinates;
+    if (place) return freeTitle(svg, place, position, theme, measure);
+    if (position === 'center') return svg;
+    const right = position === 'right';
+    const width = sizeOf(svg).width;
+    const inset = padding == null ? 8 : padding;
+    if (right && !Number.isFinite(width)) return svg;
+    return svg.replace(/<text\b[^>]*\bclass="pele-title"[\s\S]*?<\/text>/, text => text
+      .replace(/ x="[^"]*"/g, ` x="${right ? width - inset : inset}"`)
+      .replace('text-anchor="middle"', `text-anchor="${right ? 'end' : 'start'}"`));
+  }
+
+  // The size of a Pele SVG in its own units.
+  function sizeOf(svg) {
+    const [, width, height] =
+      /<svg\b[^>]*\bviewBox="[\d.-]+ [\d.-]+ ([\d.]+) ([\d.]+)"/.exec(svg) || [];
+    return {width: Number(width), height: Number(height)};
+  }
+
+  // The anchor point of lines that `position` aligns in a box at a point.
+  function alignedIn({x, y}, width, position) {
+    if (position === 'center') return {x: x + width / 2, y, anchor: 'middle'};
+    if (position === 'right') return {x: x + width, y, anchor: 'end'};
+    return {x, y, anchor: 'start'};
+  }
+
+  // The title at a free place. Pele sets a line 1.5 times the font size high,
+  // with its baseline 1.1 times the font size below its top. `position` aligns
+  // the lines of a longer title with one another.
+  function freeTitle(svg, place, position, theme, measure) {
+    const size = Number((/<svg\b[^>]*\bfont:([\d.]+)px/.exec(svg) || [])[1]);
+    const surface = sizeOf(svg);
+    if (!size || !Number.isFinite(surface.width)) return svg;
+    const values = vars(theme);
+    const font = `${values['title-weight'] || 'bold'} ${size}px ${values.font || 'sans-serif'}`;
+    return svg.replace(/<text\b[^>]*\bclass="pele-title"[\s\S]*?<\/text>/, text => {
+      const lines = [...text.matchAll(/<tspan\b[^>]*\by="[^>]*>([\s\S]*?)(?=<tspan\b[^>]*\by="|<\/text>)/g)]
+        .map(line => unescapeAttr(line[1].replace(/<[^>]*>/g, '')));
+      const box = {width: Math.max(0, ...lines.map(line => measure(line, font))),
+        height: 1.5 * size * lines.length};
+      const at = lines.length > 1
+        ? alignedIn(globalThis.RtemisDraw.placeOf(place, box, surface), box.width, position)
+        : globalThis.RtemisDraw.anchorOf(place, box, surface);
+      let line = 0;
+      return text
+        .replace(/ x="[^"]*"/g, ` x="${Number(at.x.toFixed(2))}"`)
+        .replace(/ y="[^"]*"/g, () =>
+          ` y="${Number((at.y + (1.1 + 1.5 * line++) * size).toFixed(2))}"`)
+        .replace('text-anchor="middle"', `text-anchor="${at.anchor}"`);
+    });
+  }
+
   // Replace every CSS variable reference in a Pele SVG with a literal value:
   // `--pele-*` references take the theme value or their fallback, and the
   // `--_*` aliases Pele declares on the root element take what they alias.
@@ -117,5 +175,5 @@
       aliases[name] !== undefined ? aliases[name] : all);
   }
 
-  return {SERIES, vars, options, colorNodes, inline};
+  return {SERIES, vars, options, colorNodes, placeTitle, inline};
 });

@@ -11,7 +11,7 @@ setup_TimeSeriesConfig(
   x2 = NULL,
   y2 = NULL,
   window = 7L,
-  roll_fn = "none",
+  roll_fn = "mean",
   align = "center",
   min_obs = NULL,
   roll_width = 2,
@@ -27,12 +27,21 @@ setup_TimeSeriesConfig(
   dat_path = NULL,
   origin = NULL,
   writer = NULL,
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
+  show_x_grid = NULL,
+  show_y_grid = NULL,
   zt = NULL,
   shade_bin = NULL,
-  show_zt_every = 1L
+  show_zt_every = 1L,
+  xlim = NULL,
+  ylim = NULL,
+  margin_top = NULL,
+  margin_right = NULL,
+  margin_bottom = NULL,
+  margin_left = NULL
 )
 }
 \arguments{
@@ -66,10 +75,12 @@ since a sum over fewer values is smaller by construction.}
 
 \item{points}{Logical: Show raw points; FALSE draws raw lines.}
 
-\item{xlab, ylab}{Optional Character: Axis labels. \code{NULL} derives them from
-the data, and \code{""} draws no label.}
+\item{xlab, ylab}{Optional Character: Axis labels. \code{NULL} names the x axis
+after the \code{x} column, and the y axis after the \code{y} column where there is
+one alone ("Mean X" for its mean). \code{""} draws no label.}
 
-\item{y2lab}{Optional Character: Secondary axis name.}
+\item{y2lab}{Optional Character: Right axis label. \code{NULL} names it after the
+\code{y2} column where there is one alone. \code{""} draws no label.}
 
 \item{palette}{Optional Character: Series colors, overriding the theme
 palette for this chart. \code{NULL} uses the theme's.}
@@ -93,21 +104,45 @@ authored config; written by the interface that resolved it.}
 
 \item{legend_position}{Character \{"top", "bottom", "left", "right",
 "top-left", "top-right", "bottom-left", "bottom-right"\}: Legend anchor.
-Top/bottom anchors use horizontal rows; left/right anchors use a vertical
-column. Corner anchors align within the top or bottom row.}
+Corner anchors align the legend with a side of the plotting area, above or
+below the plot, and the color and size keys of \code{draw_scatter()} stand
+beside it there. \code{legend_coordinates} of the theme places the legend
+anywhere on the chart instead.}
 
 \item{legend_placement}{Character \{"outside", "inside"\}: Relation to the
 plotting area. Outside placement reserves space for the complete legend;
 inside placement overlays the data. Neither setting adds a missing legend.}
 
+\item{legend_orientation}{Optional Character \{"horizontal", "vertical"\}:
+Entries of the legend in rows (\code{"horizontal"}) or in one column
+(\code{"vertical"}), and the direction of a color scale's bar. \code{NULL} follows
+\code{legend_position}: vertical at the left or right, horizontal elsewhere.
+A column above or below the plot takes at most a third of the chart's
+height.}
+
 \item{legend_title}{Optional Character: Title drawn with the legend or
-colorbar: above left/right legends and vertical colorbars, before the
-first row of top/bottom legends and horizontal colorbars. \code{NULL} draws no
+colorbar: above vertical legends and colorbars, before the first row of
+horizontal legends and colorbars. \code{NULL} draws no
 title. A title does not add a missing legend.}
+
+\item{show_x_grid}{Optional Logical: Draw the gridlines at the ticks of the
+x axis. \code{NULL} follows the type of the axis: drawn for numbers, and not for
+categories or times.}
+
+\item{show_y_grid}{Optional Logical: Draw the gridlines at the ticks of the
+y axis. \code{NULL} follows the type of the axis, as \code{show_x_grid} does.}
 
 \item{zt, shade_bin}{Optional Character: Columns of zeitgeber labels and zero/one shading flags.}
 
 \item{show_zt_every}{Integer \verb{[1, Inf)}: Zeitgeber label stride; phase zero remains visible.}
+
+\item{xlim, ylim}{Optional Numeric: Limits of the time axis and of the left
+axis, length 2. What lies beyond them is cut off. \code{NULL} derives them from
+the data. \code{\link[=setup_TimeSeriesConfig]{setup_TimeSeriesConfig()}} takes \code{xlim} as dates or date-times as
+well; a config holds epoch milliseconds.}
+
+\item{margin_top, margin_right, margin_bottom, margin_left}{Optional Integer
+\verb{[0, Inf)}: Plot margins in pixels.}
 }
 \value{
 TimeSeriesConfig: Validated settings.

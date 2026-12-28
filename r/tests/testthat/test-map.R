@@ -67,6 +67,7 @@ test_that("MapLibreOption applies sensible style defaults", {
   expect_equal(opt@num_classes, 5)
   expect_equal(opt@opacity, 1)
   expect_true(opt@show_boundaries)
+  expect_false(opt@show_insets)
   expect_equal(opt@legend_position, "bottom-right")
 })
 
@@ -88,6 +89,7 @@ test_that("MapLibreOption to_list produces the {model, config} payload shape", {
     c(
       "show_boundaries",
       "outline_width",
+      "show_insets",
       "legend_position",
       "tooltip_position"
     ) %in%
@@ -151,7 +153,6 @@ test_that("map_from_data_frame errors on missing columns", {
 test_that("load_map_geometry returns embedded topojson + metadata per resolution", {
   g <- load_map_geometry("country")
   expect_equal(g[["object"]], "countries")
-  expect_equal(g[["center"]], c(0, 20))
   expect_gt(nchar(g[["topojson"]]), 1000)
   # the string is valid JSON describing a TopoJSON
   topo <- jsonlite::fromJSON(g[["topojson"]], simplifyVector = FALSE)
@@ -234,6 +235,37 @@ test_that("draw_choropleth embeds the US geometry for state / county resolutions
     resolution = "county"
   )
   expect_equal(wc$x$geo$object, "counties")
+})
+
+test_that("a map names the states with values outside the view it opens on", {
+  draw_us <- function(keys, resolution, v = seq_along(keys), ...) {
+    draw_choropleth(data.frame(k = keys, v = v), "k", "v", resolution, ...)
+  }
+  expect_message(
+    draw_us(c("CA", "ak", " Hawaii ", "PR"), "state"),
+    "outside: Alaska, Hawaii, Puerto Rico.*`show_insets = TRUE` draws"
+  )
+  expect_message(draw_us(c("06075", "2020"), "county"), "outside: Alaska.")
+  expect_message(
+    draw_us(c("CA", "pr", " Guam "), "state"),
+    "outside: Guam, Puerto Rico."
+  )
+  expect_message(draw_us(c("6", "72"), "state"), "outside: Puerto Rico.")
+  expect_message(
+    draw_us(c("06075", "72001"), "county"),
+    "outside: Puerto Rico."
+  )
+  expect_no_message(draw_us(c("CA", "AK", "PR"), "state", c(1, NA, NA)))
+  # An inset stands in the view, and a territory outside it.
+  expect_message(
+    draw_us(c("AK", "PR"), "state", show_insets = TRUE),
+    "50 states and Washington, D.C. Values can lie outside: Puerto Rico."
+  )
+  for (k in list(c("AK", "HI"), c("2020", "15001"))) {
+    resolution <- if (nchar(k[1]) == 2) "state" else "county"
+    expect_no_message(draw_us(k, resolution, show_insets = TRUE))
+  }
+  expect_no_message(draw_us("USA", "country"))
 })
 
 test_that("draw_choropleth honours an explicit theme and NA (no theme)", {
@@ -340,4 +372,44 @@ test_that("aggregate combines the rows of a region in the payload and the export
   )
   expect_error(setup_ChoroplethConfig(aggregate = "max"))
   expect_error(draw_choropleth(counties, "st", "v", aggregate = "max"))
+})
+
+test_that("a map opens inside its panel and stays where the reader moves it", {
+  skip_if_no_node()
+  output <- system2(
+    Sys.which("node"),
+    c(
+      shQuote(test_path("fixtures", "map_view.js")),
+      shQuote(system.file(package = "rtemis.draw"))
+    ),
+    stdout = TRUE,
+    stderr = TRUE
+  )
+  expect_null(attr(output, "status"), info = paste(output, collapse = "\n"))
+  expect_match(paste(output, collapse = "\n"), "Map view checks passed")
+})
+
+test_that("an exported map draws the frames of the insets with their names and scale", {
+  skip_if_no_node()
+  path <- tempfile(fileext = ".svg")
+  on.exit(unlink(path), add = TRUE)
+  states <- data.frame(st = c("AK", "HI", "CA"), v = 1:3)
+  export <- function(show_insets) {
+    w <- suppressMessages(draw_choropleth(
+      states,
+      location = "st",
+      value = "v",
+      resolution = "state",
+      show_insets = show_insets
+    ))
+    save_drawing(w, path, width = 800, height = 500)
+    paste(readLines(path, warn = FALSE), collapse = "")
+  }
+  svg <- export(TRUE)
+  expect_length(gregexpr('data-inset="frame"', svg, fixed = TRUE)[[1L]], 2L)
+  for (text in c(">Alaska<", ">1/2 scale<", ">Hawaii<")) {
+    expect_match(svg, text, fixed = TRUE)
+  }
+  expect_false(grepl("NaN", svg, fixed = TRUE))
+  expect_false(grepl("data-inset", export(FALSE), fixed = TRUE))
 })

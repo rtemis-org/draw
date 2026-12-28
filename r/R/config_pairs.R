@@ -20,7 +20,7 @@
 #'   palette for this chart. `NULL` uses the theme's.
 #' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer
 #'   `[0, Inf)`: Plot margins in pixels.
-#' @inheritParams draw_line legend_position legend_placement legend_title
+#' @inheritParams draw_line legend_position legend_placement legend_orientation legend_title show_x_grid show_y_grid
 #' @inheritParams ChartConfig
 #'
 #' @return `PairsConfig` object.
@@ -36,6 +36,7 @@ PairsConfig <- new_class(
   package = "rtemis.draw",
   properties = c(
     legend_properties(),
+    gridline_properties(),
     list(
       type = prop_chart_type("pairs"),
       # -- data binding ------------------------------------------------------
@@ -87,25 +88,37 @@ PairsConfig <- new_class(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Top margin in pixels."
+        description = paste(
+          "Top margin in pixels. Unset leaves room for the title, labels, and",
+          "legend at that side."
+        )
       ),
       margin_right = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Right margin in pixels."
+        description = paste(
+          "Right margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       ),
       margin_bottom = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Bottom margin in pixels."
+        description = paste(
+          "Bottom margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       ),
       margin_left = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Left margin in pixels."
+        description = paste(
+          "Left margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       )
     )
   )
@@ -149,9 +162,12 @@ setup_PairsConfig <- function(
   margin_right = NULL,
   margin_bottom = NULL,
   margin_left = NULL,
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
+  show_x_grid = NULL,
+  show_y_grid = NULL,
   dat_path = NULL,
   origin = NULL,
   writer = NULL
@@ -174,7 +190,10 @@ setup_PairsConfig <- function(
     margin_left = margin_left,
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title,
+    show_x_grid = show_x_grid,
+    show_y_grid = show_y_grid,
     dat_path = dat_path,
     origin = origin,
     writer = writer

@@ -1,3 +1,6 @@
+import { GANTT_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
+import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
 import { xyZoom } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import {
@@ -19,7 +22,7 @@ import { GANTT_BAR, type GanttPayload } from "./renderers.ts";
  * `GanttConfig` class. Every member is optional. `label`, `start`, `end`,
  * `group`, `tooltip`, and `border` name columns of the task table.
  */
-export interface GanttChartConfig extends LegendMembers {
+export interface GanttChartConfig extends GridlineMembers, LegendMembers {
   readonly type?: "gantt";
   /** Column naming each task's row. Default `"label"`. */
   readonly label?: string;
@@ -55,32 +58,7 @@ export interface GanttChartConfig extends LegendMembers {
 }
 
 /** Every member of {@link GanttChartConfig}, checked against `chart/gantt/v1`. */
-export const GANTT_CHART_CONFIG_MEMBERS = Object.freeze([
-  "type",
-  "title",
-  "legend_position",
-  "legend_placement",
-  "legend_title",
-  "label",
-  "start",
-  "end",
-  "group",
-  "tooltip",
-  "border",
-  "axis_type",
-  "zoom",
-  "guides",
-  "bar_height",
-  "bar_radius",
-  "border_color",
-  "border_width",
-  "palette",
-  "xlab",
-] as const satisfies readonly (keyof GanttChartConfig)[]);
-
-type Missing = Exclude<keyof GanttChartConfig, (typeof GANTT_CHART_CONFIG_MEMBERS)[number]>;
-const _everyMember: Missing extends never ? true : never = true;
-void _everyMember;
+export const GANTT_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(GANTT_DEFAULTS);
 
 /** Theme values the builder needs. */
 export interface GanttAppearance {
@@ -112,7 +90,7 @@ export function buildGanttOption(
   config: GanttChartConfig,
   appearance: GanttAppearance = {},
 ): Record<string, unknown> {
-  const labelColumn = config.label ?? "label";
+  const labelColumn = config.label ?? GANTT_DEFAULTS.label;
   const labels = completeText(data, labelColumn, "label", "a label");
   if (labels.length === 0) throw new Error("A Gantt chart needs at least one task.");
   const bound = (member: "start" | "end") => {
@@ -151,10 +129,10 @@ export function buildGanttOption(
   const palette = asArray(config.palette);
   const colors = palette.length > 0 ? palette : (appearance.palette ?? []);
   const payload: GanttPayload = {
-    barHeight: config.bar_height ?? 0.6,
-    barRadius: config.bar_radius ?? 0,
-    borderColor: config.border_color ?? "#E53935",
-    borderWidth: config.border_width ?? 1.5,
+    barHeight: config.bar_height ?? GANTT_DEFAULTS.bar_height,
+    barRadius: config.bar_radius ?? GANTT_DEFAULTS.bar_radius,
+    borderColor: config.border_color ?? GANTT_DEFAULTS.border_color,
+    borderWidth: config.border_width ?? GANTT_DEFAULTS.border_width,
   };
   const series = levels.map((level, k) => {
     const color = colors.length > 0 ? colors[k % colors.length] : undefined;
@@ -176,15 +154,15 @@ export function buildGanttOption(
     };
   });
 
-  const zoom = config.zoom ?? true;
+  const zoom = config.zoom ?? GANTT_DEFAULTS.zoom;
   // Dates have no reading as numbers: their axis is one of times.
   const time =
-    config.axis_type === "time" ||
-    isTime(data, config.start ?? "start") ||
-    isTime(data, config.end ?? "end");
+    (config.axis_type ?? GANTT_DEFAULTS.axis_type) === "time" ||
+    isTime(data, config.start ?? GANTT_DEFAULTS.start) ||
+    isTime(data, config.end ?? GANTT_DEFAULTS.end);
   const controls = zoom ? xyZoom(true) : null;
   return {
-    ...(config.title ? { title: { text: config.title, left: "center" } } : {}),
+    ...(config.title ? { title: { text: config.title } } : {}),
     ...(time ? { useUTC: true } : {}),
     tooltip: { trigger: "item", confine: true, formatter: "{b}" },
     legend: { show: groups !== null, data: groups ? levels : [] },
@@ -199,30 +177,36 @@ export function buildGanttOption(
       outerBoundsMode: "same",
       outerBoundsContain: config.xlab ? "all" : "axisLabel",
     },
-    xAxis: {
-      type: time ? "time" : "value",
-      ...(config.xlab ? { name: config.xlab, nameGap: 28 } : {}),
-      ...((config.guides ?? true)
-        ? {
-            axisPointer: {
-              show: true,
-              type: "line",
-              snap: false,
-              label: { show: true },
-            },
-          }
-        : {}),
-    },
-    yAxis: {
-      type: "category",
-      // Leading spaces indent a label; the SVG renderer collapses them unless
-      // they are no-break spaces.
-      data: rows.map((r) => r.replace(/^ +/, (m) => "\u00A0".repeat(m.length))),
-      inverse: true,
-      boundaryGap: true,
-      // Every row is labeled; `ganttHeight()` gives each row its line.
-      axisLabel: { interval: 0 },
-    },
+    xAxis: withGridlines(
+      {
+        type: time ? "time" : "value",
+        ...(config.xlab ? { name: config.xlab, nameGap: 28 } : {}),
+        ...((config.guides ?? GANTT_DEFAULTS.guides)
+          ? {
+              axisPointer: {
+                show: true,
+                type: "line",
+                snap: false,
+                label: { show: true },
+              },
+            }
+          : {}),
+      },
+      config.show_x_grid,
+    ),
+    yAxis: withGridlines(
+      {
+        type: "category",
+        // Leading spaces indent a label; the SVG renderer collapses them unless
+        // they are no-break spaces.
+        data: rows.map((r) => r.replace(/^ +/, (m) => "\u00A0".repeat(m.length))),
+        inverse: true,
+        boundaryGap: true,
+        // Every row is labeled; `ganttHeight()` gives each row its line.
+        axisLabel: { interval: 0 },
+      },
+      config.show_y_grid,
+    ),
     ...(controls ? { dataZoom: controls.dataZoom } : {}),
     series,
   };

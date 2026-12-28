@@ -16,6 +16,7 @@ setup_ChoroplethConfig(
   opacity = 1,
   show_boundaries = TRUE,
   outline_width = 0.2,
+  show_insets = FALSE,
   show_legend = TRUE,
   legend_position = "bottom-right",
   tooltip_position = "top-right",
@@ -54,8 +55,16 @@ are binned into classes.}
 
 \item{outline_width}{Numeric \verb{[0, Inf)}: Boundary line width.}
 
+\item{show_insets}{Logical: Whether a map of states or counties draws Alaska and
+Hawaii as insets below the other states, and not at their own places, outside
+the view on which the map opens. Each stands in a frame with its name, in an
+equal-area projection of its own. Lengths on the ground are drawn at the scale
+of the map at 38 degrees north in Hawaii, and at half of it in Alaska, whose
+frame says "1/2 scale".}
+
 \item{legend_position, tooltip_position}{Character: Corner
-each overlay is anchored to.}
+each overlay is anchored to. \code{legend_coordinates} of the theme places the
+legend anywhere instead.}
 
 \item{value_label}{Optional Character: Label for the value in the legend and
 tooltip. \code{NULL} derives it from the bound column.}

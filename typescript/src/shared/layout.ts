@@ -24,6 +24,25 @@ export function hasDefaultMargins(grid: object): boolean {
   return DEFAULT_MARGINS in grid;
 }
 
+/** Pixels between the lowest text of a chart's header and the plot, and between the plot's axis names and a legend below them. */
+export const HEADER_GAP = 12;
+
+/** The `top` of a title, whose padding of 5 pixels adds to it, and of a legend above the plot in a chart without a title. */
+export const HEADER_TOP = 6;
+
+/** Marks a grid whose config leaves the top margin to the header of the chart. ECharts and JSON leave a symbol out. */
+const AUTO_TOP = Symbol("top margin of the header");
+
+/** Marks `grid` as one whose top margin follows from the chart's header where `isAuto`, and returns it. */
+export function withAutoTop<T extends object>(grid: T, isAuto = true): T {
+  return isAuto ? Object.assign(grid, { [AUTO_TOP]: true }) : grid;
+}
+
+/** Whether the top margin of a built option's grid follows from the chart's header. */
+export function hasAutoTop(grid: object): boolean {
+  return AUTO_TOP in grid;
+}
+
 /** The least default margin, on a surface of {@link NARROW_WIDTH} or {@link SHORT_HEIGHT}. */
 const LEAST_MARGIN = 8;
 /** Width in pixels up to which the default side margins are {@link LEAST_MARGIN}. */
@@ -53,15 +72,12 @@ export function endMargin(height: number): number {
 }
 
 /**
- * The tick labels of a date axis: its ends, which are data limits rather than
- * ticks, stay unlabeled, and a label that would overlap another is left out.
+ * The tick labels of a date axis: a label that would overlap another is left
+ * out. ECharts labels an end of the axis, which is a limit of the data, only
+ * where it falls on a tick, such as the first day of a month.
  * `fitTimeTicks()` first gives the axis the ticks that its width holds.
  */
-export const TIME_AXIS_LABEL = Object.freeze({
-  showMinLabel: false,
-  showMaxLabel: false,
-  hideOverlap: true,
-});
+export const TIME_AXIS_LABEL = Object.freeze({ hideOverlap: true });
 
 /**
  * The glyphs of a horizontal axis's tick labels start this many em inside
@@ -85,7 +101,8 @@ type Side = (typeof SIDES)[number];
  * The grid of a cartesian chart. With no margin member set, every side takes
  * {@link DEFAULT_MARGIN}; otherwise only the sides set are fixed. The grid's
  * outer bounds hold the axis labels, and the axis names when an axis has one.
- * {@link DEFAULT_MARGINS} marks a grid without a margin member.
+ * {@link DEFAULT_MARGINS} marks a grid without a margin member, and
+ * {@link withAutoTop} one without `margin_top`.
  */
 export function cartesianGrid(
   config: MarginMembers,
@@ -101,7 +118,7 @@ export function cartesianGrid(
   if (set.length === 0) grid[DEFAULT_MARGINS] = true;
   grid.outerBoundsMode = "same";
   grid.outerBoundsContain = axisNames ? "all" : "axisLabel";
-  return grid;
+  return withAutoTop(grid, !set.includes("top"));
 }
 
 /** Identifies the slider of a zoom preset, so static export can return its band. */

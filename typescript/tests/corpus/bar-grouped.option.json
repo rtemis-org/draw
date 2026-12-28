@@ -19,7 +19,8 @@
     ],
     "axisPointer": {
       "type": "none"
-    }
+    },
+    "name": "quarter"
   },
   "yAxis": {
     "type": "value",

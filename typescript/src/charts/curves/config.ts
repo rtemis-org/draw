@@ -1,5 +1,9 @@
+import { PR_DEFAULTS, ROC_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { ddSci } from "../../shared/format.ts";
+import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
+import { withAutoTop } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { progressive } from "../../shared/progressive.ts";
 import { asArray, type ColumnNames } from "../../shared/source.ts";
@@ -8,7 +12,7 @@ import { SIGN_COLORS } from "../../theme/tokens.ts";
 import type { AspectHint } from "../line/config.ts";
 
 /** The members ROC and precision-recall configs share. */
-interface CurveMembers extends CaptionMember, LegendMembers {
+interface CurveMembers extends CaptionMember, GridlineMembers, LegendMembers {
   /** Column of class labels, for one-vs-rest curves. */
   readonly class_label?: string | null;
   /** Column of sample or model labels. */
@@ -70,52 +74,11 @@ export interface PrChartConfig extends CurveMembers {
   readonly baseline?: boolean;
 }
 
-const SHARED_MEMBERS = [
-  "type",
-  "title",
-  "caption",
-  "legend_position",
-  "legend_placement",
-  "legend_title",
-  "class_label",
-  "split",
-  "fold",
-  "omitted",
-  "variant",
-  "digits",
-  "palette",
-  "legend",
-  "square",
-  "line_width",
-  "fold_opacity",
-  "xlab",
-  "ylab",
-] as const;
-
 /** Every member of {@link RocChartConfig}, checked against `chart/roc/v1`. */
-export const ROC_CHART_CONFIG_MEMBERS = Object.freeze([
-  ...SHARED_MEMBERS,
-  "fpr",
-  "tpr",
-  "auc",
-  "diagonal",
-  "diagonal_color",
-] as const satisfies readonly (keyof RocChartConfig)[]);
+export const ROC_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(ROC_DEFAULTS);
 
 /** Every member of {@link PrChartConfig}, checked against `chart/pr/v1`. */
-export const PR_CHART_CONFIG_MEMBERS = Object.freeze([
-  ...SHARED_MEMBERS,
-  "recall",
-  "precision",
-  "ap",
-  "prevalence",
-  "baseline",
-] as const satisfies readonly (keyof PrChartConfig)[]);
-
-type MissingRoc = Exclude<keyof RocChartConfig, (typeof ROC_CHART_CONFIG_MEMBERS)[number]>;
-type MissingPr = Exclude<keyof PrChartConfig, (typeof PR_CHART_CONFIG_MEMBERS)[number]>;
-const _everyMember: [MissingRoc, MissingPr] extends [never, never] ? true : never = true;
-void _everyMember;
+export const PR_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(PR_DEFAULTS);
 
 /** One curve group: a split and class, whose resample curves share a legend entry. */
 export interface CurveGroup {
@@ -168,8 +131,8 @@ interface CurveKind {
   readonly summary: string;
   readonly x: string;
   readonly y: string;
-  readonly xlab: string;
-  readonly ylab: string;
+  /** Its axis names differ by chart; every other member that both charts take has one default. */
+  readonly defaults: typeof ROC_DEFAULTS | typeof PR_DEFAULTS;
   readonly step: false | "start";
 }
 
@@ -178,8 +141,7 @@ const ROC: CurveKind = {
   summary: "AUC",
   x: "FPR",
   y: "TPR",
-  xlab: "False positive rate",
-  ylab: "True positive rate",
+  defaults: ROC_DEFAULTS,
   step: false,
 };
 
@@ -188,8 +150,7 @@ const PR: CurveKind = {
   summary: "AP",
   x: "Recall",
   y: "Precision",
-  xlab: "Recall",
-  ylab: "Precision",
+  defaults: PR_DEFAULTS,
   // Precision at a vertex holds back to the previous recall, so the drawn area
   // is the average precision; precision is not linear in recall in between.
   step: "start",
@@ -260,7 +221,9 @@ export function curveLegendTitle(
 ): string {
   if (config.legend_title) return config.legend_title;
   const summary = type === "roc" ? ROC.summary : PR.summary;
-  return (config.variant ?? "aggregate") === "per_resample" ? `${summary}: mean (SD)` : summary;
+  return (config.variant ?? ROC_DEFAULTS.variant) === "per_resample"
+    ? `${summary}: mean (SD)`
+    : summary;
 }
 
 function buildCurveOption(
@@ -279,8 +242,8 @@ function buildCurveOption(
       throw new Error(`A ${kind.name} curve needs one ${kind.y} per ${kind.x}.`);
     }
   }
-  const digits = config.digits ?? 2;
-  const perResample = (config.variant ?? "aggregate") === "per_resample";
+  const digits = config.digits ?? ROC_DEFAULTS.digits;
+  const perResample = (config.variant ?? ROC_DEFAULTS.variant) === "per_resample";
   const fmt = (v: number | null) => ddSci(v, digits);
   const classes = [...new Set(groups.map((g) => g.class))];
   const splits = [...new Set(groups.map((g) => g.split))];
@@ -308,8 +271,8 @@ function buildCurveOption(
       clip: true,
       lineStyle: {
         ...(color ? { color } : {}),
-        width: config.line_width ?? 2,
-        opacity: perResample ? (config.fold_opacity ?? 0.45) : 1,
+        width: config.line_width ?? ROC_DEFAULTS.line_width,
+        opacity: perResample ? (config.fold_opacity ?? ROC_DEFAULTS.fold_opacity) : 1,
         type: lineTypes[splits.indexOf(g.split) % 3],
       },
       z: 3,
@@ -387,37 +350,40 @@ function buildCurveOption(
       });
     }
   }
-  const xlab = config.xlab === undefined ? kind.xlab : config.xlab;
-  const ylab = config.ylab === undefined ? kind.ylab : config.ylab;
+  const xlab = config.xlab === undefined ? kind.defaults.xlab : config.xlab;
+  const ylab = config.ylab === undefined ? kind.defaults.ylab : config.ylab;
   return {
-    ...titleAndCaption(
-      config.title ? { text: config.title, left: "center", textAlign: "center" } : null,
-      config,
-    ),
-    grid: {
+    ...titleAndCaption(config.title ? { text: config.title } : null, config),
+    grid: withAutoTop({
       left: 70,
       right: 24,
       top: 25 + (config.title ? 25 : 0),
       bottom: 65,
       containLabel: false,
       outerBoundsMode: "none",
-    },
-    xAxis: {
-      type: "value",
-      min: 0,
-      max: 1,
-      ...(xlab ? { name: xlab } : {}),
-      nameGap: 30,
-    },
-    yAxis: {
-      type: "value",
-      min: 0,
-      max: 1,
-      ...(ylab ? { name: ylab } : {}),
-      nameGap: 45,
-    },
+    }),
+    xAxis: withGridlines(
+      {
+        type: "value",
+        min: 0,
+        max: 1,
+        ...(xlab ? { name: xlab } : {}),
+        nameGap: 30,
+      },
+      config.show_x_grid,
+    ),
+    yAxis: withGridlines(
+      {
+        type: "value",
+        min: 0,
+        max: 1,
+        ...(ylab ? { name: ylab } : {}),
+        nameGap: 45,
+      },
+      config.show_y_grid,
+    ),
     legend: {
-      show: config.legend ?? true,
+      show: config.legend ?? ROC_DEFAULTS.legend,
       orient: "horizontal",
       padding: 0,
       icon: "roundRect",
@@ -446,7 +412,7 @@ export function buildRocOption(
 ): Record<string, unknown> {
   const color = config.diagonal_color ?? appearance.neutral ?? SIGN_COLORS.neutral;
   const diagonal =
-    (config.diagonal ?? true)
+    (config.diagonal ?? ROC_DEFAULTS.diagonal)
       ? [
           {
             type: "line",
@@ -480,7 +446,14 @@ export function buildPrOption(
   config: PrChartConfig,
   appearance: CurveAppearance = {},
 ): Record<string, unknown> {
-  return buildCurveOption(PR, data, config, appearance, [], config.baseline ?? true);
+  return buildCurveOption(
+    PR,
+    data,
+    config,
+    appearance,
+    [],
+    config.baseline ?? PR_DEFAULTS.baseline,
+  );
 }
 
 /** The square plotting box a host fits for a curve chart, or `null` without `square`. */
@@ -488,7 +461,7 @@ export function curveAspect(
   option: Record<string, unknown>,
   config: Pick<RocChartConfig, "square">,
 ): AspectHint | null {
-  if (!(config.square ?? true)) return null;
+  if (!(config.square ?? ROC_DEFAULTS.square)) return null;
   const grid = option.grid as Record<string, number>;
   return {
     ratio: 1,

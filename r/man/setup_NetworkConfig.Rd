@@ -20,7 +20,7 @@ setup_NetworkConfig(
   node_opacity = 0.95,
   edge_opacity = 0.4,
   palette = NULL,
-  node_color = rtemis_colors[["teal"]],
+  node_color = NULL,
   positive_color = NULL,
   negative_color = NULL,
   title = NULL,
@@ -64,7 +64,8 @@ colors instead of by sign.}
 \item{palette}{Optional Character: Community colors, overriding the theme
 palette. \code{NULL} uses the theme's.}
 
-\item{node_color}{Character: Node color when not colored by group.}
+\item{node_color}{Optional Character: Node color when not colored by group.
+\code{NULL} uses the first color of \code{palette}.}
 
 \item{positive_color, negative_color}{Optional Character: Edge colors by
 sign. \code{NULL} uses the theme's sign colors.}

@@ -94,7 +94,6 @@ test_that("an unset y counts the rows of each category and group", {
     sex = c("F", "F", "M", "F")
   )
   config <- setup_BarConfig(x = "g", group = "sex")
-  expect_identical(resolve(config, data = d)@ylab, "Count")
   opt <- built_option(compile(config, data = d))
   expect_identical(opt[["xAxis"]][["data"]], c("a", "b"))
   expect_equal(
@@ -105,22 +104,16 @@ test_that("an unset y counts the rows of each category and group", {
 })
 
 test_that("the value axis is named by the aggregate", {
-  d <- bar_data()
-  label <- function(...) resolve(setup_BarConfig(x = "g", ...), data = d)@ylab
-  expect_identical(label(y = "u"), "u")
-  expect_identical(label(y = "u", aggregate = "mean"), "Mean u")
-  expect_identical(label(y = "u", aggregate = "median"), "Median u")
-  expect_identical(label(y = "u", aggregate = "sum"), "Sum of u")
-  expect_identical(label(y = c("u", "v"), aggregate = "sum"), "Sum")
-  expect_null(label(y = c("u", "v")))
-  expect_identical(label(y = "u", aggregate = "mean", ylab = "Age"), "Age")
-  expect_identical(
-    resolve(
-      setup_BarConfig(x = "g", y = "u", aggregate = "mean", horizontal = TRUE),
-      data = d
-    )@xlab,
-    "Mean u"
-  )
+  skip_if_no_node()
+  label <- function(...) {
+    config <- setup_BarConfig(x = "g", y = "u", aggregate = "mean", ...)
+    built_option(compile(config, data = bar_data()))
+  }
+  expect_identical(label()[["yAxis"]][["name"]], "Mean u")
+  expect_identical(label(ylab = "Age")[["yAxis"]][["name"]], "Age")
+  flat <- label(horizontal = TRUE)
+  expect_identical(flat[["xAxis"]][["name"]], "Mean u")
+  expect_identical(flat[["yAxis"]][["name"]], "g")
 })
 
 test_that("bar entry points retain category tooltips without hover guides", {
@@ -163,42 +156,6 @@ test_that("bar entry points retain category tooltips without hover guides", {
       expect_identical(option[["tooltip"]][["trigger"]], "axis")
     }
   }
-})
-
-
-# %% resolve ----
-
-test_that("the category label comes from x and the value label from y", {
-  r <- resolve(setup_BarConfig(x = "g", y = "u"), data = bar_data())
-  expect_identical(r@xlab, "g")
-  expect_identical(r@ylab, "u")
-})
-
-test_that("several value columns derive no value label", {
-  # No single name describes them, and the legend already names each -- the
-  # same "no name, no label" rule as an unbound axis.
-  r <- resolve(setup_BarConfig(x = "g", y = c("u", "v")), data = bar_data())
-  expect_identical(r@xlab, "g")
-  expect_null(r@ylab)
-})
-
-test_that("horizontal swaps which axis gets which label", {
-  r <- resolve(
-    setup_BarConfig(x = "g", y = "u", horizontal = TRUE),
-    data = bar_data()
-  )
-  expect_identical(r@xlab, "u")
-  expect_identical(r@ylab, "g")
-})
-
-test_that("resolve marks derived labels and leaves authored ones alone", {
-  r <- resolve(
-    setup_BarConfig(x = "g", y = "u", xlab = "Group"),
-    data = bar_data()
-  )
-  expect_identical(r@xlab, "Group")
-  expect_identical(r@origin[["xlab"]], "user")
-  expect_identical(r@origin[["ylab"]], "derived")
 })
 
 

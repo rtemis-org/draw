@@ -101,7 +101,7 @@ method(boxplot_option, class_any) <- function(
   xlab = NULL,
   ylab = NULL,
   title = NULL,
-  margins = DEFAULT_MARGINS,
+  margins = NULL,
   verbosity = 1L,
   observation = NULL,
   quartiles = "linear",
@@ -125,9 +125,12 @@ method(boxplot_option, class_any) <- function(
   group_layout = "auto",
   color_by_group = FALSE,
   ylim = NULL,
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
+  show_x_grid = NULL,
+  show_y_grid = NULL,
   caption = NULL,
   category_label_angle = 90
 ) {
@@ -357,11 +360,6 @@ method(boxplot_option, class_any) <- function(
       cell
     })
   }
-  # One column whose group levels are the categories names the value axis
-  # after the column; in the legend layout the column is itself the category.
-  value_name <- if (layout == "x-axis" && length(x) == 1L) {
-    names(variables)[[1L]]
-  }
   config <- setup_BoxplotConfig(
     x = unname(variables),
     labels = if (!is.null(labels)) names(variables),
@@ -389,8 +387,8 @@ method(boxplot_option, class_any) <- function(
     group_layout = group_layout,
     color_by_group = color_by_group,
     ylim = ylim,
-    xlab = xlab %||% if (horizontal) value_name,
-    ylab = ylab %||% if (!horizontal) value_name,
+    xlab = xlab,
+    ylab = ylab,
     title = title,
     caption = caption,
     category_label_angle = category_label_angle,
@@ -400,7 +398,10 @@ method(boxplot_option, class_any) <- function(
     margin_left = margin[["left"]],
     legend_position = legend_position,
     legend_placement = legend_placement,
-    legend_title = legend_title
+    legend_orientation = legend_orientation,
+    legend_title = legend_title,
+    show_x_grid = show_x_grid,
+    show_y_grid = show_y_grid
   )
   data <- list(
     variables = I(unname(variables)),
@@ -504,7 +505,9 @@ method(boxplot_option, class_any) <- function(
 #' @param na_rm Logical: Remove missing values. FALSE rejects missing input.
 #' @param palette Optional Character: Box colors, recycled across boxes or groups.
 #' @param fill_alpha Numeric `[0, 1]`: Box fill opacity.
-#' @param xlab,ylab Optional Character: Axis labels. `""` draws no label.
+#' @param xlab,ylab Optional Character: Axis labels. `NULL` names the value axis
+#'   after the vector of `x` where there is one alone and the group levels are
+#'   the categories, and draws no other label. `""` draws no label.
 #' @param title Optional Character: Chart title.
 #' @param verbosity Integer `[0, Inf)`: Verbosity for missing-value messages.
 #' @param order Character `{"input", "mean", "median"}`: Keep input order or sort
@@ -532,7 +535,7 @@ method(boxplot_option, class_any) <- function(
 #' draw_boxplot(list(Training = c(.8, .9, .85), Test = c(.7, .8, .75)),
 #'   boxpoints = "all", observation = c("Fold1", "Fold2", "Fold3"))
 #' draw_boxplot(iris["Sepal.Length"], group = iris["Species"])
-#' @inheritParams draw_line caption category_label_angle legend_position legend_placement legend_title
+#' @inheritParams draw_line caption category_label_angle legend_position legend_placement legend_orientation legend_title show_x_grid show_y_grid
 draw_boxplot <- function(
   x,
   labels = NULL,
@@ -545,7 +548,7 @@ draw_boxplot <- function(
   ylab = NULL,
   title = NULL,
   theme = NULL,
-  margins = DEFAULT_MARGINS,
+  margins = NULL,
   width = NULL,
   height = NULL,
   verbosity = 1L,
@@ -559,9 +562,12 @@ draw_boxplot <- function(
   point_alpha = .6,
   point_spread = .5,
   mean_marker = FALSE,
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
+  show_x_grid = NULL,
+  show_y_grid = NULL,
   geometry = "box",
   bandwidth = NULL,
   adjust = 1,
@@ -619,7 +625,10 @@ draw_boxplot <- function(
     ylim = ylim,
     legend_position = legend_position,
     legend_placement = legend_placement,
-    legend_title = legend_title
+    legend_orientation = legend_orientation,
+    legend_title = legend_title,
+    show_x_grid = show_x_grid,
+    show_y_grid = show_y_grid
   )
   draw(
     request,
@@ -628,7 +637,12 @@ draw_boxplot <- function(
     height = height,
     element_id = element_id,
     filename = filename,
-    meta = legend_meta(legend_position, legend_placement, legend_title)
+    meta = legend_meta(
+      legend_position,
+      legend_placement,
+      legend_orientation,
+      legend_title
+    )
   )
 }
 

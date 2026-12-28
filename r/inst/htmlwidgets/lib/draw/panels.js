@@ -72,6 +72,7 @@
       option: payload.option,
       hints: {heatmap: payload, aspect: payload.aspect ?? null, a3: payload.a3 ?? null},
       members: {position: payload.legendPosition ?? null, placement: payload.legendPlacement ?? null,
+        orientation: payload.legendOrientation ?? null,
         title: payload.legendTitle ?? null, titleAbove: !!payload.legendTitleAbove,
         target: payload.legendTarget ?? null},
       bounded

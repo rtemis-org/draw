@@ -2,15 +2,17 @@
  * The color scale (`visualMap`) of a chart whose legend members place it,
  * and the vertical centering of a heatmap's scale on its cells. A color scale
  * placed by the members takes the same anchors and placement as a categorical
- * legend, vertical on the left or right and horizontal on the top or bottom;
- * its title is drawn above a vertical bar, and before a horizontal one when
- * both fit on one line. Reads ECharts' VisualMapOption (component/visualMap/
+ * legend, and its orientation: unset, vertical on the left or right and
+ * horizontal on the top or bottom. Its title is drawn above a vertical bar or a
+ * bar beside the plot, and before another one when both fit on one line. Reads ECharts' VisualMapOption (component/visualMap/
  * VisualMapModel.ts).
  */
-import { fitHeatmap, type HeatmapHints } from "../charts/heatmap/config.ts";
+import { fitHeatmap, type HeatmapHints, RIGHT_MARGIN } from "../charts/heatmap/config.ts";
+import { isBeside, legendOrientation } from "../shared/legend.ts";
 import type { EChartsInstance, EChartsModule, LooseOption, OptionRecord } from "./instance.ts";
 import { KEY_GAP } from "./keys.ts";
-import { drawLegendTitle, measureLegendTitle } from "./legend.ts";
+import { drawLegendTitle, LEGEND_SHARE, LEGEND_TITLE_ID, measureLegendTitle } from "./legend.ts";
+import { componentBox, drawAt, graphicBox, type Place, titlePlace, unionOf } from "./place.ts";
 
 /** What the color scale layout reads from its host. */
 export interface ColorScaleFitContext {
@@ -20,6 +22,10 @@ export interface ColorScaleFitContext {
   readonly position?: string | null;
   /** `outside` or `inside` the plotting area. */
   readonly placement?: string | null;
+  /** A free place over the whole chart, in place of the position. */
+  readonly place?: Place | null;
+  /** `horizontal` or `vertical`; unset follows the position. */
+  readonly orientation?: string | null;
   readonly title?: string | null;
   /** A heatmap's hints: square cells and the right margin the builder reserved for the scale. */
   readonly heatmap?: Partial<HeatmapHints> | null;
@@ -44,16 +50,19 @@ export function layoutColorScale(
   chart: EChartsInstance,
   context: ColorScaleFitContext,
 ): void {
-  const position = context.position;
+  const place = context.place ?? null;
+  const position = context.position ?? "";
   const model = chart.getModel().getComponent("visualMap");
-  if (!position || !model?.get("show")) return;
+  if (!(position || place) || !model?.get("show")) return;
   const source = context.option as LooseOption;
   const hints = context.heatmap ?? {};
   const gap = 12;
   const width = chart.getWidth();
   const height = chart.getHeight();
-  const vertical = position === "left" || position === "right";
-  const inside = context.placement === "inside";
+  const beside = place === null && isBeside(position);
+  const vertical = legendOrientation(position, context.orientation, place !== null) === "vertical";
+  // A scale at a free place takes no room either.
+  const inside = place !== null || context.placement === "inside";
   const right = position.endsWith("right");
   const left = position.endsWith("left");
   const lower = position.startsWith("bottom");
@@ -76,6 +85,14 @@ export function layoutColorScale(
   for (const g of grids) {
     if (g.right != null) g.right = px(g.right, width) - reserved;
   }
+  // The bar's length leaves the plot most of the direction it takes from it.
+  const room = vertical
+    ? beside || place
+      ? height - 160
+      : height * LEGEND_SHARE
+    : beside
+      ? width * 0.4 - 80
+      : width - 160;
   chart.setOption({
     grid: grids,
     visualMap: {
@@ -84,11 +101,13 @@ export function layoutColorScale(
       top: 0,
       right: null,
       bottom: null,
-      itemHeight: Math.min(140, Math.max(30, (vertical ? height : width) - 160)),
+      itemHeight: Math.min(140, Math.max(30, room)),
     },
   });
-  // A title above wraps at the wider of the bar and a quarter of the chart
-  // (at most 160 pixels) when vertical, and at the chart width when horizontal.
+  // A title above a vertical bar, or above one beside the plot, wraps at the
+  // wider of the bar and a quarter of the chart (at most 160 pixels), and
+  // another one at the chart width.
+  const narrow = vertical || beside;
   const native = bounds(model);
   // The bar's left edge in the measured scale, whose bounds start at its
   // padding and handles.
@@ -100,14 +119,14 @@ export function layoutColorScale(
     barX = Math.min(barX === native.x ? r.x : barX, r.x);
   });
   let title = measureLegendTitle(echarts, chart, model, context.title);
-  const inline = !!title && !vertical && title.width + 10 + native.width <= width - 2 * gap;
+  const inline = !!title && !narrow && title.width + 10 + native.width <= width - 2 * gap;
   if (title && !inline) {
     title = measureLegendTitle(
       echarts,
       chart,
       model,
       context.title,
-      vertical
+      narrow
         ? Math.max(native.width, Math.min(160, width / 4)) - 2 * title.padLeft
         : width - 2 * gap,
     );
@@ -118,21 +137,24 @@ export function layoutColorScale(
     width: Math.max(native.width + indent, lead && title ? title.width + 2 * title.padLeft : 0),
     height: Math.max(native.height + lead, title ? title.height : 0),
   };
-  const side = vertical ? (right ? "right" : "left") : lower ? "bottom" : "top";
+  const side = beside ? (right ? "right" : "left") : lower ? "bottom" : "top";
   let header = gap;
   chart.getModel().eachComponent("title", (component: EChartsInstance) => {
+    if (titlePlace(chart)) return;
     const t = bounds(component);
     if (t.width && t.height && t.y < height / 2) header = Math.max(header, t.y + t.height + gap);
   });
   const firstTop = Math.min(...grids.map((g) => px(g.top, height)));
+  // The padding of a scale at the right stands in for the builder's margin there.
+  const spare = side === "right" && reserved > 0 ? RIGHT_MARGIN : 0;
   const extra = inside
     ? 0
     : side === "top"
       ? Math.max(0, header + box.height + gap - firstTop)
-      : (vertical ? box.width : box.height) + gap;
+      : (beside ? box.width : box.height) + gap - spare;
   const adjusted: LooseOption = { ...hints, rightPx: (hints.rightPx ?? Number.NaN) - reserved };
   for (const g of grids) {
-    if (g[side] != null) g[side] = px(g[side], vertical ? width : height) + extra;
+    if (g[side] != null) g[side] = px(g[side], beside ? width : height) + extra;
   }
   const key = ({ top: "topPx", bottom: "botPx", left: "leftPx", right: "rightPx" } as const)[side];
   if (Number.isFinite(adjusted[key])) adjusted[key] += extra;
@@ -168,7 +190,7 @@ export function layoutColorScale(
     const r = g.coordinateSystem?.getRect?.();
     if (r && r.width > 0) plotRight = Math.max(plotRight, r.x + r.width);
   });
-  const x = vertical
+  const anchor = beside
     ? inside
       ? right
         ? grid.x + grid.width - box.width - gap
@@ -181,7 +203,9 @@ export function layoutColorScale(
       : right
         ? grid.x + grid.width - box.width - (inside ? gap : 0)
         : grid.x + (grid.width - box.width) / 2;
-  const y = vertical
+  // A horizontal scale wider than the plot stays on the surface.
+  const x = beside ? anchor : Math.max(gap, Math.min(anchor, width - gap - box.width));
+  const y = beside
     ? grid.y + (grid.height - box.height) / 2
     : inside
       ? lower
@@ -190,21 +214,33 @@ export function layoutColorScale(
       : lower
         ? height - (context.foot ?? 0) - gap - box.height
         : header;
-  if (title) {
-    drawLegendTitle(
-      chart,
-      title,
-      x + title.padLeft,
-      y + (inline ? (native.height - title.height) / 2 : title.padTop),
-    );
-  }
   // Handles and end text extend beyond the layout box; with a title, the
   // measured box starts exactly at the place reserved below or after it.
   const shiftX = title ? indent - native.x : 0;
   const shiftY = title ? lead - native.y : 0;
-  chart.setOption({
-    visualMap: { left: x + shiftX, right: null, top: y + shiftY, bottom: null },
-  });
+  const drawBlock = (left: number, top: number) => {
+    if (title) {
+      drawLegendTitle(
+        chart,
+        title,
+        left + title.padLeft,
+        top + (inline ? (native.height - title.height) / 2 : title.padTop),
+      );
+    }
+    chart.setOption({
+      visualMap: { left: left + shiftX, right: null, top: top + shiftY, bottom: null },
+    });
+  };
+  if (!place) {
+    drawBlock(x, y);
+    return;
+  }
+  drawAt(chart, place, drawBlock, () =>
+    unionOf([
+      componentBox(chart, chart.getModel().getComponent("visualMap")),
+      title ? graphicBox(chart, LEGEND_TITLE_ID) : null,
+    ]),
+  );
 }
 
 /**

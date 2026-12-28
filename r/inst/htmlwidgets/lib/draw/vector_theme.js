@@ -15,12 +15,25 @@
   function escape(value) {
     return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
   }
-  // The background, text color, font stack, and scheme of a theme document;
-  // without one (`theme = NA` in R), neutral defaults.
+  // The background, text color, font stack, and scheme of a theme document, and the
+  // position and the place of its title and the place of its legend; without one (`theme = NA` in R), neutral defaults.
   function resolve(doc) {
-    if (!doc) return {bg:'#ffffff', dark:false, fg:'#1a1a1a', fontFamily:'sans-serif'};
+    if (!doc) return {bg:'#ffffff', dark:false, fg:'#1a1a1a', fontFamily:'sans-serif', titlePosition:'left', titlePlace:null, legendPlace:null};
     const t = globalThis.RtemisDraw.choroplethTheme(doc);
-    return {bg:t.background, dark:t.scheme === 'dark', fg:t.foreground, fontFamily:t.font_family};
+    return {bg:t.background, dark:t.scheme === 'dark', fg:t.foreground, fontFamily:t.font_family,
+      titlePosition:doc.title_position || 'left', titlePlace:doc.title_coordinates || null,
+      legendPlace:doc.legend_coordinates || null};
   }
-  return {isDark, escape, resolve};
+  // Puts an absolutely positioned element at a free place on the element that
+  // holds it, by the size of its text.
+  function placeElement(element, holder, place) {
+    Object.assign(element.style, {inset:'auto', left:'0px', top:'0px', width:'max-content',
+      maxWidth:'100%', margin:'0', lineHeight:'1.4'});
+    const at = globalThis.RtemisDraw.placeOf(place,
+      {width:element.offsetWidth, height:element.offsetHeight},
+      {width:holder.clientWidth, height:holder.clientHeight});
+    element.style.left = at.x + 'px';
+    element.style.top = at.y + 'px';
+  }
+  return {isDark, escape, resolve, placeElement};
 });

@@ -6,12 +6,15 @@ import {
   branchColors,
   buildHeatmapOption,
   fitHeatmap,
+  type HeatmapChartConfig,
   type HeatmapData,
   type HeatmapTree,
   heatmapHints,
   heatmapMargins,
+  MISSING_CELLS_ID,
 } from "../src/charts/heatmap/config.ts";
 import { fit as fitChart } from "../src/layout/fit.ts";
+import { measureLayout } from "../src/layout/measure.ts";
 import { channelsOf, colorRamp, dark3, divergingRamp, withAlpha } from "../src/shared/color.ts";
 import { lightThemeTokens, themeOption } from "../src/theme/tokens.ts";
 
@@ -50,10 +53,15 @@ const rounded = (value: unknown): unknown =>
 describe("buildHeatmapOption against rtemis.draw's heatmap_option()", () => {
   for (const c of parity) {
     it(c.name, () => {
-      const option = JSON.parse(JSON.stringify(buildHeatmapOption(c.data, c.config))) as Record<
+      // R's option turned the column labels by 45 degrees.
+      const config = { ...c.config, category_label_angle: 45 as const };
+      const option = JSON.parse(JSON.stringify(buildHeatmapOption(c.data, config))) as Record<
         string,
         any
       >;
+      for (const axis of [option.xAxis].flat()) delete axis.rtemisLabelAngle;
+      // The scale of the values comes before the one of the missing cells.
+      option.visualMap = [option.visualMap].flat()[0];
       const expected = structuredClone(c.option) as Record<string, any>;
       expect(sameColors(option.visualMap.inRange.color, expected.visualMap.inRange.color)).toBe(
         true,
@@ -72,10 +80,15 @@ describe("buildHeatmapOption against rtemis.draw's heatmap_option()", () => {
       expect(heatmap).toMatchObject({ animation: false, emphasis: { disabled: true } });
       delete heatmap.animation;
       delete heatmap.emphasis;
+      // The missing cells have a series of their own, where R's option left them blank.
+      option.series = option.series.filter((s: any) => s.id !== MISSING_CELLS_ID);
+      // The theme places the title, where R's option set it at the left edge of
+      // the cells.
+      if (expected.title) delete expected.title.left;
       for (const key of ["grid", "xAxis", "yAxis", "visualMap", "series", "title"]) {
         expect(rounded(option[key]), key).toEqual(rounded(expected[key]));
       }
-      expect(heatmapHints(c.data, c.config as never)).toMatchObject(c.hints);
+      expect(heatmapHints(c.data, config as never)).toMatchObject(c.hints);
     });
   }
 });
@@ -380,17 +393,87 @@ describe("the names of the axes", () => {
   });
 });
 
+describe("missing cells", () => {
+  const build = (data: HeatmapData, config: HeatmapChartConfig = {}, appearance = {}) =>
+    buildHeatmapOption(data, config, appearance) as Record<string, any>;
+  const gaps = (option: Record<string, any>) =>
+    option.series.find((s: any) => s.id === MISSING_CELLS_ID);
+  const values = [
+    [0, null, 4],
+    [1, 2, null],
+  ];
+
+  it("are gray in either scheme, apart from the page and from the color scale", () => {
+    const filled = (appearance = {}) =>
+      build({ values }, {}, appearance).visualMap[1].inRange.color[0];
+    expect(filled().toUpperCase()).toBe("#B2B2B2");
+    expect(filled({ dark: true }).toUpperCase()).toBe("#565656");
+    expect(filled({ background: "#FFFFFF", neutral: "#000000" }).toUpperCase()).toBe("#656565");
+    const option = build({ values });
+    expect(option.visualMap.map((map: any) => option.series[map.seriesIndex].id)).toEqual([
+      undefined,
+      MISSING_CELLS_ID,
+    ]);
+    expect(option.visualMap.map((map: any) => map.show)).toEqual([true, false]);
+    expect(gaps(build({ values: [[0, 1]] }))).toBeUndefined();
+  });
+
+  it("read NA and their note", () => {
+    const cell_notes = [
+      ["a", "not measured", "c"],
+      ["d", "e", ""],
+    ];
+    const option = build({ values, cell_notes }, { show_values: true });
+    const texts = gaps(option).data.map((data: any) =>
+      option.tooltip.formatter({ value: data.value, data, seriesId: MISSING_CELLS_ID }),
+    );
+    expect(texts).toEqual(["1 × 2: NA<br>not measured", "2 × 3: NA"]);
+  });
+
+  it("follow the order of a tree", () => {
+    const row_tree = { merge: [[-1, -2]], height: [1], order: [2, 1] } as HeatmapTree;
+    expect(gaps(build({ values, row_tree })).data.map((d: any) => d.value.slice(0, 2))).toEqual([
+      [2, 0],
+      [1, 1],
+    ]);
+  });
+
+  it("are told from the cells that `triangle` hides by the positions in the full matrix", () => {
+    // The upper triangle of a 4 by 4 matrix whose row 2 holds no value.
+    const upper = {
+      values: [
+        [null, 3, 4],
+        [null, null, 5],
+      ],
+      row_positions: [0, 2],
+      col_positions: [1, 2, 3],
+    };
+    const at = (option: Record<string, any>) => gaps(option)?.data.map((d: any) => d.value);
+    expect(at(build(upper, { triangle: "upper" }))).toEqual([[0, 0, 0]]);
+    expect(at(build({ values: upper.values }, { triangle: "upper" }))).toBeUndefined();
+    const lower = {
+      values: [
+        [3, null],
+        [null, 5],
+      ],
+      row_positions: [1, 2],
+      col_positions: [0, 1],
+    };
+    expect(at(build(lower, { triangle: "lower" }))).toEqual([[0, 1, 0]]);
+  });
+});
+
 describe("the decimals without value_digits", () => {
   const written = (values: (number | null)[][], config: Record<string, unknown> = {}) => {
     const option = buildHeatmapOption({ values }, { show_values: true, ...config }) as Record<
       string,
       any
     >;
-    const cells = option.series.at(-1).data as any[];
+    const cells = option.series[0].data as any[];
     return {
       cells: cells.map((cell) => cell.label.formatter),
       tooltip: option.tooltip.formatter({ value: cells[0].value }),
-      precision: option.visualMap.precision,
+      precision: [option.visualMap].flat()[0].precision,
     };
   };
 
@@ -402,15 +485,159 @@ describe("the decimals without value_digits", () => {
     ];
     expect(written(values)).toEqual(counts);
     expect(written(values, { value_digits: null })).toEqual(counts);
-    expect(written(values, { zlim: [0, 20] })).toEqual(counts);
+    expect(written(values, { value_limits: [0, 20] })).toEqual(counts);
   });
 
   it("are two with a fraction in a value or a limit, and the number that the config sets", () => {
     expect(written([[12, 0.5]]).cells).toEqual(["12.00", "0.50"]);
-    expect(written([[12, 0]], { zlim: [-0.5, 12] })).toMatchObject({
+    expect(written([[12, 0]], { value_limits: [-0.5, 12] })).toMatchObject({
       cells: ["12.00", "0.00"],
       precision: 2,
     });
     expect(written([[12, 0]], { value_digits: 1 }).cells).toEqual(["12.0", "0.0"]);
+  });
+});
+
+describe("the labels and values of a heatmap at the size of its surface", () => {
+  const echarts = createRequire(import.meta.url)(
+    "../../r/inst/htmlwidgets/lib/echarts/echarts.min.js",
+  );
+  const names = ["Age", "Weight", "Height", "Glucose", "Creatinine", "Hemoglobin"];
+  const data: HeatmapData = {
+    values: names.map((_, i) => names.map((_, j) => (i === j ? 1 : -0.25))),
+    row_names: names,
+    col_names: names,
+  };
+  /** Draws and fits at each width in turn, and reads what the last fit left. */
+  const drawn = (
+    widths: number[],
+    config: HeatmapChartConfig = {},
+    { bounded = true, source = data } = {},
+  ) => {
+    const members = { show_values: true, value_limits: [-1, 1], ...config };
+    const option = { ...buildHeatmapOption(source, members), animation: false };
+    const chart = echarts.init(null, null, {
+      renderer: "svg",
+      ssr: true,
+      width: widths[0],
+      height: 300,
+    });
+    chart.setOption(option);
+    let height: number | undefined;
+    for (const width of widths) {
+      chart.resize({ width, height: 300 });
+      ({ height } = fitChart(echarts, chart, {
+        type: "heatmap",
+        option,
+        hints: { heatmap: heatmapHints(source, members) },
+        members: { target: "visualMap", position: "right", placement: "outside" },
+        bounded,
+      }));
+    }
+    const model = chart.getModel();
+    const { interval, rotate, width: cut } = model.getComponent("xAxis").get("axisLabel");
+    const { x, y, width, height: high } = model.getComponent("grid").coordinateSystem.getRect();
+    const texts = new Set(
+      [...chart.renderToSVGString().matchAll(/<text[^>]*>([^<]*)</g)].map((match) => match[1]),
+    );
+    chart.dispose();
+    const cell = [width / names.length, high / source.values.length];
+    return { interval, rotate, cut, x, y, cell, height, texts };
+  };
+
+  it("names every row and column of a narrow chart, and leaves out values without room", () => {
+    const narrow = drawn([300]);
+    expect(narrow).toMatchObject({ interval: 0, rotate: 90 });
+    for (const name of names) expect(narrow.texts).toContain(name);
+    expect(narrow.texts).not.toContain("-0.25");
+    expect(drawn([300], { category_label_angle: 45 }).rotate).toBe(45);
+  });
+
+  it("draws the values where each one is 4 pixels from the next", () => {
+    const { width } = echarts.format.getTextRect("-0.25", "12px sans-serif");
+    const widths = [300, 340, 360, 370, 380, 400, 500];
+    const fits = widths.map((at) => {
+      const { cell, texts } = drawn([at], { square_cells: false });
+      expect(texts.has("-0.25"), `${at} pixels`).toBe((cell[0] as number) >= width + 4);
+      return texts.has("-0.25");
+    });
+    expect(new Set(fits).size).toBe(2);
+  });
+
+  it("keeps a horizontal color scale and its title on a narrow surface", () => {
+    const config = { value_limits: [-1, 1] as [number, number], square_cells: true };
+    const option = { ...buildHeatmapOption(data, config), animation: false };
+    for (const width of [240, 560]) {
+      for (const position of ["top", "top-right", "bottom-left"]) {
+        for (const title of ["Correlation", "Correlation of the measurements"]) {
+          const chart = echarts.init(null, null, {
+            renderer: "svg",
+            ssr: true,
+            width,
+            height: 420,
+          });
+          chart.setOption(option);
+          fitChart(echarts, chart, {
+            type: "heatmap",
+            option,
+            hints: { heatmap: heatmapHints(data, config) },
+            members: { target: "visualMap", position, placement: "outside", title },
+          });
+          const { colorScale } = measureLayout(chart);
+          const texts = chart
+            .getZr()
+            .storage.getDisplayList(true)
+            .filter((el: any) => title.startsWith(String(el.style?.text ?? "?").slice(0, 5)));
+          const boxes = [
+            colorScale,
+            ...texts.map((el: any) => {
+              const rect = el.getBoundingRect().clone();
+              rect.applyTransform(el.getComputedTransform());
+              return rect;
+            }),
+          ] as any[];
+          expect(boxes.length).toBeGreaterThan(1);
+          for (const box of boxes) {
+            expect(box.x, `${position} at ${width}`).toBeGreaterThanOrEqual(0);
+            expect(box.x + box.width, `${position} at ${width}`).toBeLessThanOrEqual(width);
+          }
+          chart.dispose();
+        }
+      }
+    }
+  });
+
+  it("keeps the values of a matrix with a missing cell in view, and that cell gray", () => {
+    const values = data.values.map((row, i) => row.map((v, j) => (i === 2 && j === 3 ? null : v)));
+    const { texts, rotate } = drawn(
+      [300, 900],
+      { square_cells: false },
+      { source: { ...data, values } },
+    );
+    expect(rotate).toBe(0);
+    expect(texts).toContain("-0.25");
+    expect(texts).not.toContain("0");
+    expect(texts).not.toContain("0.00");
+  });
+
+  it("draws level names and every value where they fit, whatever the width before", () => {
+    const wide = drawn([900], { square_cells: false });
+    expect(wide).toMatchObject({ interval: 0, rotate: 0 });
+    expect(wide.texts).toContain("-0.25");
+    expect(drawn([900, 300, 900], { square_cells: false })).toEqual(wide);
+  });
+
+  it("keeps a margin that the config sets, and cuts a long name at half of the chart", () => {
+    const flat = { square_cells: false };
+    expect(drawn([600], { ...flat, margin_left: 90 }).x).toBe(90);
+    const long = { ...data, row_names: names.map((name) => name.repeat(12)) };
+    expect(drawn([300], flat, { source: long }).x).toBe(150 + 12);
+  });
+
+  it("takes the height of square cells that span an unbounded surface", () => {
+    const { height, cell } = drawn([600], {}, { bounded: false });
+    expect(height).toBeGreaterThan(300);
+    expect(cell[0]).toBeCloseTo(cell[1] as number);
+    expect(drawn([600]).height).toBeUndefined();
   });
 });

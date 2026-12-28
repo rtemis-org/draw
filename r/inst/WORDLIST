@@ -3,6 +3,7 @@ CartesianAxisOption
 Choropleth
 Cmd
 Colorbar
+Cramér's
 Ctrl
 CustomSeriesOption
 DConfig
@@ -24,9 +25,11 @@ Goadrich
 GraphModel
 Harmonograph
 JS
+kendall
 knitr
 LabelOption
 LineSeriesOption
+loess
 Louvain
 MapLibre
 MapModel
@@ -38,6 +41,7 @@ Multiclass
 NPV
 ORCID
 OrbitControl
+pearson
 PLoS
 POSIXct
 PPV
@@ -47,6 +51,7 @@ Pre
 Rehmsmeier
 RStudio
 Saito
+spearman
 STFT
 Sankey
 Scalable
@@ -170,3 +175,4 @@ rtemislive's
 sankey
 spectrogram's
 viridisLite
+η

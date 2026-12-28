@@ -2,6 +2,7 @@
  * Box statistics of one sample, as rtemis.draw's `boxplot_summary()` computes
  * them, for a host that summarizes values in memory.
  */
+import { BOXPLOT_DEFAULTS } from "../../options/defaults.ts";
 
 /** The quartile convention and the whisker fence multiplier. */
 export interface BoxplotStatsOptions {
@@ -33,8 +34,10 @@ export function boxplotStats(
   if (finite.length === 0) return null;
   const sorted = [...finite].sort((a, b) => a - b);
   const [q1, q2, q3] =
-    (options.quartiles ?? "linear") === "hinges" ? hinges(sorted) : linear(sorted);
-  const whisker = options.whisker ?? 1.5;
+    (options.quartiles ?? BOXPLOT_DEFAULTS.quartiles) === "hinges"
+      ? hinges(sorted)
+      : linear(sorted);
+  const whisker = options.whisker ?? BOXPLOT_DEFAULTS.whisker;
   const iqr = q3 - q1;
   const inside = (v: number) =>
     whisker === 0 || (v >= q1 - whisker * iqr && v <= q3 + whisker * iqr);

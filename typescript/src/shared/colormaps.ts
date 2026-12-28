@@ -2082,3 +2082,22 @@ export const COLORMAPS: Readonly<Record<ColormapName, readonly string[]>> = {
     "#7A0403",
   ],
 };
+
+/**
+ * The colors of the scheme `name`, low to high. Another name stops with an error
+ * that lists the schemes and the `keywords` that the caller takes beside them.
+ */
+export function schemeColors(name: string, keywords: readonly string[] = []): readonly string[] {
+  if (Object.hasOwn(COLORMAPS, name)) return COLORMAPS[name as ColormapName];
+  const names = [...Object.keys(COLORMAPS), ...keywords].join(", ");
+  throw new Error(`\`colormap\` must be one of ${names}, or two or more colors, not '${name}'.`);
+}
+
+/** The colors of a `colormap` member, low to high: a scheme's by its name, or the colors given; `null` where unset. */
+export function colormapColors(
+  colormap: string | readonly string[] | null | undefined,
+): readonly string[] | null {
+  const given = typeof colormap === "string" ? [colormap] : (colormap ?? []);
+  if (given.length === 0) return null;
+  return given.length === 1 ? schemeColors(given[0] as string) : given;
+}

@@ -96,14 +96,17 @@ chart_registry <- function() {
 #'
 #' @param call Call: The `setup_*` call, from `match.call()`.
 #' @param names Character: Every property the config declares an origin for.
+#' @param also Optional Character: Properties that the call sets through another
+#'   argument.
 #'
 #' @return Named character vector, one entry per element of `names`.
 #'
 #' @author EDG
 #' @keywords internal
 #' @noRd
-chart_origin <- function(call, names) {
+chart_origin <- function(call, names, also = NULL) {
   supplied <- setdiff(names(as.list(call))[-1L], "")
+  supplied <- c(supplied, also, RENAMED_MEMBERS[supplied])
   stats::setNames(
     ifelse(names %in% supplied, "user", "default"),
     names

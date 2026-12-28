@@ -389,8 +389,7 @@ test_that("draw_line leaves value-axis endpoint labels to the layout", {
   expect_null(node_option(w)$xAxis$axisLabel)
   expect_null(node_option(w)$yAxis$axisLabel)
   w <- draw_line(x = as.Date("2026-01-01") + 0:3, y = c(10, 20, 15, 25))
-  expect_equal(node_option(w)$xAxis$axisLabel$showMinLabel, FALSE)
-  expect_equal(node_option(w)$xAxis$axisLabel$showMaxLabel, FALSE)
+  expect_equal(node_option(w)$xAxis$axisLabel, list(hideOverlap = TRUE))
 })
 
 test_that("draw_line omits axis_label on category x-axis (uses echarts default)", {

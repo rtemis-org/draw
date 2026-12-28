@@ -1,7 +1,11 @@
+import { BOXPLOT_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { type CategoryLabelMember, categoryLabels } from "../../shared/category.ts";
 import { withAlpha } from "../../shared/color.ts";
 import { tooltipValue } from "../../shared/format.ts";
+import { type GridlineMembers, withGridlines } from "../../shared/gridlines.ts";
+import { type AxisNames, axisName } from "../../shared/labels.ts";
 import { axisZoom, cartesianGrid, type MarginMembers } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { type AxisLimits, calcLimits, finiteRange } from "../../shared/limits.ts";
@@ -27,6 +31,7 @@ export interface BoxplotChartConfig
   extends CaptionMember,
     CategoryLabelMember,
     MarginMembers,
+    GridlineMembers,
     LegendMembers {
   readonly type?: "boxplot";
   /** Columns to summarize, one box each. */
@@ -94,66 +99,16 @@ export interface BoxplotChartConfig
   readonly color_by_group?: boolean;
   /** Value axis limits, `[min, max]`. */
   readonly ylim?: readonly [number, number] | null;
-  /** Bottom axis name; unset draws none. */
+  /** Bottom axis name; unset, from {@link boxplotAxisNames}; an empty string draws none. */
   readonly xlab?: string | null;
-  /** Left axis name; unset draws none. */
+  /** Left axis name; unset, from {@link boxplotAxisNames}; an empty string draws none. */
   readonly ylab?: string | null;
   /** Chart title. */
   readonly title?: string | null;
 }
 
 /** Every member of {@link BoxplotChartConfig}, checked against `chart/boxplot/v1`. */
-export const BOXPLOT_CHART_CONFIG_MEMBERS = Object.freeze([
-  "type",
-  "x",
-  "group",
-  "observation",
-  "order",
-  "transform",
-  "geometry",
-  "bandwidth",
-  "adjust",
-  "density_points",
-  "paired",
-  "pair_alpha",
-  "pair_width",
-  "comparisons",
-  "quartiles",
-  "whisker",
-  "boxpoints",
-  "point_size",
-  "point_alpha",
-  "point_spread",
-  "mean_marker",
-  "horizontal",
-  "zoom",
-  "na_rm",
-  "labels",
-  "palette",
-  "fill_alpha",
-  "group_layout",
-  "color_by_group",
-  "ylim",
-  "xlab",
-  "ylab",
-  "title",
-  "caption",
-  "category_label_angle",
-  "margin_top",
-  "margin_right",
-  "margin_bottom",
-  "margin_left",
-  "legend_position",
-  "legend_placement",
-  "legend_title",
-] as const satisfies readonly (keyof BoxplotChartConfig)[]);
-
-type MissingMember = Exclude<
-  keyof BoxplotChartConfig,
-  (typeof BOXPLOT_CHART_CONFIG_MEMBERS)[number]
->;
-const _everyMember: MissingMember extends never ? true : never = true;
-void _everyMember;
+export const BOXPLOT_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(BOXPLOT_DEFAULTS);
 
 /** One observed value: its value, identifier, and 1-based row position in its column. */
 export interface BoxplotObservation {
@@ -219,6 +174,20 @@ export interface BoxplotAppearance {
   readonly neutral?: string;
 }
 
+/**
+ * The axis names of a boxplot. Unset, the value axis is named after `column`:
+ * the only value column, where the group levels are the categories. Everywhere
+ * else the columns are the categories or the legend's entries, which name
+ * them, and `column` is `null`.
+ */
+export function boxplotAxisNames(config: BoxplotChartConfig, column: string | null): AxisNames {
+  const horizontal = config.horizontal ?? BOXPLOT_DEFAULTS.horizontal;
+  return {
+    x: axisName(config.xlab, horizontal ? column : null),
+    y: axisName(config.ylab, horizontal ? null : column),
+  };
+}
+
 interface BoxSeries {
   readonly name: string | null;
   readonly cells: readonly (BoxplotCell | null)[];
@@ -250,13 +219,14 @@ export function buildBoxplotOption(
   }
   const name = (variable: string) => labels[variables.indexOf(variable)] ?? variable;
   const levels = data.levels && data.levels.length > 0 ? data.levels : null;
+  const groupLayout = config.group_layout ?? BOXPLOT_DEFAULTS.group_layout;
   const layout = !levels
     ? "none"
-    : (config.group_layout ?? "auto") === "auto"
+    : groupLayout === "auto"
       ? variables.length === 1
         ? "x-axis"
         : "legend"
-      : config.group_layout;
+      : groupLayout;
   // One map per variable: names are free text, so a joined key could be that of
   // two pairs. The first of two cells of one pair is drawn.
   const cells = new Map<string, Map<string | null, BoxplotCell>>();
@@ -296,14 +266,18 @@ export function buildBoxplotOption(
   const single = series.length === 1;
   // One series is one color, unless its boxes are colored by category: on
   // request, or when the palette member lists several colors.
-  const perBox = single && (config.color_by_group === true || memberPalette.length > 1);
+  const perBox =
+    single &&
+    ((config.color_by_group ?? BOXPLOT_DEFAULTS.color_by_group) || memberPalette.length > 1);
   const colorOf = (s: number, j: number) =>
     (perBox ? palette[j % palette.length] : palette[s % palette.length]) as string;
-  const fillAlpha = config.fill_alpha ?? 0.25;
-  const geometry = config.geometry ?? "box";
-  const boxpoints = config.boxpoints ?? (geometry === "violin" ? "none" : "outliers");
-  const horizontal = config.horizontal ?? false;
-  const spread = config.point_spread ?? 0.5;
+  const fillAlpha = config.fill_alpha ?? BOXPLOT_DEFAULTS.fill_alpha;
+  const geometry = config.geometry ?? BOXPLOT_DEFAULTS.geometry;
+  const boxpoints =
+    config.boxpoints ?? (geometry === "violin" ? "none" : BOXPLOT_DEFAULTS.boxpoints);
+  const horizontal = config.horizontal ?? BOXPLOT_DEFAULTS.horizontal;
+  const spread = config.point_spread ?? BOXPLOT_DEFAULTS.point_spread;
+  const paired = config.paired ?? BOXPLOT_DEFAULTS.paired;
   const boxSeries = series.map((_, s) => s);
 
   const visible: number[] = [];
@@ -348,7 +322,10 @@ export function buildBoxplotOption(
         visible.push(p.value);
         return {
           value: [j, p.value, p.id, offsetOf(p.index)],
-          itemStyle: { color: colorOf(si, j), opacity: config.point_alpha ?? 0.6 },
+          itemStyle: {
+            color: colorOf(si, j),
+            opacity: config.point_alpha ?? BOXPLOT_DEFAULTS.point_alpha,
+          },
         };
       }),
     );
@@ -365,14 +342,14 @@ export function buildBoxplotOption(
         horizontal,
         boxSeries,
         boxIndex: si,
-        pointSize: config.point_size ?? 5,
-        pointAlpha: config.point_alpha ?? 0.6,
+        pointSize: config.point_size ?? BOXPLOT_DEFAULTS.point_size,
+        pointAlpha: config.point_alpha ?? BOXPLOT_DEFAULTS.point_alpha,
       },
       data: points,
     });
   });
 
-  if (config.mean_marker) {
+  if (config.mean_marker ?? BOXPLOT_DEFAULTS.mean_marker) {
     series.forEach((s, si) => {
       const means = s.cells.flatMap((c, j) =>
         typeof c?.mean === "number"
@@ -421,7 +398,7 @@ export function buildBoxplotOption(
         }),
       });
     }
-    if (config.paired) {
+    if (paired) {
       const pairs: unknown[][] = [];
       s.cells.forEach((from, j) => {
         const to = s.cells[j + 1];
@@ -463,8 +440,8 @@ export function buildBoxplotOption(
         encode: horizontal ? { x: [1, 4], y: [0, 3] } : { x: [0, 3], y: [1, 4] },
         itemPayload: {
           ...payload,
-          alpha: config.pair_alpha ?? 0.35,
-          width: config.pair_width ?? 1,
+          alpha: config.pair_alpha ?? BOXPLOT_DEFAULTS.pair_alpha,
+          width: config.pair_width ?? BOXPLOT_DEFAULTS.pair_width,
         },
         itemStyle: { color: s.name === null ? neutral : colorOf(si, 0) },
         data: pairs,
@@ -473,7 +450,7 @@ export function buildBoxplotOption(
   });
 
   // Violins and paired lines span every value, not only the box statistics.
-  if (geometry !== "box" || config.paired) {
+  if (geometry !== "box" || paired) {
     for (const s of series)
       for (const c of s.cells) for (const v of rangeOf(c) ?? []) visible.push(v);
   }
@@ -500,7 +477,7 @@ export function buildBoxplotOption(
   const padded =
     overlays.some((o) => o.renderItem === BOXPLOT_POINTS) ||
     geometry !== "box" ||
-    config.paired ||
+    paired ||
     comparisons.length > 0;
   const valueLimits = config.ylim ?? (padded ? calcLimits(limits, 0.05) : null);
   const axisLimits = valueLimits ?? limits;
@@ -520,11 +497,16 @@ export function buildBoxplotOption(
   };
   const xAxis = horizontal ? valueAxis : categoryAxis;
   const yAxis = horizontal ? categoryAxis : valueAxis;
-  if (config.xlab) Object.assign(xAxis, { name: config.xlab });
-  if (config.ylab) Object.assign(yAxis, { name: config.ylab });
+  const names = boxplotAxisNames(
+    config,
+    layout === "x-axis" && variables.length === 1 ? name(variables[0] as string) : null,
+  );
+  if (names.x) Object.assign(xAxis, { name: names.x });
+  if (names.y) Object.assign(yAxis, { name: names.y });
 
-  const grid = cartesianGrid(config, Boolean(config.xlab || config.ylab));
-  const dataZoom = config.zoom ? axisZoom(horizontal ? "y" : "x", grid) : undefined;
+  const grid = cartesianGrid(config, Boolean(names.x || names.y));
+  const dataZoom =
+    (config.zoom ?? BOXPLOT_DEFAULTS.zoom) ? axisZoom(horizontal ? "y" : "x", grid) : undefined;
   const named = series.filter((s) => s.name !== null);
 
   return {
@@ -538,8 +520,8 @@ export function buildBoxplotOption(
           },
         }
       : {}),
-    xAxis,
-    yAxis,
+    xAxis: withGridlines(xAxis, config.show_x_grid),
+    yAxis: withGridlines(yAxis, config.show_y_grid),
     grid,
     ...(dataZoom ? { dataZoom } : {}),
     series: [...boxes, ...overlays, ...layers],

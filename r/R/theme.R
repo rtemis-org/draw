@@ -38,6 +38,17 @@ theme_size_property <- function(description) {
   prop_number(nullable = TRUE, exclusive_min = 0, description = description)
 }
 
+# A place on the whole chart: from the left and from the bottom, each from 0 to 1.
+theme_coordinates_property <- function(description) {
+  prop_array(
+    prop_number(min = 0, max = 1),
+    nullable = TRUE,
+    min_items = 2L,
+    max_items = 2L,
+    description = description
+  )
+}
+
 # The palettes A3 diagrams recycle in both schemes.
 A3_PALETTES <- list(
   region_palette = c(
@@ -74,8 +85,9 @@ A3_PALETTES <- list(
   )
 )
 
-# The A3 tokens of the light and dark themes, as `A3_THEME_TOKENS` in
-# @rtemis/draw `src/theme/tokens.ts`.
+# The A3 tokens of the light and dark themes. `just ts-options` writes them for
+# `A3_THEME_TOKENS` of @rtemis/draw, with the tokens of `theme_light()` and
+# `theme_dark()`.
 A3_THEME_DEFAULTS <- list(
   light = c(
     A3_PALETTES,
@@ -246,10 +258,37 @@ a3_theme_tokens <- function(scheme, a3 = NULL) {
 #' @param title_font_size,subtitle_font_size,axis_label_font_size,legend_font_size,tooltip_font_size
 #'   Optional Numeric `(0, Inf)`: Text sizes in pixels. `NULL` sets the title
 #'   to 1.2 times `base_font_size` and the others to `base_font_size`.
-#' @param color_scale_font_size Optional Numeric `(0, Inf)`: Text size in
+#' @param colorbar_font_size Optional Numeric `(0, Inf)`: Text size in
 #'   pixels of color scale labels. `NULL` uses `base_font_size`.
 #' @param font_weight Optional Numeric `[1, 1000]`: Weight of all text; 400 is
 #'   normal, 700 bold. `NULL` uses ECharts' default, 400.
+#' @param title_position Character \{"left", "center", "right"\}: Where the
+#'   title of a chart stands at its top: at the left edge, in the center, or at
+#'   the right edge of what `title_align_to` names. The title of a map, a network,
+#'   a diagram, or a 3D scatter plot stands at the edge or in the center of the
+#'   whole chart, since a reader moves what is drawn there.
+#' @param title_align_to Character \{"plot_area", "chart"\}: What the title
+#'   aligns with. `"plot_area"` is the area that the axes bound, such as the cells
+#'   of a heatmap. `"chart"` is everything that the chart draws: its left edge is
+#'   usually the name or the labels of the y axis, its right edge that of the plot
+#'   or of a legend beside it, and its center that of the whole width. A chart
+#'   without axes, such as a pie chart, takes `"chart"`. A title wider than the
+#'   plotting area begins or ends at the edge of the chart.
+#' @param title_coordinates Optional Numeric `[0, 1]`: Two numbers that place the
+#'   title anywhere on the chart, from the left and from the bottom: `c(0, 0)` is
+#'   the bottom left corner, `c(1, 1)` the top right, and `c(0.5, 0.5)` the center. The title stays
+#'   within the chart at every size, and the plot takes its room. `title_position`
+#'   then aligns the lines of the title with one another, and `title_align_to` has
+#'   no effect. A Mermaid diagram keeps the empty line above it. `NULL` places the
+#'   title by these two.
+#' @param legend_coordinates Optional Numeric `[0, 1]`: Two numbers that place the
+#'   legend anywhere on the chart, as `title_coordinates` does the title. It takes
+#'   the place of the chart's `legend_position` and `legend_placement`, and the
+#'   entries stand in a column unless `legend_orientation` is `"horizontal"`. The
+#'   plot keeps no room for the legend; the `margin_*` arguments of a chart make
+#'   room. A color scale without a legend moves in the same way. On a chart with a
+#'   legend and keys of size or color, the legend moves and the keys stay at the
+#'   right of the plot. `NULL` places the legend by the arguments of the chart.
 #' @param title_font_weight Optional Numeric `[1, 1000]`: Weight of titles.
 #'   `NULL` uses ECharts' default, 700.
 #' @param palette Character: Categorical palette.
@@ -279,7 +318,7 @@ a3_theme_tokens <- function(scheme, a3 = NULL) {
 #' @param a3 Optional [A3Theme]: The annotation colors of A3 diagrams. `NULL`
 #'   uses those of the theme's scheme; [theme_light()] and [theme_dark()] fill
 #'   each `NULL` member from their scheme.
-#' @param axis_line_show Optional Logical: Whether axis lines show. `NULL` uses
+#' @param show_axis_lines Optional Logical: Whether axis lines show. `NULL` uses
 #'   ECharts' default for each axis type.
 #' @param echarts Optional Named list: ECharts theme-object patch, merged over
 #'   the projection of the tokens: objects merge recursively, any other value
@@ -300,7 +339,7 @@ a3_theme_tokens <- function(scheme, a3 = NULL) {
 #' @export
 #'
 #' @examples
-#' Theme(palette = c("#16a085", "#e67e22"), base_font_size = 14)
+#' Theme(palette = c("#16a085", "#e67e22"), base_font_size = 16)
 Theme <- S7::new_class(
   "Theme",
   properties = list(
@@ -311,33 +350,68 @@ Theme <- S7::new_class(
     ),
     font_family = prop_string(
       nullable = TRUE,
-      description = "Font family name or CSS font stack."
+      description = paste(
+        "Font family name or CSS font stack. Unset uses the system's",
+        "interface font."
+      )
     ),
     base_font_size = prop_number(
       12,
       exclusive_min = 0,
       description = "Size in pixels of all text."
     ),
-    title_font_size = theme_size_property("Title size in pixels."),
-    subtitle_font_size = theme_size_property("Subtitle size in pixels."),
-    axis_label_font_size = theme_size_property("Axis label size in pixels."),
-    legend_font_size = theme_size_property("Legend text size in pixels."),
-    tooltip_font_size = theme_size_property("Tooltip text size in pixels."),
-    color_scale_font_size = theme_size_property(
-      "Color scale label size in pixels."
+    title_font_size = theme_size_property(
+      "Title size in pixels. Unset is 1.2 times the size of all text."
+    ),
+    subtitle_font_size = theme_size_property(
+      "Subtitle size in pixels. Unset is the size of all text."
+    ),
+    axis_label_font_size = theme_size_property(
+      "Axis label size in pixels. Unset is the size of all text."
+    ),
+    legend_font_size = theme_size_property(
+      "Legend text size in pixels. Unset is the size of all text."
+    ),
+    tooltip_font_size = theme_size_property(
+      "Tooltip text size in pixels. Unset is the size of all text."
+    ),
+    colorbar_font_size = theme_size_property(
+      "Color scale label size in pixels. Unset is the size of all text."
     ),
     font_weight = prop_number(
       nullable = TRUE,
       min = 1,
       max = 1000,
-      description = "Weight of all text."
+      description = "Weight of all text. Unset is 400, normal."
     ),
     title_font_weight = prop_number(
       nullable = TRUE,
       min = 1,
       max = 1000,
-      description = "Weight of titles."
+      description = "Weight of titles. Unset is 700, bold."
     ),
+    title_position = prop_string(
+      "left",
+      enum = c("left", "center", "right"),
+      description = "Where the title of a chart stands, at its top."
+    ),
+    title_align_to = prop_string(
+      "plot_area",
+      enum = c("plot_area", "chart"),
+      description = "What the title aligns with: the area that the axes bound, or everything that the chart draws."
+    ),
+    title_coordinates = theme_coordinates_property(paste(
+      "Place of the title on the whole chart, from the left and from the",
+      "bottom: [0, 0] is the bottom left corner and [1, 1] the top right. The plot takes its room.",
+      "Unset places the title by its position."
+    )),
+    legend_coordinates = theme_coordinates_property(paste(
+      "Place of the legend on the whole chart, from the left and from the",
+      "bottom: [0, 0] is the bottom left corner and [1, 1] the top right. The plot keeps no room",
+      "for it. On a chart with a legend and keys of size or color, the legend",
+      "moves and the keys stay at the right of the plot. Unset places the legend",
+      "by its position."
+    )),
     palette = prop_array(
       prop_string(),
       default = quote(palette_colors(rtemis_colors)),
@@ -345,27 +419,41 @@ Theme <- S7::new_class(
     ),
     bg_color = theme_color_property("#ffffff", "Chart background color."),
     fg_color = theme_color_property("rgba(0, 0, 0, 0.7)", "Text color."),
-    title_color = theme_color_property(description = "Title color."),
-    subtitle_color = theme_color_property(description = "Subtitle color."),
-    legend_color = theme_color_property(description = "Legend text color."),
-    axis_color = theme_color_property(description = "Axis line color."),
-    grid_color = theme_color_property(description = "Gridline color."),
+    title_color = theme_color_property(
+      description = "Title color. Unset is the text color."
+    ),
+    subtitle_color = theme_color_property(
+      description = "Subtitle color. Unset is the text color."
+    ),
+    legend_color = theme_color_property(
+      description = "Legend text color. Unset is the text color."
+    ),
+    axis_color = theme_color_property(
+      description = "Axis line color. Unset uses the chart library's default."
+    ),
+    grid_color = theme_color_property(
+      description = "Gridline color. Unset uses the chart library's default."
+    ),
     grid_opacity = prop_number(
       nullable = TRUE,
       min = 0,
       max = 1,
-      description = "Opacity of gridlines."
+      description = "Opacity of gridlines. Unset uses the chart library's default."
     ),
     grid_style = prop_string(
       nullable = TRUE,
       enum = c("solid", "dashed", "dotted"),
-      description = "Dash style of gridlines."
+      description = "Dash style of gridlines. Unset uses the chart library's default."
     ),
-    tooltip_bg = theme_color_property(description = "Tooltip background."),
+    tooltip_bg = theme_color_property(
+      description = "Tooltip background. Unset uses the chart library's default."
+    ),
     tooltip_border_color = theme_color_property(
-      description = "Tooltip border color."
+      description = "Tooltip border color. Unset uses the chart library's default."
     ),
-    tooltip_color = theme_color_property(description = "Tooltip text color."),
+    tooltip_color = theme_color_property(
+      description = "Tooltip text color. Unset is the text color."
+    ),
     negative_color = theme_color_property(
       SIGN_COLORS[["negative"]],
       "Color of negative values."
@@ -381,26 +469,38 @@ Theme <- S7::new_class(
     axis_label_gap = prop_number(
       nullable = TRUE,
       min = 0,
-      description = "Distance from the plot to the tick labels, in em."
+      description = paste(
+        "Distance from the plot to the tick labels, in em of their size.",
+        "Unset is 8 pixels."
+      )
     ),
     axis_name_gap = prop_number(
       nullable = TRUE,
       min = 0,
-      description = "Margin around an axis name, in em."
+      description = paste(
+        "Margin around an axis name, in em of the size of all text. Unset",
+        "uses the chart library's default."
+      )
     ),
     axis_name_location = prop_string(
       nullable = TRUE,
       enum = c("start", "middle", "end"),
-      description = "Where every axis name sits along its axis."
+      description = paste(
+        "Where every axis name sits along its axis. Unset leaves it to each",
+        "chart."
+      )
     ),
-    axis_line_show = prop_boolean(
+    show_axis_lines = prop_boolean(
       nullable = TRUE,
-      description = "Whether axis lines show."
+      description = "Whether axis lines show. Unset follows the type of each axis."
     ),
     legend_item_gap = prop_number(
       nullable = TRUE,
       min = 0,
-      description = "Gap between legend items, in em of the legend font size."
+      description = paste(
+        "Gap between legend items, in em of the legend font size. Unset is 10",
+        "pixels."
+      )
     ),
     a3 = prop_instance(
       A3Theme,
@@ -456,15 +556,19 @@ Theme <- S7::new_class(
   constructor = function(
     scheme = "light",
     font_family = NULL,
-    base_font_size = 12,
+    base_font_size = 14,
     title_font_size = NULL,
     subtitle_font_size = NULL,
     axis_label_font_size = NULL,
     legend_font_size = NULL,
     tooltip_font_size = NULL,
-    color_scale_font_size = NULL,
+    colorbar_font_size = NULL,
     font_weight = NULL,
     title_font_weight = NULL,
+    title_position = "left",
+    title_align_to = "plot_area",
+    title_coordinates = NULL,
+    legend_coordinates = NULL,
     palette = palette_colors(rtemis_colors),
     bg_color = "#ffffff",
     fg_color = "rgba(0, 0, 0, 0.7)",
@@ -484,7 +588,7 @@ Theme <- S7::new_class(
     axis_label_gap = NULL,
     axis_name_gap = NULL,
     axis_name_location = NULL,
-    axis_line_show = NULL,
+    show_axis_lines = NULL,
     legend_item_gap = NULL,
     a3 = NULL,
     echarts = NULL,
@@ -562,9 +666,13 @@ Theme <- S7::new_class(
       axis_label_font_size = axis_label_font_size,
       legend_font_size = legend_font_size,
       tooltip_font_size = tooltip_font_size,
-      color_scale_font_size = color_scale_font_size,
+      colorbar_font_size = colorbar_font_size,
       font_weight = font_weight,
       title_font_weight = title_font_weight,
+      title_position = title_position,
+      title_align_to = title_align_to,
+      title_coordinates = title_coordinates,
+      legend_coordinates = legend_coordinates,
       palette = palette_colors(palette),
       bg_color = bg_color,
       fg_color = fg_color,
@@ -584,7 +692,7 @@ Theme <- S7::new_class(
       axis_label_gap = axis_label_gap,
       axis_name_gap = axis_name_gap,
       axis_name_location = axis_name_location,
-      axis_line_show = axis_line_show,
+      show_axis_lines = show_axis_lines,
       legend_item_gap = legend_item_gap,
       a3 = a3,
       echarts = echarts,
@@ -601,8 +709,7 @@ THEME_TOKENS <- setdiff(names(Theme@properties), c("origin", "writer"))
 #'
 #' The tokens named in `call` are `"user"`, the rest `"default"`. The
 #' deprecated `Theme()` arguments map to the tokens they set: `color` to
-#' `palette`, `background_color` to `bg_color`, and the others to `echarts`;
-#' [theme_light()]'s `color` is its `palette`.
+#' `palette`, `background_color` to `bg_color`, and the others to `echarts`.
 #'
 #' @param call Call: The call of `Theme()`, [theme_light()], or [theme_dark()].
 #'
@@ -791,37 +898,31 @@ font_stack <- function(font_family) {
 #' @noRd
 resolve_theme <- function(theme) {
   origin <- theme@origin %||% theme_origin(quote(Theme()))
-  derive <- function(name, value) {
-    if (is.null(S7::prop(theme, name))) {
-      S7::prop(theme, name) <<- value
-      origin[[name]] <<- "derived"
-    }
-  }
-  base <- theme@base_font_size
-  # R's round() rounds half to even, as the TypeScript port does.
-  derive("title_font_size", round(base * 1.2))
-  for (name in c(
+  sizes <- c(
     "subtitle_font_size",
     "axis_label_font_size",
     "legend_font_size",
     "tooltip_font_size",
-    "color_scale_font_size"
-  )) {
-    derive(name, base)
-  }
-  for (name in c(
-    "title_color",
-    "subtitle_color",
-    "legend_color",
-    "tooltip_color"
-  )) {
-    derive(name, theme@fg_color)
-  }
-  derive("font_family", DEFAULT_FONT_FAMILY)
+    "colorbar_font_size"
+  )
+  colors <- c("title_color", "subtitle_color", "legend_color", "tooltip_color")
+  derived <- c(
+    # R's round() rounds half to even, as the TypeScript port does.
+    list(title_font_size = round(theme@base_font_size * 1.2)),
+    stats::setNames(rep(list(theme@base_font_size), length(sizes)), sizes),
+    stats::setNames(rep(list(theme@fg_color), length(colors)), colors),
+    list(font_family = DEFAULT_FONT_FAMILY)
+  )
   if (is.null(theme@a3)) {
-    derive("a3", a3_theme_tokens(theme@scheme))
+    derived[["a3"]] <- a3_theme_tokens(theme@scheme)
   } else {
     theme@a3 <- a3_theme_tokens(theme@scheme, theme@a3)
+  }
+  for (name in names(derived)) {
+    if (is.null(S7::prop(theme, name))) {
+      S7::prop(theme, name) <- derived[[name]]
+      origin[[name]] <- "derived"
+    }
   }
   theme@origin <- origin
   theme@writer <- chart_writer()
@@ -878,22 +979,23 @@ theme_record <- function(theme = NULL) {
 #'   font of every rtemis plot, e.g. `options(rtemis.font_family = "Geist")`. A
 #'   widget uses the font when the viewer's system has it installed or the page
 #'   loads it.
-#' @param color Character: Categorical palette.
+#' @param color Deprecated Character: Old name of `palette`, which the next
+#'   release removes.
 #' @return [Theme]: Theme object.
 #' @author EDG
 #' @export
 #'
 #' @examples
-#' theme_light(base_font_size = 14)
+#' theme_light(base_font_size = 16)
 theme_light <- function(
-  base_font_size = 12,
+  base_font_size = 14,
   title_font_size = NULL,
   subtitle_font_size = NULL,
   axis_label_font_size = NULL,
   legend_font_size = NULL,
   tooltip_font_size = NULL,
   font_family = getOption("rtemis.font_family"),
-  color = palette_colors(rtemis_colors),
+  palette = palette_colors(rtemis_colors),
   bg_color = "#ffffff",
   fg_color = "rgba(0, 0, 0, 0.7)",
   title_color = NULL,
@@ -909,17 +1011,25 @@ theme_light <- function(
   positive_color = SIGN_COLORS[["positive"]],
   font_weight = NULL,
   title_font_weight = NULL,
+  title_position = "left",
+  title_align_to = "plot_area",
+  title_coordinates = NULL,
+  legend_coordinates = NULL,
   grid_opacity = NULL,
   grid_style = NULL,
   axis_label_gap = 2 / 3,
   axis_name_gap = 0.625,
   axis_name_location = "middle",
-  axis_line_show = NULL,
-  color_scale_font_size = NULL,
+  show_axis_lines = NULL,
+  colorbar_font_size = NULL,
   legend_item_gap = NULL,
   a3 = NULL,
-  echarts = NULL
+  echarts = NULL,
+  color = NULL
 ) {
+  if (!is.null(color)) {
+    palette <- renamed_argument(color, "color", "palette", !missing(palette))
+  }
   Theme(
     scheme = "light",
     font_family = font_family,
@@ -931,7 +1041,11 @@ theme_light <- function(
     tooltip_font_size = tooltip_font_size,
     font_weight = font_weight,
     title_font_weight = title_font_weight,
-    palette = color,
+    title_position = title_position,
+    title_align_to = title_align_to,
+    title_coordinates = title_coordinates,
+    legend_coordinates = legend_coordinates,
+    palette = palette,
     bg_color = bg_color,
     fg_color = fg_color,
     title_color = title_color,
@@ -950,8 +1064,8 @@ theme_light <- function(
     axis_label_gap = axis_label_gap,
     axis_name_gap = axis_name_gap,
     axis_name_location = axis_name_location,
-    axis_line_show = axis_line_show,
-    color_scale_font_size = color_scale_font_size,
+    show_axis_lines = show_axis_lines,
+    colorbar_font_size = colorbar_font_size,
     legend_item_gap = legend_item_gap,
     a3 = a3_theme_tokens("light", a3),
     echarts = echarts,
@@ -972,16 +1086,16 @@ theme_light <- function(
 #' @export
 #'
 #' @examples
-#' theme_dark(base_font_size = 14)
+#' theme_dark(base_font_size = 16)
 theme_dark <- function(
-  base_font_size = 12,
+  base_font_size = 14,
   title_font_size = NULL,
   subtitle_font_size = NULL,
   axis_label_font_size = NULL,
   legend_font_size = NULL,
   tooltip_font_size = NULL,
   font_family = getOption("rtemis.font_family"),
-  color = palette_colors(rtemis_colors),
+  palette = palette_colors(rtemis_colors),
   bg_color = "#181818",
   fg_color = "rgba(255, 255, 255, 0.7)",
   title_color = "rgba(255, 255, 255, 0.9)",
@@ -997,17 +1111,25 @@ theme_dark <- function(
   positive_color = SIGN_COLORS[["positive"]],
   font_weight = NULL,
   title_font_weight = NULL,
+  title_position = "left",
+  title_align_to = "plot_area",
+  title_coordinates = NULL,
+  legend_coordinates = NULL,
   grid_opacity = NULL,
   grid_style = NULL,
   axis_label_gap = 2 / 3,
   axis_name_gap = 0.625,
   axis_name_location = "middle",
-  axis_line_show = NULL,
-  color_scale_font_size = NULL,
+  show_axis_lines = NULL,
+  colorbar_font_size = NULL,
   legend_item_gap = NULL,
   a3 = NULL,
-  echarts = NULL
+  echarts = NULL,
+  color = NULL
 ) {
+  if (!is.null(color)) {
+    palette <- renamed_argument(color, "color", "palette", !missing(palette))
+  }
   Theme(
     scheme = "dark",
     font_family = font_family,
@@ -1019,7 +1141,11 @@ theme_dark <- function(
     tooltip_font_size = tooltip_font_size,
     font_weight = font_weight,
     title_font_weight = title_font_weight,
-    palette = color,
+    title_position = title_position,
+    title_align_to = title_align_to,
+    title_coordinates = title_coordinates,
+    legend_coordinates = legend_coordinates,
+    palette = palette,
     bg_color = bg_color,
     fg_color = fg_color,
     title_color = title_color,
@@ -1038,8 +1164,8 @@ theme_dark <- function(
     axis_label_gap = axis_label_gap,
     axis_name_gap = axis_name_gap,
     axis_name_location = axis_name_location,
-    axis_line_show = axis_line_show,
-    color_scale_font_size = color_scale_font_size,
+    show_axis_lines = show_axis_lines,
+    colorbar_font_size = colorbar_font_size,
     legend_item_gap = legend_item_gap,
     a3 = a3_theme_tokens("dark", a3),
     echarts = echarts,

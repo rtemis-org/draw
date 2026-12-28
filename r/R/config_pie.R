@@ -23,7 +23,7 @@
 #'   plain pie.
 #' @param palette Optional Character: Slice colors, overriding the theme
 #'   palette for this chart. `NULL` uses the theme's.
-#' @inheritParams draw_line legend_position legend_placement legend_title
+#' @inheritParams draw_line legend_position legend_placement legend_orientation legend_title
 #' @inheritParams ChartConfig
 #'
 #' @return `PieConfig` object.
@@ -54,9 +54,15 @@ PieConfig <- new_class(
       ),
       label_format = prop_string(
         "name",
-        enum = c("name", "value", "percent", "name_value", "name_percent")
+        enum = c("name", "value", "percent", "name_value", "name_percent"),
+        description = "What the label of a slice holds."
       ),
-      percent_digits = prop_integer(1L, min = 0L, max = 6L),
+      percent_digits = prop_integer(
+        1L,
+        min = 0L,
+        max = 6L,
+        description = "Decimal places of the percents."
+      ),
       show_labels = prop_boolean(
         TRUE,
         description = "Whether each slice carries its label."
@@ -130,8 +136,9 @@ setup_PieConfig <- function(
   dat_path = NULL,
   origin = NULL,
   writer = NULL,
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL
 ) {
   clean_integer_args(PieConfig)
@@ -150,6 +157,7 @@ setup_PieConfig <- function(
     dat_path = dat_path,
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title,
     origin = origin,
     writer = writer

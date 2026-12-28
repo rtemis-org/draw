@@ -27,15 +27,15 @@
 #' @param freq_unit,time_unit Character: Axis units, for the labels.
 #' @param colormap Character: Continuous color scheme, or two or more hex
 #'   colors defining one.
-#' @param colormap_reverse Logical: Reverse the color scheme.
+#' @param reverse_colormap Logical: Reverse the color scheme.
 #' @param n_colors Integer `[2, Inf)`: Number of discrete colors.
-#' @param zlim Optional Numeric: Color-scale limits, length 2.
+#' @param value_limits Optional Numeric: Color-scale limits, length 2.
 #' @param show_colorbar Logical: Draw the color bar.
 #' @param colorbar_title Optional Character: Color bar title.
 #' @param xlab,ylab Optional Character: Axis labels.
 #' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer
 #'   `[0, Inf)`: Override the auto-computed margins, per side.
-#' @inheritParams draw_line caption legend_position legend_placement legend_title
+#' @inheritParams draw_line caption legend_position legend_placement legend_orientation legend_title
 #' @inheritParams ChartConfig
 #'
 #' @return `SpectrogramConfig` object.
@@ -68,7 +68,7 @@ SpectrogramConfig <- new_class(
         min = 0,
         exclusive_max = 1,
         nullable = TRUE,
-        description = "Fractional window overlap."
+        description = "Fractional window overlap. Unset is half a window."
       ),
       power = prop_boolean(
         TRUE,
@@ -89,13 +89,16 @@ SpectrogramConfig <- new_class(
         prop_number(),
         nullable = TRUE,
         min_items = 2L,
-        description = "Frequency axis limits."
+        description = paste(
+          "Frequencies to draw, lowest and highest, in Hz. Unset draws every",
+          "one."
+        )
       ),
       time_range = prop_array(
         prop_number(),
         nullable = TRUE,
         min_items = 2L,
-        description = "Time axis limits."
+        description = "Times to draw, first and last, in seconds. Unset draws every one."
       ),
       # -- appearance --------------------------------------------------------
       freq_unit = prop_string(
@@ -111,11 +114,9 @@ SpectrogramConfig <- new_class(
       colormap = prop_array(
         prop_string(),
         default = "magma",
-        description = paste(
-          "Continuous color scheme, or two or more hex colors defining one."
-        )
+        description = "Continuous color scheme, or two or more hex colors defining one."
       ),
-      colormap_reverse = prop_boolean(
+      reverse_colormap = prop_boolean(
         FALSE,
         description = "Reverse the color scheme."
       ),
@@ -124,43 +125,66 @@ SpectrogramConfig <- new_class(
         min = 2L,
         description = "Number of discrete colors."
       ),
-      zlim = prop_array(
+      value_limits = prop_array(
         prop_number(),
         nullable = TRUE,
         min_items = 2L,
-        description = "Color-scale limits."
+        description = "Limits of the color scale. Unset spans the values drawn."
       ),
       show_colorbar = prop_boolean(TRUE, description = "Draw the color bar."),
       colorbar_title = prop_string(
         NULL,
         nullable = TRUE,
-        description = "Color bar title."
+        description = paste(
+          "Title of the color scale. Unset names what it measures: dB, Power,",
+          "or Amplitude."
+        )
       ),
-      xlab = prop_string(NULL, nullable = TRUE, description = "X axis label."),
-      ylab = prop_string(NULL, nullable = TRUE, description = "Y axis label."),
+      xlab = prop_string(
+        NULL,
+        nullable = TRUE,
+        description = "X axis label. Unset writes Time and its unit."
+      ),
+      ylab = prop_string(
+        NULL,
+        nullable = TRUE,
+        description = "Y axis label. Unset writes Frequency and its unit."
+      ),
       margin_top = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Top margin override in pixels."
+        description = paste(
+          "Top margin in pixels. Unset leaves room for the title, labels, and",
+          "legend at that side."
+        )
       ),
       margin_right = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Right margin override in pixels."
+        description = paste(
+          "Right margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       ),
       margin_bottom = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Bottom margin override in pixels."
+        description = paste(
+          "Bottom margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       ),
       margin_left = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Left margin override in pixels."
+        description = paste(
+          "Left margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       )
     )
   )
@@ -186,6 +210,11 @@ SPECTROGRAM_ORIGIN_NAMES <- setdiff(
 #'   computed from which arguments were supplied; pass it only when restoring a
 #'   config that already carries provenance.
 #' @param writer Optional Named character: Which interface wrote the config.
+#' @param colormap_reverse Deprecated Logical: Old name of `reverse_colormap`,
+#'   which the next release removes. The next release also removes `"diverging"`,
+#'   the old name of the colormap `"theme"`.
+#' @param zlim Deprecated Numeric: Old name of `value_limits`, which the next
+#'   release removes.
 #'
 #' @return [SpectrogramConfig] object.
 #'
@@ -211,9 +240,9 @@ setup_SpectrogramConfig <- function(
   freq_unit = "Hz",
   time_unit = "s",
   colormap = "magma",
-  colormap_reverse = FALSE,
+  reverse_colormap = FALSE,
   n_colors = 256L,
-  zlim = NULL,
+  value_limits = NULL,
   show_colorbar = TRUE,
   colorbar_title = NULL,
   xlab = NULL,
@@ -228,10 +257,30 @@ setup_SpectrogramConfig <- function(
   writer = NULL,
   legend_position = "right",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
-  caption = NULL
+  caption = NULL,
+  colormap_reverse = NULL,
+  zlim = NULL
 ) {
   clean_integer_args(SpectrogramConfig)
+  if (!is.null(colormap_reverse)) {
+    reverse_colormap <- renamed_argument(
+      colormap_reverse,
+      "colormap_reverse",
+      "reverse_colormap",
+      !missing(reverse_colormap)
+    )
+  }
+  if (!is.null(zlim)) {
+    value_limits <- renamed_argument(
+      zlim,
+      "zlim",
+      "value_limits",
+      !missing(value_limits)
+    )
+  }
+  colormap <- renamed_diverging(colormap)
   origin <- origin %||% chart_origin(match.call(), SPECTROGRAM_ORIGIN_NAMES)
   SpectrogramConfig(
     sample_rate = sample_rate,
@@ -247,9 +296,9 @@ setup_SpectrogramConfig <- function(
     freq_unit = freq_unit,
     time_unit = time_unit,
     colormap = colormap,
-    colormap_reverse = colormap_reverse,
+    reverse_colormap = reverse_colormap,
     n_colors = n_colors,
-    zlim = zlim,
+    value_limits = value_limits,
     show_colorbar = show_colorbar,
     colorbar_title = colorbar_title,
     xlab = xlab,
@@ -263,6 +312,7 @@ setup_SpectrogramConfig <- function(
     dat_path = dat_path,
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title,
     origin = origin,
     writer = writer

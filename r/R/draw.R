@@ -726,15 +726,28 @@ is_time_axis <- function(x) {
 #'
 #' @param legend_position Character \{"top", "bottom", "left", "right",
 #'   "top-left", "top-right", "bottom-left", "bottom-right"\}: Legend anchor.
-#'   Top/bottom anchors use horizontal rows; left/right anchors use a vertical
-#'   column. Corner anchors align within the top or bottom row.
+#'   Corner anchors align the legend with a side of the plotting area, above or
+#'   below the plot, and the color and size keys of `draw_scatter()` stand
+#'   beside it there. `legend_coordinates` of the theme places the legend
+#'   anywhere on the chart instead.
 #' @param legend_placement Character \{"outside", "inside"\}: Relation to the
 #'   plotting area. Outside placement reserves space for the complete legend;
 #'   inside placement overlays the data. Neither setting adds a missing legend.
+#' @param legend_orientation Optional Character \{"horizontal", "vertical"\}:
+#'   Entries of the legend in rows (`"horizontal"`) or in one column
+#'   (`"vertical"`), and the direction of a color scale's bar. `NULL` follows
+#'   `legend_position`: vertical at the left or right, horizontal elsewhere.
+#'   A column above or below the plot takes at most a third of the chart's
+#'   height.
 #' @param legend_title Optional Character: Title drawn with the legend or
-#'   colorbar: above left/right legends and vertical colorbars, before the
-#'   first row of top/bottom legends and horizontal colorbars. `NULL` draws no
+#'   colorbar: above vertical legends and colorbars, before the first row of
+#'   horizontal legends and colorbars. `NULL` draws no
 #'   title. A title does not add a missing legend.
+#' @param show_x_grid Optional Logical: Draw the gridlines at the ticks of the
+#'   x axis. `NULL` follows the type of the axis: drawn for numbers, and not for
+#'   categories or times.
+#' @param show_y_grid Optional Logical: Draw the gridlines at the ticks of the
+#'   y axis. `NULL` follows the type of the axis, as `show_x_grid` does.
 #'
 #' @details
 #' Axis baselines emphasize zero only when it is in the visible orthogonal
@@ -807,18 +820,19 @@ is_time_axis <- function(x) {
 #'   class as `x` (or as epoch milliseconds). Defaults to the range of `x`
 #'   extended by `pad`.
 #' @param ylim Optional Numeric \[length 2\]: Y-axis limits `c(min, max)`.
+#'   Defaults to the range of all `y` values across series, and of the curves
+#'   and bands of `fit` as in [draw_scatter()], extended by `pad`.
 #' @param pad Numeric `[0, Inf)`: Fraction of the data range to extend each
 #'   axis by when `xlim` / `ylim` are not given. The default matches base R's
 #'   `xaxs = "r"`, which extends the range by 4% at each end.
-#'   Defaults to the range of all `y` values across series (no padding).
 #' @param square Logical: If TRUE, draw the plotting box square -- equal height
 #'   and width in pixels, excluding axis labels and margins.
 #' @param equal_axes Logical: If TRUE, give one data unit the same size in
 #'   pixels on both axes. Set both for a plot that is square *and* to scale,
 #'   such as an ROC curve; the two axes are then made to span the same
 #'   interval. Requires a numeric `x`. See Details.
-#' @param xlab Optional Character: X-axis title. `""` draws no title.
-#' @param ylab Optional Character: Y-axis title. `""` draws no title.
+#' @param xlab Optional Character: X-axis title. `NULL` and `""` draw no title.
+#' @param ylab Optional Character: Y-axis title. `NULL` and `""` draw no title.
 #' @param title Optional Character: Chart title.
 #' @param caption Optional Character: Text drawn below the plot, at the left, in
 #'   the subtitle color and size of the theme. It wraps to the width of the
@@ -834,9 +848,11 @@ is_time_axis <- function(x) {
 #'   double-click resets the view.
 #' @param margins Optional Named numeric vector or named list: Plot margins in
 #'   pixels for any of `"top"`, `"right"`, `"bottom"`, `"left"`, e.g.
-#'   `c(left = 80, right = 20)`. With none given, every side is 36 pixels;
+#'   `c(left = 80, right = 20)`. With none given, every side is 36 pixels, and
+#'   down to 8 on a chart narrower than 600 or lower than 300 pixels;
 #'   otherwise only the sides given are fixed. The grid's outer bounds hold the
-#'   axis labels and names.
+#'   axis labels and names. Unless `top` is given, the plot begins 12 pixels
+#'   below the title and a legend at the top.
 #' @param width Optional Character or Numeric: Widget width.
 #' @param height Optional Character or Numeric: Widget height.
 #' @param element_id Optional Character: Explicit DOM element ID for the widget
@@ -896,14 +912,17 @@ draw_line <- function(
   title = NULL,
   theme = NULL,
   zoom = FALSE,
-  margins = DEFAULT_MARGINS,
+  margins = NULL,
   width = NULL,
   height = NULL,
   element_id = NULL,
   filename = NULL,
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
+  show_x_grid = NULL,
+  show_y_grid = NULL,
   fit = NULL,
   fit_params = NULL,
   fit_per_group = TRUE,
@@ -1002,6 +1021,8 @@ draw_line <- function(
   }
   validate_axis_lim(xlim, "xlim")
   validate_axis_lim(ylim, "ylim")
+  # The builder would name the axes after the columns of `data`, so an axis
+  # without a label takes none.
   config <- setup_LineConfig(
     x = own[["x"]],
     y = names(values),
@@ -1022,8 +1043,8 @@ draw_line <- function(
     equal_axes = equal_axes,
     xlim = xlim,
     ylim = ylim,
-    xlab = xlab,
-    ylab = ylab,
+    xlab = xlab %||% "",
+    ylab = ylab %||% "",
     title = title,
     caption = caption,
     category_label_angle = category_label_angle,
@@ -1033,7 +1054,10 @@ draw_line <- function(
     margin_left = margin[["left"]],
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title,
+    show_x_grid = show_x_grid,
+    show_y_grid = show_y_grid,
     fit = fit,
     fit_params = fit_params,
     fit_per_group = fit_per_group,
@@ -1044,16 +1068,11 @@ draw_line <- function(
     fit_alpha = fit_alpha,
     fit_name = fit_name
   )
-  # resolve() names the axes after the bound columns, which here are internal,
-  # so the request carries only the limits it derives; the axes are named only
-  # when `xlab` or `ylab` is given.
   given <- data
   data <- line_rows(config, given)
   check_line(config, data)
   report_line_omissions(config, given, data)
-  resolved <- resolve(config, data = data)
-  config@xlim <- resolved@xlim
-  config@ylim <- resolved@ylim
+  config <- resolve(config, data = data)
   draw(
     BuildRequest(
       type = "line",
@@ -1071,7 +1090,12 @@ draw_line <- function(
     height = height,
     element_id = element_id,
     filename = filename,
-    meta = legend_meta(legend_position, legend_placement, legend_title)
+    meta = legend_meta(
+      legend_position,
+      legend_placement,
+      legend_orientation,
+      legend_title
+    )
   )
 }
 
@@ -1356,7 +1380,7 @@ build_block_mark_area <- function(x, blocks, block_color, block_opacity) {
 #' larger `width`, or draw the bars horizontally. Labels at 90 degrees take their
 #' full length from the height of the plot, and those at 45 degrees 71% of it.
 #' [draw_line()], [draw_boxplot()], and [draw_violin()] place their labels the
-#' same way.
+#' same way, and so does [draw_heatmap()] under or above its columns.
 #'
 #' @param x Character or Numeric: Category labels, or values when y is omitted.
 #'   A matrix or two-dimensional table supplies categories in rows and series
@@ -1370,10 +1394,10 @@ build_block_mark_area <- function(x, blocks, block_color, block_opacity) {
 #' @param stack Logical: Whether to stack bars.
 #' @param horizontal Logical: Whether to draw horizontal bars.
 #' @inheritParams BarConfig
-#' @param xlab Optional Character: X-axis title (bottom axis). `""` draws no
-#'   title.
-#' @param ylab Optional Character: Y-axis title (left axis). `""` draws no
-#'   title.
+#' @param xlab Optional Character: X-axis title (bottom axis). `NULL` and `""`
+#'   draw no title.
+#' @param ylab Optional Character: Y-axis title (left axis). `NULL` and `""`
+#'   draw no title.
 #' @param title Optional Character: Chart title.
 #' @param theme Optional [Theme]: Theme override. The palette inside the theme can be
 #'   overridden per-chart with the `palette` argument.
@@ -1394,7 +1418,7 @@ build_block_mark_area <- function(x, blocks, block_color, block_opacity) {
 #'
 #' @examples
 #' draw_bar(x = c("A", "B", "C"), y = c(3, 7, 2), title = "Counts")
-#' @inheritParams draw_line caption category_label_angle legend_position legend_placement legend_title
+#' @inheritParams draw_line caption category_label_angle legend_position legend_placement legend_orientation legend_title show_x_grid show_y_grid
 draw_bar <- function(
   x,
   y = NULL,
@@ -1405,16 +1429,19 @@ draw_bar <- function(
   ylab = NULL,
   title = NULL,
   theme = NULL,
-  margins = DEFAULT_MARGINS,
+  margins = NULL,
   width = NULL,
   height = NULL,
   element_id = NULL,
   filename = NULL,
   bar_width = NULL,
   order = "input",
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
+  show_x_grid = NULL,
+  show_y_grid = NULL,
   zoom = FALSE,
   caption = NULL,
   category_label_angle = 90
@@ -1424,9 +1451,8 @@ draw_bar <- function(
   check_zoom_flag(zoom)
   margin <- pixel_margins(margins)
   # The categories and value series, in `order`, as columns: `.category` and
-  # one column per series. The request is built without `resolve()`, which
-  # would name the axes after these columns, so the axes are named only when
-  # `xlab` or `ylab` is given.
+  # one column per series. The builder would name the axes after these columns,
+  # so an axis without a label takes none.
   input <- bar_input(x, y, order)
   values <- if (is.list(input[["y"]])) {
     input[["y"]]
@@ -1444,8 +1470,8 @@ draw_bar <- function(
     stack = stack,
     horizontal = horizontal,
     palette = palette,
-    xlab = xlab,
-    ylab = ylab,
+    xlab = xlab %||% "",
+    ylab = ylab %||% "",
     title = title,
     caption = caption,
     category_label_angle = category_label_angle,
@@ -1456,7 +1482,10 @@ draw_bar <- function(
     bar_width = bar_width,
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title,
+    show_x_grid = show_x_grid,
+    show_y_grid = show_y_grid,
     zoom = zoom
   )
   draw(
@@ -1471,7 +1500,12 @@ draw_bar <- function(
     height = height,
     element_id = element_id,
     filename = filename,
-    meta = legend_meta(legend_position, legend_placement, legend_title)
+    meta = legend_meta(
+      legend_position,
+      legend_placement,
+      legend_orientation,
+      legend_title
+    )
   )
 }
 
@@ -1510,7 +1544,7 @@ draw_bar <- function(
 #'   values = c(1048, 735, 580),
 #'   labels = c("Chrome", "Firefox", "Safari")
 #' )
-#' @inheritParams draw_line legend_position legend_placement legend_title
+#' @inheritParams draw_line legend_position legend_placement legend_orientation legend_title
 draw_pie <- function(
   values,
   labels = NULL,
@@ -1523,8 +1557,9 @@ draw_pie <- function(
   height = NULL,
   element_id = NULL,
   filename = NULL,
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
   label_format = "name",
   percent_digits = 1L,
@@ -1556,6 +1591,7 @@ draw_pie <- function(
     title = title,
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title
   )
   draw(
@@ -1610,7 +1646,9 @@ draw_pie <- function(
 #'   computing densities.
 #' @param palette Optional Character: Series colors, overriding the theme
 #'   palette for this chart. `NULL` uses the theme's.
-#' @param xlab Optional Character: X-axis title. `""` draws no title.
+#' @param xlim,ylim Optional Numeric \[length 2\]: Axis limits `c(min, max)`.
+#'   What lies beyond them is cut off. `NULL` derives them from the data.
+#' @param xlab Optional Character: X-axis title. `NULL` and `""` draw no title.
 #' @param ylab Optional Character: Y-axis title. `NULL` names it "Density",
 #'   and `""` draws no title.
 #' @param title Optional Character: Chart title.
@@ -1633,7 +1671,7 @@ draw_pie <- function(
 #'
 #' @examples
 #' draw_density(iris[["Sepal.Length"]], xlab = "Sepal length")
-#' @inheritParams draw_line caption legend_position legend_placement legend_title
+#' @inheritParams draw_line caption legend_position legend_placement legend_orientation legend_title show_x_grid show_y_grid
 draw_density <- function(
   x,
   group = NULL,
@@ -1645,15 +1683,18 @@ draw_density <- function(
   ylab = NULL,
   title = NULL,
   theme = NULL,
-  margins = DEFAULT_MARGINS,
+  margins = NULL,
   width = NULL,
   height = NULL,
   verbosity = 1L,
   element_id = NULL,
   filename = NULL,
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
+  show_x_grid = NULL,
+  show_y_grid = NULL,
   bandwidth = NULL,
   kernel = "gaussian",
   adjust = 1,
@@ -1661,7 +1702,9 @@ draw_density <- function(
   mode = "overlap",
   order = "input",
   zoom = FALSE,
-  caption = NULL
+  caption = NULL,
+  xlim = NULL,
+  ylim = NULL
 ) {
   x <- as_doubles(x)
   opt <- density_option(
@@ -1675,6 +1718,8 @@ draw_density <- function(
     ylab = ylab,
     title = title,
     caption = caption,
+    xlim = xlim,
+    ylim = ylim,
     margins = margins,
     verbosity = verbosity,
     bandwidth = bandwidth,
@@ -1686,7 +1731,10 @@ draw_density <- function(
     zoom = zoom,
     legend_position = legend_position,
     legend_placement = legend_placement,
-    legend_title = legend_title
+    legend_orientation = legend_orientation,
+    legend_title = legend_title,
+    show_x_grid = show_x_grid,
+    show_y_grid = show_y_grid
   )
 
   draw(
@@ -1696,7 +1744,12 @@ draw_density <- function(
     height = height,
     element_id = element_id,
     filename = filename,
-    meta = legend_meta(legend_position, legend_placement, legend_title)
+    meta = legend_meta(
+      legend_position,
+      legend_placement,
+      legend_orientation,
+      legend_title
+    )
   )
 }
 
@@ -1764,7 +1817,9 @@ draw_density <- function(
 #'   slider. Bins crossing the window edge stay whole, clipped by the plot.
 #' @param palette Optional Character: Series colors, overriding the theme
 #'   palette for this chart. `NULL` uses the theme's.
-#' @param xlab Optional Character: X-axis title. `""` draws no title.
+#' @param xlim,ylim Optional Numeric \[length 2\]: Axis limits `c(min, max)`.
+#'   What lies beyond them is cut off. `NULL` derives them from the data.
+#' @param xlab Optional Character: X-axis title. `NULL` and `""` draw no title.
 #' @param ylab Optional Character: Y-axis title. `NULL` names it after a
 #'   bar's height: the normalization ("Count", "Percent", ...) or the bin
 #'   statistic of the column ("Mean X"). `""` draws no title.
@@ -1784,7 +1839,7 @@ draw_density <- function(
 #'
 #' @examples
 #' draw_histogram(iris[["Sepal.Length"]], xlab = "Sepal length")
-#' @inheritParams draw_line caption legend_position legend_placement legend_title
+#' @inheritParams draw_line caption legend_position legend_placement legend_orientation legend_title show_x_grid show_y_grid
 draw_histogram <- function(
   x,
   group = NULL,
@@ -1794,14 +1849,17 @@ draw_histogram <- function(
   ylab = NULL,
   title = NULL,
   theme = NULL,
-  margins = DEFAULT_MARGINS,
+  margins = NULL,
   width = NULL,
   height = NULL,
   element_id = NULL,
   filename = NULL,
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
+  show_x_grid = NULL,
+  show_y_grid = NULL,
   bins = NULL,
   bin_edges = NULL,
   normalization = "count",
@@ -1820,7 +1878,9 @@ draw_histogram <- function(
   bin_stat = "count",
   bar_mode = "overlay",
   zoom = FALSE,
-  caption = NULL
+  caption = NULL,
+  xlim = NULL,
+  ylim = NULL
 ) {
   is_whole <- holds_whole_numbers(x)
   x <- as_doubles(x)
@@ -1833,6 +1893,8 @@ draw_histogram <- function(
     ylab = ylab,
     title = title,
     caption = caption,
+    xlim = xlim,
+    ylim = ylim,
     margins = margins,
     bins = bins,
     bin_edges = bin_edges,
@@ -1852,6 +1914,8 @@ draw_histogram <- function(
     bin_stat = bin_stat,
     bar_mode = bar_mode,
     zoom = zoom,
+    show_x_grid = show_x_grid,
+    show_y_grid = show_y_grid,
     is_whole = is_whole
   )
 
@@ -1862,7 +1926,12 @@ draw_histogram <- function(
     height = height,
     element_id = element_id,
     filename = filename,
-    meta = legend_meta(legend_position, legend_placement, legend_title)
+    meta = legend_meta(
+      legend_position,
+      legend_placement,
+      legend_orientation,
+      legend_title
+    )
   )
 }
 
@@ -1881,20 +1950,26 @@ draw_histogram <- function(
 #' panel is rendered alongside the heatmap as an ECharts custom series.
 #'
 #' @param x Numeric matrix: Input data. Rows map to y-axis categories and columns
-#'   to x-axis categories.
+#'   to x-axis categories. The cell of a missing value (`NA`) is gray, the
+#'   theme's `neutral_color` mixed with its background, and reads "NA" on hover.
+#'   The default color scales hold no such gray; a `colormap` with gray in it
+#'   can.
 #' @param row_names Optional Character: Row labels. Defaults to `rownames(x)`, or
 #'   `"1"`, `"2"`, ... when row names are absent.
 #' @param col_names Optional Character: Column labels. Defaults to `colnames(x)`.
-#' @param triangle Optional Character \{"upper", "lower"\}: Mask one triangle of the
-#'   matrix to `NA`. `"upper"` keeps only the upper triangle; `"lower"` keeps
-#'   only the lower triangle. The diagonal is always masked, as it is
+#' @param triangle Optional Character \{"upper", "lower"\}: Show one triangle of the
+#'   matrix. `"upper"` keeps only the upper triangle; `"lower"` keeps
+#'   only the lower triangle. The cells of the other one are blank. The diagonal is always masked, as it is
 #'   uninformative for symmetric matrices (e.g. always 1 for correlations).
 #' @param cluster_rows Logical: Whether to reorder rows via hierarchical clustering.
 #' @param cluster_cols Logical: Whether to reorder columns via hierarchical clustering.
-#' @param dist_method Character: Distance method passed to [stats::dist()].
-#'   Common values: `"euclidean"`, `"manhattan"`.
-#' @param hclust_method Character: Linkage method passed to [stats::hclust()].
-#'   Common values: `"complete"`, `"ward.D2"`, `"average"`.
+#' @param dist_method Character \{"euclidean", "maximum", "manhattan",
+#'   "canberra", "binary", "minkowski"\}: Distance measure for clustering, a
+#'   method of [stats::dist()]. The next release takes full names alone.
+#' @param hclust_method Character \{"ward.D", "ward.D2", "single", "complete",
+#'   "average", "mcquitty", "median", "centroid"\}: Linkage method for
+#'   clustering, a method of [stats::hclust()]. The next release takes full names
+#'   alone.
 #' @param show_row_dendro Logical: Whether to render the row dendrogram panel
 #'   when `cluster_rows = TRUE`. Set to `FALSE` to reorder rows but suppress the
 #'   visual dendrogram.
@@ -1924,16 +1999,20 @@ draw_histogram <- function(
 #'   matrices (e.g. correlation matrices). When `TRUE`, both `width` and `height`
 #'   are calculated from the number of cells; supply explicit `width`/`height` to
 #'   override.
-#' @param colormap Optional Character: Color palette — a vector of 2 or more colors
-#'   defining the continuous color scale from `zlim[1]` to `zlim[2]`. When `NULL`
-#'   (default) a diverging negative-background-positive palette in the theme's
-#'   sign colors is used when data spans zero (with the theme's background
-#'   pinned exactly at 0, even for asymmetric ranges), otherwise the half of
-#'   that scale matching the sign of the data: negative to background when no
-#'   value is positive, background to positive when no value is negative. Two
-#'   variants (light / dark) are computed automatically and the JS binding
-#'   selects the correct one based on the active theme.
-#' @param zlim Optional Numeric: Length-2 vector `c(min, max)` for the color scale.
+#' @param colormap Optional Character: The name of a color scheme (`"magma"`,
+#'   `"inferno"`, `"plasma"`, `"viridis"`, `"cividis"`, `"rocket"`, `"mako"`,
+#'   `"turbo"`), or a vector of 2 or more colors, which defines
+#'   the continuous color scale from `value_limits[1]` to `value_limits[2]`.
+#'   When `NULL` (default) a diverging negative-background-positive palette in
+#'   the theme's sign colors is used when data spans zero (with the theme's
+#'   background pinned exactly at 0, even for asymmetric ranges), otherwise the
+#'   half of that scale matching the sign of the data: negative to background
+#'   when no value is positive, background to positive when no value is
+#'   negative. Two variants (light / dark) are computed automatically and the JS
+#'   binding selects the correct one based on the active theme.
+#' @param reverse_colormap Logical: Reverse the color scale. Without a
+#'   `colormap`, negative and positive values exchange their colors.
+#' @param value_limits Optional Numeric: Length-2 vector `c(min, max)` for the color scale.
 #'   Defaults to the observed data range. For correlation matrices, `c(-1, 1)` is
 #'   recommended.
 #' @param row_tree,col_tree Optional hclust, dendrogram, or List: Supplied trees.
@@ -1952,14 +2031,13 @@ draw_histogram <- function(
 #'   A cut requires a supplied or computed tree. Cross-cluster branches stay gray
 #'   (or `dendro_color`); within-cluster branches share a deterministic color.
 #' @param show_values Logical: Whether to print the cell value as a label inside
-#'   each cell.
+#'   each cell. No value is printed where the widest one does not fit its cell;
+#'   the tooltip shows each value, and a larger `width` makes room for them.
 #' @param value_digits Optional Integer `[0, Inf)`: Decimal places of the printed
 #'   values, the tooltip, and the color scale, written as
 #'   [rtemis.core::ddSci()] writes them. `NULL` takes 0 where the values and the
 #'   limits of the color scale are whole numbers, such as counts, and 2 otherwise.
 #' @param show_colorbar Logical: Whether to display the continuous color-scale bar.
-#' @param colorbar_orient Character \{"vertical", "horizontal"\}: Orientation of the
-#'   color bar.
 #' @param xlab,ylab Optional Character: Names of the columns' axis and the rows'
 #'   axis. `NULL` and `""` draw none.
 #' @param title Optional Character: Chart title.
@@ -1968,14 +2046,22 @@ draw_histogram <- function(
 #'   auto-computed heatmap plot-area margins in pixels (or percentage strings)
 #'   for any of `"top"`, `"right"`, `"bottom"`, `"left"` — e.g.
 #'   `c(left = 200)` to widen the left gutter for long row labels. Unspecified
-#'   sides use the values computed from label lengths, title, colorbar, and
-#'   dendrogram panels. See [draw_line()] for the general convention.
+#'   sides hold the labels, title, colorbar, and dendrogram panels as drawn. A
+#'   label wider than half of the chart, or than 200 pixels, ends with an
+#'   ellipsis there, and the tooltip holds its full text. See [draw_line()] for
+#'   the general convention.
 #' @param width Optional Character or Numeric: Widget width.
 #' @param height Optional Character or Numeric: Widget height.
 #' @param element_id Optional Character: Explicit DOM element ID for the widget
 #'   container. `NULL` lets htmlwidgets generate one.
 #' @param filename Optional Character: If provided, save the widget to this file via
 #'   [save_drawing()].
+#' @param colorbar_orient Deprecated Character \{"vertical", "horizontal"\}: Old
+#'   name of `legend_orientation`, which the next release removes.
+#'   `"horizontal"` also sets `legend_position = "bottom"`, unless the call gives
+#'   a position.
+#' @param zlim Deprecated Numeric: Old name of `value_limits`, which the next
+#'   release removes.
 #' @return htmlwidget: Widget object.
 #' @export
 #'
@@ -1990,7 +2076,7 @@ draw_histogram <- function(
 #'   ylab = "Cylinders",
 #'   legend_title = "Cars"
 #' )
-#' @inheritParams draw_line caption legend_position legend_placement legend_title
+#' @inheritParams draw_line caption category_label_angle legend_position legend_placement legend_orientation legend_title
 draw_heatmap <- function(
   x,
   row_names = NULL,
@@ -2010,11 +2096,11 @@ draw_heatmap <- function(
   dendro_col_side = "top",
   square_cells = NULL,
   colormap = NULL,
-  zlim = NULL,
+  reverse_colormap = FALSE,
+  value_limits = NULL,
   show_values = FALSE,
   value_digits = NULL,
   show_colorbar = TRUE,
-  colorbar_orient = "vertical",
   title = NULL,
   theme = NULL,
   margins = NULL,
@@ -2022,8 +2108,9 @@ draw_heatmap <- function(
   height = NULL,
   element_id = NULL,
   filename = NULL,
-  legend_position = if (colorbar_orient == "horizontal") "bottom" else "right",
+  legend_position = "right",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
   row_tree = NULL,
   col_tree = NULL,
@@ -2035,8 +2122,28 @@ draw_heatmap <- function(
   col_cut = NULL,
   caption = NULL,
   xlab = NULL,
-  ylab = NULL
+  ylab = NULL,
+  category_label_angle = 90,
+  colorbar_orient = NULL,
+  zlim = NULL
 ) {
+  if (!is.null(colorbar_orient)) {
+    placed <- renamed_colorbar_orient(
+      colorbar_orient,
+      !missing(legend_orientation),
+      !missing(legend_position)
+    )
+    legend_orientation <- placed[["legend_orientation"]]
+    legend_position <- placed[["legend_position"]] %||% legend_position
+  }
+  if (!is.null(zlim)) {
+    value_limits <- renamed_argument(
+      zlim,
+      "zlim",
+      "value_limits",
+      !missing(value_limits)
+    )
+  }
   x <- as_doubles(x)
   margin <- pixel_margins(margins)
   config <- setup_HeatmapConfig(
@@ -2057,24 +2164,26 @@ draw_heatmap <- function(
     dendro_row_side = dendro_row_side,
     dendro_col_side = dendro_col_side,
     colormap = colormap,
-    zlim = zlim,
+    reverse_colormap = reverse_colormap,
+    value_limits = value_limits,
     show_notes = show_notes,
     row_cut = row_cut,
     col_cut = col_cut,
     show_values = show_values,
     value_digits = value_digits,
     show_colorbar = show_colorbar,
-    colorbar_orient = colorbar_orient,
     xlab = xlab,
     ylab = ylab,
     title = title,
     caption = caption,
+    category_label_angle = category_label_angle,
     margin_top = margin[["top"]],
     margin_right = margin[["right"]],
     margin_bottom = margin[["bottom"]],
     margin_left = margin[["left"]],
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title
   )
   draw(
@@ -2111,7 +2220,7 @@ draw_heatmap <- function(
 #'
 #' @param links data.frame: Directed links with columns `source` (Character),
 #'   `target` (Character), and `value` (Numeric, nonnegative).
-#' @param orient Optional Character \{"horizontal", "vertical"\}: Flow direction.
+#' @param orientation Optional Character \{"horizontal", "vertical"\}: Flow direction.
 #' @param node_width Optional Numeric `[0, Inf)`: Node rectangle width in pixels.
 #' @param node_gap Optional Numeric `[0, Inf)`: Gap between nodes in pixels.
 #'   `NULL` takes 8, and more in a vertical diagram whose nodes are narrower than
@@ -2139,6 +2248,8 @@ draw_heatmap <- function(
 #'   container. `NULL` lets htmlwidgets generate one.
 #' @param filename Optional Character: If provided, save the widget to this file
 #'   via [save_drawing()].
+#' @param orient Deprecated Character: Old name of `orientation`, which the next
+#'   release removes.
 #' @return htmlwidget: Widget object.
 #' @examples
 #' links <- data.frame(
@@ -2150,7 +2261,7 @@ draw_heatmap <- function(
 #' @export
 draw_sankey <- function(
   links,
-  orient = "horizontal",
+  orientation = "horizontal",
   node_width = NULL,
   node_gap = NULL,
   node_align = NULL,
@@ -2159,18 +2270,27 @@ draw_sankey <- function(
   link_color = "gradient",
   link_opacity = 0.2,
   margins = NULL,
-  label_font_size = 12,
+  label_font_size = 14,
   theme = NULL,
   width = NULL,
   height = NULL,
   element_id = NULL,
-  filename = NULL
+  filename = NULL,
+  orient = NULL
 ) {
+  if (!is.null(orient)) {
+    orientation <- renamed_argument(
+      orient,
+      "orient",
+      "orientation",
+      !missing(orientation)
+    )
+  }
   links <- as_doubles(links)
   rtemis.core::check_tabular(links)
   margin <- pixel_margins(margins)
   config <- setup_SankeyConfig(
-    orient = orient,
+    orientation = orientation,
     node_align = node_align,
     node_width = node_width,
     node_gap = node_gap,

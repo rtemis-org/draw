@@ -31,8 +31,15 @@
 #' @param opacity Numeric `[0, 1]`: Fill opacity.
 #' @param outline_width Numeric `[0, Inf)`: Boundary line width.
 #' @param show_boundaries,show_legend Logical: Whether to draw each.
+#' @param show_insets Logical: Whether a map of states or counties draws Alaska and
+#'   Hawaii as insets below the other states, and not at their own places, outside
+#'   the view on which the map opens. Each stands in a frame with its name, in an
+#'   equal-area projection of its own. Lengths on the ground are drawn at the scale
+#'   of the map at 38 degrees north in Hawaii, and at half of it in Alaska, whose
+#'   frame says "1/2 scale".
 #' @param legend_position,tooltip_position Character: Corner
-#'   each overlay is anchored to.
+#'   each overlay is anchored to. `legend_coordinates` of the theme places the
+#'   legend anywhere instead.
 #' @param value_label Optional Character: Label for the value in the legend and
 #'   tooltip. `NULL` derives it from the bound column.
 #' @inheritParams ChartConfig
@@ -112,6 +119,10 @@ ChoroplethConfig <- new_class(
       min = 0,
       description = "Boundary line width."
     ),
+    show_insets = prop_boolean(
+      FALSE,
+      description = "Draw Alaska and Hawaii as insets of a map of the United States."
+    ),
     show_legend = prop_boolean(TRUE, description = "Draw the legend."),
     legend_position = prop_string(
       "bottom-right",
@@ -175,6 +186,7 @@ setup_ChoroplethConfig <- function(
   opacity = 1,
   show_boundaries = TRUE,
   outline_width = 0.2,
+  show_insets = FALSE,
   show_legend = TRUE,
   legend_position = "bottom-right",
   tooltip_position = "top-right",
@@ -198,6 +210,7 @@ setup_ChoroplethConfig <- function(
     opacity = opacity,
     show_boundaries = show_boundaries,
     outline_width = outline_width,
+    show_insets = show_insets,
     show_legend = show_legend,
     legend_position = legend_position,
     tooltip_position = tooltip_position,
@@ -250,6 +263,7 @@ method(compile, ChoroplethConfig) <- function(
     opacity = config@opacity,
     show_boundaries = config@show_boundaries,
     outline_width = config@outline_width,
+    show_insets = config@show_insets,
     show_legend = config@show_legend,
     legend_position = config@legend_position,
     tooltip_position = config@tooltip_position,

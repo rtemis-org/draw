@@ -7,7 +7,11 @@
  * host asks for.
  */
 import { formatNumber } from "../shared/format.ts";
-import { DEFAULT_MARGIN } from "../shared/layout.ts";
+import { DEFAULT_MARGIN, HEADER_GAP } from "../shared/layout.ts";
+import { legendOrientation } from "../shared/legend.ts";
+import { hasGrids } from "./hold.ts";
+import { type LayoutRect, paintedExtent } from "./measure.ts";
+import { componentBox, drawAt, graphicBox, type Place, titlePlace, unionOf } from "./place.ts";
 import type { SymbolScale } from "./symbols.ts";
 
 /** The id of the size key's `graphic` group. */
@@ -96,6 +100,8 @@ export type KeyOrient = "vertical" | "horizontal";
 export interface KeyPlacement {
   readonly side: "left" | "right" | "top" | "bottom";
   readonly inside: boolean;
+  /** A free place over the whole chart for keys inside the plot; the side then sets their orientation alone. */
+  readonly place?: Place | null;
 }
 
 /**
@@ -270,6 +276,11 @@ export function sizeKeyOf(option: Record<string, unknown>): SizeKeySpec | undefi
   return info?.sizeKey;
 }
 
+/** Whether a built option draws the keys of a scatter chart: a color scale or a size key. */
+export function hasKeys(option: Record<string, unknown>): boolean {
+  return [option.visualMap ?? []].flat().length > 0 || sizeKeyOf(option) !== undefined;
+}
+
 /** The side each chart's keys took space on, so a later pass can return it. */
 const reserved = new WeakMap<object, KeyPlacement["side"]>();
 
@@ -303,14 +314,21 @@ export interface KeyReserve {
 /**
  * The keys' placement for a legend position: a side for `left` and `right`
  * and the corners on them, a row for `top` and `bottom`. With a categorical
- * legend, the keys take the right side, or the left when the legend is on the
- * right, outside the plot.
+ * legend, the keys take the right side, or the left when the legend is beside
+ * the plot on the right; a legend at a corner is above or below the plot. At a free place, a categorical legend takes it, and
+ * the keys of a chart without one.
  */
 export function keyPlacement(
   legendPosition: string | null | undefined,
   legendPlacement: string | null | undefined,
   hasLegend: boolean,
+  free?: { readonly place: Place; readonly orientation?: string | null } | null,
 ): KeyPlacement {
+  if (free) {
+    if (hasLegend) return { side: "right", inside: false };
+    const isStacked = legendOrientation(null, free.orientation, true) === "vertical";
+    return { side: isStacked ? "right" : "top", inside: true, place: free.place };
+  }
   const position = legendPosition ?? "right";
   const side: KeyPlacement["side"] = position.endsWith("right")
     ? "right"
@@ -320,7 +338,7 @@ export function keyPlacement(
         ? "bottom"
         : "top";
   if (!hasLegend) return { side, inside: legendPlacement === "inside" };
-  return { side: side === "right" ? "left" : "right", inside: false };
+  return { side: position === "right" ? "left" : "right", inside: false };
 }
 
 /**
@@ -549,7 +567,7 @@ export function fitKeys(echarts: ECharts, chart: Chart, context: KeyContext): Ke
     // An explicit size from an earlier fit would override the margin.
     Object.assign(grid, { [side]: margin(side) + extra, width: null, height: null });
   }
-  if (Object.keys(grid).length > 0) chart.setOption({ grid });
+  if (Object.keys(grid).length > 0 && !hasGrids(chart, [grid])) chart.setOption({ grid });
   if (placement.inside) reserved.delete(chart);
   else reserved.set(chart, side);
   refit?.();
@@ -619,51 +637,65 @@ export function fitKeys(echarts: ECharts, chart: Chart, context: KeyContext): Ke
       const axis = box("yAxis");
       if (axis) x = Math.min(x, axis.x - GAP / 2 - blockW);
     } else if (side === "top") {
-      const title = box("title");
-      if (title && title.y < height / 2) y = Math.max(y, title.y + title.height + GAP / 2);
+      // As far below the text of the title as `fitHeader()` keeps the plot.
+      const model = chart.getModel().getComponent("title");
+      const view = model && chart.getViewOfComponentModel(model);
+      const title = view && !titlePlace(chart) ? paintedExtent(view.group) : null;
+      if (title && title.y < height / 2) y = Math.max(y, title.y + title.height + HEADER_GAP);
     }
   }
   // Centered on the plot, a block wider than it can reach past the chart.
   x = Math.max(0, Math.min(x, width - blockW - GAP / 2));
   y = Math.max(0, y);
 
-  let offset = 0;
-  const elements: Record<string, unknown>[] = [];
-  for (const part of parts) {
-    const left = stacked ? x : x + offset;
-    const top = stacked ? y + offset : y;
-    if (part.kind === "scale") {
-      // The scale's drawing starts off its layout corner (handles, end text).
-      chart.setOption({
-        visualMap: {
-          left: left + (columns?.scaleLeft ?? 0) - part.dx,
-          top: top + scaleLead - part.dy,
-        },
-      });
-      elements.push({
-        id: COLOR_KEY_TITLE_ID,
-        type: "text",
-        left,
-        top,
-        silent: true,
-        z: 100,
-        invisible: !scaleTitle,
-        style: {
-          text: scaleTitle,
-          fontSize: text.titleSize,
-          fontFamily: text.fontFamily,
-          fontWeight: "bold",
-          fill: text.color,
-        },
-      });
-    } else if (sizeSpec && sized) {
-      elements.push(
-        sizeKeyElement(sizeSpec, orient, { left, top }, text, sized.labels, columns ?? undefined),
-      );
+  const drawBlock = (blockX: number, blockY: number) => {
+    let offset = 0;
+    const elements: Record<string, unknown>[] = [];
+    for (const part of parts) {
+      const left = stacked ? blockX : blockX + offset;
+      const top = stacked ? blockY + offset : blockY;
+      if (part.kind === "scale") {
+        // The scale's drawing starts off its layout corner (handles, end text).
+        chart.setOption({
+          visualMap: {
+            left: left + (columns?.scaleLeft ?? 0) - part.dx,
+            top: top + scaleLead - part.dy,
+          },
+        });
+        elements.push({
+          id: COLOR_KEY_TITLE_ID,
+          type: "text",
+          left,
+          top,
+          silent: true,
+          z: 100,
+          invisible: !scaleTitle,
+          style: {
+            text: scaleTitle,
+            fontSize: text.titleSize,
+            fontFamily: text.fontFamily,
+            fontWeight: "bold",
+            fill: text.color,
+          },
+        });
+      } else if (sizeSpec && sized) {
+        elements.push(
+          sizeKeyElement(sizeSpec, orient, { left, top }, text, sized.labels, columns ?? undefined),
+        );
+      }
+      offset += (stacked ? part.h : part.w) + GAP;
     }
-    offset += (stacked ? part.h : part.w) + GAP;
-  }
-  if (elements.length > 0) chart.setOption({ graphic: { elements } });
+    if (elements.length > 0) chart.setOption({ graphic: { elements } });
+  };
+  if (placement.place) {
+    drawAt(chart, placement.place, drawBlock, () =>
+      unionOf([
+        hasScale ? componentBox(chart, chart.getModel().getComponent("visualMap")) : null,
+        hasScale ? graphicBox(chart, COLOR_KEY_TITLE_ID) : null,
+        sizeSpec ? graphicBox(chart, SIZE_KEY_ID) : null,
+      ]),
+    );
+  } else drawBlock(x, y);
   return { side, extra: reservedExtra };
 }
 
@@ -702,12 +734,12 @@ export function keyState(chart: Chart): string {
 }
 
 /**
- * Align a categorical legend in a row above or below the plot with the plot
+ * Align a categorical legend above or below the plot with the plot
  * area rather than the chart's edges: a legend the host anchored right ends
  * at the plot's right edge, one anchored left starts at its left edge, and a
  * centered one centers on it. Each pass reads the anchor from the option the
- * host set. A vertical legend, or a chart without a plotting grid, is left as
- * it is.
+ * host set. A vertical legend beside the plot, and one of a chart without a
+ * plotting grid, is left as it is.
  */
 export function fitLegend(
   chart: Chart,
@@ -719,26 +751,36 @@ export function fitLegend(
   > | null;
   const model = chart.getModel().getComponent("legend");
   if (!authored || !model || model.get("show") === false) return;
-  if (authored.orient === "vertical") return;
   const gridModel = chart.getModel().getComponent("grid") as unknown as
-    | { coordinateSystem?: { getRect(): { x: number; width: number } } }
+    | { coordinateSystem?: { getRect(): LayoutRect } }
     | undefined;
   const area = gridModel?.coordinateSystem?.getRect();
   const view = chart.getViewOfComponentModel(model);
   if (!area || !view) return;
+  const drawn = paintedExtent(view.group);
+  const isBeside =
+    drawn !== null && drawn.y < area.y + area.height && drawn.y + drawn.height > area.y;
+  if (authored.orient === "vertical" && isBeside) return;
   const width = chart.getWidth();
-  const legendWidth = view.group.getBoundingRect().width;
+  const { width: entries } = view.group.getBoundingRect();
+  // The bounds of a legend that turns pages hold the entries of every page.
+  const legendWidth = model.get("type") === "scroll" ? Math.min(entries, area.width) : entries;
   const anchor =
     authored.right !== undefined && authored.right !== null && authored.left === undefined
       ? "right"
       : authored.left === "center" || authored.left === undefined
         ? "center"
         : "left";
+  // ECharts adds the padding of a legend to its place.
+  const padding = model.get("padding");
+  const [end, start] = Array.isArray(padding)
+    ? [padding[1] ?? padding[0], padding[3] ?? padding[1] ?? padding[0]]
+    : [padding ?? 0, padding ?? 0];
   const position =
     anchor === "right"
-      ? { right: Math.max(0, width - (area.x + area.width)), left: null }
+      ? { right: Math.max(-end, width - (area.x + area.width) - end), left: null }
       : anchor === "left"
-        ? { left: area.x, right: null }
+        ? { left: area.x - start, right: null }
         : { left: Math.max(0, area.x + (area.width - legendWidth) / 2), right: null };
   chart.setOption({ legend: position });
 }

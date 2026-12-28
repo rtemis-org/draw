@@ -8,6 +8,27 @@
 # the matrix, applies `triangle`, and clusters (`heatmap_data()`); the builder
 # draws the rest, and the widget fits square cells from `heatmapHints()`.
 
+# %% DIST_METHODS, HCLUST_METHODS ----
+# The methods of stats::dist() and stats::hclust(), in their order there.
+DIST_METHODS <- c(
+  "euclidean",
+  "maximum",
+  "manhattan",
+  "canberra",
+  "binary",
+  "minkowski"
+)
+HCLUST_METHODS <- c(
+  "ward.D",
+  "ward.D2",
+  "single",
+  "complete",
+  "average",
+  "mcquitty",
+  "median",
+  "centroid"
+)
+
 # %% HeatmapConfig ----
 #' Heatmap Configuration
 #'
@@ -26,8 +47,12 @@
 #' @param triangle Optional Character \{"lower", "upper"\}: Show only one
 #'   triangle, for a symmetric matrix.
 #' @param cluster_rows,cluster_cols Logical: Reorder by hierarchical clustering.
-#' @param dist_method Character: Distance measure for clustering.
-#' @param hclust_method Character: Linkage method for clustering.
+#' @param dist_method Character \{"euclidean", "maximum", "manhattan",
+#'   "canberra", "binary", "minkowski"\}: Distance measure for clustering, a
+#'   method of [stats::dist()].
+#' @param hclust_method Character \{"ward.D", "ward.D2", "single", "complete",
+#'   "average", "mcquitty", "median", "centroid"\}: Linkage method for
+#'   clustering, a method of [stats::hclust()].
 #' @param show_row_dendro,show_col_dendro Logical: Draw each dendrogram.
 #' @param dendro_row_width,dendro_col_height Numeric `[0, Inf)`: Dendrogram
 #'   panel size in pixels.
@@ -38,9 +63,13 @@
 #' @param square_cells Optional Logical: Force square cells, sizing the
 #'   container to match. A filled viewer or browser window keeps its height and
 #'   the grid fits within it.
-#' @param colormap Optional Character: Colors defining the continuous scale.
-#'   `NULL` derives a theme-aware diverging or sequential scale.
-#' @param zlim Optional Numeric: Color-scale limits, length 2.
+#' @param colormap Optional Character: The name of a color scheme (`"magma"`,
+#'   `"inferno"`, `"plasma"`, `"viridis"`, `"cividis"`, `"rocket"`, `"mako"`,
+#'   `"turbo"`), or two or more colors defining the continuous scale. `NULL`
+#'   derives a theme-aware diverging or sequential scale.
+#' @param reverse_colormap Logical: Reverse the color scale. Without a
+#'   `colormap`, negative and positive values exchange their colors.
+#' @param value_limits Optional Numeric: Color-scale limits, length 2.
 #' @param show_notes Logical: Print supplied cell notes instead of numeric values.
 #' @param row_cut,col_cut Optional Integer: Number of clusters for branch coloring,
 #'   requiring a computed or supplied tree.
@@ -50,13 +79,11 @@
 #'   [rtemis.core::ddSci()] writes them. `NULL` takes 0 where the values and the
 #'   limits of the color scale are whole numbers, such as counts, and 2 otherwise.
 #' @param show_colorbar Logical: Draw the color bar.
-#' @param colorbar_orient Character \{"vertical", "horizontal"\}: Color bar
-#'   orientation.
 #' @param xlab,ylab Optional Character: Names of the columns' axis and the rows'
 #'   axis. `NULL` and `""` draw none.
 #' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer
 #'   `[0, Inf)`: Override the auto-computed margins, per side.
-#' @inheritParams draw_line caption legend_position legend_placement legend_title
+#' @inheritParams draw_line caption category_label_angle legend_position legend_placement legend_orientation legend_title
 #' @inheritParams ChartConfig
 #'
 #' @return `HeatmapConfig` object.
@@ -73,25 +100,29 @@ HeatmapConfig <- new_class(
   properties = c(
     legend_properties("right"),
     caption_properties(),
+    category_label_properties(),
     list(
       type = prop_chart_type("heatmap"),
       # -- data binding: labels for the bound matrix --------------------------
       row_names = prop_array(
         prop_string(),
         nullable = TRUE,
-        description = "Row labels overriding the matrix dimnames."
+        description = "Row labels. Unset uses the names of the matrix's rows."
       ),
       col_names = prop_array(
         prop_string(),
         nullable = TRUE,
-        description = "Column labels overriding the matrix dimnames."
+        description = "Column labels. Unset uses the names of the matrix's columns."
       ),
       # -- semantics ---------------------------------------------------------
       triangle = prop_string(
         NULL,
         enum = c("lower", "upper"),
         nullable = TRUE,
-        description = "Show only one triangle, for a symmetric matrix."
+        description = paste(
+          "Show only one triangle of a symmetric matrix. Unset shows every",
+          "cell."
+        )
       ),
       cluster_rows = prop_boolean(
         FALSE,
@@ -103,16 +134,21 @@ HeatmapConfig <- new_class(
       ),
       dist_method = prop_string(
         "euclidean",
+        enum = DIST_METHODS,
         description = "Distance measure for clustering."
       ),
       hclust_method = prop_string(
         "complete",
+        enum = HCLUST_METHODS,
         description = "Linkage method for clustering."
       ),
       square_cells = prop_boolean(
         NULL,
         nullable = TRUE,
-        description = "Force square cells, sizing the container to match."
+        description = paste(
+          "Force square cells, sizing the container to match. Unset does so",
+          "where the matrix has as many rows as columns."
+        )
       ),
       # -- appearance --------------------------------------------------------
       show_row_dendro = prop_boolean(
@@ -136,7 +172,7 @@ HeatmapConfig <- new_class(
       dendro_color = prop_string(
         NULL,
         nullable = TRUE,
-        description = "Dendrogram line color."
+        description = "Dendrogram line color. Unset uses a neutral gray."
       ),
       dendro_uniform = prop_boolean(
         FALSE,
@@ -156,15 +192,20 @@ HeatmapConfig <- new_class(
         prop_string(),
         nullable = TRUE,
         description = paste(
-          "Colors defining the continuous scale. Unset derives a theme-aware",
-          "diverging or sequential scale."
+          "Name of a color scheme (magma, inferno, plasma, viridis, cividis,",
+          "rocket, mako, turbo), or two or more colors defining the continuous",
+          "scale. Unset derives a theme-aware diverging or sequential scale."
         )
       ),
-      zlim = prop_array(
+      reverse_colormap = prop_boolean(
+        FALSE,
+        description = "Reverse the color scale, one from the theme as well."
+      ),
+      value_limits = prop_array(
         prop_number(),
         nullable = TRUE,
         min_items = 2L,
-        description = "Color-scale limits."
+        description = "Limits of the color scale. Unset spans the values drawn."
       ),
       show_notes = prop_boolean(
         FALSE,
@@ -174,13 +215,19 @@ HeatmapConfig <- new_class(
         NULL,
         min = 1L,
         nullable = TRUE,
-        description = "Number of clusters for row-tree branch coloring."
+        description = paste(
+          "Number of clusters whose branches of the row tree take a color",
+          "each. Unset draws one color."
+        )
       ),
       col_cut = prop_integer(
         NULL,
         min = 1L,
         nullable = TRUE,
-        description = "Number of clusters for column-tree branch coloring."
+        description = paste(
+          "Number of clusters whose branches of the column tree take a color",
+          "each. Unset draws one color."
+        )
       ),
       show_values = prop_boolean(
         FALSE,
@@ -196,11 +243,6 @@ HeatmapConfig <- new_class(
         )
       ),
       show_colorbar = prop_boolean(TRUE, description = "Draw the color bar."),
-      colorbar_orient = prop_string(
-        "vertical",
-        enum = c("vertical", "horizontal"),
-        description = "Color bar orientation."
-      ),
       xlab = prop_string(
         NULL,
         min_length = 0L,
@@ -217,25 +259,37 @@ HeatmapConfig <- new_class(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Top margin override in pixels."
+        description = paste(
+          "Top margin in pixels. Unset leaves room for the title, labels, and",
+          "legend at that side."
+        )
       ),
       margin_right = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Right margin override in pixels."
+        description = paste(
+          "Right margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       ),
       margin_bottom = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Bottom margin override in pixels."
+        description = paste(
+          "Bottom margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       ),
       margin_left = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Left margin override in pixels."
+        description = paste(
+          "Left margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       )
     )
   )
@@ -256,11 +310,18 @@ HEATMAP_ORIGIN_NAMES <- setdiff(
 #' argument is optional**, which is what lets the published schema require
 #' nothing.
 #'
+#' @inheritParams draw_heatmap dist_method hclust_method
 #' @inheritParams HeatmapConfig
 #' @param origin Optional Named character: Where each value came from. Normally
 #'   computed from which arguments were supplied; pass it only when restoring a
 #'   config that already carries provenance.
 #' @param writer Optional Named character: Which interface wrote the config.
+#' @param colorbar_orient Deprecated Character \{"vertical", "horizontal"\}: Old
+#'   name of `legend_orientation`, which the next release removes.
+#'   `"horizontal"` also sets `legend_position = "bottom"`, unless the call gives
+#'   a position.
+#' @param zlim Deprecated Numeric: Old name of `value_limits`, which the next
+#'   release removes.
 #'
 #' @return [HeatmapConfig] object.
 #'
@@ -287,14 +348,14 @@ setup_HeatmapConfig <- function(
   dendro_row_side = "right",
   dendro_col_side = "top",
   colormap = NULL,
-  zlim = NULL,
+  reverse_colormap = FALSE,
+  value_limits = NULL,
   show_notes = FALSE,
   row_cut = NULL,
   col_cut = NULL,
   show_values = FALSE,
   value_digits = NULL,
   show_colorbar = TRUE,
-  colorbar_orient = "vertical",
   title = NULL,
   margin_top = NULL,
   margin_right = NULL,
@@ -303,15 +364,48 @@ setup_HeatmapConfig <- function(
   dat_path = NULL,
   origin = NULL,
   writer = NULL,
-  legend_position = if (colorbar_orient == "horizontal") "bottom" else "right",
+  legend_position = "right",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
   caption = NULL,
   xlab = NULL,
-  ylab = NULL
+  ylab = NULL,
+  category_label_angle = 90,
+  colorbar_orient = NULL,
+  zlim = NULL
 ) {
   clean_integer_args(HeatmapConfig)
-  origin <- origin %||% chart_origin(match.call(), HEATMAP_ORIGIN_NAMES)
+  placed <- NULL
+  if (!is.null(colorbar_orient)) {
+    placed <- renamed_colorbar_orient(
+      colorbar_orient,
+      !missing(legend_orientation),
+      !missing(legend_position)
+    )
+    legend_orientation <- placed[["legend_orientation"]]
+    legend_position <- placed[["legend_position"]] %||% legend_position
+  }
+  if (!is.null(zlim)) {
+    value_limits <- renamed_argument(
+      zlim,
+      "zlim",
+      "value_limits",
+      !missing(value_limits)
+    )
+  }
+  dist_method <- full_method_name(dist_method, "dist_method", DIST_METHODS)
+  hclust_method <- full_method_name(
+    hclust_method,
+    "hclust_method",
+    HCLUST_METHODS
+  )
+  origin <- origin %||%
+    chart_origin(
+      match.call(),
+      HEATMAP_ORIGIN_NAMES,
+      also = if (!is.null(placed[["legend_position"]])) "legend_position"
+    )
   HeatmapConfig(
     row_names = row_names,
     col_names = col_names,
@@ -330,18 +424,19 @@ setup_HeatmapConfig <- function(
     dendro_row_side = dendro_row_side,
     dendro_col_side = dendro_col_side,
     colormap = colormap,
-    zlim = zlim,
+    reverse_colormap = reverse_colormap,
+    value_limits = value_limits,
     show_notes = show_notes,
     row_cut = row_cut,
     col_cut = col_cut,
     show_values = show_values,
     value_digits = value_digits,
     show_colorbar = show_colorbar,
-    colorbar_orient = colorbar_orient,
     xlab = xlab,
     ylab = ylab,
     title = title,
     caption = caption,
+    category_label_angle = category_label_angle,
     margin_top = margin_top,
     margin_right = margin_right,
     margin_bottom = margin_bottom,
@@ -349,6 +444,7 @@ setup_HeatmapConfig <- function(
     dat_path = dat_path,
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title,
     origin = origin,
     writer = writer
@@ -477,6 +573,9 @@ heatmap_data <- function(
     rn <- rn[rows_keep]
     cn <- cn[cols_keep]
   }
+  # The builder tells a missing cell from one that `triangle` hides by its place
+  # in the full matrix.
+  positions <- function(keep) if (!is.null(triangle)) I(which(keep) - 1L)
   # A computed tree covers the rows (columns) with a value, by data index.
   cluster <- function(m, cluster_it, what, names) {
     if (!cluster_it || nrow(m) < 2L) {
@@ -539,7 +638,9 @@ heatmap_data <- function(
     col_tree = tree_json(col_h),
     cell_notes = by_row(notes),
     row_colors = by_row(row_colors),
-    col_colors = by_row(col_colors)
+    col_colors = by_row(col_colors),
+    row_positions = positions(rows_keep),
+    col_positions = positions(cols_keep)
   )
 } # /rtemis.draw::heatmap_data
 
@@ -567,6 +668,7 @@ heatmap_request <- function(config, x, ..., theme = NULL) {
       positive = sign[["positive"]]
     )
     appearance[["background"]] <- web_color(theme@bg_color)
+    appearance[["neutral"]] <- sign[["neutral"]]
   }
   BuildRequest(
     type = "heatmap",

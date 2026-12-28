@@ -212,6 +212,30 @@ test_that("unset margins take the builder's default on every side", {
   expect_identical(opt[["grid"]][["right"]], 36L)
 })
 
+test_that("draw_*() leave the margins unset, so the layout measures the header", {
+  margin_values <- function(widget) {
+    config <- widget[["x"]][["build"]][["config"]]
+    unlist(config[grep("^margin_", names(config))])
+  }
+  widgets <- list(
+    draw_scatter(1:5, 1:5),
+    draw_line(1:5, 1:5),
+    draw_bar(c("a", "b"), 1:2),
+    draw_boxplot(list(a = 1:9)),
+    draw_histogram(1:9),
+    draw_density(1:9),
+    draw_pairs(iris[1:3])
+  )
+  for (widget in widgets) {
+    values <- margin_values(widget)
+    expect_length(values, 4L)
+    expect_true(all(is.na(values)))
+  }
+  values <- margin_values(draw_scatter(1:5, 1:5, margins = c(top = 50)))
+  expect_identical(values[["margin_top"]], 50L)
+  expect_true(is.na(values[["margin_left"]]))
+})
+
 
 # %% draw ----
 
@@ -232,12 +256,6 @@ test_that("draw() passes render targets through without touching the config", {
 
 
 # %% resolve ----
-
-test_that("resolve fills labels from the bound column names", {
-  r <- resolve(setup_ScatterConfig(x = "wt", y = "mpg"), data = mtcars)
-  expect_identical(r@xlab, "wt")
-  expect_identical(r@ylab, "mpg")
-})
 
 test_that("resolve fills axis limits from the data", {
   r <- resolve(setup_ScatterConfig(x = "wt", y = "mpg"), data = mtcars)
@@ -272,7 +290,6 @@ test_that("resolve sets point opacity from the number of complete points", {
 
 test_that("resolve marks what it filled as derived", {
   r <- resolve(setup_ScatterConfig(x = "wt", y = "mpg"), data = mtcars)
-  expect_identical(r@origin[["ylab"]], "derived")
   expect_identical(r@origin[["xlim"]], "derived")
   # What the author set keeps its origin.
   expect_identical(r@origin[["x"]], "user")
@@ -291,10 +308,7 @@ test_that("resolve never overwrites what the author set", {
   expect_identical(r@origin[["xlab"]], "user")
 })
 
-test_that("no names means no labels", {
-  # Labels come from column names. A config that names nothing has nothing to
-  # derive from, and inventing a name would be putting data shape into the
-  # config.
+test_that("a config that names no columns derives nothing", {
   r <- resolve(setup_ScatterConfig(), data = mtcars)
   expect_null(r@xlab)
   expect_null(r@ylab)
@@ -486,11 +500,11 @@ test_that("compile() requires data", {
 # %% resolve() without data ----
 
 test_that("resolve() derives what it can with no data at all", {
-  # Labels come from the column names, which the config already states; limits
-  # come from the values, which it does not have. Neither is an error.
+  # The label comes from the column name, which the config already states;
+  # limits come from the values, which it does not have. Neither is an error.
+  map <- resolve(setup_ChoroplethConfig(location = "state", value = "rate"))
+  expect_identical(map@value_label, "rate")
   config <- resolve(setup_ScatterConfig(x = "wt", y = "mpg"))
-  expect_identical(config@xlab, "wt")
-  expect_identical(config@ylab, "mpg")
   expect_null(config@xlim)
   expect_null(config@ylim)
 })
@@ -511,7 +525,7 @@ test_that("resolve() never overwrites a value the author set", {
   expect_identical(config@xlab, "Weight")
   expect_identical(config@xlim, c(0, 10))
   expect_identical(config@origin[["xlab"]], "user")
-  expect_identical(config@origin[["ylab"]], "derived")
+  expect_identical(config@origin[["ylim"]], "derived")
 })
 
 test_that("resolve() marks derived values as derived", {

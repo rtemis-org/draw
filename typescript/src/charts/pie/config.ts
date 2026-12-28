@@ -1,3 +1,5 @@
+import { PIE_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import { formatNumber, tooltipValue } from "../../shared/format.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import {
@@ -42,26 +44,7 @@ export interface PieChartConfig extends LegendMembers {
 }
 
 /** Every member of {@link PieChartConfig}, checked against `chart/pie/v1`. */
-export const PIE_CHART_CONFIG_MEMBERS = Object.freeze([
-  "type",
-  "title",
-  "values",
-  "labels",
-  "label_format",
-  "percent_digits",
-  "show_labels",
-  "rose_type",
-  "radius",
-  "inner_radius",
-  "palette",
-  "legend_position",
-  "legend_placement",
-  "legend_title",
-] as const satisfies readonly (keyof PieChartConfig)[]);
-
-type Missing = Exclude<keyof PieChartConfig, (typeof PIE_CHART_CONFIG_MEMBERS)[number]>;
-const _everyMember: Missing extends never ? true : never = true;
-void _everyMember;
+export const PIE_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(PIE_DEFAULTS);
 
 /** Theme values the builder needs. */
 export interface PieAppearance {
@@ -153,9 +136,9 @@ export function buildPieOption(
       ? { ...slice, itemStyle: { color: palette[i % palette.length] } }
       : { ...slice },
   );
-  const outer = config.radius ?? "75%";
+  const outer = config.radius ?? PIE_DEFAULTS.radius;
   return {
-    ...(config.title ? { title: { text: config.title, left: "center" } } : {}),
+    ...(config.title ? { title: { text: config.title } } : {}),
     tooltip: { trigger: "item", valueFormatter: tooltipValue },
     ...(slices.length > 1 ? { legend: { data: slices.map((s) => s.name) } } : {}),
     series: [
@@ -164,14 +147,14 @@ export function buildPieOption(
         data: items,
         radius: config.inner_radius ? [config.inner_radius, outer] : outer,
         ...(config.rose_type ? { roseType: config.rose_type } : {}),
-        percentPrecision: config.percent_digits ?? 1,
+        percentPrecision: config.percent_digits ?? PIE_DEFAULTS.percent_digits,
         avoidLabelOverlap: true,
         // Edge alignment keeps outside labels within the chart at narrow widths.
         label: {
-          show: config.show_labels !== false,
+          show: config.show_labels ?? PIE_DEFAULTS.show_labels,
           alignTo: "edge",
           edgeDistance: 8,
-          formatter: LABEL_TEMPLATES[config.label_format ?? "name"],
+          formatter: LABEL_TEMPLATES[config.label_format ?? PIE_DEFAULTS.label_format],
         },
       },
     ],

@@ -12,7 +12,53 @@
   const dottedGeometries = new WeakSet();
   const perspectiveFocalLength = 1 / Math.tan(25 * Math.PI / 180);
   const extent = (grid,width) => grid.rtemisViewSize * (width < 500 ? 2.2 : 1);
-  function prepare(option, theme, width, height) {
+  // The world coordinates of the cube in pixels on the surface, under the
+  // grid's camera. Cartesian3D maps data y to reversed world z, and data z to
+  // world y.
+  function camera(grid, width, height) {
+    const vc = grid.viewControl, left = 12;
+    const w = Math.max(1, width - left - 12), h = Math.max(1, height - 80);
+    const scale = Math.min(w,h) / extent(grid,width);
+    const a = vc.alpha * Math.PI / 180, b = vc.beta * Math.PI / 180;
+    const sa = Math.sin(a), ca = Math.cos(a), sb = Math.sin(b), cb = Math.cos(b);
+    return p => {
+      const X = p[0], Y = p[1], Z = p[2];
+      const x = cb*X-sb*Z, y = -sa*sb*X+ca*Y-sa*cb*Z;
+      const z = ca*sb*X+sa*Y+ca*cb*Z;
+      if (vc.projection === 'perspective') {
+        const distance = grid.rtemisDistance * (width < 500 ? 2.2 : 1) * Math.max(1, h / w);
+        const depth = distance-z;
+        // ClayGL uses a 50-degree vertical field of view. Reciprocal camera
+        // depth is affine across projected planes and increases toward the eye.
+        const magnification = h/2 * perspectiveFocalLength / depth;
+        return [left+w/2 + magnification*x, 60+h/2 - magnification*y, 10000/depth];
+      }
+      return [left+w/2 + scale*x, 60+h/2 - scale*y, z];
+    };
+  }
+  // The pixels at the left of the z axis for its name, which ECharts-GL ends
+  // `gap` units from the edge of the cube farthest to the left.
+  function zNameRoom(grid, width, height, gap) {
+    const project = camera(grid, width, height), ends = [];
+    for (const X of [-50,50]) for (const Z of [-50,50])
+      ends.push([project([X,0,Z])[0], Math.min(project([X+Math.sign(X)*gap,0,Z])[0],
+        project([X,0,Z+Math.sign(Z)*gap])[0])]);
+    return ends.sort((a,b) => a[0]-b[0])[0][1] - 12;
+  }
+  // The lines of `text`, with its words wrapped at `room` pixels.
+  function wrap(text, room, measure) {
+    const lines = [];
+    for (const word of String(text).split(/\s+/)) {
+      const next = lines.length ? `${lines.at(-1)} ${word}` : word;
+      if (lines.length && measure(next) <= room) lines[lines.length-1] = next;
+      else lines.push(word);
+    }
+    return lines;
+  }
+  // `measure(text, font)` returns a width in pixels. Without it, the name of
+  // the z axis keeps one line.
+  function prepare(option, theme, width, height,
+                   measure = (text, font) => globalThis.echarts?.format.getTextRect(text, font).width) {
     if (!option.grid3D) return;
     const grid = option.grid3D;
     // Match the same viewing volume at wide/narrow sizes. GL adds one to the
@@ -43,9 +89,19 @@
     for (const [i,key] of ['xAxis3D','yAxis3D','zAxis3D'].entries()) {
       const axis=option[key], dimension=['x','y','z'][i];
       axis.rtemisAxisName=axis.rtemisAxisName || axis.name;
-      axis.name=width<500?dimension:axis.rtemisAxisName;
+      const gap = width < 500 ? (key==='zAxis3D'?50:35) : 25;
+      let lines=[axis.rtemisAxisName], isShort=width<500;
+      // The name of the z axis stands beside the cube, level, in the room that
+      // its left side leaves; one with a word wider than that is a caption.
+      if (!isShort && key==='zAxis3D' && axis.rtemisAxisName) {
+        const font=`12px ${theme?.textStyle?.fontFamily || 'sans-serif'}`;
+        const widthOf=text=>measure(text,font) ?? 0, room=zNameRoom(grid,width,height,gap);
+        lines=wrap(axis.rtemisAxisName,room,widthOf);
+        isShort=lines.some(line=>widthOf(line)>room);
+      }
+      axis.name=isShort?dimension:lines.join('\n');
       captions.push({id:'rtemis3d-'+dimension+'-name',type:'text',left:12,bottom:46-i*16,
-        silent:true,invisible:width>=500,style:{text:dimension+': '+axis.rtemisAxisName,
+        silent:true,invisible:!isShort,style:{text:dimension+': '+axis.rtemisAxisName,
           fill:color,font:'11px '+(theme?.textStyle?.fontFamily || 'sans-serif')}});
       option[key].axisLabel = option[key].axisLabel || {};
       option[key].nameTextStyle = option[key].nameTextStyle || {};
@@ -57,7 +113,7 @@
       option[key].axisLabel.fontFamily = theme?.textStyle?.fontFamily || "sans-serif";
       option[key].nameTextStyle.fontFamily = theme?.textStyle?.fontFamily || "sans-serif";
       option[key].nameTextStyle.fontSize = width < 500 ? 11 : 12;
-      option[key].nameGap = width < 500 ? (key==='zAxis3D'?50:35) : 25;
+      option[key].nameGap = gap;
       // Narrow layouts label every other tick of the builder's interval.
       axis.rtemisInterval=axis.rtemisInterval || axis.interval || (axis.max-axis.min)/4;
       option[key].interval=axis.rtemisInterval*(width<500?2:1);
@@ -120,27 +176,8 @@
       throw new Error('3D SVG supports scatter3D, line3D and materialized surface grids.');
     if (!['perspective','orthographic'].includes(vc.projection))
       throw new Error('Set the 3D camera projection to perspective or orthographic.');
-    const left = 12;
-    const w = Math.max(1, width - left - 12), h = Math.max(1, height - 80);
-    const scale = Math.min(w,h) / extent(grid,width);
-    const a = vc.alpha * Math.PI / 180, b = vc.beta * Math.PI / 180;
-    const sa = Math.sin(a), ca = Math.cos(a), sb = Math.sin(b), cb = Math.cos(b);
     const axes = [option.xAxis3D, option.yAxis3D, option.zAxis3D];
-    // Cartesian3D maps data y to reversed world z, and data z to world y.
-    const projectWorld = p => {
-      const X = p[0], Y = p[1], Z = p[2];
-      const x = cb*X-sb*Z, y = -sa*sb*X+ca*Y-sa*cb*Z;
-      const z = ca*sb*X+sa*Y+ca*cb*Z;
-      if (vc.projection === 'perspective') {
-        const distance = grid.rtemisDistance * (width < 500 ? 2.2 : 1) * Math.max(1, h / w);
-        const depth = distance-z;
-        // ClayGL uses a 50-degree vertical field of view. Reciprocal camera
-        // depth is affine across projected planes and increases toward the eye.
-        const magnification = h/2 * perspectiveFocalLength / depth;
-        return [left+w/2 + magnification*x, 60+h/2 - magnification*y, 10000/depth];
-      }
-      return [left+w/2 + scale*x, 60+h/2 - scale*y, z];
-    };
+    const projectWorld = camera(grid, width, height);
     const project = values => {
       const scaled = values.map((v,i) => 100*((v-axes[i].min)/(axes[i].max-axes[i].min)-.5));
       return projectWorld([scaled[0],scaled[2],-scaled[1]]);
@@ -288,7 +325,37 @@
     }
     return ordered;
   }
-  function svg(payload, width, height) {
+  // The title as the widget's: at the top, at the side that the theme gives it,
+  // or at its free place. `measure(text, font)` returns a width in pixels.
+  function title(text, theme, width, height, measure) {
+    const {fontSize=16,fontWeight=700,color}=theme?.textStyle||{};
+    const side=theme?.left||'left';
+    let x={left:12,center:width/2,right:width-12}[side]??12, y=20;
+    let anchor={center:'middle',right:'end'}[side]||'start';
+    if (theme?.rtemisPlace) {
+      const font=`${fontWeight} ${fontSize}px ${theme.textStyle?.fontFamily||'sans-serif'}`;
+      const at=globalThis.RtemisDraw.anchorOf(theme.rtemisPlace,
+        {width:measure(text,font),height:fontSize},{width,height});
+      x=at.x;y=at.y+0.85*fontSize;anchor=at.anchor;
+    }
+    return `<text x="${Number(x.toFixed(2))}" y="${Number(y.toFixed(2))}" text-anchor="${anchor}" font-size="${fontSize}" font-weight="${fontWeight}"${color?` fill="${esc(color)}"`:''}>${esc(text)}</text>`;
+  }
+  // The legend at a free place: a column of the series, one name each.
+  function legendColumn(series, place, width, height, measure) {
+    const colors=new Map();
+    for (const s of series) if (!colors.has(s.name)) {
+      colors.set(s.name,(s.type==='line3D'?s.lineStyle:s.itemStyle).color);
+    }
+    const names=[...colors.keys()], step=18;
+    const box={width:20+Math.max(...names.map(measure)),height:step*(names.length-1)+14};
+    const at=globalThis.RtemisDraw.placeOf(place,box,{width,height});
+    const x=Number(at.x.toFixed(2));
+    return names.map((name,i)=>{
+      const y=Number((at.y+11+step*i).toFixed(2));
+      return `<rect x="${x}" y="${y-9}" width="15" height="10" rx="2" fill="${esc(colors.get(name))}"/><text x="${x+20}" y="${y}">${esc(name)}</text>`;
+    }).join('');
+  }
+  function svg(payload, width, height, measure) {
     const option = payload.option, theme = payload.theme || {};
     prepare(option, theme, width, height);
     const g = geometry(option,width,height);
@@ -330,8 +397,11 @@
       // Interior ticks avoid duplicate endpoint labels at shared corners.
       const step=axis.interval>0 ? axis.interval : (axis.max-axis.min)/4;
       const label=typeof axis.axisLabel?.formatter==='function' ? axis.axisLabel.formatter : v=>Number(v.toPrecision(4));
-      for(let k=1;axis.min+step*k<axis.max-step*1e-6;k++) {
-        const value=axis.min+step*k,p=edge.start.slice();p[dim]=value;
+      // As in ECharts, the ticks are at the multiples of the interval.
+      const first=axis.interval>0 ? Math.ceil(axis.min/step-1e-6)*step : axis.min;
+      for(let k=0;first+step*k<axis.max-step*1e-6;k++) {
+        const value=first+step*k,p=edge.start.slice();p[dim]=value;
+        if(value<=axis.min+step*1e-6)continue;
         const xy=g.project(p);
         out+=`<text x="${f(xy[0]+normal[0]*9)}" y="${f(xy[1]+normal[1]*9+4)}" text-anchor="${anchor}">${esc(label(value))}</text>`;
       }
@@ -357,9 +427,13 @@
         }
       }
     }
-    if (option.title?.text) out += `<text x="12" y="20" font-size="16">${esc(option.title.text)}</text>`;
-    if (option.legend && option.legend.show !== false) {
-      let x=12,y=option.title?.text?42:20;
+    const place=theme.title?.rtemisPlace;
+    if (option.title?.text) out += title(option.title.text,theme.title,width,height,measure);
+    const corner=theme.legend?.rtemisPlace;
+    if (corner && option.legend && option.legend.show !== false) {
+      out += legendColumn(option.series,corner,width,height,name=>measure(name,`12px ${family}`));
+    } else if (option.legend && option.legend.show !== false) {
+      let x=12,y=option.title?.text&&!place?42:20;
       const seen=new Set();
       option.series.forEach(s=>{
         if(seen.has(s.name))return;seen.add(s.name);

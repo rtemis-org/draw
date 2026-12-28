@@ -24,6 +24,10 @@
     "fontSize": 16
   },
   "title": {
+    "left": "left",
+    "top": 6,
+    "rtemisAlignTo": "plot_area",
+    "padding": [5, 8],
     "textStyle": {
       "color": "rgba(255, 255, 255, 0.9)",
       "fontFamily": "Geist, sans-serif",

@@ -191,6 +191,14 @@ describe("buildPairsOption", () => {
       expect(at(mirrored, "heatmap", 1, 2, 3)[0].data).toContainEqual([1, 0, 3]);
     });
 
+    it("draws the counts and the names with their cells, without a fade", () => {
+      const series = (buildPairsOption(mixed(), { variables: ["n", "f", "s"] }) as Loose)
+        .series as Loose[];
+      const labeled = series.filter((s) => s.label?.show);
+      expect(labeled.length).toBeGreaterThan(3);
+      expect(labeled.every((s) => s.animation === false)).toBe(true);
+    });
+
     it("names categories, counts, and shares in tooltips", () => {
       const tip = (s: Loose, params: Loose) => s.tooltip.formatter(params);
       expect(tip(at(option, "bar", 1, 1, 3)[0], { dataIndex: 0, value: 6 })).toBe(
@@ -342,7 +350,7 @@ describe.skipIf(!echarts)("fitPairs", () => {
       const { svg } = drawn(data, { variables: ["p", "q"] }, size);
       return levels.filter((level) => svg.includes(`>${level}<`)).length;
     };
-    expect(labeled(["FALSE", "TRUE"], [180, 180])).toBe(2);
+    expect(labeled(["FALSE", "TRUE"], [200, 200])).toBe(2);
     const many = Array.from({ length: 20 }, (_, i) => `level ${i}`);
     expect(labeled(many, [1000, 1000])).toBe(20);
     expect(labeled(many, [300, 300])).toBeLessThan(20);

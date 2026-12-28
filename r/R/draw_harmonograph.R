@@ -216,7 +216,7 @@ harmonograph_option <- function(
   })
 
   EChartsOption(
-    title = if (!is.null(title)) Title(text = title, left = "center") else NULL,
+    title = if (!is.null(title)) Title(text = title) else NULL,
     grid = resolve_margins(margins),
     x_axis = axis(x_range),
     y_axis = axis(y_range),

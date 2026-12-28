@@ -29,14 +29,17 @@ draw_line(
   title = NULL,
   theme = NULL,
   zoom = FALSE,
-  margins = DEFAULT_MARGINS,
+  margins = NULL,
   width = NULL,
   height = NULL,
   element_id = NULL,
   filename = NULL,
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
+  show_x_grid = NULL,
+  show_y_grid = NULL,
   fit = NULL,
   fit_params = NULL,
   fit_per_group = TRUE,
@@ -112,8 +115,7 @@ style — one value per series, recycled to match the number of series.}
 
 \item{pad}{Numeric \verb{[0, Inf)}: Fraction of the data range to extend each
 axis by when \code{xlim} / \code{ylim} are not given. The default matches base R's
-\code{xaxs = "r"}, which extends the range by 4\% at each end.
-Defaults to the range of all \code{y} values across series (no padding).}
+\code{xaxs = "r"}, which extends the range by 4\% at each end.}
 
 \item{xlim}{Optional Numeric, Date, or POSIXct [length 2]: X-axis limits
 \code{c(min, max)}. Only supported when \code{x} is numeric or a time; passing
@@ -121,7 +123,9 @@ Defaults to the range of all \code{y} values across series (no padding).}
 class as \code{x} (or as epoch milliseconds). Defaults to the range of \code{x}
 extended by \code{pad}.}
 
-\item{ylim}{Optional Numeric [length 2]: Y-axis limits \code{c(min, max)}.}
+\item{ylim}{Optional Numeric [length 2]: Y-axis limits \code{c(min, max)}.
+Defaults to the range of all \code{y} values across series, and of the curves
+and bands of \code{fit} as in \code{\link[=draw_scatter]{draw_scatter()}}, extended by \code{pad}.}
 
 \item{square}{Logical: If TRUE, draw the plotting box square -- equal height
 and width in pixels, excluding axis labels and margins.}
@@ -131,9 +135,9 @@ pixels on both axes. Set both for a plot that is square \emph{and} to scale,
 such as an ROC curve; the two axes are then made to span the same
 interval. Requires a numeric \code{x}. See Details.}
 
-\item{xlab}{Optional Character: X-axis title. \code{""} draws no title.}
+\item{xlab}{Optional Character: X-axis title. \code{NULL} and \code{""} draw no title.}
 
-\item{ylab}{Optional Character: Y-axis title. \code{""} draws no title.}
+\item{ylab}{Optional Character: Y-axis title. \code{NULL} and \code{""} draw no title.}
 
 \item{title}{Optional Character: Chart title.}
 
@@ -146,9 +150,11 @@ double-click resets the view.}
 
 \item{margins}{Optional Named numeric vector or named list: Plot margins in
 pixels for any of \code{"top"}, \code{"right"}, \code{"bottom"}, \code{"left"}, e.g.
-\code{c(left = 80, right = 20)}. With none given, every side is 36 pixels;
+\code{c(left = 80, right = 20)}. With none given, every side is 36 pixels, and
+down to 8 on a chart narrower than 600 or lower than 300 pixels;
 otherwise only the sides given are fixed. The grid's outer bounds hold the
-axis labels and names.}
+axis labels and names. Unless \code{top} is given, the plot begins 12 pixels
+below the title and a legend at the top.}
 
 \item{width}{Optional Character or Numeric: Widget width.}
 
@@ -162,17 +168,33 @@ container. \code{NULL} lets htmlwidgets generate one.}
 
 \item{legend_position}{Character \{"top", "bottom", "left", "right",
 "top-left", "top-right", "bottom-left", "bottom-right"\}: Legend anchor.
-Top/bottom anchors use horizontal rows; left/right anchors use a vertical
-column. Corner anchors align within the top or bottom row.}
+Corner anchors align the legend with a side of the plotting area, above or
+below the plot, and the color and size keys of \code{draw_scatter()} stand
+beside it there. \code{legend_coordinates} of the theme places the legend
+anywhere on the chart instead.}
 
 \item{legend_placement}{Character \{"outside", "inside"\}: Relation to the
 plotting area. Outside placement reserves space for the complete legend;
 inside placement overlays the data. Neither setting adds a missing legend.}
 
+\item{legend_orientation}{Optional Character \{"horizontal", "vertical"\}:
+Entries of the legend in rows (\code{"horizontal"}) or in one column
+(\code{"vertical"}), and the direction of a color scale's bar. \code{NULL} follows
+\code{legend_position}: vertical at the left or right, horizontal elsewhere.
+A column above or below the plot takes at most a third of the chart's
+height.}
+
 \item{legend_title}{Optional Character: Title drawn with the legend or
-colorbar: above left/right legends and vertical colorbars, before the
-first row of top/bottom legends and horizontal colorbars. \code{NULL} draws no
+colorbar: above vertical legends and colorbars, before the first row of
+horizontal legends and colorbars. \code{NULL} draws no
 title. A title does not add a missing legend.}
+
+\item{show_x_grid}{Optional Logical: Draw the gridlines at the ticks of the
+x axis. \code{NULL} follows the type of the axis: drawn for numbers, and not for
+categories or times.}
+
+\item{show_y_grid}{Optional Logical: Draw the gridlines at the ticks of the
+y axis. \code{NULL} follows the type of the axis, as \code{show_x_grid} does.}
 
 \item{fit}{Optional Character: Model fitted to each line and drawn as a
 dashed curve: \code{"glm"}, \code{"polynomial"}, \code{"loess"}, \code{"gam"}, or an rtemis

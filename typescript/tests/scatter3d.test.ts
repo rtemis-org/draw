@@ -216,6 +216,37 @@ describe("surfaces", () => {
   });
 });
 
+describe("a surface over every group", () => {
+  const surface = {
+    name: "Fit",
+    x: [0, 1],
+    y: [0, 1],
+    z: [
+      [0, 1],
+      [1, 2],
+    ],
+  };
+  const styleOf = (config: Scatter3DChartConfig, own = {}) => {
+    const columns = { x: [0, 1], y: [0, 1], z: [0, 1], g: ["a", "b"] };
+    const option = buildScatter3DOption(
+      { columns, surfaces: [{ ...surface, ...own }] },
+      { x: "x", y: "y", z: "z", fit: "glm", ...config },
+    );
+    return (seriesOf(option).at(-1) as Series).itemStyle;
+  };
+
+  it("is gray, unless it has a color of its own", () => {
+    const pooled = { group: "g", fit_per_group: false };
+    expect(styleOf(pooled)).toEqual({ color: "#808080", opacity: 0.35 });
+    expect(styleOf(pooled, { color: "#123456" })).toMatchObject({ color: "#123456" });
+  });
+
+  it("takes the palette color with a fit per group, or without groups", () => {
+    expect(styleOf({ group: "g" })).toEqual({ opacity: 0.35 });
+    expect(styleOf({ fit_per_group: false })).toEqual({ opacity: 0.35 });
+  });
+});
+
 describe("surface layers", () => {
   const option = buildScatter3DOption(
     { columns: { x: [0, 1], y: [0, 1], z: [0, 1] } },

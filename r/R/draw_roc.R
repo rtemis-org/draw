@@ -212,15 +212,18 @@ method(roc_input, class_any) <- function(
 #' @examples
 #' draw_roc(factor(c("no", "yes", "no", "yes")), c(.1, .8, .5, .5))
 #' draw_roc(data.frame(fpr = c(0, 0, 1), tpr = c(0, 1, 1)))
-#' @inheritParams draw_line legend_position legend_placement legend_title
+#' @inheritParams draw_line legend_position legend_placement legend_orientation legend_title show_x_grid show_y_grid
 draw_roc <- function(
   true_labels,
   predicted_prob = NULL,
   positive = NULL,
   ...,
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
+  show_x_grid = NULL,
+  show_y_grid = NULL,
   theme = NULL,
   width = NULL,
   height = NULL,
@@ -237,7 +240,10 @@ draw_roc <- function(
     omitted = binding("omitted"),
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title,
+    show_x_grid = show_x_grid,
+    show_y_grid = show_y_grid,
     ...
   )
   draw(

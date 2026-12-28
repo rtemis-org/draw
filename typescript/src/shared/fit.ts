@@ -5,7 +5,9 @@
  * each belongs to.
  */
 
+import { SCATTER_DEFAULTS } from "../options/defaults.ts";
 import { ddSci } from "./format.ts";
+import { finiteRange } from "./limits.ts";
 import { categoryText } from "./source.ts";
 
 /**
@@ -106,7 +108,7 @@ export function fitLabel(
 ): string | null {
   let name = base;
   if (config.fit_name) name = [base, config.fit_name].filter(Boolean).join(" - ");
-  if (config.rsq && rsq !== undefined) {
+  if ((config.rsq ?? SCATTER_DEFAULTS.rsq) && rsq !== undefined) {
     const value = ddSci(rsq, 3);
     name = `${name ?? "Fit"} (R² = ${value})`;
   }
@@ -115,7 +117,7 @@ export function fitLabel(
 
 /** Whether fits change the legend names of the series they belong to. */
 export function fitRenames(config: FitMembers): boolean {
-  return Boolean(config.fit) && Boolean(config.fit_name || config.rsq);
+  return Boolean(config.fit) && Boolean(config.fit_name || (config.rsq ?? SCATTER_DEFAULTS.rsq));
 }
 
 /**
@@ -139,6 +141,33 @@ function checkCurve(curve: FitCurve, at: number): void {
 }
 
 /**
+ * The y values whose range sets a derived axis: `values`, with the ends of the
+ * fitted curves and their drawn intervals. The points span at least half of
+ * that range: where the intervals would widen it further, such as at the edge
+ * of a fit of few points, the curves alone are added and the axis cuts the
+ * intervals, and where the curves would as well, the points stand alone.
+ */
+export function valuesWithFits(
+  values: readonly unknown[],
+  curves: readonly FitCurve[] | undefined,
+  config: FitMembers,
+): readonly unknown[] {
+  const points = finiteRange(values);
+  if (!config.fit || !curves?.length || !points) return values;
+  const fitted = curves.flatMap((c) => finiteRange(c.fitted) ?? []);
+  const bounds =
+    (config.se ?? SCATTER_DEFAULTS.se)
+      ? curves.flatMap((c) => finiteRange([...(c.lower ?? []), ...(c.upper ?? [])]) ?? [])
+      : [];
+  const widest = 2 * (points[1] - points[0]);
+  for (const added of [[...fitted, ...bounds], fitted]) {
+    const range = finiteRange([...points, ...added]);
+    if (range && range[1] - range[0] <= widest) return range;
+  }
+  return points;
+}
+
+/**
  * The series of the fitted curves: per curve, its interval as a filled
  * polygon (upper bound left to right, lower bound right to left) beneath, and
  * its line. A curve takes the color and the legend name of the series it
@@ -152,7 +181,7 @@ export function fitSeries(
   config: FitMembers,
   lineType: "solid" | "dashed" = "solid",
 ): { series: Record<string, unknown>[]; names: Map<FitTarget, string | null> } {
-  const pooled = config.fit_per_group === false;
+  const pooled = !(config.fit_per_group ?? SCATTER_DEFAULTS.fit_per_group);
   const names = new Map<FitTarget, string | null>();
   const series: Record<string, unknown>[] = [];
   const multiY = new Set(targets.map((t) => t.y)).size > 1;
@@ -177,7 +206,7 @@ export function fitSeries(
     if (owned && fitRenames(config)) names.set(target, name);
     const color = owned ? target.color : POOLED_FIT_COLOR;
     const named = name === null ? {} : { name };
-    if (config.se !== false && curve.lower && curve.upper) {
+    if ((config.se ?? SCATTER_DEFAULTS.se) && curve.lower && curve.upper) {
       const upper = curve.x.map((x, i) => [x, curve.upper?.[i] ?? null]);
       const lower = curve.x.map((x, i) => [x, curve.lower?.[i] ?? null]).reverse();
       series.push({
@@ -187,7 +216,7 @@ export function fitSeries(
         data: [...upper, ...lower],
         showSymbol: false,
         lineStyle: { opacity: 0 },
-        areaStyle: { color, opacity: config.fit_alpha ?? 0.25 },
+        areaStyle: { color, opacity: config.fit_alpha ?? SCATTER_DEFAULTS.fit_alpha },
         // The legend key of a series sharing the fit's name takes this color.
         itemStyle: { color },
         silent: true,

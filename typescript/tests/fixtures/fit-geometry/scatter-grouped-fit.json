@@ -2,16 +2,16 @@
   "600x400": {
     "plots": [
       {
-        "x": 110.9,
-        "y": 42,
-        "width": 453.1,
-        "height": 275.1
+        "x": 122.9,
+        "y": 43,
+        "width": 441.1,
+        "height": 266.3
       }
     ],
     "legend": {
-      "x": 116.6,
+      "x": 93.3,
       "y": 366,
-      "width": 441.6,
+      "width": 500.3,
       "height": 14
     },
     "colorScale": null,
@@ -20,17 +20,17 @@
   "390x420": {
     "plots": [
       {
-        "x": 110.9,
-        "y": 42,
-        "width": 240.9,
-        "height": 295.1
+        "x": 122.9,
+        "y": 43,
+        "width": 227.7,
+        "height": 286.3
       }
     ],
     "legend": {
-      "x": 84.5,
-      "y": 364,
-      "width": 293.6,
-      "height": 36
+      "x": 70.2,
+      "y": 342,
+      "width": 173,
+      "height": 58
     },
     "colorScale": null,
     "title": null

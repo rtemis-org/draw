@@ -87,6 +87,19 @@ describe("themeOption's weight, gridline, and axis spacing tokens", () => {
     expect(option.valueAxis).toMatchObject({ axisLabel: { fontWeight: 500 } });
   });
 
+  it("places the title at the left, unset included, or where `title_position` says", () => {
+    const left = (theme: Partial<ThemeTokens>) =>
+      (themeOption(lightThemeTokens(theme)).title as Record<string, unknown>).left;
+    expect(left({})).toBe("left");
+    expect(left({ title_position: null })).toBe("left");
+    expect(left({ title_position: "center" })).toBe("center");
+    expect(left({ title_position: "right" })).toBe("right");
+    const alignTo = (theme: Partial<ThemeTokens>) =>
+      (themeOption(lightThemeTokens(theme)).title as Record<string, unknown>).rtemisAlignTo;
+    expect(alignTo({ title_align_to: null })).toBe("plot_area");
+    expect(alignTo({ title_align_to: "chart" })).toBe("chart");
+  });
+
   it("projects gridline opacity and style", () => {
     expect(option.valueAxis).toMatchObject({
       splitLine: { lineStyle: { color: "#808080", opacity: 0.5, type: "dashed" } },
@@ -107,7 +120,7 @@ describe("themeOption's weight, gridline, and axis spacing tokens", () => {
 
   it("projects axis line visibility and the color scale text size", () => {
     const hidden = themeOption(
-      darkThemeTokens({ axis_line_show: false, color_scale_font_size: 14 }),
+      darkThemeTokens({ show_axis_lines: false, colorbar_font_size: 12 }),
     ) as Record<string, Record<string, unknown>>;
     for (const key of ["categoryAxis", "valueAxis", "logAxis", "timeAxis", "radar"]) {
       expect(hidden[key]).toMatchObject({ axisLine: { show: false } });
@@ -116,10 +129,10 @@ describe("themeOption's weight, gridline, and axis spacing tokens", () => {
     expect(hidden.valueAxis).toMatchObject({
       axisLine: { lineStyle: { color: "rgba(255, 255, 255, 0.3)" } },
     });
-    expect(hidden.visualMap).toMatchObject({ textStyle: { fontSize: 14 } });
+    expect(hidden.visualMap).toMatchObject({ textStyle: { fontSize: 12 } });
     const plain = themeOption(lightThemeTokens()) as Record<string, Record<string, unknown>>;
     expect(plain.valueAxis).not.toHaveProperty("axisLine");
-    expect(plain.visualMap).toMatchObject({ textStyle: { fontSize: 12 } });
+    expect(plain.visualMap).toMatchObject({ textStyle: { fontSize: 14 } });
   });
 
   it("leaves the spacing to ECharts when the tokens are unset", () => {

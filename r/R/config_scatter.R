@@ -33,10 +33,14 @@
 #' @param group Optional Character: Column to group and color points by.
 #' @param color Optional Character: Numeric column mapped to a continuous color
 #'   scale. Excludes `group`.
-#' @param color_scale Character: Color scale of `color`: `"sequential"`, from
+#' @param color_scale_type Character: Color scale of `color`: `"sequential"`, from
 #'   the lowest to the highest value, or `"diverging"`, centered on zero.
-#' @param colormap Optional Character: Colors of the color scale, low to
-#'   high, at least two. `NULL` uses the theme's sign colors.
+#' @param colormap Optional Character: The name of a color scheme (`"magma"`,
+#'   `"inferno"`, `"plasma"`, `"viridis"`, `"cividis"`, `"rocket"`, `"mako"`,
+#'   `"turbo"`), or two or more colors of the color scale, low to high. `NULL`
+#'   uses the theme's sign colors.
+#' @param reverse_colormap Logical: Reverse the color scale, one from the theme
+#'   as well.
 #' @param fit Optional Character: Model fitted to each series: `"glm"`,
 #'   `"polynomial"`, `"loess"`, `"gam"`, or an rtemis supervised learning
 #'   algorithm name such as `"LINAD"`, which requires the rtemis package.
@@ -83,13 +87,14 @@
 #'   axes are then made to span the same interval.
 #' @param xlim,ylim Optional Numeric: Axis limits, length 2. `NULL` derives them
 #'   from the data, padded by `pad`.
-#' @param xlab,ylab Optional Character: Axis labels. `NULL` derives them from
-#'   the data, and `""` draws no label.
+#' @param xlab,ylab Optional Character: Axis labels. `NULL` names the x axis
+#'   after the `x` column, and the y axis after the `y` column where there is
+#'   one alone. `""` draws no label.
 #' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer
 #'   `[0, Inf)`: Plot margins in pixels.
 #' @param dat_path Optional Character: Path to the data, read at draw time. The
 #'   serializable alternative to passing `data` to [draw()].
-#' @inheritParams draw_line caption legend_position legend_placement legend_title
+#' @inheritParams draw_line caption legend_position legend_placement legend_orientation legend_title show_x_grid show_y_grid
 #' @inheritParams ChartConfig
 #'
 #' @return `ScatterConfig` object.
@@ -106,6 +111,7 @@ ScatterConfig <- new_class(
   package = "rtemis.draw",
   properties = c(
     legend_properties(),
+    gridline_properties(),
     caption_properties(),
     fit_properties(),
     list(
@@ -137,9 +143,7 @@ ScatterConfig <- new_class(
       color = prop_string(
         NULL,
         nullable = TRUE,
-        description = paste(
-          "Numeric column mapped to a continuous color scale. Excludes group."
-        )
+        description = "Numeric column mapped to a continuous color scale. Excludes group."
       ),
       hover = prop_string(
         NULL,
@@ -168,7 +172,7 @@ ScatterConfig <- new_class(
         )
       ),
       # -- appearance --------------------------------------------------------
-      color_scale = prop_string(
+      color_scale_type = prop_string(
         "sequential",
         enum = c("sequential", "diverging"),
         description = paste(
@@ -179,11 +183,15 @@ ScatterConfig <- new_class(
       colormap = prop_array(
         prop_string(),
         nullable = TRUE,
-        min_items = 2L,
         description = paste(
-          "Colors of the color scale, low to high. Unset uses the theme's",
-          "sign colors."
+          "Name of a color scheme (magma, inferno, plasma, viridis, cividis,",
+          "rocket, mako, turbo), or two or more colors of the color scale, low",
+          "to high. Unset uses the theme's sign colors."
         )
+      ),
+      reverse_colormap = prop_boolean(
+        FALSE,
+        description = "Reverse the color scale, one from the theme as well."
       ),
       color_title = prop_string(
         NULL,
@@ -228,8 +236,8 @@ ScatterConfig <- new_class(
       equal_axes = prop_boolean(
         FALSE,
         description = paste(
-          "Give one data unit the same size in pixels on both axes. Combined",
-          "with `square`, both axes are made to span the same interval."
+          "Give one data unit the same size in pixels on both axes. In a",
+          "square plotting box, both axes span the same interval."
         )
       ),
       pad = prop_number(
@@ -256,37 +264,55 @@ ScatterConfig <- new_class(
         NULL,
         min_length = 0L,
         nullable = TRUE,
-        description = "X axis label. Unset derives it from the data, and an empty string draws no label."
+        description = paste(
+          "X axis label. Unset names what the axis measures, and an empty",
+          "string draws no label."
+        )
       ),
       ylab = prop_string(
         NULL,
         min_length = 0L,
         nullable = TRUE,
-        description = "Y axis label. Unset derives it from the data, and an empty string draws no label."
+        description = paste(
+          "Y axis label. Unset names what the axis measures, and an empty",
+          "string draws no label."
+        )
       ),
       margin_top = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Top margin in pixels."
+        description = paste(
+          "Top margin in pixels. Unset leaves room for the title, labels, and",
+          "legend at that side."
+        )
       ),
       margin_right = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Right margin in pixels."
+        description = paste(
+          "Right margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       ),
       margin_bottom = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Bottom margin in pixels."
+        description = paste(
+          "Bottom margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       ),
       margin_left = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Left margin in pixels."
+        description = paste(
+          "Left margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       )
     )
   ),
@@ -338,8 +364,9 @@ setup_ScatterConfig <- function(
   size = NULL,
   group = NULL,
   color = NULL,
-  color_scale = "sequential",
+  color_scale_type = "sequential",
   colormap = NULL,
+  reverse_colormap = FALSE,
   color_title = NULL,
   size_title = NULL,
   fit = NULL,
@@ -369,9 +396,12 @@ setup_ScatterConfig <- function(
   rsq = FALSE,
   diagonal = FALSE,
   diagonal_color = NULL,
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
+  show_x_grid = NULL,
+  show_y_grid = NULL,
   fit_name = NULL,
   rug = FALSE,
   hover = NULL,
@@ -389,8 +419,9 @@ setup_ScatterConfig <- function(
     size = size,
     group = group,
     color = color,
-    color_scale = color_scale,
+    color_scale_type = color_scale_type,
     colormap = colormap,
+    reverse_colormap = reverse_colormap,
     color_title = color_title,
     size_title = size_title,
     fit = fit,
@@ -426,7 +457,10 @@ setup_ScatterConfig <- function(
     dat_path = dat_path,
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title,
+    show_x_grid = show_x_grid,
+    show_y_grid = show_y_grid,
     origin = origin,
     writer = writer
   )
@@ -434,10 +468,11 @@ setup_ScatterConfig <- function(
 
 
 # %% resolve.ScatterConfig ----
-# Fills in what the data determines: axis labels from the bound column names,
-# axis limits from the rows drawn, and point opacity from their number. A
-# property the author set is kept. `palette` stays NULL, so each interface
-# applies its own.
+# Fills in what the data determines: axis limits from the rows drawn, and point
+# opacity from their number. A property the author set is kept. The builder
+# names the axes, and `palette` stays NULL, so each interface applies its own.
+# With `fit`, unset limits stay NULL: the curves and their bands count toward
+# them, and the builder, which holds the curves, derives them.
 method(resolve, ScatterConfig) <- function(config, data = NULL, ...) {
   data <- measure_columns(data, config@y)
   keep <- if (!is.null(data) && !is.null(config@x) && !is.null(config@y)) {
@@ -454,6 +489,9 @@ method(resolve, ScatterConfig) <- function(config, data = NULL, ...) {
   time_x <- if (!is.null(x) && is_time_axis(x)) time_axis_ms(x)
   # `square` with `equal_axes` sets both axes to one interval, recorded in the
   # document so that reading it back draws the same chart.
+  if (!is.null(config@fit)) {
+    numeric_x <- time_x <- ys <- NULL
+  }
   common <- equal_axis_limits(
     numeric_x,
     ys,
@@ -466,8 +504,6 @@ method(resolve, ScatterConfig) <- function(config, data = NULL, ...) {
   config_derive(
     config,
     list(
-      xlab = config@x,
-      ylab = if (length(config@y) == 1L) config@y,
       xlim = common[["xlim"]] %||%
         if (!is.null(numeric_x %||% time_x)) {
           calc_limits(numeric_x %||% time_x, config@pad)
@@ -570,6 +606,7 @@ method(render_meta, ScatterConfig) <- function(config, option) {
   legend_meta(
     config@legend_position,
     config@legend_placement,
+    config@legend_orientation,
     config@legend_title
   )
 }

@@ -4,7 +4,7 @@
  * and paints the surface. A fit needs the axes, the legend, and the other
  * components alone, so the series wait and are drawn once at its end.
  */
-import type { EChartsInstance } from "./instance.ts";
+import type { EChartsInstance, LooseOption } from "./instance.ts";
 
 /** The methods through which ECharts draws a series. */
 const DRAWS = ["render", "incrementalPrepareRender", "incrementalRender"] as const;
@@ -45,4 +45,41 @@ export function holdSeries<T>(chart: EChartsInstance, layout: () => T): T {
     else delete zr.flush;
     if (held) chart.setOption({});
   }
+}
+
+/**
+ * Resizes a chart within a fit. `CanvasPainter.resize()` paints before it takes
+ * the new size, so a chart that has not been painted would get a canvas of its
+ * old size: the first paint then waits for the end of the fit.
+ */
+export function resizeSurface(
+  chart: EChartsInstance,
+  size: { readonly width: number; readonly height: number },
+): void {
+  const painter = chart.getZr?.().painter;
+  if (!painter || chart.getDom?.()?.querySelector?.("canvas")) {
+    chart.resize(size);
+    return;
+  }
+  painter.refresh = () => {};
+  try {
+    chart.resize(size);
+  } finally {
+    delete painter.refresh;
+  }
+}
+
+/**
+ * Whether the drawn grids hold every member of `grids`, in their order. An
+ * update of the grids runs ECharts' whole update, which visits every item of
+ * every series, so a step sets only grids that differ.
+ */
+export function hasGrids(chart: EChartsInstance, grids: readonly LooseOption[]): boolean {
+  const drawn: EChartsInstance[] = [];
+  chart.getModel().eachComponent("grid", (grid: EChartsInstance) => drawn.push(grid));
+  return grids.every((grid, i) =>
+    Object.entries(grid).every(
+      ([key, value]) => drawn[i] && (drawn[i].get(key) ?? null) === (value ?? null),
+    ),
+  );
 }

@@ -1,8 +1,12 @@
+import { HEATMAP_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
+import { type CategoryLabelMember, categoryLabels } from "../../shared/category.ts";
 import { colorRamp, dark3, divergingRamp } from "../../shared/color.ts";
+import { colormapColors } from "../../shared/colormaps.ts";
 import { ddSci, escapeHtml } from "../../shared/format.ts";
-import type { MarginMembers } from "../../shared/layout.ts";
-import type { LegendMembers } from "../../shared/legend.ts";
+import { type MarginMembers, withAutoTop } from "../../shared/layout.ts";
+import { type LegendMembers, legendOrientation } from "../../shared/legend.ts";
 import { progressive } from "../../shared/progressive.ts";
 import { asArray, type ColumnNames } from "../../shared/source.ts";
 import { darkThemeTokens, lightThemeTokens, SIGN_COLORS } from "../../theme/tokens.ts";
@@ -15,7 +19,11 @@ import { DENDROGRAM, HEATMAP_TRACKS, TRACK_STEP } from "./renderers.ts";
  * `hclust_method` to the data it passes ({@link HeatmapData}); the builder
  * draws the rest.
  */
-export interface HeatmapChartConfig extends CaptionMember, MarginMembers, LegendMembers {
+export interface HeatmapChartConfig
+  extends CaptionMember,
+    CategoryLabelMember,
+    MarginMembers,
+    LegendMembers {
   readonly type?: "heatmap";
   /** Row labels, for data without them. */
   readonly row_names?: ColumnNames | null;
@@ -28,9 +36,23 @@ export interface HeatmapChartConfig extends CaptionMember, MarginMembers, Legend
   /** Whether the host clusters the columns. Default `false`. */
   readonly cluster_cols?: boolean;
   /** The host's distance method. Default `"euclidean"`. */
-  readonly dist_method?: string;
+  readonly dist_method?:
+    | "euclidean"
+    | "maximum"
+    | "manhattan"
+    | "canberra"
+    | "binary"
+    | "minkowski";
   /** The host's linkage method. Default `"complete"`. */
-  readonly hclust_method?: string;
+  readonly hclust_method?:
+    | "ward.D"
+    | "ward.D2"
+    | "single"
+    | "complete"
+    | "average"
+    | "mcquitty"
+    | "median"
+    | "centroid";
   /** Square cells; unset is square when rows and columns number the same. */
   readonly square_cells?: boolean | null;
   /** Draw the row tree's dendrogram. Default `true`. */
@@ -49,10 +71,15 @@ export interface HeatmapChartConfig extends CaptionMember, MarginMembers, Legend
   readonly dendro_row_side?: "right" | "left";
   /** Side of the column dendrogram. Default `"top"`. */
   readonly dendro_col_side?: "top" | "bottom";
-  /** Color scale of at least two colors; unset derives one from the theme's sign colors. */
+  /**
+   * A color scheme of `COLORMAPS`, or two or more colors, low to high; unset
+   * derives a scale from the theme's sign colors.
+   */
   readonly colormap?: ColumnNames | null;
+  /** Reverse the color scale, one from the theme as well. Default `false`. */
+  readonly reverse_colormap?: boolean;
   /** Color scale limits; unset is the range of the values. */
-  readonly zlim?: readonly number[] | null;
+  readonly value_limits?: readonly number[] | null;
   /** Write each cell's note in place of its value. Default `false`. */
   readonly show_notes?: boolean;
   /** Number of row clusters whose branches are colored. */
@@ -68,8 +95,6 @@ export interface HeatmapChartConfig extends CaptionMember, MarginMembers, Legend
   readonly value_digits?: number | null;
   /** Draw the color scale. Default `true`. */
   readonly show_colorbar?: boolean;
-  /** Orientation of the color scale. Default `"vertical"`. */
-  readonly colorbar_orient?: "vertical" | "horizontal";
   /** Name of the columns' axis; unset or empty draws none. */
   readonly xlab?: string | null;
   /** Name of the rows' axis; unset or empty draws none. */
@@ -78,49 +103,7 @@ export interface HeatmapChartConfig extends CaptionMember, MarginMembers, Legend
 }
 
 /** Every member of {@link HeatmapChartConfig}, checked against `chart/heatmap/v1`. */
-export const HEATMAP_CHART_CONFIG_MEMBERS = Object.freeze([
-  "type",
-  "title",
-  "caption",
-  "legend_position",
-  "legend_placement",
-  "legend_title",
-  "row_names",
-  "col_names",
-  "triangle",
-  "cluster_rows",
-  "cluster_cols",
-  "dist_method",
-  "hclust_method",
-  "square_cells",
-  "show_row_dendro",
-  "show_col_dendro",
-  "dendro_row_width",
-  "dendro_col_height",
-  "dendro_color",
-  "dendro_uniform",
-  "dendro_row_side",
-  "dendro_col_side",
-  "colormap",
-  "zlim",
-  "show_notes",
-  "row_cut",
-  "col_cut",
-  "show_values",
-  "value_digits",
-  "show_colorbar",
-  "colorbar_orient",
-  "xlab",
-  "ylab",
-  "margin_top",
-  "margin_right",
-  "margin_bottom",
-  "margin_left",
-] as const satisfies readonly (keyof HeatmapChartConfig)[]);
-
-type Missing = Exclude<keyof HeatmapChartConfig, (typeof HEATMAP_CHART_CONFIG_MEMBERS)[number]>;
-const _everyMember: Missing extends never ? true : never = true;
-void _everyMember;
+export const HEATMAP_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(HEATMAP_DEFAULTS);
 
 /**
  * A hierarchical tree as R's `hclust` writes it: `merge[k]` joins two
@@ -150,6 +133,13 @@ export interface HeatmapData {
   readonly cell_notes?: readonly (readonly string[])[] | null;
   readonly row_colors?: readonly (readonly string[])[] | null;
   readonly col_colors?: readonly (readonly string[])[] | null;
+  /**
+   * With the config's `triangle`, the 0-based position of each row and column
+   * in the full matrix, which tells a missing cell from one that `triangle`
+   * hides. Unset, no empty cell of a triangle is marked.
+   */
+  readonly row_positions?: readonly number[] | null;
+  readonly col_positions?: readonly number[] | null;
 }
 
 /** Theme values the builder needs. */
@@ -160,6 +150,8 @@ export interface HeatmapAppearance {
   readonly background?: string;
   /** Sign colors of the derived scale; unset is {@link SIGN_COLORS}. */
   readonly signColors?: { readonly negative: string; readonly positive: string };
+  /** The theme's neutral color (`neutral_color`), which a missing cell mixes with the background; unset is rtemis.draw's, `SIGN_COLORS.neutral`. */
+  readonly neutral?: string;
 }
 
 /** The pixel layout of a heatmap, for a host that fits square cells. */
@@ -174,6 +166,12 @@ export interface HeatmapHints {
   readonly rightPx: number;
   readonly topPx: number;
   readonly botPx: number;
+  /**
+   * The parts of the margins that hold the row labels and the column labels, as
+   * estimated from their letters; `fit()` replaces them by the measured ones.
+   * `null` where the config sets the margin.
+   */
+  readonly labelPx?: { readonly left: number | null; readonly bottom: number | null };
 }
 
 /** One permuted axis of the matrix: display order, labels, tree, and positions. */
@@ -279,10 +277,28 @@ export function branchColors(
   });
 }
 
+/** The id of the series that holds the missing cells. */
+export const MISSING_CELLS_ID = "rtemis-missing-cells";
+
+/** The color of a missing cell: 0.6 of the neutral color over the background. */
+function missingColor(background: string, neutral: string): string {
+  return colorRamp([background, neutral], 6)[3] as string;
+}
+
 const BRANCH_GRAY = "#99999988";
 
 /** Pixels that the name of an axis takes beyond its labels, the gap between them included. */
 const NAME_ROOM = 24;
+
+/** The right margin in pixels without a color scale, and what a vertical one adds to it. */
+export const RIGHT_MARGIN = 20;
+const SCALE_ROOM = 70;
+
+/** Whether the color scale is vertical, which the builder places at the right rather than below the cells. */
+function hasVerticalScale(config: HeatmapChartConfig): boolean {
+  const position = config.legend_position ?? HEATMAP_DEFAULTS.legend_position;
+  return legendOrientation(position, config.legend_orientation) === "vertical";
+}
 
 /** The layout every heatmap derives from its labels and members. */
 function layout(data: HeatmapData, config: HeatmapChartConfig) {
@@ -315,9 +331,10 @@ function layout(data: HeatmapData, config: HeatmapChartConfig) {
   const rowNames = labels(data.row_names, config.row_names, nRows, "row");
   const colNames = labels(data.col_names, config.col_names, nCols, "column");
   const longest = (names: readonly string[]) => Math.max(0, ...names.map((s) => s.length));
-  const rotate = longest(colNames) > 4 ? 45 : 0;
-  const vertical = (config.colorbar_orient ?? "vertical") === "vertical";
-  const showBar = config.show_colorbar ?? true;
+  const angle = config.category_label_angle ?? HEATMAP_DEFAULTS.category_label_angle;
+  const rotate = longest(colNames) > 4 ? angle : 0;
+  const vertical = hasVerticalScale(config);
+  const showBar = config.show_colorbar ?? HEATMAP_DEFAULTS.show_colorbar;
   const set = (side: "top" | "right" | "bottom" | "left", auto: number) => {
     const v = config[`margin_${side}`];
     return typeof v === "number" ? v : auto;
@@ -326,24 +343,25 @@ function layout(data: HeatmapData, config: HeatmapChartConfig) {
   const colTracks = data.col_colors?.[0]?.length ?? 0;
   const rowTrackPx = rowTracks > 0 ? TRACK_STEP * rowTracks + 4 : 0;
   const colTrackPx = colTracks > 0 ? TRACK_STEP * colTracks + 4 : 0;
-  const left =
-    set("left", Math.min(20 + longest(rowNames) * 8, 200) + (config.ylab ? NAME_ROOM : 0)) +
-    rowTrackPx;
-  const right = set("right", showBar && vertical ? 90 : 20);
+  // Estimates for a host without text measurement; `fit()` measures the labels.
+  const labelPx = {
+    left: Math.min(20 + longest(rowNames) * 8, 200),
+    bottom: rotate > 0 ? Math.min(20 + longest(colNames) * (rotate === 90 ? 7 : 5), 140) : 36,
+  };
+  const left = set("left", labelPx.left + (config.ylab ? NAME_ROOM : 0)) + rowTrackPx;
+  const right = set("right", RIGHT_MARGIN + (showBar && vertical ? SCALE_ROOM : 0));
   const top = set("top", config.title ? 40 : 10);
-  const bottom =
-    set(
-      "bottom",
-      (rotate > 0 ? Math.min(20 + longest(colNames) * 5, 140) : 36) + (config.xlab ? NAME_ROOM : 0),
-    ) + colTrackPx;
+  const bottom = set("bottom", labelPx.bottom + (config.xlab ? NAME_ROOM : 0)) + colTrackPx;
   const rows = axisOrder(nRows, data.row_tree, "row");
   const cols = axisOrder(nCols, data.col_tree, "column");
-  const rowDendro = rows.tree !== null && (config.show_row_dendro ?? true);
-  const colDendro = cols.tree !== null && (config.show_col_dendro ?? true);
-  const rowSide = config.dendro_row_side ?? "right";
-  const colSide = config.dendro_col_side ?? "top";
-  const rowWidth = config.dendro_row_width ?? 60;
-  const colHeight = config.dendro_col_height ?? 60;
+  const rowDendro =
+    rows.tree !== null && (config.show_row_dendro ?? HEATMAP_DEFAULTS.show_row_dendro);
+  const colDendro =
+    cols.tree !== null && (config.show_col_dendro ?? HEATMAP_DEFAULTS.show_col_dendro);
+  const rowSide = config.dendro_row_side ?? HEATMAP_DEFAULTS.dendro_row_side;
+  const colSide = config.dendro_col_side ?? HEATMAP_DEFAULTS.dendro_col_side;
+  const rowWidth = config.dendro_row_width ?? HEATMAP_DEFAULTS.dendro_row_width;
+  const colHeight = config.dendro_col_height ?? HEATMAP_DEFAULTS.dendro_col_height;
   const labelsTop = colDendro && colSide === "bottom";
   const hm = {
     left: left + (rowDendro && rowSide === "left" ? rowWidth : 0),
@@ -358,6 +376,7 @@ function layout(data: HeatmapData, config: HeatmapChartConfig) {
     colNames,
     rotate,
     margins: { left, right, top, bottom },
+    labelPx,
     rowTrackPx,
     colTrackPx,
     rows,
@@ -380,11 +399,13 @@ function layout(data: HeatmapData, config: HeatmapChartConfig) {
  */
 export function heatmapHints(data: HeatmapData, config: HeatmapChartConfig): HeatmapHints {
   const l = layout(data, config);
-  const vertical = (config.colorbar_orient ?? "vertical") === "vertical";
+  const vertical = hasVerticalScale(config);
   return {
     legendReserveRight:
-      (config.show_colorbar ?? true) && vertical && typeof config.margin_right !== "number"
-        ? 70
+      (config.show_colorbar ?? HEATMAP_DEFAULTS.show_colorbar) &&
+      vertical &&
+      typeof config.margin_right !== "number"
+        ? SCALE_ROOM
         : 0,
     squareCells: l.square,
     nRows: l.nRows,
@@ -393,6 +414,10 @@ export function heatmapHints(data: HeatmapData, config: HeatmapChartConfig): Hea
     rightPx: l.hm.right,
     topPx: l.hm.top,
     botPx: l.hm.bottom,
+    labelPx: {
+      left: typeof config.margin_left === "number" ? null : l.labelPx.left,
+      bottom: typeof config.margin_bottom === "number" ? null : l.labelPx.bottom,
+    },
   };
 }
 
@@ -425,8 +450,8 @@ export interface HeatmapChart {
 /**
  * Square cells at the chart's current size: the cells' grid takes the largest
  * square cell that fits within the margins of `hints`, centered in the
- * remaining space, and every grid, the color scale, and the title shift with
- * it, so dendrograms stay aligned with the cells. Reads the margins from the
+ * remaining space, and every grid and the color scale shift with it, so
+ * dendrograms stay aligned with the cells. Reads the margins from the
  * built `option`, so repeated fits do not accumulate. Hints without square
  * cells leave the chart as it is.
  */
@@ -467,12 +492,6 @@ export function fitHeatmap(
       return typeof anchor === "number" ? { [side]: anchor + (side === "right" ? dx : dy) } : {};
     });
   }
-  const titles = list(option.title);
-  if (titles.length > 0) {
-    update.title = titles.map((title) =>
-      typeof title.left === "number" ? { left: title.left + dx } : {},
-    );
-  }
   chart.setOption(update);
 }
 
@@ -485,8 +504,9 @@ export function fitHeatmap(
  * color scale. Without `colormap`, the scale runs from the negative sign color
  * through the background at zero to the positive sign color, or from the
  * background to the one sign the values take; a matrix of zeros takes the
- * background. Hovering a cell shows its row,
- * column, value, and note.
+ * background. A missing cell is gray, a color of neither derived scale, and one
+ * that `triangle` hides is blank. Hovering a cell shows its row, column, value
+ * ("NA" for a missing one), and note.
  */
 export function buildHeatmapOption(
   data: HeatmapData,
@@ -494,8 +514,8 @@ export function buildHeatmapOption(
   appearance: HeatmapAppearance = {},
 ): Record<string, unknown> {
   const l = layout(data, config);
-  const showValues = config.show_values ?? false;
-  const showNotes = config.show_notes ?? false;
+  const showValues = config.show_values ?? HEATMAP_DEFAULTS.show_values;
+  const showNotes = config.show_notes ?? HEATMAP_DEFAULTS.show_notes;
   const notes = data.cell_notes ?? null;
   if (showNotes && (!notes || showValues)) {
     throw new Error(
@@ -522,40 +542,57 @@ export function buildHeatmapOption(
     }
   }
   if (lo > hi) throw new Error("A heatmap needs at least one finite value.");
-  const zlim: [number, number] =
-    config.zlim && config.zlim.length === 2
-      ? [config.zlim[0] as number, config.zlim[1] as number]
+  const limits: [number, number] =
+    config.value_limits && config.value_limits.length === 2
+      ? [config.value_limits[0] as number, config.value_limits[1] as number]
       : [lo, hi];
-  const digits = config.value_digits ?? (whole && zlim.every(Number.isInteger) ? 0 : 2);
-  const memberColors = asArray(config.colormap);
+  const digits = config.value_digits ?? (whole && limits.every(Number.isInteger) ? 0 : 2);
+  const memberColors = colormapColors(config.colormap);
+  const isReversed = config.reverse_colormap ?? HEATMAP_DEFAULTS.reverse_colormap;
+  const bg =
+    appearance.background ?? (appearance.dark ? darkThemeTokens() : lightThemeTokens()).bg_color;
   let colormap: string[];
-  if (memberColors.length > 0) {
-    colormap = [...memberColors];
+  if (memberColors) {
+    colormap = isReversed ? [...memberColors].reverse() : [...memberColors];
   } else {
+    // Reversed, the signs exchange their colors, and zero keeps the background.
     const sign = appearance.signColors ?? SIGN_COLORS;
-    const bg =
-      appearance.background ?? (appearance.dark ? darkThemeTokens() : lightThemeTokens()).bg_color;
+    const [negative, positive] = isReversed
+      ? [sign.positive, sign.negative]
+      : [sign.negative, sign.positive];
     colormap =
-      zlim[0] < 0 && zlim[1] > 0
-        ? divergingRamp(sign.negative, bg, sign.positive, zlim)
-        : zlim[0] === 0 && zlim[1] === 0
+      limits[0] < 0 && limits[1] > 0
+        ? divergingRamp(negative, bg, positive, limits)
+        : limits[0] === 0 && limits[1] === 0
           ? [bg, bg]
-          : zlim[1] <= 0
-            ? colorRamp([sign.negative, bg], 101)
-            : colorRamp([bg, sign.positive], 101);
+          : limits[1] <= 0
+            ? colorRamp([negative, bg], 101)
+            : colorRamp([bg, positive], 101);
   }
 
   const labelled = showValues || notes !== null;
   const cells: unknown[] = [];
+  const missing: unknown[] = [];
+  const { row_positions: rowAt, col_positions: colAt } = data;
+  // `triangle` hides the diagonal and the cells of the other side of it.
+  const isHidden = (i: number, j: number) => {
+    if (!config.triangle) return false;
+    if (!rowAt || !colAt) return true;
+    const above =
+      (colAt[colOrder[j] as number] as number) - (rowAt[rowOrder[i] as number] as number);
+    return config.triangle === "upper" ? above <= 0 : above >= 0;
+  };
   for (let i = 0; i < l.nRows; i++) {
     for (let j = 0; j < l.nCols; j++) {
       const v = cell(i, j);
       const value = [j, i, v];
+      const note = notes ? (notes[rowOrder[i] as number]?.[colOrder[j] as number] ?? "") : "";
+      // ECharts draws no cell without a value, so the missing ones hold a 0.
+      if (v === null && !isHidden(i, j)) missing.push({ value: [j, i, 0], note });
       if (!labelled) {
         cells.push(value);
         continue;
       }
-      const note = notes ? (notes[rowOrder[i] as number]?.[colOrder[j] as number] ?? "") : "";
       cells.push({
         value,
         name: note,
@@ -572,6 +609,7 @@ export function buildHeatmapOption(
     splitArea: { show: false },
     axisLine: { show: false },
     axisLabel: { rotate: l.rotate, margin: 8 + l.colTrackPx },
+    ...categoryLabels(config),
     ...(config.xlab ? { name: config.xlab } : {}),
     boundaryGap: true,
     ...(l.labelsTop ? { position: "top" } : {}),
@@ -592,7 +630,7 @@ export function buildHeatmapOption(
   const series: Record<string, unknown>[] = [];
   const m = l.margins;
   if (l.rowDendro) {
-    const d = dendrogramData(l.rows, config.dendro_uniform ?? false);
+    const d = dendrogramData(l.rows, config.dendro_uniform ?? HEATMAP_DEFAULTS.dendro_uniform);
     const index = grids.length;
     grids.push(
       l.rowSide === "right"
@@ -623,7 +661,7 @@ export function buildHeatmapOption(
     );
   }
   if (l.colDendro) {
-    const d = dendrogramData(l.cols, config.dendro_uniform ?? false);
+    const d = dendrogramData(l.cols, config.dendro_uniform ?? HEATMAP_DEFAULTS.dendro_uniform);
     const index = grids.length;
     grids.push(
       l.colSide === "top"
@@ -659,6 +697,7 @@ export function buildHeatmapOption(
         }
       : { left: m.left, right: m.right, top: m.top, bottom: m.bottom, containLabel: false },
   );
+  withAutoTop(grids[0] as object, typeof config.margin_top !== "number");
   xAxes.push(dendro ? { ...colAxis, gridIndex: hmIndex } : colAxis);
   yAxes.push(dendro ? { ...rowAxis, gridIndex: hmIndex } : rowAxis);
   const heatmapIndex = series.length;
@@ -673,6 +712,17 @@ export function buildHeatmapOption(
     ...(dendro ? { xAxisIndex: hmIndex, yAxisIndex: hmIndex } : {}),
     ...(showNotes ? { rtemisCellNotes: true } : {}),
   });
+  const missingIndex = series.length;
+  if (missing.length > 0) {
+    series.push({
+      id: MISSING_CELLS_ID,
+      type: "heatmap",
+      animation: false,
+      emphasis: { disabled: true },
+      data: missing,
+      ...(dendro ? { xAxisIndex: hmIndex, yAxisIndex: hmIndex } : {}),
+    });
+  }
   for (const [orientation, tracks, order] of [
     ["row", data.row_colors, rowOrder],
     ["column", data.col_colors, colOrder],
@@ -696,22 +746,38 @@ export function buildHeatmapOption(
 
   const rowLabels = rowAxis.data;
   const colLabels = colAxis.data;
-  const vertical = (config.colorbar_orient ?? "vertical") === "vertical";
+  const vertical = hasVerticalScale(config);
   const single = grids.length === 1;
+  const scale = {
+    type: "continuous",
+    min: limits[0],
+    max: limits[1],
+    precision: digits,
+    calculable: true,
+    show: config.show_colorbar ?? HEATMAP_DEFAULTS.show_colorbar,
+    orient: vertical ? "vertical" : "horizontal",
+    inRange: { color: colormap },
+    // A vertical scale's labels sit right of its bar (`align` names the bar's
+    // side), away from the cells.
+    ...(vertical
+      ? { right: "right", top: "middle", align: "left" }
+      : { left: "center", bottom: "bottom" }),
+    seriesIndex: heatmapIndex,
+  };
+  const gray = missingColor(bg, appearance.neutral ?? SIGN_COLORS.neutral);
   return {
-    ...titleAndCaption(
-      config.title ? { text: config.title, left: dendro ? l.hm.left : m.left } : null,
-      config,
-    ),
+    ...titleAndCaption(config.title ? { text: config.title } : null, config),
     tooltip: {
       trigger: "item",
       formatter: (p: {
         value?: unknown[];
+        seriesId?: string;
         data?: { note?: string; label?: { formatter?: string } };
       }) => {
         if (!Array.isArray(p.value)) return "";
         const v = p.value[2];
-        let text = typeof v === "number" ? ddSci(v, digits) : "NA";
+        const isMissing = typeof v !== "number" || p.seriesId === MISSING_CELLS_ID;
+        let text = isMissing ? "NA" : ddSci(v, digits);
         if (showValues && p.data?.label?.formatter) text = p.data.label.formatter;
         const note = p.data?.note ? `<br>${escapeHtml(p.data.note)}` : "";
         return `${escapeHtml(rowLabels[p.value[1] as number])} × ${escapeHtml(colLabels[p.value[0] as number])}: ${escapeHtml(text)}${note}`;
@@ -720,22 +786,23 @@ export function buildHeatmapOption(
     grid: single ? grids[0] : grids,
     xAxis: single ? xAxes[0] : xAxes,
     yAxis: single ? yAxes[0] : yAxes,
-    visualMap: {
-      type: "continuous",
-      min: zlim[0],
-      max: zlim[1],
-      precision: digits,
-      calculable: true,
-      show: config.show_colorbar ?? true,
-      orient: vertical ? "vertical" : "horizontal",
-      inRange: { color: colormap },
-      // A vertical scale's labels sit right of its bar (`align` names the bar's
-      // side), away from the cells.
-      ...(vertical
-        ? { right: "right", top: "middle", align: "left" }
-        : { left: "center", bottom: "bottom" }),
-      seriesIndex: heatmapIndex,
-    },
+    // Every heatmap series takes its color from a `visualMap`: a development
+    // build of ECharts refuses one without it. The missing cells have a hidden
+    // scale of one color, after the scale of the values.
+    visualMap:
+      missing.length > 0
+        ? [
+            scale,
+            {
+              type: "continuous",
+              min: 0,
+              max: 1,
+              show: false,
+              inRange: { color: [gray, gray] },
+              seriesIndex: missingIndex,
+            },
+          ]
+        : scale,
     series,
     ...progressive(series),
   };

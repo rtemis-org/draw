@@ -37,7 +37,7 @@ test_that("Theme() holds the light theme's tokens", {
   expect_true(S7::S7_inherits(th, Theme))
   out <- to_list(th)
   expect_identical(out[["scheme"]], "light")
-  expect_identical(out[["base_font_size"]], 12)
+  expect_identical(out[["base_font_size"]], 14)
   expect_identical(out[["bg_color"]], "#ffffff")
   expect_identical(out[["fg_color"]], "rgba(0, 0, 0, 0.7)")
   expect_identical(as.character(out[["palette"]]), unname(rtemis_colors))
@@ -56,13 +56,13 @@ test_that("to_list() writes the token document under the tokens' names", {
     axis_label_gap = 0.5,
     axis_name_gap = 0.625,
     axis_name_location = "middle",
-    axis_line_show = FALSE,
-    color_scale_font_size = 11,
+    show_axis_lines = FALSE,
+    colorbar_font_size = 11,
     echarts = list(title = list(textStyle = list(fontSize = 20)))
   )
   out <- to_list(th)
-  expect_false(out[["axis_line_show"]])
-  expect_identical(out[["color_scale_font_size"]], 11)
+  expect_false(out[["show_axis_lines"]])
+  expect_identical(out[["colorbar_font_size"]], 11)
   expect_identical(out[["font_family"]], "Geist")
   expect_identical(out[["font_weight"]], 500)
   expect_identical(out[["grid_style"]], "dashed")
@@ -80,8 +80,8 @@ test_that("Theme validates its tokens", {
   expect_error(Theme(grid_opacity = 1.5))
   expect_error(Theme(grid_style = "wavy"))
   expect_error(Theme(axis_name_location = "left"))
-  expect_error(Theme(axis_line_show = "no"))
-  expect_error(Theme(color_scale_font_size = 0))
+  expect_error(Theme(show_axis_lines = "no"))
+  expect_error(Theme(colorbar_font_size = 0))
   expect_error(Theme(palette = character()))
   expect_error(Theme(palette = 123))
   expect_error(Theme(font_family = ""))
@@ -174,8 +174,8 @@ test_that("@rtemis/draw projects R's theme documents to ECharts themes", {
     light[["textStyle"]][["fontFamily"]],
     paste0("Geist, ", DEFAULT_FONT_FAMILY)
   )
-  expect_identical(light[["textStyle"]][["fontSize"]], 12L)
-  expect_identical(light[["title"]][["textStyle"]][["fontSize"]], 14L)
+  expect_identical(light[["textStyle"]][["fontSize"]], 14L)
+  expect_identical(light[["title"]][["textStyle"]][["fontSize"]], 17L)
   expect_false(light[["categoryAxis"]][["splitLine"]][["show"]])
   # Neutral zoom sliders, by scheme.
   expect_identical(light[["dataZoom"]][["handleStyle"]][["color"]], "#ffffff")
@@ -282,6 +282,177 @@ test_that("a theme record resolves the derived tokens and validates", {
   expect_false(any(unlist(automatic[["origin"]]) == "user"))
 })
 
+test_that("title_position places the title of a chart at its top", {
+  expect_identical(to_list(theme_light())[["title_position"]], "left")
+  expect_identical(
+    to_list(theme_dark(title_position = "right"))[["title_position"]],
+    "right"
+  )
+  expect_error(Theme(title_position = "middle"), "title_position")
+  skip_if_no_node()
+  out <- project_themes(list(Theme(), theme_light(title_position = "center")))
+  expect_identical(out[[1L]][["title"]][["left"]], "left")
+  expect_identical(out[[2L]][["title"]][["left"]], "center")
+})
+
+test_that("title_align_to names what the title aligns with", {
+  expect_identical(to_list(theme_light())[["title_align_to"]], "plot_area")
+  expect_identical(
+    to_list(theme_dark(title_align_to = "chart"))[["title_align_to"]],
+    "chart"
+  )
+  expect_error(Theme(title_align_to = "panel"), "title_align_to")
+  skip_if_no_node()
+  # Where the title of an exported chart begins, by the theme.
+  start <- function(align_to) {
+    path <- tempfile(fileext = ".svg")
+    on.exit(unlink(path), add = TRUE)
+    chart <- draw_scatter(
+      1:10,
+      1:10,
+      ylab = "Value",
+      title = "Title",
+      theme = theme_light(title_align_to = align_to)
+    )
+    save_drawing(chart, path, width = 600, height = 400)
+    svg <- paste(readLines(path, warn = FALSE), collapse = "")
+    text <- regmatches(svg, regexpr("<text[^>]*>Title</text>", svg))
+    expect_length(text, 1L)
+    x <- sub(".*translate\\(([0-9.]+).*", "\\1", text)
+    as.numeric(x)
+  }
+  expect_lt(start("chart") + 20, start("plot_area"))
+})
+
+test_that("title_coordinates and legend_coordinates take two numbers in [0, 1]", {
+  th <- theme_light(title_coordinates = c(0, 1), legend_coordinates = c(0.5, 0))
+  out <- to_list(th)
+  expect_identical(out[["title_coordinates"]], c(0, 1))
+  expect_identical(out[["legend_coordinates"]], c(0.5, 0))
+  unset <- names(to_list(theme_dark()))
+  expect_false(any(c("title_coordinates", "legend_coordinates") %in% unset))
+  for (wrong in list(
+    0.5,
+    c(0, 0.5, 1),
+    c(0, 1.2),
+    c(-0.1, 0),
+    c(NA, 1),
+    "top"
+  )) {
+    expect_error(Theme(title_coordinates = wrong), "title_coordinates")
+    expect_error(theme_dark(legend_coordinates = wrong), "legend_coordinates")
+  }
+})
+
+# The upper left corner and the anchor of the text `text` of an exported chart.
+text_place <- function(chart, text, width = 600, height = 400) {
+  path <- tempfile(fileext = ".svg")
+  on.exit(unlink(path), add = TRUE)
+  save_drawing(chart, path, width = width, height = height)
+  svg <- paste(readLines(path, warn = FALSE), collapse = "")
+  tag <- regmatches(
+    svg,
+    regexpr(paste0("<text[^>]*>(<tspan[^>]*>)?", text, "<"), svg)
+  )
+  expect_length(tag, 1L)
+  if (grepl("translate(", tag, fixed = TRUE)) {
+    at <- sub(".*translate\\(([-0-9.]+)[ ,]+([-0-9.]+)\\).*", "\\1 \\2", tag)
+  } else {
+    at <- sub(".* x=\"([-0-9.]+)\" y=\"([-0-9.]+)\".*", "\\1 \\2", tag)
+  }
+  c(as.numeric(strsplit(at, " ", fixed = TRUE)[[1L]]), grepl("\"end\"", tag))
+}
+
+# A map of two states.
+draw_states <- function(...) {
+  draw_choropleth(
+    data.frame(state = c("CA", "TX"), value = c(1, 2)),
+    location = "state",
+    value = "value",
+    resolution = "state",
+    ...
+  )
+}
+
+test_that("title_coordinates places the title of every kind of chart", {
+  skip_if_no_node()
+  corner <- function(coordinates) theme_light(title_coordinates = coordinates)
+  edges <- data.frame(source = c("A", "B"), target = c("B", "C"))
+  charts <- list(
+    scatter = \(theme) draw_scatter(1:5, 1:5, title = "Title", theme = theme),
+    pie = \(theme) {
+      draw_pie(c(1, 2), labels = c("a", "b"), title = "Title", theme = theme)
+    },
+    scatter3d = \(theme) {
+      draw_scatter3d(1:3, c(2, 1, 3), 3:1, title = "Title", theme = theme)
+    },
+    network = \(theme) {
+      draw_network(edges, layout = "circular", title = "Title", theme = theme)
+    },
+    map = \(theme) draw_states(title = "Title", theme = theme)
+  )
+  for (name in names(charts)) {
+    low <- text_place(charts[[name]](corner(c(0, 0))), "Title")
+    high <- text_place(charts[[name]](corner(c(1, 1))), "Title")
+    expect_lt(low[[1L]], 10)
+    expect_gt(low[[2L]], 380)
+    expect_gt(high[[1L]], 540)
+    expect_lt(high[[2L]], 20)
+  }
+})
+
+test_that("legend_coordinates places the legend and leaves its room to the plot", {
+  skip_if_no_node()
+  theme <- \(at) theme_light(legend_coordinates = at)
+  charts <- list(
+    scatter = \(theme) {
+      draw_scatter(1:4, 1:4, group = c("one", "one", "b", "b"), theme = theme)
+    },
+    scatter3d = \(theme) {
+      draw_scatter3d(
+        1:4,
+        1:4,
+        4:1,
+        group = c("one", "one", "b", "b"),
+        theme = theme
+      )
+    }
+  )
+  for (name in names(charts)) {
+    low <- text_place(charts[[name]](theme(c(0, 0))), "one")
+    high <- text_place(charts[[name]](theme(c(1, 1))), "one")
+    expect_lt(low[[1L]], 50)
+    expect_gt(low[[2L]], 350)
+    expect_gt(high[[1L]], 540)
+    expect_lt(high[[2L]], 25)
+  }
+  # The upper left corner of the box of a map's legend.
+  corner <- function(at) {
+    path <- tempfile(fileext = ".svg")
+    on.exit(unlink(path), add = TRUE)
+    save_drawing(
+      draw_states(theme = theme(at)),
+      path,
+      width = 600,
+      height = 400
+    )
+    svg <- paste(readLines(path, warn = FALSE), collapse = "")
+    box <- regmatches(
+      svg,
+      regexpr("translate\\([-0-9.,]+\\)\"><rect[^>]*rx", svg)
+    )
+    expect_length(box, 1L)
+    as.numeric(regmatches(box, gregexpr("[0-9.]+", box))[[1L]][1:4])
+  }
+  # Each vector holds the left and the upper edge, the width, and the height.
+  low <- corner(c(0, 0))
+  expect_equal(low[[1L]], 0)
+  expect_equal(low[[2L]] + low[[4L]], 400)
+  high <- corner(c(1, 1))
+  expect_equal(high[[1L]] + high[[3L]], 600)
+  expect_equal(high[[2L]], 0)
+})
+
 test_that("R's resolve_theme() equals @rtemis/draw's resolveTheme()", {
   skip_if_no_node()
   themes <- list(
@@ -291,7 +462,8 @@ test_that("R's resolve_theme() equals @rtemis/draw's resolveTheme()", {
       font_family = "Geist",
       legend_color = "#cccccc"
     ),
-    Theme(scheme = "dark", base_font_size = 13, title_font_size = 21)
+    Theme(scheme = "dark", base_font_size = 13, title_font_size = 21),
+    theme_light(title_position = "center", title_align_to = "chart")
   )
   path <- tempfile(fileext = ".json")
   on.exit(unlink(path), add = TRUE)

@@ -27,6 +27,13 @@ builders, as the widget does; any other drawing carries its option, which
 is returned as it is. Use it to inspect or test what a drawing draws.
 }
 \examples{
+# An option built in R is returned as it is
+option <- EChartsOption(series = list(PieSeries(data = list(
+  list(name = "A", value = 3), list(name = "B", value = 7)
+))))
+names(echarts_option(draw(option)))
+
+# A chart that `@rtemis/draw` builds needs 'Node.js'
 \dontrun{
 option <- echarts_option(draw_bar(c("A", "B"), c(3, 7)))
 option$xAxis$data

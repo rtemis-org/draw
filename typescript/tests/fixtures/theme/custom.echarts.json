@@ -7,6 +7,10 @@
     "fontSize": 14
   },
   "title": {
+    "left": "left",
+    "top": 6,
+    "rtemisAlignTo": "plot_area",
+    "padding": [5, 8],
     "textStyle": {
       "color": "rgba(0, 0, 0, 0.7)",
       "fontFamily": "'Source Sans 3', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",

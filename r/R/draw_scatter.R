@@ -74,10 +74,14 @@
 #'   factor level order, or first appearance for other vectors.
 #' @param color Optional Numeric: Values, one per point, mapped to a continuous
 #'   color scale. Excludes `group`.
-#' @param color_scale Character \{"sequential", "diverging"\}: Color scale of
+#' @param color_scale_type Character \{"sequential", "diverging"\}: Color scale of
 #'   `color`: from the lowest to the highest value, or centered on zero.
-#' @param colormap Optional Character: Colors of the color scale, low to
-#'   high, at least two. `NULL` uses the theme's sign colors.
+#' @param colormap Optional Character: The name of a color scheme (`"magma"`,
+#'   `"inferno"`, `"plasma"`, `"viridis"`, `"cividis"`, `"rocket"`, `"mako"`,
+#'   `"turbo"`), or two or more colors of the color scale, low to high. `NULL`
+#'   uses the theme's sign colors.
+#' @param reverse_colormap Logical: Reverse the color scale, one from the theme
+#'   as well.
 #' @param color_title Optional Character: Title of the color scale.
 #' @param size_title Optional Character: Title of the size key.
 #' @param fit Optional Character: Model fitted to `y` on `x` and drawn as a
@@ -128,7 +132,9 @@
 #' @param xlim Optional Numeric \[length 2\]: X-axis limits `c(min, max)`.
 #'   Defaults to the range of `x` extended by `pad`.
 #' @param ylim Optional Numeric \[length 2\]: Y-axis limits `c(min, max)`.
-#'   Defaults to the range of `y` extended by `pad`.
+#'   Defaults to the range of `y` extended by `pad`. With `fit`, the range
+#'   takes in the curves and their bands. A band that would take more than half
+#'   of the axis beyond the points is cut at the limits of the points and curves.
 #' @param pad Numeric `[0, Inf)`: Fraction of the data range to extend each
 #'   axis by when `xlim` / `ylim` are not given. The default matches base R's
 #'   `xaxs = "r"`, which extends the range by 4% at each end.
@@ -136,21 +142,24 @@
 #'   and width in pixels, excluding axis labels and margins.
 #' @param equal_axes Logical: If TRUE, give one data unit the same size in
 #'   pixels on both axes. See Details.
-#' @param xlab Optional Character: X-axis title. `""` draws no title. NULL uses
-#'   the column name of a one-column data frame `x`.
-#' @param ylab Optional Character: Y-axis title. `""` draws no title. NULL uses
-#'   the column name of a one-column data frame `y`.
+#' @param xlab Optional Character: X-axis title. `NULL` uses the column
+#'   name of a one-column data frame `x`, and draws none for a vector. `""` draws
+#'   no title.
+#' @param ylab Optional Character: Y-axis title. `NULL` uses the column
+#'   name of a one-column data frame `y`, and draws none for a vector. `""` draws
+#'   no title.
 #' @param title Optional Character: Chart title.
 #' @param theme Optional [Theme]: Theme override.
 #' @param margins Optional Named numeric vector or named list: Plot margins in
-#'   pixels for any of `"top"`, `"right"`, `"bottom"`, `"left"`.
+#'   pixels for any of `"top"`, `"right"`, `"bottom"`, `"left"`. See
+#'   [draw_line()].
 #' @param width Optional Character or Numeric: Widget width.
 #' @param height Optional Character or Numeric: Widget height.
 #' @param element_id Optional Character: Explicit DOM element ID for the widget
 #'   container. `NULL` lets htmlwidgets generate one.
 #' @param filename Optional Character: If provided, save the widget to this file
 #'   via [save_drawing()].
-#' @inheritParams draw_line caption legend_position legend_placement legend_title
+#' @inheritParams draw_line caption legend_position legend_placement legend_orientation legend_title show_x_grid show_y_grid
 #'
 #' @return htmlwidget: Widget object.
 #'
@@ -197,7 +206,7 @@ draw_scatter <- function(
   ylab = NULL,
   title = NULL,
   theme = NULL,
-  margins = DEFAULT_MARGINS,
+  margins = NULL,
   width = NULL,
   height = NULL,
   element_id = NULL,
@@ -206,17 +215,21 @@ draw_scatter <- function(
   rsq = FALSE,
   diagonal = FALSE,
   diagonal_color = NULL,
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
+  show_x_grid = NULL,
+  show_y_grid = NULL,
   fit_name = NULL,
   rug = FALSE,
   hover = NULL,
   point_alpha = NULL,
   zoom = FALSE,
   color = NULL,
-  color_scale = "sequential",
+  color_scale_type = "sequential",
   colormap = NULL,
+  reverse_colormap = FALSE,
   fit_per_group = TRUE,
   point_size = 6,
   color_title = NULL,
@@ -229,8 +242,9 @@ draw_scatter <- function(
     size = size,
     group = group,
     color = color,
-    color_scale = color_scale,
+    color_scale_type = color_scale_type,
     colormap = colormap,
+    reverse_colormap = reverse_colormap,
     color_title = color_title,
     size_title = size_title,
     fit = fit,
@@ -262,7 +276,10 @@ draw_scatter <- function(
     zoom = zoom,
     legend_position = legend_position,
     legend_placement = legend_placement,
-    legend_title = legend_title
+    legend_orientation = legend_orientation,
+    legend_title = legend_title,
+    show_x_grid = show_x_grid,
+    show_y_grid = show_y_grid
   )
   draw(
     request,
@@ -271,7 +288,12 @@ draw_scatter <- function(
     height = height,
     element_id = element_id,
     filename = filename,
-    meta = legend_meta(legend_position, legend_placement, legend_title)
+    meta = legend_meta(
+      legend_position,
+      legend_placement,
+      legend_orientation,
+      legend_title
+    )
   )
 } # /rtemis.draw::draw_scatter
 
@@ -296,8 +318,9 @@ scatter_request <- function(
   size = NULL,
   group = NULL,
   color = NULL,
-  color_scale = "sequential",
+  color_scale_type = "sequential",
   colormap = NULL,
+  reverse_colormap = FALSE,
   color_title = NULL,
   size_title = NULL,
   fit = NULL,
@@ -324,19 +347,24 @@ scatter_request <- function(
   xlab = NULL,
   ylab = NULL,
   title = NULL,
-  margins = DEFAULT_MARGINS,
+  margins = NULL,
   zoom = FALSE,
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
+  show_x_grid = NULL,
+  show_y_grid = NULL,
   caption = NULL
 ) {
   check_zoom_flag(zoom)
   margin <- pixel_margins(margins)
   x_column <- column_input(x)
   y_column <- column_input(y)
-  xlab <- xlab %||% x_column[["name"]]
-  ylab <- ylab %||% y_column[["name"]]
+  # The chart data name their columns "x" and "y", which the builder would draw
+  # at the axes of vectors without a name.
+  xlab <- xlab %||% x_column[["name"]] %||% ""
+  ylab <- ylab %||% y_column[["name"]] %||% ""
   input <- scatter_input(
     x_column[["value"]],
     y_column[["value"]],
@@ -364,10 +392,9 @@ scatter_request <- function(
     square,
     equal_axes
   )
-  if (
-    (isTRUE(square) || isTRUE(equal_axes)) &&
-      any(vapply(margin, is.null, logical(1)))
-  ) {
+  # Without a margin, every side takes the default in pixels.
+  unset <- vapply(margin, is.null, logical(1))
+  if ((isTRUE(square) || isTRUE(equal_axes)) && any(unset) && !all(unset)) {
     abort(
       "`square` and `equal_axes` need all four margins in pixels; set ",
       "`margins = c(top = , right = , bottom = , left = )`.",
@@ -396,8 +423,9 @@ scatter_request <- function(
     size = if (!is.null(data[["size"]])) "size",
     group = if (!is.null(data[["group"]])) "group",
     color = if (!is.null(data[["color"]])) "color",
-    color_scale = color_scale,
+    color_scale_type = color_scale_type,
     colormap = colormap,
+    reverse_colormap = reverse_colormap,
     color_title = color_title,
     size_title = size_title,
     hover = if (!is.null(data[["hover"]])) "hover",
@@ -432,7 +460,10 @@ scatter_request <- function(
     margin_left = margin[["left"]],
     legend_position = legend_position,
     legend_placement = legend_placement,
-    legend_title = legend_title
+    legend_orientation = legend_orientation,
+    legend_title = legend_title,
+    show_x_grid = show_x_grid,
+    show_y_grid = show_y_grid
   )
   data <- as.data.frame(data, stringsAsFactors = FALSE)
   check_points(config, data)

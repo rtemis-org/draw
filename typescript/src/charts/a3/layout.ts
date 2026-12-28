@@ -1,4 +1,5 @@
 import type { A3Data } from "@rtemis/a3";
+import { A3_DEFAULTS } from "../../options/defaults.ts";
 import type {
   A3LayoutBounds,
   A3LayoutModel,
@@ -34,15 +35,11 @@ const AMINO_ACID_NAMES: Readonly<Record<string, string>> = Object.freeze({
   "*": "Termination codon",
 });
 
-const DEFAULT_MARKER_SIZE = 28;
-const DEFAULT_FONT_SIZE = 18;
 const DEFAULT_MARGIN_TOP = 24;
 const DEFAULT_MARGIN_TOP_WITH_TITLE = 64;
 const DEFAULT_MARGIN_BOTTOM = 24;
 const DEFAULT_TITLE_TOP = 32;
 const DEFAULT_TITLE_BOTTOM_GAP = 14;
-const DEFAULT_N_PER_ROW = 21;
-const DEFAULT_RESIDUE_SPACING = 0.3;
 
 /**
  * Creates shared residue geometry that can be rendered by visualization backends.
@@ -54,8 +51,10 @@ export function createA3LayoutModel(
 ): A3LayoutModel {
   const data: A3Data = input;
   const sequenceLength = data.sequence.length;
-  const nPerRow = normalizeNPerRow(options.nPerRow, sequenceLength);
-  const residueSpacing = normalizeResidueSpacing(options.residueSpacing);
+  const nPerRow = normalizeNPerRow(options.nPerRow ?? A3_DEFAULTS.n_per_row);
+  const residueSpacing = normalizeResidueSpacing(
+    options.residueSpacing ?? A3_DEFAULTS.residue_spacing,
+  );
   const coordinates = createSequenceCoordinates(sequenceLength, nPerRow);
 
   // Build residue points from the sequence string (replaces old A3.residues getter)
@@ -105,7 +104,7 @@ export function resolveA3TitleMarginTop(options: A3VisualizationOptions = {}): n
     return DEFAULT_MARGIN_TOP;
   }
 
-  const fontSize = options.fontSize ?? DEFAULT_FONT_SIZE;
+  const fontSize = options.fontSize ?? A3_DEFAULTS.font_size;
   return Math.max(
     DEFAULT_MARGIN_TOP_WITH_TITLE,
     resolveA3TitleTop(options) + fontSize + DEFAULT_TITLE_BOTTOM_GAP,
@@ -159,22 +158,20 @@ export function createSequenceCoordinates(
   return Object.freeze({ xs: Object.freeze(xs), ys: Object.freeze(ys) });
 }
 
-function normalizeNPerRow(value: number | undefined, _length: number): number {
-  const resolved = value ?? DEFAULT_N_PER_ROW;
-  if (!Number.isInteger(resolved) || resolved <= 1) {
+function normalizeNPerRow(value: number): number {
+  if (!Number.isInteger(value) || value <= 1) {
     throw new RangeError("A3 visualization nPerRow must be an integer > 1.");
   }
 
-  return resolved;
+  return value;
 }
 
-function normalizeResidueSpacing(value: number | undefined): number {
-  const resolved = value ?? DEFAULT_RESIDUE_SPACING;
-  if (!Number.isFinite(resolved) || resolved <= 0) {
+function normalizeResidueSpacing(value: number): number {
+  if (!Number.isFinite(value) || value <= 0) {
     throw new RangeError("A3 visualization residueSpacing must be > 0.");
   }
 
-  return resolved;
+  return value;
 }
 
 function scaleResidueXCoordinate(x: number, residueSpacing: number): number {
@@ -197,7 +194,7 @@ export function resolveA3VisualizationHeightFromModel(
     return options.height;
   }
 
-  const markerSize = options.markerSize ?? DEFAULT_MARKER_SIZE;
+  const markerSize = options.markerSize ?? A3_DEFAULTS.marker_size;
   const topMargin = resolveA3TitleMarginTop(options);
   const bottomMargin = DEFAULT_MARGIN_BOTTOM;
   const verticalSpan = model.bounds.maxY - model.bounds.minY;

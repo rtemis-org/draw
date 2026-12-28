@@ -60,12 +60,13 @@
 #' @param xlim,ylim Optional Numeric: Axis limits, length 2. `NULL` derives them
 #'   from the data, padded by `pad`. On a time axis `xlim` is in epoch
 #'   milliseconds, the unit the chart positions by.
-#' @param xlab,ylab Optional Character: Axis labels. `NULL` derives them from
-#'   the data, and `""` draws no label.
+#' @param xlab,ylab Optional Character: Axis labels. `NULL` names the x axis
+#'   after the `x` column, and the y axis after the `y` column where there is
+#'   one alone ("Mean X" for its mean). `""` draws no label.
 #' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer
 #'   `[0, Inf)`: Plot margins in pixels.
 #' @inheritParams ScatterConfig fit fit_params fit_per_group se se_times rsq n_fit fit_alpha fit_name
-#' @inheritParams draw_line caption category_label_angle legend_position legend_placement legend_title
+#' @inheritParams draw_line caption category_label_angle legend_position legend_placement legend_orientation legend_title show_x_grid show_y_grid
 #' @inheritParams ChartConfig
 #'
 #' @return `LineConfig` object.
@@ -81,6 +82,7 @@ LineConfig <- new_class(
   package = "rtemis.draw",
   properties = c(
     legend_properties(),
+    gridline_properties(),
     caption_properties(),
     category_label_properties(),
     fit_properties(),
@@ -136,9 +138,7 @@ LineConfig <- new_class(
       ),
       stack = prop_boolean(
         FALSE,
-        description = paste(
-          "Stack the lines, each on the sum of those before it. Requires area."
-        )
+        description = "Stack the lines, each on the sum of those before it. Requires area."
       ),
       zoom = prop_boolean(
         FALSE,
@@ -158,7 +158,7 @@ LineConfig <- new_class(
       block_color = prop_array(
         prop_string(),
         nullable = TRUE,
-        description = "Band colors, one per level of `blocks`, in level order."
+        description = "Band colors, one per level of the blocks column, in level order."
       ),
       block_opacity = prop_number(
         0.2,
@@ -176,8 +176,8 @@ LineConfig <- new_class(
       equal_axes = prop_boolean(
         FALSE,
         description = paste(
-          "Give one data unit the same size in pixels on both axes. Combined",
-          "with `square`, both axes are made to span the same interval."
+          "Give one data unit the same size in pixels on both axes. In a",
+          "square plotting box, both axes span the same interval."
         )
       ),
       pad = prop_number(
@@ -207,37 +207,55 @@ LineConfig <- new_class(
         NULL,
         min_length = 0L,
         nullable = TRUE,
-        description = "X axis label. Unset derives it from the data, and an empty string draws no label."
+        description = paste(
+          "X axis label. Unset names what the axis measures, and an empty",
+          "string draws no label."
+        )
       ),
       ylab = prop_string(
         NULL,
         min_length = 0L,
         nullable = TRUE,
-        description = "Y axis label. Unset derives it from the data, and an empty string draws no label."
+        description = paste(
+          "Y axis label. Unset names what the axis measures, and an empty",
+          "string draws no label."
+        )
       ),
       margin_top = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Top margin in pixels."
+        description = paste(
+          "Top margin in pixels. Unset leaves room for the title, labels, and",
+          "legend at that side."
+        )
       ),
       margin_right = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Right margin in pixels."
+        description = paste(
+          "Right margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       ),
       margin_bottom = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Bottom margin in pixels."
+        description = paste(
+          "Bottom margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       ),
       margin_left = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Left margin in pixels."
+        description = paste(
+          "Left margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       )
     )
   ),
@@ -401,9 +419,12 @@ setup_LineConfig <- function(
   dat_path = NULL,
   origin = NULL,
   writer = NULL,
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
+  show_x_grid = NULL,
+  show_y_grid = NULL,
   fit = NULL,
   fit_params = NULL,
   fit_per_group = TRUE,
@@ -460,7 +481,10 @@ setup_LineConfig <- function(
     dat_path = dat_path,
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title,
+    show_x_grid = show_x_grid,
+    show_y_grid = show_y_grid,
     origin = origin,
     writer = writer
   )
@@ -468,9 +492,9 @@ setup_LineConfig <- function(
 
 
 # %% resolve.LineConfig ----
-# Labels from the bound columns, as for bar: one y column names the value axis,
-# several name none. Limits are derived only for a numeric x, since a
-# categorical axis has no range to pad.
+# Limits only, and only for a numeric x or a time, since a categorical axis has
+# no range to pad. The builder names the axes. With `fit`, unset limits stay
+# NULL, as in resolve.ScatterConfig.
 method(resolve, LineConfig) <- function(config, data = NULL, ...) {
   # Limits are those of the points drawn: the combined rows.
   data <- line_rows(config, data)
@@ -486,6 +510,9 @@ method(resolve, LineConfig) <- function(config, data = NULL, ...) {
   # are recorded in that unit, but it is not a scale to equalize with y.
   numeric_x <- if (!is.null(x) && is.numeric(x)) x
   time_x <- if (!is.null(x) && is_time_axis(x)) time_axis_ms(x)
+  if (!is.null(config@fit)) {
+    numeric_x <- time_x <- y_all <- NULL
+  }
   common <- equal_axis_limits(
     numeric_x,
     y_all,
@@ -498,8 +525,6 @@ method(resolve, LineConfig) <- function(config, data = NULL, ...) {
   config_derive(
     config,
     list(
-      xlab = config@x,
-      ylab = if (!is.null(config@y)) value_label(config),
       xlim = common[["xlim"]] %||%
         if (!is.null(numeric_x %||% time_x)) {
           calc_limits(numeric_x %||% time_x, config@pad)

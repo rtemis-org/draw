@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { describe, expect, it, vi } from "vitest";
 import { buildScatterOption } from "../src/charts/scatter/config.ts";
 import { type FitContext, fit as fitChart } from "../src/layout/fit.ts";
-import { holdSeries } from "../src/layout/hold.ts";
+import { holdSeries, resizeSurface } from "../src/layout/hold.ts";
 import { registerRenderers } from "../src/shared/renderers.ts";
 
 // biome-ignore lint/suspicious/noExplicitAny: the R package's ECharts bundle carries no types.
@@ -103,5 +103,33 @@ describe.skipIf(!echarts)("holdSeries", () => {
     const other = render(scatter);
     other.setOption({ grid: { left: 200 } });
     expect(picture(chart)).toBe(picture(other));
+  });
+});
+
+describe("the first canvas of a chart that a fit resizes", () => {
+  it("has the new size, though ECharts' painter paints before it takes one", () => {
+    const canvases: number[] = [];
+    // The order of CanvasPainter.resize(), whose first paint makes the canvas.
+    class Painter {
+      height = 300;
+      refresh() {
+        canvases.push(this.height);
+      }
+    }
+    const painter = new Painter();
+    const chart = {
+      getZr: () => ({ painter }),
+      getDom: () => ({ querySelector: () => canvases[0] ?? null }),
+      resize({ height }: { height: number }) {
+        painter.refresh();
+        painter.height = height;
+      },
+    };
+    resizeSurface(chart, { width: 600, height: 500 });
+    expect(canvases).toEqual([]);
+    painter.refresh();
+    expect(canvases).toEqual([500]);
+    resizeSurface(chart, { width: 600, height: 400 });
+    expect(canvases).toHaveLength(2);
   });
 });

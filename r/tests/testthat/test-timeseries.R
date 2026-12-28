@@ -97,6 +97,8 @@ test_that("native time series share legends but preserve independent axes and sc
     y2 = c(100, 200)
   ))
   expect_length(dual[["yAxis"]], 2)
+  # The records alone, without a rolling summary.
+  expect_length(dual[["series"]], 2)
   expect_equal(dual[["series"]][[2]][["yAxisIndex"]], 1L)
   expect_equal(dual[["series"]][[2]][["data"]][[1]], list(.5, 100))
   temporal <- raw_option(draw_ts(
@@ -182,7 +184,8 @@ test_that("time annotations use the same data-binding and functional path", {
     y = "value",
     zt = "phase",
     shade_bin = "night",
-    show_zt_every = 2L
+    show_zt_every = 2L,
+    roll_fn = "none"
   )
   compiled <- built_option(compile(cfg, data), simplify = FALSE)
   direct <- raw_option(draw_xt(

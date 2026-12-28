@@ -198,7 +198,9 @@ test_that("a heatmap writes whole numbers without decimals", {
         function(p) p[["label"]][["formatter"]],
         ""
       ),
-      option[["visualMap"]][["precision"]]
+      # The scale of the values comes before the one of the missing cells.
+      (option[["visualMap"]][["precision"]] %||%
+        option[["visualMap"]][[1L]][["precision"]])
     )
   }
   counts <- matrix(c(12L, 0L, NA, 7L), 2L)
@@ -207,7 +209,7 @@ test_that("a heatmap writes whole numbers without decimals", {
   expect_equal(written(counts, value_digits = 2L)[[1L]][[1L]], "12.00")
   # One value or one limit with a fraction gives every number two decimals.
   expect_equal(written(replace(counts, 1L, 12.5))[[1L]][[4L]], "7.00")
-  expect_equal(written(counts, zlim = c(0, 12.5))[[2L]], 2)
+  expect_equal(written(counts, value_limits = c(0, 12.5))[[2L]], 2)
 })
 
 test_that("xlab and ylab name the axes of a heatmap", {
@@ -270,7 +272,7 @@ test_that("vertical heatmap colorbars stay centered on the plotted data", {
       cluster_cols = TRUE,
       dendro_col_side = "bottom"
     ),
-    draw_heatmap(m, show_values = TRUE, colorbar_orient = "horizontal"),
+    draw_heatmap(m, show_values = TRUE, legend_position = "bottom"),
     draw_heatmap(m, show_values = TRUE, show_colorbar = FALSE)
   )
   path <- tempfile(fileext = ".json")
@@ -405,4 +407,76 @@ test_that("heatmap trees retain supplied column order and alternate dendrogram s
     draw_heatmap(matrix(c(1, NA, NA, 1), 2L), triangle = "lower"),
     "off-diagonal"
   )
+})
+
+# -- draw_heatmap(): missing cells --------------------------------------------
+
+test_that("a missing cell is gray, and one that `triangle` hides is blank", {
+  # The `[column, row]` of each cell that the series of missing cells holds.
+  gaps <- function(...) {
+    option <- raw_option(draw_heatmap(...))
+    series <- option[["series"]]
+    ids <- vapply(series, function(s) s[["id"]] %||% "", character(1L))
+    missing <- series[ids == "rtemis-missing-cells"]
+    if (length(missing) == 0L) {
+      return(NULL)
+    }
+    list(
+      # The scale of the missing cells follows the one of the values.
+      color = option[["visualMap"]][[2L]][["inRange"]][["color"]][[1L]],
+      cells = lapply(missing[[1L]][["data"]], function(cell) {
+        unlist(cell[["value"]])[1:2]
+      })
+    )
+  }
+  m <- matrix(as.numeric(1:16), 4L)
+  expect_null(gaps(m))
+  expect_null(gaps(m, triangle = "upper"))
+  m[1L, 3L] <- NA
+  expect_identical(lapply(gaps(m)[["cells"]], as.numeric), list(c(2, 0)))
+  # The first column, which the upper triangle leaves empty, is dropped.
+  expect_identical(
+    lapply(gaps(m, triangle = "upper")[["cells"]], as.numeric),
+    list(c(1, 0))
+  )
+  expect_null(gaps(m, triangle = "lower"))
+  theme <- theme_light(bg_color = "#FFFFFF", neutral_color = "#000000")
+  expect_identical(toupper(gaps(m, theme = theme)[["color"]]), "#656565")
+})
+
+test_that("the clustering methods are those of dist() and hclust(), by full name", {
+  values <- matrix(c(1, 4, 2, 8, 5, 7, 3, 9, 6, 1, 2, 5), nrow = 4L)
+  for (method in c(
+    "euclidean",
+    "maximum",
+    "manhattan",
+    "canberra",
+    "binary",
+    "minkowski"
+  )) {
+    expect_s3_class(
+      draw_heatmap(values, cluster_rows = TRUE, dist_method = method),
+      "htmlwidget"
+    )
+  }
+  for (method in c(
+    "ward.D",
+    "ward.D2",
+    "single",
+    "complete",
+    "average",
+    "mcquitty",
+    "median",
+    "centroid"
+  )) {
+    expect_s3_class(
+      draw_heatmap(values, cluster_rows = TRUE, hclust_method = method),
+      "htmlwidget"
+    )
+  }
+  # "m" abbreviates three methods, and "ward.D3" none.
+  expect_error(draw_heatmap(values, dist_method = "m"), "manhattan")
+  expect_error(draw_heatmap(values, hclust_method = "ward.D3"), "ward.D2")
+  expect_error(HeatmapConfig(dist_method = "man"), "manhattan")
+  expect_error(setup_HeatmapConfig(dist_method = NA_character_), "dist_method")
 })

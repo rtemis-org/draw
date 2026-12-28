@@ -187,12 +187,14 @@ function rtemisDrawFactory(el, width, height, bounded = false, onBackground = ()
     el.addEventListener?.("touchmove", (e) => {
       if (touchScrolls && e.touches.length === 1) e.stopPropagation();
     }, { capture: true, passive: true, signal });
-    // For square-cell heatmaps: compute the required height given a container
-    // width, so that grid cells are perfectly square.
-    const squareCellHeight = (x, containerWidth) => {
-      const gridWidth = containerWidth - x.leftPx - x.rightPx;
-      const cellPx = gridWidth / x.nCols;
-      return Math.round(x.nRows * cellPx + x.topPx + x.botPx);
+    // The package's fit lays the chart out on its surface. An A3 diagram and
+    // the square cells of a heatmap set the height of a surface whose height the
+    // host leaves to the chart; the cells keep a height of 100%.
+    const fitSurface = (x) => {
+      const fitted = rtemisPanels.fitChart(echarts, chart, x, x.squareCells ? hostOwnsHeight : bounded);
+      if (fitted?.height === undefined) return;
+      currentHeight = fitted.height;
+      el.style.height = `${currentHeight}px`;
     };
 
     // For `aspect` charts: size the plotting grid from the measured container
@@ -310,13 +312,7 @@ function rtemisDrawFactory(el, width, height, bounded = false, onBackground = ()
         delete zr.flush;
       }
       if (x.option.grid3D) rtemisScatter3D.dottedGuides(chart);
-      // The package's fit lays the chart out on its surface; an unbounded A3
-      // surface takes the diagram's height.
-      const fitted = rtemisPanels.fitChart(echarts, chart, x, bounded);
-      if (fitted?.height !== undefined) {
-        currentHeight = fitted.height;
-        el.style.height = `${currentHeight}px`;
-      }
+      fitSurface(x);
       onBackground();
       // Zoom changes the axis extents, which the endpoint labels follow. The
       // toolbox's reset draws the option as it was before the fit, so the whole
@@ -396,19 +392,9 @@ function rtemisDrawFactory(el, width, height, bounded = false, onBackground = ()
     };
 
     const render = (x) => {
-      // A build request yields the option and, for a heatmap, the cell
-      // layout the square-cell sizing below reads.
+      // A build request yields the option and, for a heatmap, the cell layout
+      // that the fit reads.
       if (x.build) rtemisDrawBuild(x, rtemisDrawIsDarkMode());
-
-      // Square-cell heatmaps: enforce the correct height by deriving it
-      // from the actual container width and the heatmap's layout margins.
-      // This overrides whatever height htmlwidgets allocated for the container,
-      // ensuring cells are always square regardless of viewer window dimensions.
-      if (x.squareCells && !hostOwnsHeight) {
-        const newHeight = squareCellHeight(x, currentWidth);
-        el.style.height = `${newHeight}px`;
-        currentHeight = newHeight;
-      }
 
       const aspectHeight = applyAspect(x, currentWidth);
       if (aspectHeight !== null) currentHeight = aspectHeight;
@@ -448,13 +434,10 @@ function rtemisDrawFactory(el, width, height, bounded = false, onBackground = ()
       }
 
       if (currentPayload?.squareCells) {
-        // Recompute height to keep cells square at the new width
-        const newHeight = hostOwnsHeight ? height : squareCellHeight(currentPayload, width);
-        el.style.height = `${newHeight}px`;
-        currentHeight = newHeight;
+        if (hostOwnsHeight) currentHeight = height;
         if (chart) {
-          chart.resize({ width, height: newHeight });
-          rtemisPanels.fitChart(echarts, chart, currentPayload, bounded);
+          chart.resize({ width, height: currentHeight });
+          fitSurface(currentPayload);
         }
         return;
       }

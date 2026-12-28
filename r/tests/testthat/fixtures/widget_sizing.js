@@ -117,6 +117,23 @@ const aspect = () => ({option: {grid: {left: 60, right: 40, top: 20, bottom: 60}
   assert.equal(inits[0].height, 700);
 }
 
+// In a document the cells take the height that the fit returns, also at a new width.
+{
+  const el = element({width: '100%', height: '500px'}, 1100);
+  const {context} = mount(el);
+  const fits = [];
+  context.rtemisPanels.fitChart = (_, __, ___, bounded) => {
+    fits.push(bounded);
+    return {height: 800 - 100 * fits.length};
+  };
+  const widget = context.definition.factory(el, 1100, 500);
+  widget.renderValue({option: {}, squareCells: true});
+  assert.equal(el.style.height, '700px');
+  widget.resize(600, 500);
+  assert.equal(el.style.height, '600px');
+  assert.deepEqual(fits, [false, false]);
+}
+
 // The first paint waits for the fit, which paints as before.
 {
   const el = element({width: '100%', height: '500px'}, 1100);

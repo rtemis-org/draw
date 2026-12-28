@@ -1,3 +1,5 @@
+import { SUNBURST_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import { tooltipValue } from "../../shared/format.ts";
 import {
   type HierarchyData,
@@ -33,23 +35,7 @@ export interface SunburstChartConfig extends HierarchyMembers {
 }
 
 /** Every member of {@link SunburstChartConfig}, checked against `chart/sunburst/v1`. */
-export const SUNBURST_CHART_CONFIG_MEMBERS = Object.freeze([
-  "type",
-  "title",
-  "levels",
-  "value",
-  "label_depth",
-  "min_angle",
-  "label_rotate",
-  "radius",
-  "inner_radius",
-  "border_width",
-  "palette",
-] as const satisfies readonly (keyof SunburstChartConfig)[]);
-
-type Missing = Exclude<keyof SunburstChartConfig, (typeof SUNBURST_CHART_CONFIG_MEMBERS)[number]>;
-const _everyMember: Missing extends never ? true : never = true;
-void _everyMember;
+export const SUNBURST_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(SUNBURST_DEFAULTS);
 
 /**
  * The ECharts option of a sunburst from a table, its rows nested by `levels`
@@ -66,29 +52,33 @@ export function buildSunburstOption(
 ): Record<string, unknown> {
   const tree = hierarchyOf(data, config, "A sunburst");
   const palette = hierarchyPalette(config, appearance);
-  const labelDepth = config.label_depth ?? 2;
-  const minAngle = config.min_angle ?? 0;
-  const rotate = config.label_rotate === "horizontal" ? 0 : (config.label_rotate ?? "radial");
+  const labelDepth = config.label_depth ?? SUNBURST_DEFAULTS.label_depth;
+  const minAngle = config.min_angle ?? SUNBURST_DEFAULTS.min_angle;
+  const labelRotate = config.label_rotate ?? SUNBURST_DEFAULTS.label_rotate;
+  const rotate = labelRotate === "horizontal" ? 0 : labelRotate;
   // levels[0] is the hidden center and levels[i] the i-th ring, so a ring
   // carries labels when i <= label_depth.
   const levels = Array.from({ length: hierarchyDepth(tree) + 1 }, (_, i) => ({
     label: { show: i > 0 && i <= labelDepth, rotate, minAngle },
   }));
   return {
-    ...(config.title ? { title: { text: config.title, left: "center" } } : {}),
+    ...(config.title ? { title: { text: config.title } } : {}),
     ...(palette.length > 0 ? { color: [...palette] } : {}),
     tooltip: { trigger: "item", valueFormatter: tooltipValue },
     series: [
       {
         type: "sunburst",
-        radius: [config.inner_radius ?? "18%", config.radius ?? "85%"],
+        radius: [
+          config.inner_radius ?? SUNBURST_DEFAULTS.inner_radius,
+          config.radius ?? SUNBURST_DEFAULTS.radius,
+        ],
         ...(config.title ? { center: ["50%", "54%"] } : {}),
         nodeClick: false,
         data: tree,
         label: { rotate, minAngle },
         itemStyle: {
           borderColor: hierarchyBorder(appearance),
-          borderWidth: config.border_width ?? 1,
+          borderWidth: config.border_width ?? SUNBURST_DEFAULTS.border_width,
         },
         levels,
       },

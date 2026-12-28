@@ -11,9 +11,12 @@ export type {
   MapCorner,
   MapFeature,
   MapFeatures,
+  MapGeometry,
+  MapInsetFeature,
   MapModel,
   MapRow,
   MapTooltipField,
+  PanelBox,
 } from "./config.ts";
 export {
   buildChoroplethScale,
@@ -23,8 +26,14 @@ export {
   CHOROPLETH_GEOMETRY,
   choroplethColor,
   choroplethFillExpression,
+  choroplethView,
+  coversRegion,
+  drawnRegions,
   joinChoropleth,
+  MAP_INSET_STYLE,
   mapFeatures,
+  mapInsetLayers,
+  mapInsets,
 } from "./config.ts";
 export type { MapResolution } from "./locations.ts";
 export { normalizeLocation } from "./locations.ts";

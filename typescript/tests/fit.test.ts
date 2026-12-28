@@ -10,6 +10,8 @@ import { buildScatterOption, scatterAspect } from "../src/charts/scatter/config.
 import { buildTimeSeriesOption } from "../src/charts/timeseries/config.ts";
 import { FIT_EVENTS, fit as fitChart, fitState } from "../src/layout/fit.ts";
 import { COLOR_KEY_TITLE_ID, SIZE_KEY_ID } from "../src/layout/keys.ts";
+import { paintedExtent } from "../src/layout/measure.ts";
+import { HEADER_GAP } from "../src/shared/layout.ts";
 import { registerRenderers } from "../src/shared/renderers.ts";
 
 // biome-ignore lint/suspicious/noExplicitAny: the R package's ECharts bundle carries no types.
@@ -320,6 +322,26 @@ describe.skipIf(!echarts)("a narrow chart", () => {
     }
   });
 
+  it("labels the first date of a chart where it is a tick, and leaves it out where not", () => {
+    const months = (day: number) => {
+      const dates = Array.from({ length: 153 }, (_, i) =>
+        new Date(Date.UTC(2025, 4, day + i)).toISOString().slice(0, 10),
+      );
+      const data = {
+        columns: { date: dates, value: dates.map((_, i) => i % 7) },
+        types: { date: "time" as const },
+      };
+      const option = buildTimeSeriesOption(data, { x: "date", y: ["value"] });
+      const chart = narrow(option, 700);
+      fitChart(echarts, chart, { type: "timeseries", option, members: members("top") });
+      const labels = tickLabels(chart).map((label) => label.text);
+      chart.dispose();
+      return labels;
+    };
+    expect(months(1)).toEqual(["May", "Jun", "Jul", "Aug", "Sep"]);
+    expect(months(12)[0]).toBe("Jun");
+  });
+
   const ages = Array.from({ length: 60 }, (_, i) => i);
   const aged = {
     columns: {
@@ -365,31 +387,29 @@ describe.skipIf(!echarts)("a narrow chart", () => {
   });
 
   it("narrows the default margins above and below with the surface, and starts the plot below a title", () => {
-    for (const [title, tops] of [
-      [null, [8, 23, 36, 8]],
-      ["CRP by age", [43, 43, 43, 43]],
-    ] as const) {
-      const option = buildScatterOption(aged, { x: "age", y: "crp", title }, { animation: false });
+    for (const title of [null, "CRP by age"]) {
+      const config = { x: "age", y: "crp", title, xlab: "", ylab: "" };
+      const option = buildScatterOption(aged, config, { animation: false });
       const chart = narrow(option);
+      const fitted = { type: "scatter", option, members: members("top") };
+      /** Pixels from the title to the plot. */
+      const space = () => {
+        const { group } = chart.getViewOfComponentModel(chart.getModel().getComponent("title"));
+        const text = paintedExtent(group) as { y: number; height: number };
+        const plot = chart.getModel().getComponent("grid").coordinateSystem.getRect();
+        return plot.y - text.y - text.height;
+      };
       const ends = [130, 230, 640, 130].map((height) => {
         chart.resize({ width: 290, height });
-        fitChart(echarts, chart, { type: "scatter", option, members: members("top") });
-        const { top, bottom } = chart.getOption().grid[0];
-        return [top, bottom];
+        fitChart(echarts, chart, fitted);
+        if (title) expect(Math.abs(space() - HEADER_GAP)).toBeLessThan(1);
+        return [title ? null : chart.getOption().grid[0].top, chart.getOption().grid[0].bottom];
       });
-      expect(ends).toEqual(tops.map((top, i) => [top, [8, 23, 36, 8][i]]));
+      expect(ends).toEqual([8, 23, 36, 8].map((end) => [title ? null : end, end]));
       if (title) {
-        const model = chart.getModel().getComponent("title");
-        const box = chart.getViewOfComponentModel(model).group;
-        expect(box.y + box.getBoundingRect().y + box.getBoundingRect().height).toBeLessThan(44);
         const aspect = scatterAspect(option, { square: true });
-        fitChart(echarts, chart, {
-          type: "scatter",
-          option,
-          hints: { aspect },
-          members: members("top"),
-        });
-        expect(chart.getOption().grid[0].top).toBeGreaterThanOrEqual(43);
+        fitChart(echarts, chart, { ...fitted, hints: { aspect } });
+        expect(Math.abs(space() - HEADER_GAP)).toBeLessThan(1);
       }
       chart.dispose();
     }

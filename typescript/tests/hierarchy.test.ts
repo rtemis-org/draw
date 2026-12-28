@@ -143,7 +143,7 @@ describe("buildTreemapOption", () => {
       top: 40,
     });
     expect(option.color).toEqual(["#111111"]);
-    expect(option.title).toEqual({ text: "T", left: "center" });
+    expect(option.title).toEqual({ text: "T" });
     expect(buildTreemapOption({ tree }, {}, { palette: ["#222222"] }).color).toEqual(["#222222"]);
   });
 });

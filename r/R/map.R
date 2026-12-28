@@ -213,9 +213,18 @@ S7::method(to_list, MapModel) <- function(x, ...) {
 #' @param opacity Numeric \[0, 1\]: Region fill opacity.
 #' @param show_boundaries Logical: Whether to draw region outlines.
 #' @param outline_width Numeric \[0, Inf): Region outline width in pixels.
+#' @param show_insets Logical: Whether a map of states or counties draws Alaska and
+#'   Hawaii as insets below the other states, which move and grow with the rest of
+#'   the map. Each stands in a frame with its name, in an equal-area projection of
+#'   its own. Lengths on the ground are drawn at the scale of the map at 38 degrees
+#'   north in Hawaii, and at half of it in Alaska, whose frame says "1/2 scale".
+#'   Without them, each state is drawn at its own place, outside the view on which
+#'   the map opens.
 #' @param show_legend Logical: Whether to show the legend.
 #' @param legend_position Character \{"top-left", "top-right", "bottom-left",
-#'   "bottom-right"\}: Legend corner.
+#'   "bottom-right"\}: Legend corner. Where the legend would cover a region
+#'   there, it stands in a row above or below the map. `legend_coordinates` of the
+#'   theme places it anywhere instead.
 #' @param tooltip_position Character \{"top-left", "top-right", "bottom-left",
 #'   "bottom-right"\}: Hover tooltip corner.
 #' @param title Optional Character: Title drawn at the map's top left.
@@ -263,6 +272,7 @@ MapLibreOption <- S7::new_class(
     opacity = prob_default(1),
     show_boundaries = logical_default(TRUE),
     outline_width = nonneg_numeric_default(0.2),
+    show_insets = logical_default(FALSE),
     show_legend = logical_default(TRUE),
     legend_position = map_enum_default(map_corners, "bottom-right"),
     tooltip_position = map_enum_default(map_corners, "top-right"),
@@ -285,6 +295,7 @@ S7::method(to_list, MapLibreOption) <- function(x, ...) {
       opacity = x@opacity,
       show_boundaries = x@show_boundaries,
       outline_width = x@outline_width,
+      show_insets = x@show_insets,
       show_legend = x@show_legend,
       legend_position = x@legend_position,
       tooltip_position = x@tooltip_position
@@ -301,34 +312,26 @@ S7::method(to_list, MapLibreOption) <- function(x, ...) {
 #' Load a vendored TopoJSON geometry for a resolution
 #'
 #' Reads the admin-boundary TopoJSON shipped in `inst/htmlwidgets/lib/geo/` for
-#' the given resolution and returns it (as a raw JSON string) plus the camera /
-#' object metadata the renderer needs. Mirrors `GEO_SOURCES` in rtemislive's
-#' `choroplethGeo.ts`.
+#' the given resolution and returns it (as a raw JSON string) with the name of its
+#' object. The renderer takes the view from `choroplethView()` of `@rtemis/draw`.
 #'
 #' @param resolution Character \{"country", "state", "county"\}: Resolution.
-#' @return Named list: `topojson` (string), `object` (string), `center`
-#'   (numeric length 2), `zoom` (number).
+#' @return Named list: `topojson` (string), `object` (string).
 #' @keywords internal
 #' @noRd
 load_map_geometry <- function(resolution) {
   sources <- list(
     country = list(
       file = "countries.topo.json",
-      object = "countries",
-      center = c(0, 20),
-      zoom = 0.4
+      object = "countries"
     ),
     state = list(
       file = "us-10m.topo.json",
-      object = "states",
-      center = c(-96, 38),
-      zoom = 2.6
+      object = "states"
     ),
     county = list(
       file = "us-10m.topo.json",
-      object = "counties",
-      center = c(-96, 38),
-      zoom = 2.6
+      object = "counties"
     )
   )
   src <- sources[[resolution]]
@@ -361,10 +364,57 @@ load_map_geometry <- function(resolution) {
   Encoding(topojson) <- "UTF-8"
   list(
     topojson = topojson,
-    object = src[["object"]],
-    center = src[["center"]],
-    zoom = src[["zoom"]]
+    object = src[["object"]]
   )
+}
+
+# The states and territories outside the view on which a map of the United
+# States opens, with the keys of each: its FIPS code, abbreviation, and name.
+map_far_states <- c(
+  Alaska = "0?2|AK|Alaska",
+  Hawaii = "15|HI|Hawaii",
+  "American Samoa" = "60|AS|American Samoa",
+  Guam = "66|GU|Guam",
+  "the Northern Mariana Islands" = "69|MP|Commonwealth of the Northern Mariana Islands",
+  "Puerto Rico" = "72|PR|Puerto Rico",
+  "the U.S. Virgin Islands" = "78|VI|United States Virgin Islands"
+)
+
+# Names, in a message, each state and territory outside that view of which a
+# region of `model`, a list, has a value. An inset stands within the view.
+report_far_regions <- function(model, show_insets) {
+  resolution <- model[["resolution"]] %||% "country"
+  if (resolution == "country") {
+    return(invisible())
+  }
+  insets <- c("Alaska", "Hawaii")
+  outside <- if (show_insets) {
+    map_far_states[!names(map_far_states) %in% insets]
+  } else {
+    map_far_states
+  }
+  # A county's key is the FIPS code of its state and three digits.
+  keys <- if (resolution == "state") {
+    paste0("^(", outside, ")$")
+  } else {
+    paste0("^", sub("[|].*", "", outside), "[0-9]{3}$")
+  }
+  rows <- Filter(\(row) isTRUE(is.finite(row[["value"]])), model[["rows"]])
+  given <- vapply(rows, \(row) trimws(row[["location"]] %||% ""), character(1))
+  far <- vapply(keys, \(k) any(grepl(k, given, ignore.case = TRUE)), NA)
+  far <- names(outside)[far]
+  if (length(far) > 0L) {
+    msg(
+      "The map opens on the",
+      if (show_insets) "50 states" else "48 contiguous states",
+      "and Washington, D.C. Values can lie",
+      paste0("outside: ", toString(far), "."),
+      "Drag the map to see them; an exported file holds the map as it opens.",
+      if (any(far %in% insets)) {
+        "`show_insets = TRUE` draws Alaska and Hawaii in view."
+      }
+    )
+  }
 }
 
 # -- draw() method: MapLibre backend --------------------------------------------
@@ -386,6 +436,7 @@ S7::method(draw, MapLibreOption) <- function(
   check_dots_empty(...)
 
   payload <- to_list(option)
+  report_far_regions(payload[["model"]], option@show_insets)
   resolution <- payload[["model"]][["resolution"]] %||% "country"
   payload[["geo"]] <- load_map_geometry(resolution)
 
@@ -520,6 +571,7 @@ map_option <- function(
   opacity = 1,
   show_boundaries = TRUE,
   outline_width = 0.2,
+  show_insets = FALSE,
   show_legend = TRUE,
   legend_position = "bottom-right",
   tooltip_position = "top-right",
@@ -540,6 +592,7 @@ map_option <- function(
     opacity = opacity,
     show_boundaries = show_boundaries,
     outline_width = outline_width,
+    show_insets = show_insets,
     show_legend = show_legend,
     legend_position = legend_position,
     tooltip_position = tooltip_position,
@@ -555,6 +608,13 @@ map_option <- function(
 #' Mid-level builder: takes a [MapModel] (or a plain list with `rows`,
 #' `resolution`, ...) plus styling, assembles a [MapLibreOption], and dispatches
 #' through [draw()]. Most users call [draw_choropleth()] instead.
+#'
+#' A map of states or counties opens on the 48 contiguous states and Washington,
+#' D.C. `show_insets = TRUE` draws Alaska and Hawaii in that view, as insets below
+#' them. A territory, such as Puerto Rico, or a county of one, is drawn where it has
+#' a value. The panel can leave out what lies outside the view: a message
+#' names each state and territory there with values, a reader drags the map to see
+#' it, and an exported file holds the map as it opens.
 #'
 #' @param model [MapModel] or named list: The choropleth data to render.
 #' @inheritParams MapLibreOption
@@ -585,6 +645,7 @@ draw_map <- function(
   opacity = 1,
   show_boundaries = TRUE,
   outline_width = 0.2,
+  show_insets = FALSE,
   show_legend = TRUE,
   legend_position = "bottom-right",
   tooltip_position = "top-right",
@@ -604,6 +665,7 @@ draw_map <- function(
     opacity = opacity,
     show_boundaries = show_boundaries,
     outline_width = outline_width,
+    show_insets = show_insets,
     show_legend = show_legend,
     legend_position = legend_position,
     tooltip_position = tooltip_position,
@@ -631,8 +693,15 @@ draw_map <- function(
 #'
 #' The `location` column is matched to the geometry in the renderer, which
 #' accepts ISO-A3 / ISO-A2 / country code for countries, and FIPS / postal
-#' abbreviation / full name for US states (5-digit FIPS for counties). A
-#' join report in the corner surfaces any unmatched keys.
+#' abbreviation / full name for US states (5-digit FIPS for counties). The
+#' browser's console names the keys without a region.
+#'
+#' A map of states or counties opens on the 48 contiguous states and Washington,
+#' D.C. `show_insets = TRUE` draws Alaska and Hawaii in that view, as insets below
+#' them. A territory, such as Puerto Rico, or a county of one, is drawn where it has
+#' a value. The panel can leave out what lies outside the view: a message
+#' names each state and territory there with values, a reader drags the map to see
+#' it, and an exported file holds the map as it opens.
 #'
 #' @param x Data frame: One row per region.
 #' @param location Character: Name of the column holding the location key
@@ -682,6 +751,7 @@ draw_choropleth <- function(
   opacity = 1,
   show_boundaries = TRUE,
   outline_width = 0.2,
+  show_insets = FALSE,
   show_legend = TRUE,
   legend_position = "bottom-right",
   tooltip_position = "top-right",
@@ -712,6 +782,7 @@ draw_choropleth <- function(
     opacity = opacity,
     show_boundaries = show_boundaries,
     outline_width = outline_width,
+    show_insets = show_insets,
     show_legend = show_legend,
     legend_position = legend_position,
     tooltip_position = tooltip_position,

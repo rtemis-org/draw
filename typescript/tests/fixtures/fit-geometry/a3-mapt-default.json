@@ -9,10 +9,10 @@
       }
     ],
     "legend": {
-      "x": 314.2,
-      "y": 67.4,
-      "width": 264.8,
-      "height": 303.2
+      "x": 281.5,
+      "y": 67,
+      "width": 297.5,
+      "height": 317
     },
     "colorScale": null,
     "title": null
@@ -27,10 +27,10 @@
       }
     ],
     "legend": {
-      "x": 104.2,
+      "x": 71.5,
       "y": 67,
-      "width": 264.8,
-      "height": 329.6
+      "width": 297.5,
+      "height": 344
     },
     "colorScale": null,
     "title": null

@@ -190,11 +190,9 @@ test_that("a missing bound column is reported by name", {
 
 # %% resolve ----
 
-test_that("line derives labels and limits like scatter", {
+test_that("line derives limits like scatter", {
   d <- mtcars[order(mtcars[["wt"]]), ]
   r <- resolve(setup_LineConfig(x = "wt", y = "mpg"), data = d)
-  expect_identical(r@xlab, "wt")
-  expect_identical(r@ylab, "mpg")
   expect_length(r@ylim, 2L)
   expect_identical(r@origin[["ylim"]], "derived")
 })
@@ -210,12 +208,6 @@ test_that("line derives time-axis limits in epoch milliseconds", {
     built_option(compile(r, data = dd))[["xAxis"]][["min"]],
     r@xlim[[1L]]
   )
-})
-
-test_that("line derives no value label for several columns", {
-  d <- mtcars[order(mtcars[["wt"]]), ]
-  r <- resolve(setup_LineConfig(x = "wt", y = c("mpg", "hp")), data = d)
-  expect_null(r@ylab)
 })
 
 test_that("charts with nothing to derive resolve to themselves", {
@@ -260,7 +252,7 @@ test_that("every config in the batch round-trips and draws the same", {
       data = mtcars
     ),
     list(
-      cfg = setup_SankeyConfig(orient = "vertical", node_width = 12),
+      cfg = setup_SankeyConfig(orientation = "vertical", node_width = 12),
       data = links_df()
     ),
     list(

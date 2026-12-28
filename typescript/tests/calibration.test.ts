@@ -35,9 +35,8 @@ const rounded = (v: unknown): unknown =>
 describe("buildCalibrationOption", () => {
   for (const c of parity.cases) {
     it(`reproduces rtemis.draw's option: ${c.name}`, () => {
-      // The fixture's title carries textAlign "center", which shifts a
-      // centered title left by half its width; the builder centers it with
-      // `left` alone, and writes a title only with text.
+      // The theme places the title, which the fixture centers, and the builder
+      // writes a title only with text.
       // The axis name location, the legend's text, and the diagonal's default
       // color are the theme's.
       const { title, ...want } = c.option as { title: { text?: string } };
@@ -58,7 +57,7 @@ describe("buildCalibrationOption", () => {
         )[axis] as Record<string, unknown>;
         (want as Record<string, unknown>)[axis] = rest;
       }
-      const expected = title.text ? { ...want, title: { text: title.text, left: "center" } } : want;
+      const expected = title.text ? { ...want, title: { text: title.text } } : want;
       // The builder also states how ECharts draws a long rug, which R left at
       // ECharts' defaults; progressive.test.ts checks it.
       const {

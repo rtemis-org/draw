@@ -318,8 +318,11 @@ test_that("dat_path reads column names exactly as the config states them", {
     y = "Body Mass",
     dat_path = path
   )
-  expect_no_error(compile(config))
-  expect_identical(resolve(config)@xlab, "Bill Length")
+  build <- compile(config)
+  expect_named(
+    jsonlite::fromJSON(build@data)[["columns"]],
+    c("Bill Length", "Body Mass")
+  )
 })
 
 test_that("dat_path reads an RDS binding, so non-tabular charts can use it", {

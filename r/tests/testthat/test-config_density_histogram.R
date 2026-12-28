@@ -74,26 +74,22 @@ test_that("compile errors when x is unset", {
 })
 
 
-# %% resolve ----
-
-test_that("the x label comes from the bound column", {
-  r <- resolve(setup_DensityConfig(x = "v"), data = dh_data())
-  expect_identical(r@xlab, "v")
-  expect_identical(r@origin[["xlab"]], "derived")
-})
+# %% axis names ----
 
 test_that("a histogram's y label says what a bar's height is", {
   d <- dh_data()
-  label <- function(...) resolve(setup_HistogramConfig(x = "v", ...), d)@ylab
+  label <- function(...) {
+    raw_option(compile(setup_HistogramConfig(x = "v", ...), d))[["yAxis"]][[
+      "name"
+    ]]
+  }
   expect_identical(label(), "Count")
-  expect_identical(label(normalization = "percent"), "Percent")
-  expect_identical(label(normalization = "count_density"), "Count density")
-  expect_identical(label(bin_stat = "mean"), "Mean v")
-  expect_identical(label(bin_stat = "sum"), "Sum of v")
+  expect_identical(label(bin_stat = "max"), "Maximum v")
   expect_identical(label(ylab = "Penguins"), "Penguins")
+  # A vector has no name for the statistic to take.
   expect_identical(
-    resolve(setup_HistogramConfig(x = "v"), d)@origin[["ylab"]],
-    "derived"
+    raw_option(draw_histogram(d[["v"]], bin_stat = "max"))[["yAxis"]][["name"]],
+    "Maximum"
   )
   expect_identical(
     raw_option(draw_histogram(d[["v"]], normalization = "density"))[[
@@ -101,20 +97,10 @@ test_that("a histogram's y label says what a bar's height is", {
     ]][["name"]],
     "Density"
   )
-  expect_identical(
-    raw_option(compile(setup_HistogramConfig(x = "v", bin_stat = "max"), d))[[
-      "yAxis"
-    ]][["name"]],
-    "Maximum v"
-  )
 })
 
 test_that("a density's y label says the height is a density", {
   d <- dh_data()
-  expect_identical(
-    resolve(setup_DensityConfig(x = "v"), data = d)@ylab,
-    "Density"
-  )
   expect_identical(
     raw_option(compile(setup_DensityConfig(x = "v"), data = d))[["yAxis"]][[
       "name"

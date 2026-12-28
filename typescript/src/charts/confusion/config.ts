@@ -1,3 +1,5 @@
+import { CONFUSION_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import { channelsOf } from "../../shared/color.ts";
 import { ddSci } from "../../shared/format.ts";
 import { SIGN_COLORS } from "../../theme/tokens.ts";
@@ -34,7 +36,7 @@ export interface ConfusionChartConfig {
   readonly low_color?: string | null;
   /** Fill of metric cells; unset uses a faint neutral tint of the theme background. */
   readonly summary_color?: string | null;
-  /** Cell-label font size in pixels. Default 12. */
+  /** Cell-label font size in pixels. Default 14. */
   readonly font_size?: number;
   /** Predicted-class axis name. Default `"Predicted"`. */
   readonly xlab?: string | null;
@@ -45,32 +47,7 @@ export interface ConfusionChartConfig {
 }
 
 /** Every member of {@link ConfusionChartConfig}, checked against `chart/confusion/v1`. */
-export const CONFUSION_CHART_CONFIG_MEMBERS = Object.freeze([
-  "type",
-  "reference",
-  "predicted",
-  "count",
-  "panel",
-  "classes",
-  "show_metrics",
-  "digits",
-  "ncol",
-  "correct_color",
-  "incorrect_color",
-  "low_color",
-  "summary_color",
-  "font_size",
-  "xlab",
-  "ylab",
-  "title",
-] as const satisfies readonly (keyof ConfusionChartConfig)[]);
-
-type MissingMember = Exclude<
-  keyof ConfusionChartConfig,
-  (typeof CONFUSION_CHART_CONFIG_MEMBERS)[number]
->;
-const _everyMember: MissingMember extends never ? true : never = true;
-void _everyMember;
+export const CONFUSION_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(CONFUSION_DEFAULTS);
 
 /** One panel's counts: `counts[r][c]` is the number of reference class `r` predicted as class `c`. */
 export interface ConfusionPanel {
@@ -153,9 +130,9 @@ export interface ConfusionLayout {
 /** The render hints of a config. */
 export function confusionLayout(config: ConfusionChartConfig): ConfusionLayout {
   return {
-    metrics: config.show_metrics ?? true,
-    ncol: config.ncol ?? 2,
-    fontSize: config.font_size ?? 12,
+    metrics: config.show_metrics ?? CONFUSION_DEFAULTS.show_metrics,
+    ncol: config.ncol ?? CONFUSION_DEFAULTS.ncol,
+    fontSize: config.font_size ?? CONFUSION_DEFAULTS.font_size,
     ...(config.low_color ? { lowColor: config.low_color } : {}),
     ...(config.summary_color ? { summaryColor: config.summary_color } : {}),
   };
@@ -222,17 +199,17 @@ export function buildConfusionOption(
       throw new Error(`Panel '${p.name}' needs a ${k} by ${k} count matrix.`);
     }
   }
-  const metrics = config.show_metrics ?? true;
-  const digits = config.digits ?? 2;
-  const fontSize = config.font_size ?? 12;
+  const metrics = config.show_metrics ?? CONFUSION_DEFAULTS.show_metrics;
+  const digits = config.digits ?? CONFUSION_DEFAULTS.digits;
+  const fontSize = config.font_size ?? CONFUSION_DEFAULTS.font_size;
   const sign = appearance.signColors ?? SIGN_COLORS;
   const correctColor = config.correct_color ?? sign.negative;
   const incorrectColor = config.incorrect_color ?? sign.positive;
   // A light fallback; `fitConfusion()` resolves both against the render theme.
   const low = config.low_color ?? "#FFFFFF";
   const summary = config.summary_color ?? "#EFEFEF";
-  const xlab = config.xlab === undefined ? "Predicted" : config.xlab;
-  const ylab = config.ylab === undefined ? "Reference" : config.ylab;
+  const xlab = config.xlab === undefined ? CONFUSION_DEFAULTS.xlab : config.xlab;
+  const ylab = config.ylab === undefined ? CONFUSION_DEFAULTS.ylab : config.ylab;
   const rate = (v: number | null) => ddSci(v, digits);
   const label = (text: string, color: string) => ({
     show: true,
@@ -241,12 +218,10 @@ export function buildConfusionOption(
     fontSize,
     color: contrast(color),
   });
-  const cols = Math.min(config.ncol ?? 2, panels.length);
+  const cols = Math.min(config.ncol ?? CONFUSION_DEFAULTS.ncol, panels.length);
   const rows = Math.ceil(panels.length / cols);
   const topOffset = config.title ? 7 : 0;
-  const titles: Record<string, unknown>[] = config.title
-    ? [{ text: config.title, left: "center", top: 0 }]
-    : [];
+  const titles: Record<string, unknown>[] = config.title ? [{ text: config.title, top: 0 }] : [];
   const grids: Record<string, unknown>[] = [];
   const xAxes: Record<string, unknown>[] = [];
   const yAxes: Record<string, unknown>[] = [];
@@ -351,6 +326,8 @@ export function buildConfusionOption(
       });
       series.push({
         type: "heatmap",
+        // ECharts draws every cell again at each render, and fades each new label in.
+        animation: false,
         name: p.name,
         data: marks,
         xAxisIndex: base,
@@ -399,6 +376,7 @@ export function buildConfusionOption(
         });
         series.push({
           type: "heatmap",
+          animation: false,
           data: strip,
           xAxisIndex: base + j + 1,
           yAxisIndex: base + j + 1,

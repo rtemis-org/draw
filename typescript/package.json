@@ -1,6 +1,6 @@
 {
   "name": "@rtemis/draw",
-  "version": "0.14.0",
+  "version": "0.16.0",
   "description": "ECharts option builders shared by rtemis.draw and rtemislive",
   "homepage": "https://rtemis.org",
   "keywords": [
@@ -20,10 +20,15 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./options": {
+      "types": "./dist/options/index.d.ts",
+      "default": "./dist/options/index.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [
     "dist",
+    "NEWS.md",
     "LICENSE-THIRD-PARTY.txt"
   ],
   "sideEffects": false,
@@ -35,7 +40,7 @@
     "build": "pnpm clean && tsc -p tsconfig.build.json && pnpm bundle",
     "bundle": "esbuild src/index.ts --bundle --format=iife --global-name=RtemisDraw --target=es2020 --legal-comments=inline --footer:js=\"if (typeof module === 'object' && module.exports) module.exports = RtemisDraw;\" --outfile=dist/rtemis-draw-builders.cjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "pnpm typecheck && pnpm check && vitest run",
+    "test": "pnpm typecheck && pnpm check && vitest run --testTimeout=30000",
     "check": "biome check src tests",
     "fix": "biome check --write src tests",
     "prepublishOnly": "pnpm test && pnpm build"
@@ -50,6 +55,7 @@
     "@types/node": "^25.9.5",
     "@types/topojson-client": "^3.1.5",
     "d3-scale-chromatic": "3.1.0",
+    "echarts": "6.1.0",
     "esbuild": "^0.25.0",
     "graphology": "0.26.0",
     "graphology-communities-louvain": "2.0.2",

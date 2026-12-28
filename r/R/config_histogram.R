@@ -24,11 +24,16 @@
 #'   the x-axis. Ridge rows zoom together, without a slider.
 #' @param palette Optional Character: Series colors, overriding the theme
 #'   palette for this chart. `NULL` uses the theme's.
-#' @param xlab,ylab Optional Character: Axis labels. `NULL` derives them from
-#'   the data, and `""` draws no label.
+#' @param xlim,ylim Optional Numeric: Axis limits, length 2. What lies beyond
+#'   them is cut off. `NULL` derives them from the data.
+#'   On a time axis `xlim` is in epoch milliseconds.
+#' @param xlab,ylab Optional Character: Axis labels. `NULL` names the x axis
+#'   after the `x` column where there is one alone, and the y axis after a bar's
+#'   height: the normalization ("Count", "Percent", ...) or the bin statistic
+#'   of the column ("Mean X"). `""` draws no label.
 #' @param margin_top,margin_right,margin_bottom,margin_left Optional Integer
 #'   `[0, Inf)`: Plot margins in pixels.
-#' @inheritParams draw_line caption legend_position legend_placement legend_title
+#' @inheritParams draw_line caption legend_position legend_placement legend_orientation legend_title show_x_grid show_y_grid
 #' @inheritParams ChartConfig
 #'
 #' @return `HistogramConfig` object.
@@ -44,7 +49,9 @@ HistogramConfig <- new_class(
   package = "rtemis.draw",
   properties = c(
     legend_properties(),
+    gridline_properties(),
     caption_properties(),
+    limit_properties(is_time = TRUE),
     # Reuse the density declarations so shared controls have identical schemas.
     DensityConfig@properties[c(
       "mode",
@@ -75,7 +82,7 @@ HistogramConfig <- new_class(
         nullable = TRUE,
         enum = c("Sturges", "Scott", "FD", "Freedman-Diaconis"),
         description = paste(
-          "Class-count rule. Null puts the edges at multiples of a round",
+          "Class-count rule. Unset puts the edges at multiples of a round",
           "width, 1, 2, or 5 times a power of ten, in at most 20 bins."
         )
       ),
@@ -147,98 +154,118 @@ HistogramConfig <- new_class(
         NULL,
         min_length = 0L,
         nullable = TRUE,
-        description = "X axis label. Unset derives it from the data, and an empty string draws no label."
+        description = paste(
+          "X axis label. Unset names what the axis measures, and an empty",
+          "string draws no label."
+        )
       ),
       ylab = prop_string(
         NULL,
         min_length = 0L,
         nullable = TRUE,
-        description = "Y axis label. Unset derives it from the data, and an empty string draws no label."
+        description = paste(
+          "Y axis label. Unset names what the axis measures, and an empty",
+          "string draws no label."
+        )
       ),
       margin_top = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Top margin in pixels."
+        description = paste(
+          "Top margin in pixels. Unset leaves room for the title, labels, and",
+          "legend at that side."
+        )
       ),
       margin_right = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Right margin in pixels."
+        description = paste(
+          "Right margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       ),
       margin_bottom = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Bottom margin in pixels."
+        description = paste(
+          "Bottom margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       ),
       margin_left = prop_integer(
         NULL,
         min = 0L,
         nullable = TRUE,
-        description = "Left margin in pixels."
+        description = paste(
+          "Left margin in pixels. Unset leaves room for the title, labels,",
+          "and legend at that side."
+        )
       )
     )
   ),
   validator = config_validator(
-    list(
+    c(
+      CONFIG_LIMIT_RULES,
       list(
-        schema = list(
-          `if` = list(
-            required = list("bin_stat"),
-            properties = list(
-              bin_stat = list(not = list(const = "count"))
+        list(
+          schema = list(
+            `if` = list(
+              required = list("bin_stat"),
+              properties = list(
+                bin_stat = list(not = list(const = "count"))
+              )
+            ),
+            then = list(
+              properties = list(
+                normalization = list(const = "count"),
+                density = list(const = FALSE)
+              )
             )
           ),
-          then = list(
-            properties = list(
-              normalization = list(const = "count"),
-              density = list(const = FALSE)
-            )
-          )
+          message = "Use normalization = 'count' and density = FALSE with non-count bin statistics."
         ),
-        message = "Use normalization = 'count' and density = FALSE with non-count bin statistics."
-      ),
-      list(
-        schema = list(
-          `if` = list(
-            required = list("bar_mode"),
-            properties = list(
-              bar_mode = list(not = list(const = "overlay"))
+        list(
+          schema = list(
+            `if` = list(
+              required = list("bar_mode"),
+              properties = list(
+                bar_mode = list(not = list(const = "overlay"))
+              )
+            ),
+            then = list(
+              properties = list(
+                mode = list(not = list(const = "ridge")),
+                density = list(const = FALSE)
+              )
             )
           ),
-          then = list(
-            properties = list(
-              mode = list(not = list(const = "ridge")),
-              density = list(const = FALSE)
-            )
-          )
+          message = "Use overlay bars with ridgelines or density curves."
         ),
-        message = "Use overlay bars with ridgelines or density curves."
-      ),
-      list(
-        schema = list(
-          not = list(
-            required = list("bins", "bin_edges"),
-            properties = list(
-              bins = list(not = list(type = "null")),
-              bin_edges = list(not = list(type = "null"))
+        list(
+          schema = list(
+            not = list(
+              required = list("bins", "bin_edges"),
+              properties = list(
+                bins = list(not = list(type = "null")),
+                bin_edges = list(not = list(type = "null"))
+              )
             )
-          )
-        ),
-        message = "Supply bins or bin_edges, not both."
+          ),
+          message = "Supply bins or bin_edges, not both."
+        )
       )
     ),
     extra = function(self) {
-      if (
+      edges <- if (
         !is.null(self@bin_edges) &&
           any(!is.finite(diff(self@bin_edges)) | diff(self@bin_edges) <= 0)
       ) {
         "Supply strictly increasing bin_edges."
-      } else {
-        NULL
       }
+      c(edges, config_ordered_limits(self))
     }
   )
 ) # /rtemis.draw::HistogramConfig
@@ -286,9 +313,12 @@ setup_HistogramConfig <- function(
   dat_path = NULL,
   origin = NULL,
   writer = NULL,
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
+  show_x_grid = NULL,
+  show_y_grid = NULL,
   bins = NULL,
   bin_edges = NULL,
   normalization = "count",
@@ -306,7 +336,9 @@ setup_HistogramConfig <- function(
   bin_stat = "count",
   bar_mode = "overlay",
   zoom = FALSE,
-  caption = NULL
+  caption = NULL,
+  xlim = NULL,
+  ylim = NULL
 ) {
   clean_integer_args(HistogramConfig)
   origin <- origin %||% chart_origin(match.call(), HISTOGRAM_ORIGIN_NAMES)
@@ -369,6 +401,8 @@ setup_HistogramConfig <- function(
     ylab = ylab,
     title = title,
     caption = caption,
+    xlim = xlim,
+    ylim = ylim,
     margin_top = margin_top,
     margin_right = margin_right,
     margin_bottom = margin_bottom,
@@ -376,7 +410,10 @@ setup_HistogramConfig <- function(
     dat_path = dat_path,
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title,
+    show_x_grid = show_x_grid,
+    show_y_grid = show_y_grid,
     origin = origin,
     writer = writer
   )
@@ -384,20 +421,13 @@ setup_HistogramConfig <- function(
 
 
 # %% resolve.HistogramConfig ----
-# The x label and the bar opacity. The label is the name of the bound column. The y
-# axis shows a bin count, which has no name in the data -- and a constant like
-# "Density" would be an invented default, not a derivation. Labels come from
-# names; no name, no label. If such a label is wanted it belongs in the builder,
-# applying to the vector path too, rather than being written into the document
-# by one of them. The opacity depends on whether bars overlap, which the data
-# decides through the number of nonempty samples.
+# The bar opacity: it depends on whether bars overlap, which the data decides
+# through the number of nonempty samples. The builder names the axes.
 method(resolve, HistogramConfig) <- function(config, data = NULL, ...) {
   x <- histogram_config_x(config, data)
   config_derive(
     config,
     list(
-      xlab = if (length(config@x) == 1L) config@x else NULL,
-      ylab = histogram_value_label(config),
       fill_alpha = if (!is.null(x)) {
         histogram_fill_alpha(
           distribution_samples(
@@ -454,6 +484,7 @@ method(compile, HistogramConfig) <- function(
   }
   histogram_option(
     x = x,
+    columns = config@x,
     bin_stat = config@bin_stat,
     bar_mode = config@bar_mode,
     mode = config@mode,
@@ -474,14 +505,19 @@ method(compile, HistogramConfig) <- function(
     na_rm = config@na_rm,
     palette = config@palette,
     xlab = config@xlab,
-    ylab = config@ylab %||% histogram_value_label(config),
+    ylab = config@ylab,
     title = config@title,
     caption = config@caption,
-    margins = config_margins(config) %||% DEFAULT_MARGINS,
+    xlim = config@xlim,
+    ylim = config@ylim,
+    margins = config_margins(config),
     zoom = config@zoom,
     legend_position = config@legend_position,
     legend_placement = config@legend_placement,
+    legend_orientation = config@legend_orientation,
     legend_title = config@legend_title,
+    show_x_grid = config@show_x_grid,
+    show_y_grid = config@show_y_grid,
     is_whole = holds_whole_numbers(lapply(config@x, function(k) data[[k]]))
   )
 }

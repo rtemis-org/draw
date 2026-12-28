@@ -1,3 +1,5 @@
+import { TREEMAP_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import { tooltipValue } from "../../shared/format.ts";
 import { type HierarchyData, type HierarchyMembers, hierarchyOf } from "../../shared/hierarchy.ts";
 import { asArray, type ColumnNames, type TabularData } from "../../shared/source.ts";
@@ -20,19 +22,7 @@ export interface TreemapChartConfig extends HierarchyMembers {
 }
 
 /** Every member of {@link TreemapChartConfig}, checked against `chart/treemap/v1`. */
-export const TREEMAP_CHART_CONFIG_MEMBERS = Object.freeze([
-  "type",
-  "title",
-  "levels",
-  "value",
-  "show_labels",
-  "border_width",
-  "palette",
-] as const satisfies readonly (keyof TreemapChartConfig)[]);
-
-type Missing = Exclude<keyof TreemapChartConfig, (typeof TREEMAP_CHART_CONFIG_MEMBERS)[number]>;
-const _everyMember: Missing extends never ? true : never = true;
-void _everyMember;
+export const TREEMAP_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(TREEMAP_DEFAULTS);
 
 /** Theme values the treemap and sunburst builders need. */
 export interface HierarchyAppearance {
@@ -76,7 +66,7 @@ export function buildTreemapOption(
   const tree = hierarchyOf(data, config, "A treemap");
   const palette = hierarchyPalette(config, appearance);
   return {
-    ...(config.title ? { title: { text: config.title, left: "center" } } : {}),
+    ...(config.title ? { title: { text: config.title } } : {}),
     ...(palette.length > 0 ? { color: [...palette] } : {}),
     tooltip: { trigger: "item", valueFormatter: tooltipValue },
     series: [
@@ -91,13 +81,13 @@ export function buildTreemapOption(
         roam: false,
         nodeClick: false,
         breadcrumb: { show: false },
-        label: { show: config.show_labels !== false, formatter: "{b}" },
+        label: { show: config.show_labels ?? TREEMAP_DEFAULTS.show_labels, formatter: "{b}" },
         upperLabel: { show: false },
         // The border alone separates siblings; a gap would add a second band
         // in the parent's color.
         itemStyle: {
           borderColor: hierarchyBorder(appearance),
-          borderWidth: config.border_width ?? 1,
+          borderWidth: config.border_width ?? TREEMAP_DEFAULTS.border_width,
           gapWidth: 0,
         },
         data: tree,

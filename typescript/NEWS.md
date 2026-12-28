@@ -1,0 +1,67 @@
+# @rtemis/draw 0.16.0
+
+## Members with a new name
+
+The builders read the new names alone.
+
+* Heatmap: `colorbar_orient` is `legend_orientation`. A color scale below the cells takes `legend_position: "bottom"` as well.
+
+* Spectrogram: `colormap_reverse` is `reverse_colormap`, and the colormap `"diverging"` is `"theme"`.
+
+* Heatmap and spectrogram: `zlim` is `value_limits`. `zlim` of the 3D scatter stays, the limits of its z axis.
+
+* Sankey: `orient` is `orientation`.
+
+* Scatter: `color_scale` is `color_scale_type`.
+
+* Theme tokens: `axis_line_show` is `show_axis_lines`, and `color_scale_font_size` is `colorbar_font_size`.
+
+## Exports that leave
+
+* `valueLabel()`, `histogramValueLabel()`, `DENSITY_VALUE_LABEL`, and the type `MeasureMembers`. The builders name the axes: leave `xlab` and `ylab` unset.
+
+## Changed defaults
+
+* `base_font_size` of `lightThemeTokens()` and `darkThemeTokens()` is 14 pixels, from 12. `font_size` of a confusion chart and `label_font_size` of a Sankey diagram are 14 as well.
+
+* `legend_position` is `"top-right"` in the options of the charts, but `"right"` for a heatmap and a spectrogram and `"bottom-right"` for a map. A host passes it to `fit()`, as `members.position`.
+
+* `roll_fn` of a time series chart is `"mean"`, from `"none"`.
+
+* An unset `xlab`, `ylab`, or `y2lab` of a bar, line, scatter, time series, boxplot, histogram, or density chart draws the name of the column, or of what the axis shows, such as "Count". An empty string draws no name.
+
+## New options
+
+* `@rtemis/draw/options` exports `CHART_OPTIONS` and `THEME_OPTIONS`: the type, the allowed values, the bounds, the default, and the description of each option, as data.
+
+* `legend_orientation`, `"horizontal"` or `"vertical"`, for every chart with `legend_position` but the map. Unset follows the position. A host passes it to `fit()`, as `members.orientation`.
+
+* `show_x_grid` and `show_y_grid` for every chart with axes but the heatmap and the spectrogram, and `show_z_grid` for the 3D scatter chart. Unset follows the type of the axis.
+
+* `xlim` and `ylim` for the histogram, density, time series, and 3D scatter charts, and `zlim` for the last.
+
+* `fit_per_group` for the 3D scatter chart. With groups and `false`, a surface without a color of its own is gray.
+
+* `margin_top`, `margin_right`, `margin_bottom`, and `margin_left` for the time series and survival charts.
+
+* `colormap` of a heatmap and a scatter chart takes the name of a scheme in `COLORMAPS`, and both take `reverse_colormap`.
+
+* `CHART_OPTIONS` lists the values of `dist_method` and `hclust_method` of a heatmap, the methods of R's `dist()` and `hclust()`, and the types of the two members are these names.
+
+* The theme tokens `title_coordinates` and `legend_coordinates` place the title and the legend anywhere on the chart, by two numbers from 0 to 1, from the left and from the bottom.
+
+## Layout
+
+* The derived y limits of a scatter and a line chart take in the fitted curves and their intervals. An interval that would take more than half of the axis beyond the points is cut.
+
+* The y axis of the Manhattan view of a significance chart starts at zero, so the labels of the outcomes stand at its line.
+
+* The labels in the cells of a confusion and a pairs chart stand from the first draw. They faded in, and those of heatmap cells again at every resize.
+
+* `fit()` measures the labels of a vertical Sankey diagram in the global text style, where they have no font of their own. No word breaks before its last letter.
+
+* A label of a vertical Sankey diagram, a class name of a confusion chart, and a line of a caption stay whole where they hold a letter outside ASCII, such as "ü" or an en dash, and on a page that measures fonts slowly.
+
+* `fit()` gives a radar chart the largest radius, up to the built one, at which the names of the indicators clear the title, the legend, and the edges of the surface.
+
+* An axis over dates labels its first or last date where it falls on a tick.

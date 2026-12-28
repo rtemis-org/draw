@@ -34,7 +34,7 @@
 #' @param palette Optional Character: Bar colors, overriding the theme palette
 #'   for this chart. `NULL` uses the theme's.
 #' @param xlab Optional Character: Time axis label.
-#' @inheritParams draw_line legend_position legend_placement legend_title
+#' @inheritParams draw_line legend_position legend_placement legend_orientation legend_title show_x_grid show_y_grid
 #' @inheritParams ChartConfig
 #'
 #' @return `GanttConfig` object.
@@ -50,6 +50,7 @@ GanttConfig <- new_class(
   package = "rtemis.draw",
   properties = c(
     legend_properties(),
+    gridline_properties(),
     list(
       type = prop_chart_type("gantt"),
       # -- data binding: columns of the bound task table ----------------------
@@ -72,7 +73,7 @@ GanttConfig <- new_class(
       border = prop_string(
         NULL,
         nullable = TRUE,
-        description = "Logical column; a true value outlines the bar."
+        description = "Column of true and false values; a true value outlines the bar."
       ),
       # -- semantics ---------------------------------------------------------
       axis_type = prop_string(
@@ -117,7 +118,7 @@ GanttConfig <- new_class(
       xlab = prop_string(
         NULL,
         nullable = TRUE,
-        description = "Time axis label."
+        description = "Time axis label. Unset draws none."
       )
     )
   )
@@ -177,9 +178,12 @@ setup_GanttConfig <- function(
   dat_path = NULL,
   origin = NULL,
   writer = NULL,
-  legend_position = "top",
+  legend_position = "top-right",
   legend_placement = "outside",
-  legend_title = NULL
+  legend_orientation = NULL,
+  legend_title = NULL,
+  show_x_grid = NULL,
+  show_y_grid = NULL
 ) {
   clean_integer_args(GanttConfig)
   origin <- origin %||% chart_origin(match.call(), GANTT_ORIGIN_NAMES)
@@ -203,7 +207,10 @@ setup_GanttConfig <- function(
     dat_path = dat_path,
     legend_position = legend_position,
     legend_placement = legend_placement,
+    legend_orientation = legend_orientation,
     legend_title = legend_title,
+    show_x_grid = show_x_grid,
+    show_y_grid = show_y_grid,
     origin = origin,
     writer = writer
   )

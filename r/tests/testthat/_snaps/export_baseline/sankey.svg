@@ -1,14 +1,14 @@
 <svg width="640" height="420" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" baseProfile="full" viewBox="0 0 640 420">
 <rect width="640" height="420" x="0" y="0" fill="#ffffff"></rect>
-<path d="M20 116C154.3 116 154.3 58 288.5 58L288.5 290C154.3 290 154.3 348 20 348Z" transform="translate(12 48)" fill="url(#zr-g0)" fill-opacity="0.2" ecmeta_series_index="0" ecmeta_data_index="0" ecmeta_ssr_type="chart" class="zr-cls-0"></path>
-<path d="M20 0C298.5 0 298.5 29 577 29L577 145C298.5 145 298.5 116 20 116Z" transform="translate(12 48)" fill="url(#zr-g1)" fill-opacity="0.2" ecmeta_series_index="0" ecmeta_data_index="1" ecmeta_ssr_type="chart" class="zr-cls-1"></path>
-<path d="M308.5 58C442.8 58 442.8 145 577 145L577 319C442.8 319 442.8 232 308.5 232Z" transform="translate(12 48)" fill="url(#zr-g2)" fill-opacity="0.2" ecmeta_series_index="0" ecmeta_data_index="2" ecmeta_ssr_type="chart" class="zr-cls-2"></path>
+<path d="M20 116C154 116 154 58 288 58L288 290C154 290 154 348 20 348Z" transform="translate(12 48)" fill="url(#zr-g0)" fill-opacity="0.2" ecmeta_series_index="0" ecmeta_data_index="0" ecmeta_ssr_type="chart" class="zr-cls-0"></path>
+<path d="M20 0C298 0 298 29 576 29L576 145C298 145 298 116 20 116Z" transform="translate(12 48)" fill="url(#zr-g1)" fill-opacity="0.2" ecmeta_series_index="0" ecmeta_data_index="1" ecmeta_ssr_type="chart" class="zr-cls-1"></path>
+<path d="M308 58C442 58 442 145 576 145L576 319C442 319 442 232 308 232Z" transform="translate(12 48)" fill="url(#zr-g2)" fill-opacity="0.2" ecmeta_series_index="0" ecmeta_data_index="2" ecmeta_ssr_type="chart" class="zr-cls-2"></path>
 <path d="M0 0l20 0l0 348l-20 0Z" transform="translate(12 48)" fill="#6CA3A0" ecmeta_series_index="0" ecmeta_data_index="0" ecmeta_ssr_type="chart" class="zr-cls-3"></path>
-<path d="M288.5 58l20 0l0 232l-20 0Z" transform="translate(12 48)" fill="#F08904" ecmeta_series_index="0" ecmeta_data_index="1" ecmeta_ssr_type="chart" class="zr-cls-4"></path>
-<path d="M577 29l20 0l0 290l-20 0Z" transform="translate(12 48)" fill="#BE2E5F" ecmeta_series_index="0" ecmeta_data_index="2" ecmeta_ssr_type="chart" class="zr-cls-5"></path>
-<text dominant-baseline="central" text-anchor="start" style="font-size:12px;font-family:system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;" transform="translate(37 222)" fill="#333" stroke="rgb(255,255,255)" stroke-width="2" paint-order="stroke" stroke-miterlimit="2">a</text>
-<text dominant-baseline="central" text-anchor="start" style="font-size:12px;font-family:system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;" transform="translate(325.5 222)" fill="#333" stroke="rgb(255,255,255)" stroke-width="2" paint-order="stroke" stroke-miterlimit="2">b</text>
-<text dominant-baseline="central" text-anchor="start" style="font-size:12px;font-family:system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;" transform="translate(614 222)" fill="#333" stroke="rgb(255,255,255)" stroke-width="2" paint-order="stroke" stroke-miterlimit="2">c</text>
+<path d="M288 58l20 0l0 232l-20 0Z" transform="translate(12 48)" fill="#F08904" ecmeta_series_index="0" ecmeta_data_index="1" ecmeta_ssr_type="chart" class="zr-cls-4"></path>
+<path d="M576 29l20 0l0 290l-20 0Z" transform="translate(12 48)" fill="#BE2E5F" ecmeta_series_index="0" ecmeta_data_index="2" ecmeta_ssr_type="chart" class="zr-cls-5"></path>
+<text dominant-baseline="central" text-anchor="start" style="font-size:14px;font-family:system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;" transform="translate(37 222)" fill="#333" stroke="rgb(255,255,255)" stroke-width="2" paint-order="stroke" stroke-miterlimit="2">a</text>
+<text dominant-baseline="central" text-anchor="start" style="font-size:14px;font-family:system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;" transform="translate(325 222)" fill="#333" stroke="rgb(255,255,255)" stroke-width="2" paint-order="stroke" stroke-miterlimit="2">b</text>
+<text dominant-baseline="central" text-anchor="start" style="font-size:14px;font-family:system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;" transform="translate(613 222)" fill="#333" stroke="rgb(255,255,255)" stroke-width="2" paint-order="stroke" stroke-miterlimit="2">c</text>
 <defs >
 <linearGradient gradientUnits="objectBoundingBox" x1="0" y1="0" x2="1" y2="0" id="zr-g0">
 <stop offset="0%" stop-color="#6CA3A0"></stop>

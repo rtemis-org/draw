@@ -120,7 +120,7 @@ ConfusionConfig <- new_class(
       description = "Six-digit hex background for metric cells; unset uses a faint neutral theme tint."
     ),
     font_size = prop_number(
-      12,
+      14,
       exclusive_min = 0,
       description = "Cell-label font size in pixels."
     ),
@@ -169,7 +169,7 @@ setup_ConfusionConfig <- function(
   incorrect_color = NULL,
   low_color = NULL,
   summary_color = NULL,
-  font_size = 12,
+  font_size = 14,
   xlab = "Predicted",
   ylab = "Reference",
   title = NULL,

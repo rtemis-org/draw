@@ -69,7 +69,12 @@ test_that("a color vector drops the rows it lacks and maps to a color scale", {
   expect_identical(option[["visualMap"]][["dimension"]], 2L)
   expect_equal(option[["visualMap"]][["min"]], -1)
   diverging <- built_option(
-    draw_scatter(1:4, 1:4, color = c(-1, 0, 1, 2), color_scale = "diverging")
+    draw_scatter(
+      1:4,
+      1:4,
+      color = c(-1, 0, 1, 2),
+      color_scale_type = "diverging"
+    )
   )
   expect_equal(diverging[["visualMap"]][["min"]], -2)
   expect_equal(diverging[["visualMap"]][["max"]], 2)
