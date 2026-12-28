@@ -1,4 +1,5 @@
 import { TIMESERIES_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import { escapeHtml, tooltipValue } from "../../shared/format.ts";
 import { axisZoom, cartesianGrid, TIME_AXIS_LABEL } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
@@ -76,41 +77,7 @@ export interface TimeSeriesChartConfig extends LegendMembers {
 }
 
 /** Every member of {@link TimeSeriesChartConfig}, checked against `chart/timeseries/v1`. */
-export const TIMESERIES_CHART_CONFIG_MEMBERS = Object.freeze([
-  "type",
-  "title",
-  "legend_position",
-  "legend_placement",
-  "legend_title",
-  "x",
-  "y",
-  "group",
-  "xlab",
-  "ylab",
-  "palette",
-  "zoom",
-  "x2",
-  "zt",
-  "shade_bin",
-  "show_zt_every",
-  "y2",
-  "y2lab",
-  "window",
-  "roll_fn",
-  "align",
-  "min_obs",
-  "roll_width",
-  "roll_color",
-  "raw_opacity",
-  "points",
-] as const satisfies readonly (keyof TimeSeriesChartConfig)[]);
-
-type Missing = Exclude<
-  keyof TimeSeriesChartConfig,
-  (typeof TIMESERIES_CHART_CONFIG_MEMBERS)[number]
->;
-const _everyMember: Missing extends never ? true : never = true;
-void _everyMember;
+export const TIMESERIES_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(TIMESERIES_DEFAULTS);
 
 /** The rolling-window members of a config. */
 export type RollingMembers = Pick<

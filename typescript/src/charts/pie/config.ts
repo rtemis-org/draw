@@ -1,4 +1,5 @@
 import { PIE_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import { formatNumber, tooltipValue } from "../../shared/format.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import {
@@ -43,26 +44,7 @@ export interface PieChartConfig extends LegendMembers {
 }
 
 /** Every member of {@link PieChartConfig}, checked against `chart/pie/v1`. */
-export const PIE_CHART_CONFIG_MEMBERS = Object.freeze([
-  "type",
-  "title",
-  "values",
-  "labels",
-  "label_format",
-  "percent_digits",
-  "show_labels",
-  "rose_type",
-  "radius",
-  "inner_radius",
-  "palette",
-  "legend_position",
-  "legend_placement",
-  "legend_title",
-] as const satisfies readonly (keyof PieChartConfig)[]);
-
-type Missing = Exclude<keyof PieChartConfig, (typeof PIE_CHART_CONFIG_MEMBERS)[number]>;
-const _everyMember: Missing extends never ? true : never = true;
-void _everyMember;
+export const PIE_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(PIE_DEFAULTS);
 
 /** Theme values the builder needs. */
 export interface PieAppearance {

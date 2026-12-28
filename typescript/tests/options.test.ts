@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { builders } from "../src/index.ts";
+import * as draw from "../src/index.ts";
 import { CHART_DEFAULTS } from "../src/options/defaults.ts";
 import { CHART_OPTIONS, type ChartOption, type OptionChart } from "../src/options/index.ts";
 
@@ -33,7 +33,7 @@ function broken(option: Omit<ChartOption, "default">, value: unknown): string[] 
 
 describe("the options of the charts", () => {
   // A map and a network are drawn from a model, without an ECharts builder.
-  const types = [...Object.keys(builders), "choropleth", "network"] as OptionChart[];
+  const types = [...Object.keys(draw.builders), "choropleth", "network"] as OptionChart[];
 
   it("cover every chart that the package builds", () => {
     expect(Object.keys(CHART_OPTIONS).sort()).toEqual([...types].sort());
@@ -57,5 +57,11 @@ describe("the options of the charts", () => {
       expect(option.default, name).toBe(defaults[name]);
       expect(broken(option, option.default), name).toEqual([]);
     }
+  });
+
+  it.each(types)("name the members of %s in its exported list", (type) => {
+    const members = (draw as Record<string, unknown>)[`${type.toUpperCase()}_CHART_CONFIG_MEMBERS`];
+    expect(members).toEqual(Object.keys(CHART_DEFAULTS[type]));
+    expect(Object.isFrozen(members)).toBe(true);
   });
 });

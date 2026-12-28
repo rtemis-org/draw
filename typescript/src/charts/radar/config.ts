@@ -1,4 +1,5 @@
 import { RADAR_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import { tooltipValue } from "../../shared/format.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import {
@@ -37,23 +38,7 @@ export interface RadarChartConfig extends LegendMembers {
 }
 
 /** Every member of {@link RadarChartConfig}, checked against `chart/radar/v1`. */
-export const RADAR_CHART_CONFIG_MEMBERS = Object.freeze([
-  "type",
-  "title",
-  "indicators",
-  "group",
-  "aggregate",
-  "area_opacity",
-  "line_width",
-  "palette",
-  "legend_position",
-  "legend_placement",
-  "legend_title",
-] as const satisfies readonly (keyof RadarChartConfig)[]);
-
-type Missing = Exclude<keyof RadarChartConfig, (typeof RADAR_CHART_CONFIG_MEMBERS)[number]>;
-const _everyMember: Missing extends never ? true : never = true;
-void _everyMember;
+export const RADAR_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(RADAR_DEFAULTS);
 
 /** Theme values the builder needs. */
 export interface RadarAppearance {

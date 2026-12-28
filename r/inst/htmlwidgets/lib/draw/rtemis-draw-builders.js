@@ -923,6 +923,11 @@ var RtemisDraw = (() => {
     palette: null
   });
 
+  // src/options/members.ts
+  function membersOf(defaults) {
+    return Object.freeze(Object.keys(defaults));
+  }
+
   // src/shared/caption.ts
   var CAPTION_ID = "rtemis-caption";
   var CAPTION_MARGIN = 8;
@@ -2267,29 +2272,7 @@ var RtemisDraw = (() => {
   }
 
   // src/charts/a3/config.ts
-  var A3_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "n_per_row",
-    "position_every",
-    "ptm_placement",
-    "zoom",
-    "residue_spacing",
-    "marker_size",
-    "font_size",
-    "line_width",
-    "show_markers",
-    "show_labels",
-    "annotation_gap",
-    "position_label_gap",
-    "region_opacity",
-    "residue_fill",
-    "residue_stroke",
-    "label_color",
-    "pos_label_color",
-    "variant_color",
-    "disease_variant_color",
-    "title"
-  ]);
+  var A3_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(A3_DEFAULTS);
   function buildA3Option(document, config = {}, appearance = {}) {
     const option = createA3EChartsOption(document, visualizationOptions(config, appearance));
     return config.zoom ?? A3_DEFAULTS.zoom ? Object.freeze({ ...option, dataZoom: A3_ZOOM }) : option;
@@ -2601,32 +2584,7 @@ var RtemisDraw = (() => {
   }
 
   // src/charts/bar/config.ts
-  var BAR_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "x",
-    "y",
-    "group",
-    "aggregate",
-    "order",
-    "stack",
-    "horizontal",
-    "zoom",
-    "bar_width",
-    "palette",
-    "ylim",
-    "xlab",
-    "ylab",
-    "title",
-    "caption",
-    "category_label_angle",
-    "margin_top",
-    "margin_right",
-    "margin_bottom",
-    "margin_left",
-    "legend_position",
-    "legend_placement",
-    "legend_title"
-  ]);
+  var BAR_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(BAR_DEFAULTS);
   function buildBarOption(data, config, appearance = {}) {
     const source = data.columns;
     const yColumns = asArray(config.y);
@@ -3026,50 +2984,7 @@ var RtemisDraw = (() => {
   };
 
   // src/charts/boxplot/config.ts
-  var BOXPLOT_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "x",
-    "group",
-    "observation",
-    "order",
-    "transform",
-    "geometry",
-    "bandwidth",
-    "adjust",
-    "density_points",
-    "paired",
-    "pair_alpha",
-    "pair_width",
-    "comparisons",
-    "quartiles",
-    "whisker",
-    "boxpoints",
-    "point_size",
-    "point_alpha",
-    "point_spread",
-    "mean_marker",
-    "horizontal",
-    "zoom",
-    "na_rm",
-    "labels",
-    "palette",
-    "fill_alpha",
-    "group_layout",
-    "color_by_group",
-    "ylim",
-    "xlab",
-    "ylab",
-    "title",
-    "caption",
-    "category_label_angle",
-    "margin_top",
-    "margin_right",
-    "margin_bottom",
-    "margin_left",
-    "legend_position",
-    "legend_placement",
-    "legend_title"
-  ]);
+  var BOXPLOT_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(BOXPLOT_DEFAULTS);
   function buildBoxplotOption(data, config, appearance = {}) {
     const variables = data.variables;
     if (variables.length === 0) {
@@ -3475,35 +3390,7 @@ var RtemisDraw = (() => {
   }
 
   // src/charts/calibration/config.ts
-  var CALIBRATION_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "title",
-    "caption",
-    "observed",
-    "probability",
-    "group",
-    "n_bins",
-    "bin_method",
-    "na_rm",
-    "mode",
-    "show_brier",
-    "rug",
-    "rug_size",
-    "rug_opacity",
-    "point_size",
-    "line_width",
-    "digits",
-    "diagonal",
-    "diagonal_color",
-    "palette",
-    "legend",
-    "square",
-    "xlab",
-    "ylab",
-    "legend_position",
-    "legend_placement",
-    "legend_title"
-  ]);
+  var CALIBRATION_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(CALIBRATION_DEFAULTS);
   var TOOLTIP_DIMENSIONS = [
     "Mean probability",
     "Observed proportion",
@@ -3641,25 +3528,7 @@ var RtemisDraw = (() => {
   }
 
   // src/charts/confusion/config.ts
-  var CONFUSION_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "reference",
-    "predicted",
-    "count",
-    "panel",
-    "classes",
-    "show_metrics",
-    "digits",
-    "ncol",
-    "correct_color",
-    "incorrect_color",
-    "low_color",
-    "summary_color",
-    "font_size",
-    "xlab",
-    "ylab",
-    "title"
-  ]);
+  var CONFUSION_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(CONFUSION_DEFAULTS);
   var ratio = (a, b) => b > 0 ? a / b : null;
   function confusionRates(counts) {
     const k = counts.length;
@@ -4119,43 +3988,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
 
   // src/charts/curves/config.ts
-  var SHARED_MEMBERS = [
-    "type",
-    "title",
-    "caption",
-    "legend_position",
-    "legend_placement",
-    "legend_title",
-    "class_label",
-    "split",
-    "fold",
-    "omitted",
-    "variant",
-    "digits",
-    "palette",
-    "legend",
-    "square",
-    "line_width",
-    "fold_opacity",
-    "xlab",
-    "ylab"
-  ];
-  var ROC_CHART_CONFIG_MEMBERS = Object.freeze([
-    ...SHARED_MEMBERS,
-    "fpr",
-    "tpr",
-    "auc",
-    "diagonal",
-    "diagonal_color"
-  ]);
-  var PR_CHART_CONFIG_MEMBERS = Object.freeze([
-    ...SHARED_MEMBERS,
-    "recall",
-    "precision",
-    "ap",
-    "prevalence",
-    "baseline"
-  ]);
+  var ROC_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(ROC_DEFAULTS);
+  var PR_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(PR_DEFAULTS);
   var ROC = {
     name: "ROC",
     summary: "AUC",
@@ -4462,33 +4296,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
 
   // src/charts/density/config.ts
-  var DENSITY_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "x",
-    "group",
-    "mode",
-    "order",
-    "zoom",
-    "n",
-    "bw",
-    "bandwidth",
-    "kernel",
-    "adjust",
-    "fill_alpha",
-    "na_rm",
-    "palette",
-    "xlab",
-    "ylab",
-    "title",
-    "caption",
-    "margin_top",
-    "margin_right",
-    "margin_bottom",
-    "margin_left",
-    "legend_position",
-    "legend_placement",
-    "legend_title"
-  ]);
+  var DENSITY_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(DENSITY_DEFAULTS);
   var DENSITY_VALUE_LABEL = "Density";
   function buildDensityOption(data, config, appearance = {}) {
     const samples2 = data.samples;
@@ -4634,22 +4442,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
 
   // src/charts/pie/config.ts
-  var PIE_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "title",
-    "values",
-    "labels",
-    "label_format",
-    "percent_digits",
-    "show_labels",
-    "rose_type",
-    "radius",
-    "inner_radius",
-    "palette",
-    "legend_position",
-    "legend_placement",
-    "legend_title"
-  ]);
+  var PIE_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(PIE_DEFAULTS);
   var LABEL_TEMPLATES = {
     name: "{b}",
     value: (p) => String(formatNumber(p.value)),
@@ -4718,19 +4511,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
 
   // src/charts/funnel/config.ts
-  var FUNNEL_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "title",
-    "values",
-    "labels",
-    "sort",
-    "show_labels",
-    "label_format",
-    "palette",
-    "legend_position",
-    "legend_placement",
-    "legend_title"
-  ]);
+  var FUNNEL_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(FUNNEL_DEFAULTS);
   var LABEL_TEMPLATES2 = {
     name: "{b}",
     value: (p) => String(formatNumber(p.value)),
@@ -4799,28 +4580,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   };
 
   // src/charts/gantt/config.ts
-  var GANTT_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "title",
-    "legend_position",
-    "legend_placement",
-    "legend_title",
-    "label",
-    "start",
-    "end",
-    "group",
-    "tooltip",
-    "border",
-    "axis_type",
-    "zoom",
-    "guides",
-    "bar_height",
-    "bar_radius",
-    "border_color",
-    "border_width",
-    "palette",
-    "xlab"
-  ]);
+  var GANTT_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(GANTT_DEFAULTS);
   var GANTT_ROW_PX = 20;
   function ganttHeight(rows, rowPx = GANTT_ROW_PX) {
     return Math.max(rows * rowPx + 96, 220);
@@ -5076,46 +4836,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   };
 
   // src/charts/heatmap/config.ts
-  var HEATMAP_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "title",
-    "caption",
-    "legend_position",
-    "legend_placement",
-    "legend_title",
-    "row_names",
-    "col_names",
-    "triangle",
-    "cluster_rows",
-    "cluster_cols",
-    "dist_method",
-    "hclust_method",
-    "square_cells",
-    "show_row_dendro",
-    "show_col_dendro",
-    "dendro_row_width",
-    "dendro_col_height",
-    "dendro_color",
-    "dendro_uniform",
-    "dendro_row_side",
-    "dendro_col_side",
-    "colormap",
-    "zlim",
-    "show_notes",
-    "row_cut",
-    "col_cut",
-    "show_values",
-    "value_digits",
-    "show_colorbar",
-    "colorbar_orient",
-    "xlab",
-    "ylab",
-    "category_label_angle",
-    "margin_top",
-    "margin_right",
-    "margin_bottom",
-    "margin_left"
-  ]);
+  var HEATMAP_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(HEATMAP_DEFAULTS);
   function axisOrder(n, tree, axis) {
     const order2 = Array.from({ length: n }, (_, i) => i);
     if (!tree) return { order: order2, tree: null, positions: [] };
@@ -5664,41 +5385,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   };
 
   // src/charts/histogram/config.ts
-  var HISTOGRAM_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "x",
-    "group",
-    "breaks",
-    "bins",
-    "bin_edges",
-    "normalization",
-    "bin_stat",
-    "bar_mode",
-    "mode",
-    "order",
-    "density",
-    "n",
-    "bw",
-    "bandwidth",
-    "kernel",
-    "adjust",
-    "na_rm",
-    "fill_alpha",
-    "border_alpha",
-    "zoom",
-    "palette",
-    "xlab",
-    "ylab",
-    "title",
-    "caption",
-    "margin_top",
-    "margin_right",
-    "margin_bottom",
-    "margin_left",
-    "legend_position",
-    "legend_placement",
-    "legend_title"
-  ]);
+  var HISTOGRAM_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(HISTOGRAM_DEFAULTS);
   function heightName(config) {
     const stat = config.bin_stat ?? HISTOGRAM_DEFAULTS.bin_stat;
     if (stat !== "count") return stat;
@@ -6182,41 +5869,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
 
   // src/charts/line/config.ts
-  var LINE_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "x",
-    "y",
-    "group",
-    "aggregate",
-    "blocks",
-    "smooth",
-    "area",
-    "points",
-    "stack",
-    "zoom",
-    "palette",
-    "line_style",
-    "block_color",
-    "block_opacity",
-    "square",
-    "equal_axes",
-    "pad",
-    "xlim",
-    "ylim",
-    "xlab",
-    "ylab",
-    "title",
-    "caption",
-    "category_label_angle",
-    "margin_top",
-    "margin_right",
-    "margin_bottom",
-    "margin_left",
-    "legend_position",
-    "legend_placement",
-    "legend_title",
-    ...FIT_MEMBERS
-  ]);
+  var LINE_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(LINE_DEFAULTS);
   function buildLineOption(data, config, appearance = {}) {
     const yColumns = asArray(config.y);
     if (!config.x || yColumns.length === 0) {
@@ -7221,43 +6874,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   };
 
   // src/charts/scatter/config.ts
-  var SCATTER_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "x",
-    "y",
-    "group",
-    "size",
-    "color",
-    "color_scale",
-    "colormap",
-    "color_title",
-    "size_title",
-    "hover",
-    "rug",
-    "diagonal",
-    "diagonal_color",
-    "zoom",
-    "point_size",
-    "point_alpha",
-    "palette",
-    "square",
-    "equal_axes",
-    "pad",
-    "xlim",
-    "ylim",
-    "xlab",
-    "ylab",
-    "title",
-    "caption",
-    "margin_top",
-    "margin_right",
-    "margin_bottom",
-    "margin_left",
-    "legend_position",
-    "legend_placement",
-    "legend_title",
-    ...FIT_MEMBERS
-  ]);
+  var SCATTER_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(SCATTER_DEFAULTS);
   var DEFAULT_POINT_SIZE = SCATTER_DEFAULTS.point_size;
   function autoAlpha(n) {
     return Math.min(0.9, Math.max(0.15, 0.9 - 0.15 * Math.log10(Math.max(n, 1))));
@@ -7549,25 +7166,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
 
   // src/charts/pairs/config.ts
-  var PAIRS_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "variables",
-    "group",
-    "upper_panel",
-    "cor_method",
-    "point_size",
-    "point_alpha",
-    "palette",
-    "pad",
-    "title",
-    "margin_top",
-    "margin_right",
-    "margin_bottom",
-    "margin_left",
-    "legend_position",
-    "legend_placement",
-    "legend_title"
-  ]);
+  var PAIRS_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(PAIRS_DEFAULTS);
   var ASSOCIATION_SYMBOLS = Object.freeze({
     pearson: "r",
     spearman: "\u03C1",
@@ -8502,19 +8101,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
 
   // src/charts/radar/config.ts
-  var RADAR_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "title",
-    "indicators",
-    "group",
-    "aggregate",
-    "area_opacity",
-    "line_width",
-    "palette",
-    "legend_position",
-    "legend_placement",
-    "legend_title"
-  ]);
+  var RADAR_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(RADAR_DEFAULTS);
   var RADAR_ALL_ROWS = "All rows";
   var summary = (values, how) => {
     if (how === "sum") return values.reduce((a, b) => a + b, 0);
@@ -8613,25 +8200,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
 
   // src/charts/sankey/config.ts
-  var SANKEY_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "title",
-    "source",
-    "target",
-    "value",
-    "orient",
-    "node_align",
-    "node_width",
-    "node_gap",
-    "palette",
-    "link_color",
-    "link_opacity",
-    "label_font_size",
-    "margin_top",
-    "margin_right",
-    "margin_bottom",
-    "margin_left"
-  ]);
+  var SANKEY_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(SANKEY_DEFAULTS);
   function sankeyLinks(data, config) {
     const sourceName = config.source ?? SANKEY_DEFAULTS.source;
     const valueName = config.value ?? SANKEY_DEFAULTS.value;
@@ -8875,32 +8444,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
 
   // src/charts/scatter3d/config.ts
-  var SCATTER3D_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "title",
-    "x",
-    "y",
-    "z",
-    "group",
-    "alpha",
-    "beta",
-    "projection",
-    "distance",
-    "view_size",
-    "point_size",
-    "opacity",
-    "mode",
-    "order",
-    "line_width",
-    "xlab",
-    "ylab",
-    "zlab",
-    "palette",
-    "fit",
-    "fit_params",
-    "n_fit",
-    "fit_alpha"
-  ]);
+  var SCATTER3D_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(SCATTER3D_DEFAULTS);
   var OBSERVATIONS = "Observations";
   var AXIS_KEYS = ["xAxis3D", "yAxis3D", "zAxis3D"];
   var isMissing2 = (v) => v === null || v === void 0 || typeof v === "number" && Number.isNaN(v);
@@ -9128,43 +8672,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
 
   // src/charts/significance/config.ts
-  var SIGNIFICANCE_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "title",
-    "caption",
-    "legend_position",
-    "legend_placement",
-    "legend_title",
-    "view",
-    "estimate",
-    "p_value",
-    "label",
-    "group",
-    "palette",
-    "p_adjust_method",
-    "n_tests",
-    "p_transform",
-    "p_thresh",
-    "x_thresh",
-    "zero_cap",
-    "annotate_n",
-    "reference",
-    "legend",
-    "zoom",
-    "negative_color",
-    "neutral_color",
-    "positive_color",
-    "alpha",
-    "point_size",
-    "xlab",
-    "ylab",
-    "xlim",
-    "ylim",
-    "margin_top",
-    "margin_right",
-    "margin_bottom",
-    "margin_left"
-  ]);
+  var SIGNIFICANCE_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(SIGNIFICANCE_DEFAULTS);
   var METHOD_LABELS = {
     holm: "Holm",
     hochberg: "Hochberg",
@@ -11495,38 +11003,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   };
 
   // src/charts/spectrogram/config.ts
-  var SPECTROGRAM_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "title",
-    "caption",
-    "sample_rate",
-    "n_fft",
-    "window",
-    "overlap",
-    "power",
-    "db",
-    "db_range",
-    "freq_scale",
-    "freq_range",
-    "time_range",
-    "freq_unit",
-    "time_unit",
-    "colormap",
-    "colormap_reverse",
-    "n_colors",
-    "zlim",
-    "show_colorbar",
-    "colorbar_title",
-    "xlab",
-    "ylab",
-    "margin_top",
-    "margin_right",
-    "margin_bottom",
-    "margin_left",
-    "legend_position",
-    "legend_placement",
-    "legend_title"
-  ]);
+  var SPECTROGRAM_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(SPECTROGRAM_DEFAULTS);
   function spectrogramColors(colormap, n, reverse, zlim, appearance = {}) {
     let colors;
     const name = typeof colormap === "string" ? colormap : colormap.length === 1 ? colormap[0] : null;
@@ -11851,15 +11328,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
 
   // src/charts/treemap/config.ts
-  var TREEMAP_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "title",
-    "levels",
-    "value",
-    "show_labels",
-    "border_width",
-    "palette"
-  ]);
+  var TREEMAP_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(TREEMAP_DEFAULTS);
   function hierarchyBorder(appearance) {
     return appearance.background ?? (appearance.dark ? darkThemeTokens().bg_color : lightThemeTokens().bg_color);
   }
@@ -11902,19 +11371,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
 
   // src/charts/sunburst/config.ts
-  var SUNBURST_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "title",
-    "levels",
-    "value",
-    "label_depth",
-    "min_angle",
-    "label_rotate",
-    "radius",
-    "inner_radius",
-    "border_width",
-    "palette"
-  ]);
+  var SUNBURST_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(SUNBURST_DEFAULTS);
   function buildSunburstOption(data, config, appearance = {}) {
     const tree = hierarchyOf(data, config, "A sunburst");
     const palette = hierarchyPalette(config, appearance);
@@ -12280,35 +11737,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
 
   // src/charts/survival/config.ts
-  var SURVIVAL_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "title",
-    "caption",
-    "legend_position",
-    "legend_placement",
-    "legend_title",
-    "time",
-    "survival",
-    "group",
-    "lower",
-    "upper",
-    "n_censor",
-    "n_risk",
-    "show_ci",
-    "show_censors",
-    "show_median",
-    "landmarks",
-    "risk_table",
-    "show_risk_names",
-    "ci_opacity",
-    "line_width",
-    "censor_size",
-    "digits",
-    "palette",
-    "legend",
-    "xlab",
-    "ylab"
-  ]);
+  var SURVIVAL_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(SURVIVAL_DEFAULTS);
   var OUTLINE_WIDTH = 3;
   function outlineColor({ background, dark }) {
     if (background === void 0 && dark === void 0) return void 0;
@@ -12740,34 +12169,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   };
 
   // src/charts/timeseries/config.ts
-  var TIMESERIES_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "title",
-    "legend_position",
-    "legend_placement",
-    "legend_title",
-    "x",
-    "y",
-    "group",
-    "xlab",
-    "ylab",
-    "palette",
-    "zoom",
-    "x2",
-    "zt",
-    "shade_bin",
-    "show_zt_every",
-    "y2",
-    "y2lab",
-    "window",
-    "roll_fn",
-    "align",
-    "min_obs",
-    "roll_width",
-    "roll_color",
-    "raw_opacity",
-    "points"
-  ]);
+  var TIMESERIES_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(TIMESERIES_DEFAULTS);
   var SUMMARIES = {
     mean: (v) => v.reduce((a, b) => a + b, 0) / v.length,
     min: (v) => extent(v)[0],
@@ -13403,26 +12805,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     "spectral",
     "brbg"
   ]);
-  var CHOROPLETH_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "title",
-    "location",
-    "value",
-    "tooltip",
-    "resolution",
-    "aggregate",
-    "classification",
-    "num_classes",
-    "colormap",
-    "opacity",
-    "show_boundaries",
-    "outline_width",
-    "show_insets",
-    "show_legend",
-    "legend_position",
-    "tooltip_position",
-    "value_label"
-  ]);
+  var CHOROPLETH_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(CHOROPLETH_DEFAULTS);
   var UNITED_STATES = {
     center: [-96, 38],
     zoom: 2.6,
@@ -13834,28 +13217,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
 
   // src/charts/network/config.ts
-  var NETWORK_CHART_CONFIG_MEMBERS = Object.freeze([
-    "type",
-    "title",
-    "directed",
-    "threshold",
-    "self_loops",
-    "layout",
-    "seed",
-    "cluster_resolution",
-    "scale_by_degree",
-    "color_by_group",
-    "blend_edges",
-    "show_labels",
-    "node_size",
-    "edge_scale",
-    "node_opacity",
-    "edge_opacity",
-    "palette",
-    "node_color",
-    "positive_color",
-    "negative_color"
-  ]);
+  var NETWORK_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(NETWORK_DEFAULTS);
   function seededRandom(start) {
     let seed = Math.trunc(start) >>> 0;
     return () => {

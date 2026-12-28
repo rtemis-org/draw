@@ -1,5 +1,6 @@
 import type { A3Data } from "@rtemis/a3";
 import { A3_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import { type A3ThemeTokens, a3ThemeTokens } from "../../theme/tokens.ts";
 import { createA3EChartsOption } from "./echarts.ts";
 import { createA3LayoutModel, resolveA3VisualizationHeight } from "./layout.ts";
@@ -56,35 +57,9 @@ export interface A3ChartConfig {
 }
 
 /** Every member of {@link A3ChartConfig}, checked against `chart/a3/v1`. */
-export const A3_CHART_CONFIG_MEMBERS = Object.freeze([
-  "type",
-  "n_per_row",
-  "position_every",
-  "ptm_placement",
-  "zoom",
-  "residue_spacing",
-  "marker_size",
-  "font_size",
-  "line_width",
-  "show_markers",
-  "show_labels",
-  "annotation_gap",
-  "position_label_gap",
-  "region_opacity",
-  "residue_fill",
-  "residue_stroke",
-  "label_color",
-  "pos_label_color",
-  "variant_color",
-  "disease_variant_color",
-  "title",
-] as const satisfies readonly (keyof A3ChartConfig)[]);
+export const A3_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(A3_DEFAULTS);
 
 // Fails to compile when A3ChartConfig gains a member the list omits.
-type MissingMember = Exclude<keyof A3ChartConfig, (typeof A3_CHART_CONFIG_MEMBERS)[number]>;
-const _everyMember: MissingMember extends never ? true : never = true;
-void _everyMember;
-
 /**
  * The host's input to the A3 builder: the theme's scheme and A3 colors, and
  * the legend and title placement. Fonts, the legend's and title's text, and

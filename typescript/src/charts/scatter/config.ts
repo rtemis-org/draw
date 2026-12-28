@@ -7,14 +7,9 @@ import {
 } from "../../layout/keys.ts";
 import { MAX_SYMBOL_SIZE, type SymbolScale, symbolSizer } from "../../layout/symbols.ts";
 import { SCATTER_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
-import {
-  FIT_MEMBERS,
-  type FitCurve,
-  type FitMembers,
-  type FitTarget,
-  fitSeries,
-} from "../../shared/fit.ts";
+import { type FitCurve, type FitMembers, type FitTarget, fitSeries } from "../../shared/fit.ts";
 import { escapeHtml, formatNumber } from "../../shared/format.ts";
 import { cartesianGrid, type MarginMembers, TIME_AXIS_LABEL, xyZoom } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
@@ -126,50 +121,7 @@ export interface ScatterAppearance {
 }
 
 /** Every member of {@link ScatterChartConfig}, checked against `chart/scatter/v1`. */
-export const SCATTER_CHART_CONFIG_MEMBERS = Object.freeze([
-  "type",
-  "x",
-  "y",
-  "group",
-  "size",
-  "color",
-  "color_scale",
-  "colormap",
-  "color_title",
-  "size_title",
-  "hover",
-  "rug",
-  "diagonal",
-  "diagonal_color",
-  "zoom",
-  "point_size",
-  "point_alpha",
-  "palette",
-  "square",
-  "equal_axes",
-  "pad",
-  "xlim",
-  "ylim",
-  "xlab",
-  "ylab",
-  "title",
-  "caption",
-  "margin_top",
-  "margin_right",
-  "margin_bottom",
-  "margin_left",
-  "legend_position",
-  "legend_placement",
-  "legend_title",
-  ...FIT_MEMBERS,
-] as const satisfies readonly (keyof ScatterChartConfig)[]);
-
-type MissingMember = Exclude<
-  keyof ScatterChartConfig,
-  (typeof SCATTER_CHART_CONFIG_MEMBERS)[number]
->;
-const _everyMember: MissingMember extends never ? true : never = true;
-void _everyMember;
+export const SCATTER_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(SCATTER_DEFAULTS);
 
 /** Default symbol diameter in pixels of points without `size`. */
 export const DEFAULT_POINT_SIZE: number = SCATTER_DEFAULTS.point_size;

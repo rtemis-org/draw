@@ -1,4 +1,5 @@
 import { HISTOGRAM_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { escapeHtml, formatNumber, tooltipValue } from "../../shared/format.ts";
 import { axisZoom, cartesianGrid, type MarginMembers } from "../../shared/layout.ts";
@@ -97,48 +98,7 @@ export interface HistogramChartConfig extends CaptionMember, MarginMembers, Lege
 }
 
 /** Every member of {@link HistogramChartConfig}, checked against `chart/histogram/v1`. */
-export const HISTOGRAM_CHART_CONFIG_MEMBERS = Object.freeze([
-  "type",
-  "x",
-  "group",
-  "breaks",
-  "bins",
-  "bin_edges",
-  "normalization",
-  "bin_stat",
-  "bar_mode",
-  "mode",
-  "order",
-  "density",
-  "n",
-  "bw",
-  "bandwidth",
-  "kernel",
-  "adjust",
-  "na_rm",
-  "fill_alpha",
-  "border_alpha",
-  "zoom",
-  "palette",
-  "xlab",
-  "ylab",
-  "title",
-  "caption",
-  "margin_top",
-  "margin_right",
-  "margin_bottom",
-  "margin_left",
-  "legend_position",
-  "legend_placement",
-  "legend_title",
-] as const satisfies readonly (keyof HistogramChartConfig)[]);
-
-type MissingMember = Exclude<
-  keyof HistogramChartConfig,
-  (typeof HISTOGRAM_CHART_CONFIG_MEMBERS)[number]
->;
-const _everyMember: MissingMember extends never ? true : never = true;
-void _everyMember;
+export const HISTOGRAM_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(HISTOGRAM_DEFAULTS);
 
 /** The bins of one sample: one `x` column, or one column within one group level. */
 export interface HistogramSample {

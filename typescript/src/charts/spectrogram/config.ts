@@ -1,4 +1,5 @@
 import { SPECTROGRAM_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { colorRamp, divergingRamp } from "../../shared/color.ts";
 import { COLORMAPS, type ColormapName } from "../../shared/colormaps.ts";
@@ -56,45 +57,7 @@ export interface SpectrogramChartConfig extends CaptionMember, MarginMembers, Le
 }
 
 /** Every member of {@link SpectrogramChartConfig}, checked against `chart/spectrogram/v1`. */
-export const SPECTROGRAM_CHART_CONFIG_MEMBERS = Object.freeze([
-  "type",
-  "title",
-  "caption",
-  "sample_rate",
-  "n_fft",
-  "window",
-  "overlap",
-  "power",
-  "db",
-  "db_range",
-  "freq_scale",
-  "freq_range",
-  "time_range",
-  "freq_unit",
-  "time_unit",
-  "colormap",
-  "colormap_reverse",
-  "n_colors",
-  "zlim",
-  "show_colorbar",
-  "colorbar_title",
-  "xlab",
-  "ylab",
-  "margin_top",
-  "margin_right",
-  "margin_bottom",
-  "margin_left",
-  "legend_position",
-  "legend_placement",
-  "legend_title",
-] as const satisfies readonly (keyof SpectrogramChartConfig)[]);
-
-type Missing = Exclude<
-  keyof SpectrogramChartConfig,
-  (typeof SPECTROGRAM_CHART_CONFIG_MEMBERS)[number]
->;
-const _everyMember: Missing extends never ? true : never = true;
-void _everyMember;
+export const SPECTROGRAM_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(SPECTROGRAM_DEFAULTS);
 
 /**
  * A spectrogram's values: `values[i][j]` at `frequency[i]` (Hz) and `time[j]`

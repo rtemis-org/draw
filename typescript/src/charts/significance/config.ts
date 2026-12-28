@@ -1,4 +1,5 @@
 import { SIGNIFICANCE_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { formatNumber } from "../../shared/format.ts";
 import { axisZoom, withAutoTop, xyZoom } from "../../shared/layout.ts";
@@ -73,50 +74,7 @@ export interface SignificanceChartConfig extends CaptionMember, LegendMembers {
 }
 
 /** Every member of {@link SignificanceChartConfig}, checked against `chart/significance/v1`. */
-export const SIGNIFICANCE_CHART_CONFIG_MEMBERS = Object.freeze([
-  "type",
-  "title",
-  "caption",
-  "legend_position",
-  "legend_placement",
-  "legend_title",
-  "view",
-  "estimate",
-  "p_value",
-  "label",
-  "group",
-  "palette",
-  "p_adjust_method",
-  "n_tests",
-  "p_transform",
-  "p_thresh",
-  "x_thresh",
-  "zero_cap",
-  "annotate_n",
-  "reference",
-  "legend",
-  "zoom",
-  "negative_color",
-  "neutral_color",
-  "positive_color",
-  "alpha",
-  "point_size",
-  "xlab",
-  "ylab",
-  "xlim",
-  "ylim",
-  "margin_top",
-  "margin_right",
-  "margin_bottom",
-  "margin_left",
-] as const satisfies readonly (keyof SignificanceChartConfig)[]);
-
-type Missing = Exclude<
-  keyof SignificanceChartConfig,
-  (typeof SIGNIFICANCE_CHART_CONFIG_MEMBERS)[number]
->;
-const _everyMember: Missing extends never ? true : never = true;
-void _everyMember;
+export const SIGNIFICANCE_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(SIGNIFICANCE_DEFAULTS);
 
 /**
  * One family of hypotheses, in input order, as the host adjusted it: per

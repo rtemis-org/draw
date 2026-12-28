@@ -1,13 +1,8 @@
 import { LINE_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { type CategoryLabelMember, categoryLabels } from "../../shared/category.ts";
-import {
-  FIT_MEMBERS,
-  type FitCurve,
-  type FitMembers,
-  type FitTarget,
-  fitSeries,
-} from "../../shared/fit.ts";
+import { type FitCurve, type FitMembers, type FitTarget, fitSeries } from "../../shared/fit.ts";
 import { tooltipValue } from "../../shared/format.ts";
 import {
   axisZoom,
@@ -131,45 +126,7 @@ export interface LineAppearance {
 }
 
 /** Every member of {@link LineChartConfig}, checked against `chart/line/v1`. */
-export const LINE_CHART_CONFIG_MEMBERS = Object.freeze([
-  "type",
-  "x",
-  "y",
-  "group",
-  "aggregate",
-  "blocks",
-  "smooth",
-  "area",
-  "points",
-  "stack",
-  "zoom",
-  "palette",
-  "line_style",
-  "block_color",
-  "block_opacity",
-  "square",
-  "equal_axes",
-  "pad",
-  "xlim",
-  "ylim",
-  "xlab",
-  "ylab",
-  "title",
-  "caption",
-  "category_label_angle",
-  "margin_top",
-  "margin_right",
-  "margin_bottom",
-  "margin_left",
-  "legend_position",
-  "legend_placement",
-  "legend_title",
-  ...FIT_MEMBERS,
-] as const satisfies readonly (keyof LineChartConfig)[]);
-
-type MissingMember = Exclude<keyof LineChartConfig, (typeof LINE_CHART_CONFIG_MEMBERS)[number]>;
-const _everyMember: MissingMember extends never ? true : never = true;
-void _everyMember;
+export const LINE_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(LINE_DEFAULTS);
 
 type XType = "value" | "time" | "category";
 

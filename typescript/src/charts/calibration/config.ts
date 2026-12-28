@@ -1,4 +1,5 @@
 import { CALIBRATION_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { ddSci } from "../../shared/format.ts";
 import { withAutoTop } from "../../shared/layout.ts";
@@ -62,42 +63,7 @@ export interface CalibrationChartConfig extends CaptionMember, LegendMembers {
 }
 
 /** Every member of {@link CalibrationChartConfig}, checked against `chart/calibration/v1`. */
-export const CALIBRATION_CHART_CONFIG_MEMBERS = Object.freeze([
-  "type",
-  "title",
-  "caption",
-  "observed",
-  "probability",
-  "group",
-  "n_bins",
-  "bin_method",
-  "na_rm",
-  "mode",
-  "show_brier",
-  "rug",
-  "rug_size",
-  "rug_opacity",
-  "point_size",
-  "line_width",
-  "digits",
-  "diagonal",
-  "diagonal_color",
-  "palette",
-  "legend",
-  "square",
-  "xlab",
-  "ylab",
-  "legend_position",
-  "legend_placement",
-  "legend_title",
-] as const satisfies readonly (keyof CalibrationChartConfig)[]);
-
-type Missing = Exclude<
-  keyof CalibrationChartConfig,
-  (typeof CALIBRATION_CHART_CONFIG_MEMBERS)[number]
->;
-const _everyMember: Missing extends never ? true : never = true;
-void _everyMember;
+export const CALIBRATION_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(CALIBRATION_DEFAULTS);
 
 /** The bins of one group: each bin's mean probability, observed proportion, size, and bounds. */
 export interface CalibrationBins {

@@ -1,4 +1,5 @@
 import { PAIRS_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import { escapeHtml, formatNumber } from "../../shared/format.ts";
 import { DEFAULT_MARGIN, type MarginMembers, withAutoTop } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
@@ -47,29 +48,7 @@ export interface PairsChartConfig extends MarginMembers, LegendMembers {
 }
 
 /** Every member of {@link PairsChartConfig}, checked against `chart/pairs/v1`. */
-export const PAIRS_CHART_CONFIG_MEMBERS = Object.freeze([
-  "type",
-  "variables",
-  "group",
-  "upper_panel",
-  "cor_method",
-  "point_size",
-  "point_alpha",
-  "palette",
-  "pad",
-  "title",
-  "margin_top",
-  "margin_right",
-  "margin_bottom",
-  "margin_left",
-  "legend_position",
-  "legend_placement",
-  "legend_title",
-] as const satisfies readonly (keyof PairsChartConfig)[]);
-
-type MissingMember = Exclude<keyof PairsChartConfig, (typeof PAIRS_CHART_CONFIG_MEMBERS)[number]>;
-const _everyMember: MissingMember extends never ? true : never = true;
-void _everyMember;
+export const PAIRS_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(PAIRS_DEFAULTS);
 
 /** A correlation coefficient. */
 export type CorrelationMethod = "pearson" | "spearman" | "kendall";

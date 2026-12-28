@@ -1,4 +1,5 @@
 import { PR_DEFAULTS, ROC_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { ddSci } from "../../shared/format.ts";
 import { withAutoTop } from "../../shared/layout.ts";
@@ -72,52 +73,11 @@ export interface PrChartConfig extends CurveMembers {
   readonly baseline?: boolean;
 }
 
-const SHARED_MEMBERS = [
-  "type",
-  "title",
-  "caption",
-  "legend_position",
-  "legend_placement",
-  "legend_title",
-  "class_label",
-  "split",
-  "fold",
-  "omitted",
-  "variant",
-  "digits",
-  "palette",
-  "legend",
-  "square",
-  "line_width",
-  "fold_opacity",
-  "xlab",
-  "ylab",
-] as const;
-
 /** Every member of {@link RocChartConfig}, checked against `chart/roc/v1`. */
-export const ROC_CHART_CONFIG_MEMBERS = Object.freeze([
-  ...SHARED_MEMBERS,
-  "fpr",
-  "tpr",
-  "auc",
-  "diagonal",
-  "diagonal_color",
-] as const satisfies readonly (keyof RocChartConfig)[]);
+export const ROC_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(ROC_DEFAULTS);
 
 /** Every member of {@link PrChartConfig}, checked against `chart/pr/v1`. */
-export const PR_CHART_CONFIG_MEMBERS = Object.freeze([
-  ...SHARED_MEMBERS,
-  "recall",
-  "precision",
-  "ap",
-  "prevalence",
-  "baseline",
-] as const satisfies readonly (keyof PrChartConfig)[]);
-
-type MissingRoc = Exclude<keyof RocChartConfig, (typeof ROC_CHART_CONFIG_MEMBERS)[number]>;
-type MissingPr = Exclude<keyof PrChartConfig, (typeof PR_CHART_CONFIG_MEMBERS)[number]>;
-const _everyMember: [MissingRoc, MissingPr] extends [never, never] ? true : never = true;
-void _everyMember;
+export const PR_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(PR_DEFAULTS);
 
 /** One curve group: a split and class, whose resample curves share a legend entry. */
 export interface CurveGroup {

@@ -1,4 +1,5 @@
 import { HEATMAP_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { type CategoryLabelMember, categoryLabels } from "../../shared/category.ts";
 import { colorRamp, dark3, divergingRamp } from "../../shared/color.ts";
@@ -84,50 +85,7 @@ export interface HeatmapChartConfig
 }
 
 /** Every member of {@link HeatmapChartConfig}, checked against `chart/heatmap/v1`. */
-export const HEATMAP_CHART_CONFIG_MEMBERS = Object.freeze([
-  "type",
-  "title",
-  "caption",
-  "legend_position",
-  "legend_placement",
-  "legend_title",
-  "row_names",
-  "col_names",
-  "triangle",
-  "cluster_rows",
-  "cluster_cols",
-  "dist_method",
-  "hclust_method",
-  "square_cells",
-  "show_row_dendro",
-  "show_col_dendro",
-  "dendro_row_width",
-  "dendro_col_height",
-  "dendro_color",
-  "dendro_uniform",
-  "dendro_row_side",
-  "dendro_col_side",
-  "colormap",
-  "zlim",
-  "show_notes",
-  "row_cut",
-  "col_cut",
-  "show_values",
-  "value_digits",
-  "show_colorbar",
-  "colorbar_orient",
-  "xlab",
-  "ylab",
-  "category_label_angle",
-  "margin_top",
-  "margin_right",
-  "margin_bottom",
-  "margin_left",
-] as const satisfies readonly (keyof HeatmapChartConfig)[]);
-
-type Missing = Exclude<keyof HeatmapChartConfig, (typeof HEATMAP_CHART_CONFIG_MEMBERS)[number]>;
-const _everyMember: Missing extends never ? true : never = true;
-void _everyMember;
+export const HEATMAP_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(HEATMAP_DEFAULTS);
 
 /**
  * A hierarchical tree as R's `hclust` writes it: `merge[k]` joins two

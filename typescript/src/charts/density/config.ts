@@ -1,4 +1,5 @@
 import { DENSITY_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { tooltipValue } from "../../shared/format.ts";
 import { axisZoom, cartesianGrid, type MarginMembers } from "../../shared/layout.ts";
@@ -52,40 +53,7 @@ export interface DensityChartConfig extends CaptionMember, MarginMembers, Legend
 }
 
 /** Every member of {@link DensityChartConfig}, checked against `chart/density/v1`. */
-export const DENSITY_CHART_CONFIG_MEMBERS = Object.freeze([
-  "type",
-  "x",
-  "group",
-  "mode",
-  "order",
-  "zoom",
-  "n",
-  "bw",
-  "bandwidth",
-  "kernel",
-  "adjust",
-  "fill_alpha",
-  "na_rm",
-  "palette",
-  "xlab",
-  "ylab",
-  "title",
-  "caption",
-  "margin_top",
-  "margin_right",
-  "margin_bottom",
-  "margin_left",
-  "legend_position",
-  "legend_placement",
-  "legend_title",
-] as const satisfies readonly (keyof DensityChartConfig)[]);
-
-type MissingMember = Exclude<
-  keyof DensityChartConfig,
-  (typeof DENSITY_CHART_CONFIG_MEMBERS)[number]
->;
-const _everyMember: MissingMember extends never ? true : never = true;
-void _everyMember;
+export const DENSITY_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(DENSITY_DEFAULTS);
 
 /** The density curve of one sample: one `x` column, or one column within one group level. */
 export interface DensitySample {

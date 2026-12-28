@@ -1,4 +1,5 @@
 import { CONFUSION_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import { channelsOf } from "../../shared/color.ts";
 import { ddSci } from "../../shared/format.ts";
 import { SIGN_COLORS } from "../../theme/tokens.ts";
@@ -46,32 +47,7 @@ export interface ConfusionChartConfig {
 }
 
 /** Every member of {@link ConfusionChartConfig}, checked against `chart/confusion/v1`. */
-export const CONFUSION_CHART_CONFIG_MEMBERS = Object.freeze([
-  "type",
-  "reference",
-  "predicted",
-  "count",
-  "panel",
-  "classes",
-  "show_metrics",
-  "digits",
-  "ncol",
-  "correct_color",
-  "incorrect_color",
-  "low_color",
-  "summary_color",
-  "font_size",
-  "xlab",
-  "ylab",
-  "title",
-] as const satisfies readonly (keyof ConfusionChartConfig)[]);
-
-type MissingMember = Exclude<
-  keyof ConfusionChartConfig,
-  (typeof CONFUSION_CHART_CONFIG_MEMBERS)[number]
->;
-const _everyMember: MissingMember extends never ? true : never = true;
-void _everyMember;
+export const CONFUSION_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(CONFUSION_DEFAULTS);
 
 /** One panel's counts: `counts[r][c]` is the number of reference class `r` predicted as class `c`. */
 export interface ConfusionPanel {

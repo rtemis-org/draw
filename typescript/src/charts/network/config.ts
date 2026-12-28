@@ -1,4 +1,5 @@
 import { NETWORK_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import { channelsOf } from "../../shared/color.ts";
 import { asArray, type ColumnNames, isWhole } from "../../shared/source.ts";
 import { RTEMIS_PALETTE, SIGN_COLORS } from "../../theme/tokens.ts";
@@ -54,32 +55,7 @@ export interface NetworkChartConfig {
 }
 
 /** Every member of {@link NetworkChartConfig}, checked against `chart/network/v1`. */
-export const NETWORK_CHART_CONFIG_MEMBERS = Object.freeze([
-  "type",
-  "title",
-  "directed",
-  "threshold",
-  "self_loops",
-  "layout",
-  "seed",
-  "cluster_resolution",
-  "scale_by_degree",
-  "color_by_group",
-  "blend_edges",
-  "show_labels",
-  "node_size",
-  "edge_scale",
-  "node_opacity",
-  "edge_opacity",
-  "palette",
-  "node_color",
-  "positive_color",
-  "negative_color",
-] as const satisfies readonly (keyof NetworkChartConfig)[]);
-
-type Missing = Exclude<keyof NetworkChartConfig, (typeof NETWORK_CHART_CONFIG_MEMBERS)[number]>;
-const _everyMember: Missing extends never ? true : never = true;
-void _everyMember;
+export const NETWORK_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(NETWORK_DEFAULTS);
 
 /** One node of a network. */
 export interface GraphNode {

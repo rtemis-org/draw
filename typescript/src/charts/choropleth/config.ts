@@ -1,4 +1,5 @@
 import { CHOROPLETH_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import { formatNumber } from "../../shared/format.ts";
 import { type MapResolution, normalizeLocation } from "./locations.ts";
 
@@ -77,33 +78,7 @@ export interface ChoroplethChartConfig {
 }
 
 /** Every member of {@link ChoroplethChartConfig}, checked against `chart/choropleth/v1`. */
-export const CHOROPLETH_CHART_CONFIG_MEMBERS = Object.freeze([
-  "type",
-  "title",
-  "location",
-  "value",
-  "tooltip",
-  "resolution",
-  "aggregate",
-  "classification",
-  "num_classes",
-  "colormap",
-  "opacity",
-  "show_boundaries",
-  "outline_width",
-  "show_insets",
-  "show_legend",
-  "legend_position",
-  "tooltip_position",
-  "value_label",
-] as const satisfies readonly (keyof ChoroplethChartConfig)[]);
-
-type Missing = Exclude<
-  keyof ChoroplethChartConfig,
-  (typeof CHOROPLETH_CHART_CONFIG_MEMBERS)[number]
->;
-const _everyMember: Missing extends never ? true : never = true;
-void _everyMember;
+export const CHOROPLETH_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(CHOROPLETH_DEFAULTS);
 
 /** One region's datum: its location key as the data holds it, its value, and tooltip fields. */
 export interface MapRow {

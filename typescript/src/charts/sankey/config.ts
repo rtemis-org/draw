@@ -1,4 +1,5 @@
 import { SANKEY_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import { tooltipValue } from "../../shared/format.ts";
 import type { MarginMembers } from "../../shared/layout.ts";
 import {
@@ -46,29 +47,7 @@ export interface SankeyChartConfig extends MarginMembers {
 }
 
 /** Every member of {@link SankeyChartConfig}, checked against `chart/sankey/v1`. */
-export const SANKEY_CHART_CONFIG_MEMBERS = Object.freeze([
-  "type",
-  "title",
-  "source",
-  "target",
-  "value",
-  "orient",
-  "node_align",
-  "node_width",
-  "node_gap",
-  "palette",
-  "link_color",
-  "link_opacity",
-  "label_font_size",
-  "margin_top",
-  "margin_right",
-  "margin_bottom",
-  "margin_left",
-] as const satisfies readonly (keyof SankeyChartConfig)[]);
-
-type Missing = Exclude<keyof SankeyChartConfig, (typeof SANKEY_CHART_CONFIG_MEMBERS)[number]>;
-const _everyMember: Missing extends never ? true : never = true;
-void _everyMember;
+export const SANKEY_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(SANKEY_DEFAULTS);
 
 /** Theme values the builder needs. */
 export interface SankeyAppearance {

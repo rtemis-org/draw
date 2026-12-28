@@ -1,4 +1,5 @@
 import { SUNBURST_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import { tooltipValue } from "../../shared/format.ts";
 import {
   type HierarchyData,
@@ -34,23 +35,7 @@ export interface SunburstChartConfig extends HierarchyMembers {
 }
 
 /** Every member of {@link SunburstChartConfig}, checked against `chart/sunburst/v1`. */
-export const SUNBURST_CHART_CONFIG_MEMBERS = Object.freeze([
-  "type",
-  "title",
-  "levels",
-  "value",
-  "label_depth",
-  "min_angle",
-  "label_rotate",
-  "radius",
-  "inner_radius",
-  "border_width",
-  "palette",
-] as const satisfies readonly (keyof SunburstChartConfig)[]);
-
-type Missing = Exclude<keyof SunburstChartConfig, (typeof SUNBURST_CHART_CONFIG_MEMBERS)[number]>;
-const _everyMember: Missing extends never ? true : never = true;
-void _everyMember;
+export const SUNBURST_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(SUNBURST_DEFAULTS);
 
 /**
  * The ECharts option of a sunburst from a table, its rows nested by `levels`

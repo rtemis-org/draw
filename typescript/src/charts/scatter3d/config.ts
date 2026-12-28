@@ -1,4 +1,5 @@
 import { SCATTER3D_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import type { FitMembers } from "../../shared/fit.ts";
 import { escapeHtml, formatNumber, tickLabel } from "../../shared/format.ts";
 import { type NiceAxis, niceAxis } from "../../shared/limits.ts";
@@ -65,36 +66,7 @@ export interface Scatter3DChartConfig extends Pick<FitMembers, "fit_params"> {
 }
 
 /** Every member of {@link Scatter3DChartConfig}, checked against `chart/scatter3d/v1`. */
-export const SCATTER3D_CHART_CONFIG_MEMBERS = Object.freeze([
-  "type",
-  "title",
-  "x",
-  "y",
-  "z",
-  "group",
-  "alpha",
-  "beta",
-  "projection",
-  "distance",
-  "view_size",
-  "point_size",
-  "opacity",
-  "mode",
-  "order",
-  "line_width",
-  "xlab",
-  "ylab",
-  "zlab",
-  "palette",
-  "fit",
-  "fit_params",
-  "n_fit",
-  "fit_alpha",
-] as const satisfies readonly (keyof Scatter3DChartConfig)[]);
-
-type Missing = Exclude<keyof Scatter3DChartConfig, (typeof SCATTER3D_CHART_CONFIG_MEMBERS)[number]>;
-const _everyMember: Missing extends never ? true : never = true;
-void _everyMember;
+export const SCATTER3D_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(SCATTER3D_DEFAULTS);
 
 /**
  * A surface z = f(x, y) on a rectangular grid: `z[i][j]` is the value at

@@ -1,4 +1,5 @@
 import { GANTT_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import { xyZoom } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import {
@@ -56,32 +57,7 @@ export interface GanttChartConfig extends LegendMembers {
 }
 
 /** Every member of {@link GanttChartConfig}, checked against `chart/gantt/v1`. */
-export const GANTT_CHART_CONFIG_MEMBERS = Object.freeze([
-  "type",
-  "title",
-  "legend_position",
-  "legend_placement",
-  "legend_title",
-  "label",
-  "start",
-  "end",
-  "group",
-  "tooltip",
-  "border",
-  "axis_type",
-  "zoom",
-  "guides",
-  "bar_height",
-  "bar_radius",
-  "border_color",
-  "border_width",
-  "palette",
-  "xlab",
-] as const satisfies readonly (keyof GanttChartConfig)[]);
-
-type Missing = Exclude<keyof GanttChartConfig, (typeof GANTT_CHART_CONFIG_MEMBERS)[number]>;
-const _everyMember: Missing extends never ? true : never = true;
-void _everyMember;
+export const GANTT_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(GANTT_DEFAULTS);
 
 /** Theme values the builder needs. */
 export interface GanttAppearance {

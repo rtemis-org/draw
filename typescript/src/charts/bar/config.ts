@@ -1,4 +1,5 @@
 import { BAR_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { type CategoryLabelMember, categoryLabels } from "../../shared/category.ts";
 import { tooltipValue } from "../../shared/format.ts";
@@ -71,36 +72,7 @@ export interface BarAppearance {
 }
 
 /** Every member of {@link BarChartConfig}, checked against `chart/bar/v1`. */
-export const BAR_CHART_CONFIG_MEMBERS = Object.freeze([
-  "type",
-  "x",
-  "y",
-  "group",
-  "aggregate",
-  "order",
-  "stack",
-  "horizontal",
-  "zoom",
-  "bar_width",
-  "palette",
-  "ylim",
-  "xlab",
-  "ylab",
-  "title",
-  "caption",
-  "category_label_angle",
-  "margin_top",
-  "margin_right",
-  "margin_bottom",
-  "margin_left",
-  "legend_position",
-  "legend_placement",
-  "legend_title",
-] as const satisfies readonly (keyof BarChartConfig)[]);
-
-type MissingMember = Exclude<keyof BarChartConfig, (typeof BAR_CHART_CONFIG_MEMBERS)[number]>;
-const _everyMember: MissingMember extends never ? true : never = true;
-void _everyMember;
+export const BAR_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(BAR_DEFAULTS);
 
 interface BarSeries {
   readonly name: string;

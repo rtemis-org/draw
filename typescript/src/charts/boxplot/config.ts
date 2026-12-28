@@ -1,4 +1,5 @@
 import { BOXPLOT_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { type CategoryLabelMember, categoryLabels } from "../../shared/category.ts";
 import { withAlpha } from "../../shared/color.ts";
@@ -104,57 +105,7 @@ export interface BoxplotChartConfig
 }
 
 /** Every member of {@link BoxplotChartConfig}, checked against `chart/boxplot/v1`. */
-export const BOXPLOT_CHART_CONFIG_MEMBERS = Object.freeze([
-  "type",
-  "x",
-  "group",
-  "observation",
-  "order",
-  "transform",
-  "geometry",
-  "bandwidth",
-  "adjust",
-  "density_points",
-  "paired",
-  "pair_alpha",
-  "pair_width",
-  "comparisons",
-  "quartiles",
-  "whisker",
-  "boxpoints",
-  "point_size",
-  "point_alpha",
-  "point_spread",
-  "mean_marker",
-  "horizontal",
-  "zoom",
-  "na_rm",
-  "labels",
-  "palette",
-  "fill_alpha",
-  "group_layout",
-  "color_by_group",
-  "ylim",
-  "xlab",
-  "ylab",
-  "title",
-  "caption",
-  "category_label_angle",
-  "margin_top",
-  "margin_right",
-  "margin_bottom",
-  "margin_left",
-  "legend_position",
-  "legend_placement",
-  "legend_title",
-] as const satisfies readonly (keyof BoxplotChartConfig)[]);
-
-type MissingMember = Exclude<
-  keyof BoxplotChartConfig,
-  (typeof BOXPLOT_CHART_CONFIG_MEMBERS)[number]
->;
-const _everyMember: MissingMember extends never ? true : never = true;
-void _everyMember;
+export const BOXPLOT_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(BOXPLOT_DEFAULTS);
 
 /** One observed value: its value, identifier, and 1-based row position in its column. */
 export interface BoxplotObservation {

@@ -1,4 +1,5 @@
 import { SURVIVAL_DEFAULTS } from "../../options/defaults.ts";
+import { membersOf } from "../../options/members.ts";
 import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { channelsOf } from "../../shared/color.ts";
 import { ddSci, formatNumber } from "../../shared/format.ts";
@@ -71,39 +72,7 @@ export interface SurvivalChartConfig extends CaptionMember, LegendMembers {
 }
 
 /** Every member of {@link SurvivalChartConfig}, checked against `chart/survival/v1`. */
-export const SURVIVAL_CHART_CONFIG_MEMBERS = Object.freeze([
-  "type",
-  "title",
-  "caption",
-  "legend_position",
-  "legend_placement",
-  "legend_title",
-  "time",
-  "survival",
-  "group",
-  "lower",
-  "upper",
-  "n_censor",
-  "n_risk",
-  "show_ci",
-  "show_censors",
-  "show_median",
-  "landmarks",
-  "risk_table",
-  "show_risk_names",
-  "ci_opacity",
-  "line_width",
-  "censor_size",
-  "digits",
-  "palette",
-  "legend",
-  "xlab",
-  "ylab",
-] as const satisfies readonly (keyof SurvivalChartConfig)[]);
-
-type Missing = Exclude<keyof SurvivalChartConfig, (typeof SURVIVAL_CHART_CONFIG_MEMBERS)[number]>;
-const _everyMember: Missing extends never ? true : never = true;
-void _everyMember;
+export const SURVIVAL_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(SURVIVAL_DEFAULTS);
 
 /**
  * One survival curve as the host recorded it, sorted by time with unique
