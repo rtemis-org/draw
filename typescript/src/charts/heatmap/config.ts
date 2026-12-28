@@ -277,8 +277,12 @@ export function branchColors(
   });
 }
 
-/** The id of the series that holds the missing cells. */
-export const MISSING_CELLS_ID = "rtemis-missing-cells";
+/**
+ * The name of the series that holds the missing cells. An `id` would keep the
+ * series at its place and on its axes where a host replaces the series by
+ * `replaceMerge`, and a tree beside the cells moves both.
+ */
+export const MISSING_CELLS_NAME = "rtemis-missing-cells";
 
 /** The color of a missing cell: 0.6 of the neutral color over the background. */
 function missingColor(background: string, neutral: string): string {
@@ -715,7 +719,7 @@ export function buildHeatmapOption(
   const missingIndex = series.length;
   if (missing.length > 0) {
     series.push({
-      id: MISSING_CELLS_ID,
+      name: MISSING_CELLS_NAME,
       type: "heatmap",
       animation: false,
       emphasis: { disabled: true },
@@ -771,12 +775,12 @@ export function buildHeatmapOption(
       trigger: "item",
       formatter: (p: {
         value?: unknown[];
-        seriesId?: string;
+        seriesName?: string;
         data?: { note?: string; label?: { formatter?: string } };
       }) => {
         if (!Array.isArray(p.value)) return "";
         const v = p.value[2];
-        const isMissing = typeof v !== "number" || p.seriesId === MISSING_CELLS_ID;
+        const isMissing = typeof v !== "number" || p.seriesName === MISSING_CELLS_NAME;
         let text = isMissing ? "NA" : ddSci(v, digits);
         if (showValues && p.data?.label?.formatter) text = p.data.label.formatter;
         const note = p.data?.note ? `<br>${escapeHtml(p.data.note)}` : "";

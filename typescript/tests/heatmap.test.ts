@@ -11,7 +11,7 @@ import {
   type HeatmapTree,
   heatmapHints,
   heatmapMargins,
-  MISSING_CELLS_ID,
+  MISSING_CELLS_NAME,
 } from "../src/charts/heatmap/config.ts";
 import { fit as fitChart } from "../src/layout/fit.ts";
 import { measureLayout } from "../src/layout/measure.ts";
@@ -81,7 +81,7 @@ describe("buildHeatmapOption against rtemis.draw's heatmap_option()", () => {
       delete heatmap.animation;
       delete heatmap.emphasis;
       // The missing cells have a series of their own, where R's option left them blank.
-      option.series = option.series.filter((s: any) => s.id !== MISSING_CELLS_ID);
+      option.series = option.series.filter((s: any) => s.name !== MISSING_CELLS_NAME);
       // The theme places the title, where R's option set it at the left edge of
       // the cells.
       if (expected.title) delete expected.title.left;
@@ -397,7 +397,7 @@ describe("missing cells", () => {
   const build = (data: HeatmapData, config: HeatmapChartConfig = {}, appearance = {}) =>
     buildHeatmapOption(data, config, appearance) as Record<string, any>;
   const gaps = (option: Record<string, any>) =>
-    option.series.find((s: any) => s.id === MISSING_CELLS_ID);
+    option.series.find((s: any) => s.name === MISSING_CELLS_NAME);
   const values = [
     [0, null, 4],
     [1, 2, null],
@@ -410,9 +410,9 @@ describe("missing cells", () => {
     expect(filled({ dark: true }).toUpperCase()).toBe("#565656");
     expect(filled({ background: "#FFFFFF", neutral: "#000000" }).toUpperCase()).toBe("#656565");
     const option = build({ values });
-    expect(option.visualMap.map((map: any) => option.series[map.seriesIndex].id)).toEqual([
+    expect(option.visualMap.map((map: any) => option.series[map.seriesIndex].name)).toEqual([
       undefined,
-      MISSING_CELLS_ID,
+      MISSING_CELLS_NAME,
     ]);
     expect(option.visualMap.map((map: any) => map.show)).toEqual([true, false]);
     expect(gaps(build({ values: [[0, 1]] }))).toBeUndefined();
@@ -425,9 +425,13 @@ describe("missing cells", () => {
     ];
     const option = build({ values, cell_notes }, { show_values: true });
     const texts = gaps(option).data.map((data: any) =>
-      option.tooltip.formatter({ value: data.value, data, seriesId: MISSING_CELLS_ID }),
+      option.tooltip.formatter({ value: data.value, data, seriesName: MISSING_CELLS_NAME }),
     );
     expect(texts).toEqual(["1 × 2: NA<br>not measured", "2 × 3: NA"]);
+  });
+
+  it("have no id, by which a host that replaces the series would keep their old axes", () => {
+    expect(gaps(build({ values }))).not.toHaveProperty("id");
   });
 
   it("follow the order of a tree", () => {
