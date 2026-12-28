@@ -476,7 +476,7 @@
     ],
     "md5": [
       "116ca06ec11130b0dd2c3081b2de62c3",
-      "21cc338028f5f59b3da60f3893e5c5b3"
+      "118d6bb57bd1239b65a04a43102bb3d8"
     ]
   },
   "rtemis-draw-builders-0.6.0": {
@@ -554,7 +554,7 @@
       "panel_widget.js"
     ],
     "md5": [
-      "e9377729ec89d9e9e9bf2c19f178f720",
+      "ace61ea15b4aae35ee16d268fa7c4505",
       "65694ba2d4b88643fbfb93520068eab6",
       "bd3b42a597716dee8489002fc39932be"
     ]
@@ -660,7 +660,7 @@
       "rtemis-draw-builders.js"
     ],
     "md5": [
-      "ff8590dba00c8db29d3dbe0b414934d0"
+      "74f232c62d55cff0b1963eb2806a5f87"
     ]
   },
   "rtemis-draw-binding-0.6.0": {

@@ -6,7 +6,7 @@
 \usage{
 draw_sankey(
   links,
-  orient = "horizontal",
+  orientation = "horizontal",
   node_width = NULL,
   node_gap = NULL,
   node_align = NULL,
@@ -27,7 +27,7 @@ draw_sankey(
 \item{links}{data.frame: Directed links with columns \code{source} (Character),
 \code{target} (Character), and \code{value} (Numeric, nonnegative).}
 
-\item{orient}{Optional Character \{"horizontal", "vertical"\}: Flow direction.}
+\item{orientation}{Optional Character \{"horizontal", "vertical"\}: Flow direction.}
 
 \item{node_width}{Optional Numeric \verb{[0, Inf)}: Node rectangle width in pixels.}
 

@@ -11,6 +11,12 @@ Scatter3DConfig(
   origin = NULL,
   writer = NULL,
   theme = NULL,
+  show_x_grid = NULL,
+  show_y_grid = NULL,
+  show_z_grid = NULL,
+  xlim = NULL,
+  ylim = NULL,
+  zlim = NULL,
   x = NULL,
   y = NULL,
   z = NULL,
@@ -55,6 +61,15 @@ authored config; written by the interface that resolved it.}
 \item{theme}{Optional \link{Theme}: The theme a chart record was drawn with, set
 by \code{\link[=read_chart_config]{read_chart_config()}}. \code{\link[=draw]{draw()}} uses it when the caller passes no
 theme. Absent on an authored config.}
+
+\item{show_x_grid, show_y_grid, show_z_grid}{Optional Logical: Draw the
+gridlines at the ticks of the axis. \code{NULL} draws them. An exported SVG
+holds the edges of the box alone.}
+
+\item{xlim, ylim, zlim}{Optional Numeric: Axis limits, length 2. Observations
+beyond them are left out, a path ends at them, and a surface shows its part
+within them. \code{NULL} derives them from the data. A fit uses every
+observation.}
 
 \item{x, y, z}{Optional Character: Numeric coordinate column bindings.}
 

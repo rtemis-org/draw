@@ -12,7 +12,7 @@ theme_light(
   legend_font_size = NULL,
   tooltip_font_size = NULL,
   font_family = getOption("rtemis.font_family"),
-  color = palette_colors(rtemis_colors),
+  palette = palette_colors(rtemis_colors),
   bg_color = "#ffffff",
   fg_color = "rgba(0, 0, 0, 0.7)",
   title_color = NULL,
@@ -35,8 +35,8 @@ theme_light(
   axis_label_gap = 2/3,
   axis_name_gap = 0.625,
   axis_name_location = "middle",
-  axis_line_show = NULL,
-  color_scale_font_size = NULL,
+  show_axis_lines = NULL,
+  colorbar_font_size = NULL,
   legend_item_gap = NULL,
   a3 = NULL,
   echarts = NULL
@@ -58,7 +58,7 @@ font of every rtemis plot, e.g. \code{options(rtemis.font_family = "Geist")}. A
 widget uses the font when the viewer's system has it installed or the page
 loads it.}
 
-\item{color}{Character: Categorical palette.}
+\item{palette}{Character: Categorical palette.}
 
 \item{bg_color}{Character: Chart background color.}
 
@@ -108,10 +108,10 @@ labels. \code{NULL} uses ECharts' default.}
 \item{axis_name_location}{Optional Character \{"start", "middle", "end"\}:
 Where every axis name sits along its axis. \code{NULL} leaves it to each chart.}
 
-\item{axis_line_show}{Optional Logical: Whether axis lines show. \code{NULL} uses
+\item{show_axis_lines}{Optional Logical: Whether axis lines show. \code{NULL} uses
 ECharts' default for each axis type.}
 
-\item{color_scale_font_size}{Optional Numeric \verb{(0, Inf)}: Text size in
+\item{colorbar_font_size}{Optional Numeric \verb{(0, Inf)}: Text size in
 pixels of color scale labels. \code{NULL} uses \code{base_font_size}.}
 
 \item{legend_item_gap}{Optional Numeric \verb{[0, Inf)}: Gap between legend

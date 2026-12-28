@@ -18,7 +18,7 @@ setup_SpectrogramConfig(
   freq_unit = "Hz",
   time_unit = "s",
   colormap = "magma",
-  colormap_reverse = FALSE,
+  reverse_colormap = FALSE,
   n_colors = 256L,
   zlim = NULL,
   show_colorbar = TRUE,
@@ -35,6 +35,7 @@ setup_SpectrogramConfig(
   writer = NULL,
   legend_position = "right",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
   caption = NULL
 )
@@ -63,7 +64,7 @@ setup_SpectrogramConfig(
 \item{colormap}{Character: Continuous color scheme, or two or more hex
 colors defining one.}
 
-\item{colormap_reverse}{Logical: Reverse the color scheme.}
+\item{reverse_colormap}{Logical: Reverse the color scheme.}
 
 \item{n_colors}{Integer \verb{[2, Inf)}: Number of discrete colors.}
 
@@ -93,16 +94,23 @@ config that already carries provenance.}
 
 \item{legend_position}{Character \{"top", "bottom", "left", "right",
 "top-left", "top-right", "bottom-left", "bottom-right"\}: Legend anchor.
-Top/bottom anchors use horizontal rows; left/right anchors use a vertical
-column. Corner anchors align within the top or bottom row.}
+Corner anchors align the legend with a side of the plotting area, above or
+below the plot.}
 
 \item{legend_placement}{Character \{"outside", "inside"\}: Relation to the
 plotting area. Outside placement reserves space for the complete legend;
 inside placement overlays the data. Neither setting adds a missing legend.}
 
+\item{legend_orientation}{Optional Character \{"horizontal", "vertical"\}:
+Entries of the legend in rows (\code{"horizontal"}) or in one column
+(\code{"vertical"}), and the direction of a color scale's bar. \code{NULL} follows
+\code{legend_position}: vertical at the left or right, horizontal elsewhere.
+A column above or below the plot takes at most a third of the chart's
+height.}
+
 \item{legend_title}{Optional Character: Title drawn with the legend or
-colorbar: above left/right legends and vertical colorbars, before the
-first row of top/bottom legends and horizontal colorbars. \code{NULL} draws no
+colorbar: above vertical legends and colorbars, before the first row of
+horizontal legends and colorbars. \code{NULL} draws no
 title. A title does not add a missing legend.}
 
 \item{caption}{Optional Character: Text drawn below the plot, at the left, in

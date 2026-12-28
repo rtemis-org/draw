@@ -8,7 +8,7 @@ setup_SankeyConfig(
   source = "source",
   target = "target",
   value = "value",
-  orient = "horizontal",
+  orientation = "horizontal",
   node_align = NULL,
   node_width = NULL,
   node_gap = NULL,
@@ -33,7 +33,7 @@ setup_SankeyConfig(
 
 \item{value}{Character: Column holding each link's magnitude.}
 
-\item{orient}{Character \{"horizontal", "vertical"\}: Layout direction.}
+\item{orientation}{Character \{"horizontal", "vertical"\}: Layout direction.}
 
 \item{node_align}{Optional Character \{"left", "right", "justify"\}: How nodes
 are aligned along the flow.}

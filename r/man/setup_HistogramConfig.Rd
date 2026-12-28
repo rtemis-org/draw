@@ -21,7 +21,10 @@ setup_HistogramConfig(
   writer = NULL,
   legend_position = "top",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
+  show_x_grid = NULL,
+  show_y_grid = NULL,
   bins = NULL,
   bin_edges = NULL,
   normalization = "count",
@@ -39,7 +42,9 @@ setup_HistogramConfig(
   bin_stat = "count",
   bar_mode = "overlay",
   zoom = FALSE,
-  caption = NULL
+  caption = NULL,
+  xlim = NULL,
+  ylim = NULL
 )
 }
 \arguments{
@@ -77,17 +82,31 @@ config that already carries provenance.}
 
 \item{legend_position}{Character \{"top", "bottom", "left", "right",
 "top-left", "top-right", "bottom-left", "bottom-right"\}: Legend anchor.
-Top/bottom anchors use horizontal rows; left/right anchors use a vertical
-column. Corner anchors align within the top or bottom row.}
+Corner anchors align the legend with a side of the plotting area, above or
+below the plot.}
 
 \item{legend_placement}{Character \{"outside", "inside"\}: Relation to the
 plotting area. Outside placement reserves space for the complete legend;
 inside placement overlays the data. Neither setting adds a missing legend.}
 
+\item{legend_orientation}{Optional Character \{"horizontal", "vertical"\}:
+Entries of the legend in rows (\code{"horizontal"}) or in one column
+(\code{"vertical"}), and the direction of a color scale's bar. \code{NULL} follows
+\code{legend_position}: vertical at the left or right, horizontal elsewhere.
+A column above or below the plot takes at most a third of the chart's
+height.}
+
 \item{legend_title}{Optional Character: Title drawn with the legend or
-colorbar: above left/right legends and vertical colorbars, before the
-first row of top/bottom legends and horizontal colorbars. \code{NULL} draws no
+colorbar: above vertical legends and colorbars, before the first row of
+horizontal legends and colorbars. \code{NULL} draws no
 title. A title does not add a missing legend.}
+
+\item{show_x_grid}{Optional Logical: Draw the gridlines at the ticks of the
+x axis. \code{NULL} follows the type of the axis: drawn for numbers, and not for
+categories or times.}
+
+\item{show_y_grid}{Optional Logical: Draw the gridlines at the ticks of the
+y axis. \code{NULL} follows the type of the axis, as \code{show_x_grid} does.}
 
 \item{bins}{Optional Integer \verb{[2, 1000000]}: The most bins. The width is
 round, so a histogram can have fewer. Values on both sides of 0 have an
@@ -147,6 +166,10 @@ the x-axis. Ridge rows zoom together, without a slider.}
 \item{caption}{Optional Character: Text drawn below the plot, at the left, in
 the subtitle color and size of the theme. It wraps to the width of the
 chart, and the bottom margin grows by its height. \code{NULL} draws none.}
+
+\item{xlim, ylim}{Optional Numeric: Axis limits, length 2. What lies beyond
+them is cut off. \code{NULL} derives them from the data.
+On a time axis \code{xlim} is in epoch milliseconds.}
 }
 \value{
 \link{HistogramConfig} object.

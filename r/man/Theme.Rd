@@ -13,7 +13,7 @@ Theme(
   axis_label_font_size = NULL,
   legend_font_size = NULL,
   tooltip_font_size = NULL,
-  color_scale_font_size = NULL,
+  colorbar_font_size = NULL,
   font_weight = NULL,
   title_font_weight = NULL,
   title_position = "left",
@@ -37,7 +37,7 @@ Theme(
   axis_label_gap = NULL,
   axis_name_gap = NULL,
   axis_name_location = NULL,
-  axis_line_show = NULL,
+  show_axis_lines = NULL,
   legend_item_gap = NULL,
   a3 = NULL,
   echarts = NULL,
@@ -73,7 +73,7 @@ e.g. \code{"Geist"}. \code{NULL} uses the system UI font stack.}
 \item{title_font_size, subtitle_font_size, axis_label_font_size, legend_font_size, tooltip_font_size}{Optional Numeric \verb{(0, Inf)}: Text sizes in pixels. \code{NULL} sets the title
 to 1.2 times \code{base_font_size} and the others to \code{base_font_size}.}
 
-\item{color_scale_font_size}{Optional Numeric \verb{(0, Inf)}: Text size in
+\item{colorbar_font_size}{Optional Numeric \verb{(0, Inf)}: Text size in
 pixels of color scale labels. \code{NULL} uses \code{base_font_size}.}
 
 \item{font_weight}{Optional Numeric \verb{[1, 1000]}: Weight of all text; 400 is
@@ -126,7 +126,7 @@ labels. \code{NULL} uses ECharts' default.}
 \item{axis_name_location}{Optional Character \{"start", "middle", "end"\}:
 Where every axis name sits along its axis. \code{NULL} leaves it to each chart.}
 
-\item{axis_line_show}{Optional Logical: Whether axis lines show. \code{NULL} uses
+\item{show_axis_lines}{Optional Logical: Whether axis lines show. \code{NULL} uses
 ECharts' default for each axis type.}
 
 \item{legend_item_gap}{Optional Numeric \verb{[0, Inf)}: Gap between legend

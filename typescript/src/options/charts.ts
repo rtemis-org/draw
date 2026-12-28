@@ -36,7 +36,7 @@ export const CHART_OPTIONS: ChartOptions = {
     title: {
       type: ["string", "null"],
       minLength: 1,
-      description: "Chart title.",
+      description: "Chart title. Unset draws none.",
       default: A3_DEFAULTS.title,
     },
     n_per_row: {
@@ -48,7 +48,7 @@ export const CHART_OPTIONS: ChartOptions = {
     position_every: {
       type: ["integer", "null"],
       minimum: 1,
-      description: "Label every nth position; null draws no position labels.",
+      description: "Label every nth position. Unset draws no position labels.",
       default: A3_DEFAULTS.position_every,
     },
     ptm_placement: {
@@ -119,37 +119,37 @@ export const CHART_OPTIONS: ChartOptions = {
     residue_fill: {
       type: ["string", "null"],
       minLength: 1,
-      description: "Residue marker fill.",
+      description: "Residue marker fill. Unset uses the theme's.",
       default: A3_DEFAULTS.residue_fill,
     },
     residue_stroke: {
       type: ["string", "null"],
       minLength: 1,
-      description: "Residue marker outline.",
+      description: "Residue marker outline. Unset uses the theme's.",
       default: A3_DEFAULTS.residue_stroke,
     },
     label_color: {
       type: ["string", "null"],
       minLength: 1,
-      description: "Residue label color.",
+      description: "Residue label color. Unset uses the theme's.",
       default: A3_DEFAULTS.label_color,
     },
     pos_label_color: {
       type: ["string", "null"],
       minLength: 1,
-      description: "Position label color.",
+      description: "Position label color. Unset uses the theme's.",
       default: A3_DEFAULTS.pos_label_color,
     },
     variant_color: {
       type: ["string", "null"],
       minLength: 1,
-      description: "Variant marker color.",
+      description: "Variant marker color. Unset uses the theme's.",
       default: A3_DEFAULTS.variant_color,
     },
     disease_variant_color: {
       type: ["string", "null"],
       minLength: 1,
-      description: "Disease-variant marker color.",
+      description: "Disease-variant marker color. Unset uses the theme's.",
       default: A3_DEFAULTS.disease_variant_color,
     },
   },
@@ -157,7 +157,7 @@ export const CHART_OPTIONS: ChartOptions = {
     title: {
       type: ["string", "null"],
       minLength: 1,
-      description: "Chart title.",
+      description: "Chart title. Unset draws none.",
       default: BAR_DEFAULTS.title,
     },
     legend_position: {
@@ -183,11 +183,31 @@ export const CHART_OPTIONS: ChartOptions = {
       description: "Place the legend outside or inside the plotting area.",
       default: BAR_DEFAULTS.legend_placement,
     },
+    legend_orientation: {
+      type: ["string", "null"],
+      enum: ["horizontal", "vertical", null],
+      minLength: 1,
+      description:
+        "Entries of the legend in rows (horizontal) or in a column (vertical), and the direction of a color scale's bar. Unset follows the position: vertical at the left or right, horizontal elsewhere. The keys of a scatter chart follow the position.",
+      default: BAR_DEFAULTS.legend_orientation,
+    },
     legend_title: {
       type: ["string", "null"],
       minLength: 1,
       description: "Legend title. Unset draws no title.",
       default: BAR_DEFAULTS.legend_title,
+    },
+    show_x_grid: {
+      type: ["boolean", "null"],
+      description:
+        "Draw the gridlines at the ticks of the x axis. Unset follows the type of the axis: drawn for numbers, and not for categories or times.",
+      default: BAR_DEFAULTS.show_x_grid,
+    },
+    show_y_grid: {
+      type: ["boolean", "null"],
+      description:
+        "Draw the gridlines at the ticks of the y axis. Unset follows the type of the axis: drawn for numbers, and not for categories or times.",
+      default: BAR_DEFAULTS.show_y_grid,
     },
     caption: {
       type: ["string", "null"],
@@ -276,37 +296,41 @@ export const CHART_OPTIONS: ChartOptions = {
     xlab: {
       type: ["string", "null"],
       description:
-        "X axis label. Unset derives it from the data, and an empty string draws no label.",
+        "X axis label. Unset names what the axis measures, and an empty string draws no label.",
       default: BAR_DEFAULTS.xlab,
     },
     ylab: {
       type: ["string", "null"],
       description:
-        "Y axis label. Unset derives it from the data, and an empty string draws no label.",
+        "Y axis label. Unset names what the axis measures, and an empty string draws no label.",
       default: BAR_DEFAULTS.ylab,
     },
     margin_top: {
       type: ["integer", "null"],
       minimum: 0,
-      description: "Top margin in pixels.",
+      description:
+        "Top margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
       default: BAR_DEFAULTS.margin_top,
     },
     margin_right: {
       type: ["integer", "null"],
       minimum: 0,
-      description: "Right margin in pixels.",
+      description:
+        "Right margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
       default: BAR_DEFAULTS.margin_right,
     },
     margin_bottom: {
       type: ["integer", "null"],
       minimum: 0,
-      description: "Bottom margin in pixels.",
+      description:
+        "Bottom margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
       default: BAR_DEFAULTS.margin_bottom,
     },
     margin_left: {
       type: ["integer", "null"],
       minimum: 0,
-      description: "Left margin in pixels.",
+      description:
+        "Left margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
       default: BAR_DEFAULTS.margin_left,
     },
   },
@@ -314,7 +338,7 @@ export const CHART_OPTIONS: ChartOptions = {
     title: {
       type: ["string", "null"],
       minLength: 1,
-      description: "Chart title.",
+      description: "Chart title. Unset draws none.",
       default: BOXPLOT_DEFAULTS.title,
     },
     legend_position: {
@@ -340,11 +364,31 @@ export const CHART_OPTIONS: ChartOptions = {
       description: "Place the legend outside or inside the plotting area.",
       default: BOXPLOT_DEFAULTS.legend_placement,
     },
+    legend_orientation: {
+      type: ["string", "null"],
+      enum: ["horizontal", "vertical", null],
+      minLength: 1,
+      description:
+        "Entries of the legend in rows (horizontal) or in a column (vertical), and the direction of a color scale's bar. Unset follows the position: vertical at the left or right, horizontal elsewhere. The keys of a scatter chart follow the position.",
+      default: BOXPLOT_DEFAULTS.legend_orientation,
+    },
     legend_title: {
       type: ["string", "null"],
       minLength: 1,
       description: "Legend title. Unset draws no title.",
       default: BOXPLOT_DEFAULTS.legend_title,
+    },
+    show_x_grid: {
+      type: ["boolean", "null"],
+      description:
+        "Draw the gridlines at the ticks of the x axis. Unset follows the type of the axis: drawn for numbers, and not for categories or times.",
+      default: BOXPLOT_DEFAULTS.show_x_grid,
+    },
+    show_y_grid: {
+      type: ["boolean", "null"],
+      description:
+        "Draw the gridlines at the ticks of the y axis. Unset follows the type of the axis: drawn for numbers, and not for categories or times.",
+      default: BOXPLOT_DEFAULTS.show_y_grid,
     },
     caption: {
       type: ["string", "null"],
@@ -403,7 +447,7 @@ export const CHART_OPTIONS: ChartOptions = {
     bandwidth: {
       type: ["number", "null"],
       exclusiveMinimum: 0,
-      description: "Gaussian density bandwidth; unset uses bw.nrd0.",
+      description: "Gaussian density bandwidth. Unset uses Silverman's rule of thumb.",
       default: BOXPLOT_DEFAULTS.bandwidth,
     },
     adjust: {
@@ -547,36 +591,42 @@ export const CHART_OPTIONS: ChartOptions = {
     },
     xlab: {
       type: ["string", "null"],
-      description: "X axis label. An empty string draws no label.",
+      description:
+        "X axis label. Unset names what the axis measures, and an empty string draws no label.",
       default: BOXPLOT_DEFAULTS.xlab,
     },
     ylab: {
       type: ["string", "null"],
-      description: "Y axis label. An empty string draws no label.",
+      description:
+        "Y axis label. Unset names what the axis measures, and an empty string draws no label.",
       default: BOXPLOT_DEFAULTS.ylab,
     },
     margin_top: {
       type: ["integer", "null"],
       minimum: 0,
-      description: "Top margin in pixels.",
+      description:
+        "Top margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
       default: BOXPLOT_DEFAULTS.margin_top,
     },
     margin_right: {
       type: ["integer", "null"],
       minimum: 0,
-      description: "Right margin in pixels.",
+      description:
+        "Right margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
       default: BOXPLOT_DEFAULTS.margin_right,
     },
     margin_bottom: {
       type: ["integer", "null"],
       minimum: 0,
-      description: "Bottom margin in pixels.",
+      description:
+        "Bottom margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
       default: BOXPLOT_DEFAULTS.margin_bottom,
     },
     margin_left: {
       type: ["integer", "null"],
       minimum: 0,
-      description: "Left margin in pixels.",
+      description:
+        "Left margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
       default: BOXPLOT_DEFAULTS.margin_left,
     },
   },
@@ -584,7 +634,7 @@ export const CHART_OPTIONS: ChartOptions = {
     title: {
       type: ["string", "null"],
       minLength: 1,
-      description: "Chart title.",
+      description: "Chart title. Unset draws none.",
       default: CALIBRATION_DEFAULTS.title,
     },
     legend_position: {
@@ -610,11 +660,31 @@ export const CHART_OPTIONS: ChartOptions = {
       description: "Place the legend outside or inside the plotting area.",
       default: CALIBRATION_DEFAULTS.legend_placement,
     },
+    legend_orientation: {
+      type: ["string", "null"],
+      enum: ["horizontal", "vertical", null],
+      minLength: 1,
+      description:
+        "Entries of the legend in rows (horizontal) or in a column (vertical), and the direction of a color scale's bar. Unset follows the position: vertical at the left or right, horizontal elsewhere. The keys of a scatter chart follow the position.",
+      default: CALIBRATION_DEFAULTS.legend_orientation,
+    },
     legend_title: {
       type: ["string", "null"],
       minLength: 1,
       description: "Legend title. Unset draws no title.",
       default: CALIBRATION_DEFAULTS.legend_title,
+    },
+    show_x_grid: {
+      type: ["boolean", "null"],
+      description:
+        "Draw the gridlines at the ticks of the x axis. Unset follows the type of the axis: drawn for numbers, and not for categories or times.",
+      default: CALIBRATION_DEFAULTS.show_x_grid,
+    },
+    show_y_grid: {
+      type: ["boolean", "null"],
+      description:
+        "Draw the gridlines at the ticks of the y axis. Unset follows the type of the axis: drawn for numbers, and not for categories or times.",
+      default: CALIBRATION_DEFAULTS.show_y_grid,
     },
     caption: {
       type: ["string", "null"],
@@ -754,7 +824,7 @@ export const CHART_OPTIONS: ChartOptions = {
     title: {
       type: ["string", "null"],
       minLength: 1,
-      description: "Chart title.",
+      description: "Chart title. Unset draws none.",
       default: CHOROPLETH_DEFAULTS.title,
     },
     location: {
@@ -864,7 +934,7 @@ export const CHART_OPTIONS: ChartOptions = {
     title: {
       type: ["string", "null"],
       minLength: 1,
-      description: "Chart title.",
+      description: "Chart title. Unset draws none.",
       default: CONFUSION_DEFAULTS.title,
     },
     reference: {
@@ -968,7 +1038,7 @@ export const CHART_OPTIONS: ChartOptions = {
     title: {
       type: ["string", "null"],
       minLength: 1,
-      description: "Chart title.",
+      description: "Chart title. Unset draws none.",
       default: DENSITY_DEFAULTS.title,
     },
     legend_position: {
@@ -994,11 +1064,31 @@ export const CHART_OPTIONS: ChartOptions = {
       description: "Place the legend outside or inside the plotting area.",
       default: DENSITY_DEFAULTS.legend_placement,
     },
+    legend_orientation: {
+      type: ["string", "null"],
+      enum: ["horizontal", "vertical", null],
+      minLength: 1,
+      description:
+        "Entries of the legend in rows (horizontal) or in a column (vertical), and the direction of a color scale's bar. Unset follows the position: vertical at the left or right, horizontal elsewhere. The keys of a scatter chart follow the position.",
+      default: DENSITY_DEFAULTS.legend_orientation,
+    },
     legend_title: {
       type: ["string", "null"],
       minLength: 1,
       description: "Legend title. Unset draws no title.",
       default: DENSITY_DEFAULTS.legend_title,
+    },
+    show_x_grid: {
+      type: ["boolean", "null"],
+      description:
+        "Draw the gridlines at the ticks of the x axis. Unset follows the type of the axis: drawn for numbers, and not for categories or times.",
+      default: DENSITY_DEFAULTS.show_x_grid,
+    },
+    show_y_grid: {
+      type: ["boolean", "null"],
+      description:
+        "Draw the gridlines at the ticks of the y axis. Unset follows the type of the axis: drawn for numbers, and not for categories or times.",
+      default: DENSITY_DEFAULTS.show_y_grid,
     },
     caption: {
       type: ["string", "null"],
@@ -1006,6 +1096,20 @@ export const CHART_OPTIONS: ChartOptions = {
       description:
         "Text drawn below the plot, at the left, wrapped to the chart's width. Unset draws no caption.",
       default: DENSITY_DEFAULTS.caption,
+    },
+    xlim: {
+      type: ["array", "null"],
+      items: { type: "number" },
+      minItems: 2,
+      description: "X axis limits. Unset derives them from the data.",
+      default: DENSITY_DEFAULTS.xlim,
+    },
+    ylim: {
+      type: ["array", "null"],
+      items: { type: "number" },
+      minItems: 2,
+      description: "Y axis limits. Unset derives them from the data.",
+      default: DENSITY_DEFAULTS.ylim,
     },
     x: {
       type: ["array", "null"],
@@ -1056,7 +1160,8 @@ export const CHART_OPTIONS: ChartOptions = {
     bandwidth: {
       type: ["number", "null"],
       exclusiveMinimum: 0,
-      description: "Explicit density bandwidth in measurement units.",
+      description:
+        "Density bandwidth in measurement units. Unset derives it from the data by the selector.",
       default: DENSITY_DEFAULTS.bandwidth,
     },
     kernel: {
@@ -1102,37 +1207,41 @@ export const CHART_OPTIONS: ChartOptions = {
     xlab: {
       type: ["string", "null"],
       description:
-        "X axis label. Unset derives it from the data, and an empty string draws no label.",
+        "X axis label. Unset names what the axis measures, and an empty string draws no label.",
       default: DENSITY_DEFAULTS.xlab,
     },
     ylab: {
       type: ["string", "null"],
       description:
-        "Y axis label. Unset derives it from the data, and an empty string draws no label.",
+        "Y axis label. Unset names what the axis measures, and an empty string draws no label.",
       default: DENSITY_DEFAULTS.ylab,
     },
     margin_top: {
       type: ["integer", "null"],
       minimum: 0,
-      description: "Top margin in pixels.",
+      description:
+        "Top margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
       default: DENSITY_DEFAULTS.margin_top,
     },
     margin_right: {
       type: ["integer", "null"],
       minimum: 0,
-      description: "Right margin in pixels.",
+      description:
+        "Right margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
       default: DENSITY_DEFAULTS.margin_right,
     },
     margin_bottom: {
       type: ["integer", "null"],
       minimum: 0,
-      description: "Bottom margin in pixels.",
+      description:
+        "Bottom margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
       default: DENSITY_DEFAULTS.margin_bottom,
     },
     margin_left: {
       type: ["integer", "null"],
       minimum: 0,
-      description: "Left margin in pixels.",
+      description:
+        "Left margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
       default: DENSITY_DEFAULTS.margin_left,
     },
   },
@@ -1140,7 +1249,7 @@ export const CHART_OPTIONS: ChartOptions = {
     title: {
       type: ["string", "null"],
       minLength: 1,
-      description: "Chart title.",
+      description: "Chart title. Unset draws none.",
       default: FUNNEL_DEFAULTS.title,
     },
     legend_position: {
@@ -1165,6 +1274,14 @@ export const CHART_OPTIONS: ChartOptions = {
       minLength: 1,
       description: "Place the legend outside or inside the plotting area.",
       default: FUNNEL_DEFAULTS.legend_placement,
+    },
+    legend_orientation: {
+      type: ["string", "null"],
+      enum: ["horizontal", "vertical", null],
+      minLength: 1,
+      description:
+        "Entries of the legend in rows (horizontal) or in a column (vertical), and the direction of a color scale's bar. Unset follows the position: vertical at the left or right, horizontal elsewhere. The keys of a scatter chart follow the position.",
+      default: FUNNEL_DEFAULTS.legend_orientation,
     },
     legend_title: {
       type: ["string", "null"],
@@ -1215,7 +1332,7 @@ export const CHART_OPTIONS: ChartOptions = {
     title: {
       type: ["string", "null"],
       minLength: 1,
-      description: "Chart title.",
+      description: "Chart title. Unset draws none.",
       default: GANTT_DEFAULTS.title,
     },
     legend_position: {
@@ -1241,11 +1358,31 @@ export const CHART_OPTIONS: ChartOptions = {
       description: "Place the legend outside or inside the plotting area.",
       default: GANTT_DEFAULTS.legend_placement,
     },
+    legend_orientation: {
+      type: ["string", "null"],
+      enum: ["horizontal", "vertical", null],
+      minLength: 1,
+      description:
+        "Entries of the legend in rows (horizontal) or in a column (vertical), and the direction of a color scale's bar. Unset follows the position: vertical at the left or right, horizontal elsewhere. The keys of a scatter chart follow the position.",
+      default: GANTT_DEFAULTS.legend_orientation,
+    },
     legend_title: {
       type: ["string", "null"],
       minLength: 1,
       description: "Legend title. Unset draws no title.",
       default: GANTT_DEFAULTS.legend_title,
+    },
+    show_x_grid: {
+      type: ["boolean", "null"],
+      description:
+        "Draw the gridlines at the ticks of the x axis. Unset follows the type of the axis: drawn for numbers, and not for categories or times.",
+      default: GANTT_DEFAULTS.show_x_grid,
+    },
+    show_y_grid: {
+      type: ["boolean", "null"],
+      description:
+        "Draw the gridlines at the ticks of the y axis. Unset follows the type of the axis: drawn for numbers, and not for categories or times.",
+      default: GANTT_DEFAULTS.show_y_grid,
     },
     label: {
       type: "string",
@@ -1280,7 +1417,7 @@ export const CHART_OPTIONS: ChartOptions = {
     border: {
       type: ["string", "null"],
       minLength: 1,
-      description: "Logical column; a true value outlines the bar.",
+      description: "Column of true and false values; a true value outlines the bar.",
       default: GANTT_DEFAULTS.border,
     },
     axis_type: {
@@ -1331,7 +1468,7 @@ export const CHART_OPTIONS: ChartOptions = {
     xlab: {
       type: ["string", "null"],
       minLength: 1,
-      description: "Time axis label.",
+      description: "Time axis label. Unset draws none.",
       default: GANTT_DEFAULTS.xlab,
     },
   },
@@ -1339,7 +1476,7 @@ export const CHART_OPTIONS: ChartOptions = {
     title: {
       type: ["string", "null"],
       minLength: 1,
-      description: "Chart title.",
+      description: "Chart title. Unset draws none.",
       default: HEATMAP_DEFAULTS.title,
     },
     legend_position: {
@@ -1365,6 +1502,14 @@ export const CHART_OPTIONS: ChartOptions = {
       description: "Place the legend outside or inside the plotting area.",
       default: HEATMAP_DEFAULTS.legend_placement,
     },
+    legend_orientation: {
+      type: ["string", "null"],
+      enum: ["horizontal", "vertical", null],
+      minLength: 1,
+      description:
+        "Entries of the legend in rows (horizontal) or in a column (vertical), and the direction of a color scale's bar. Unset follows the position: vertical at the left or right, horizontal elsewhere. The keys of a scatter chart follow the position.",
+      default: HEATMAP_DEFAULTS.legend_orientation,
+    },
     legend_title: {
       type: ["string", "null"],
       minLength: 1,
@@ -1389,21 +1534,21 @@ export const CHART_OPTIONS: ChartOptions = {
       type: ["array", "null"],
       items: { type: "string", minLength: 1 },
       minItems: 1,
-      description: "Row labels overriding the matrix dimnames.",
+      description: "Row labels. Unset uses the names of the matrix's rows.",
       default: HEATMAP_DEFAULTS.row_names,
     },
     col_names: {
       type: ["array", "null"],
       items: { type: "string", minLength: 1 },
       minItems: 1,
-      description: "Column labels overriding the matrix dimnames.",
+      description: "Column labels. Unset uses the names of the matrix's columns.",
       default: HEATMAP_DEFAULTS.col_names,
     },
     triangle: {
       type: ["string", "null"],
       enum: ["lower", "upper", null],
       minLength: 1,
-      description: "Show only one triangle, for a symmetric matrix.",
+      description: "Show only one triangle of a symmetric matrix. Unset shows every cell.",
       default: HEATMAP_DEFAULTS.triangle,
     },
     cluster_rows: {
@@ -1430,7 +1575,8 @@ export const CHART_OPTIONS: ChartOptions = {
     },
     square_cells: {
       type: ["boolean", "null"],
-      description: "Force square cells, sizing the container to match.",
+      description:
+        "Force square cells, sizing the container to match. Unset does so where the matrix has as many rows as columns.",
       default: HEATMAP_DEFAULTS.square_cells,
     },
     show_row_dendro: {
@@ -1458,7 +1604,7 @@ export const CHART_OPTIONS: ChartOptions = {
     dendro_color: {
       type: ["string", "null"],
       minLength: 1,
-      description: "Dendrogram line color.",
+      description: "Dendrogram line color. Unset uses a neutral gray.",
       default: HEATMAP_DEFAULTS.dendro_color,
     },
     dendro_uniform: {
@@ -1485,14 +1631,19 @@ export const CHART_OPTIONS: ChartOptions = {
       items: { type: "string", minLength: 1 },
       minItems: 1,
       description:
-        "Colors defining the continuous scale. Unset derives a theme-aware diverging or sequential scale.",
+        "Name of a color scheme (magma, inferno, plasma, viridis, cividis, rocket, mako, turbo), or two or more colors defining the continuous scale. Unset derives a theme-aware diverging or sequential scale.",
       default: HEATMAP_DEFAULTS.colormap,
+    },
+    reverse_colormap: {
+      type: "boolean",
+      description: "Reverse the color scale, one from the theme as well.",
+      default: HEATMAP_DEFAULTS.reverse_colormap,
     },
     zlim: {
       type: ["array", "null"],
       items: { type: "number" },
       minItems: 2,
-      description: "Color-scale limits.",
+      description: "Limits of the color scale. Unset spans the values drawn.",
       default: HEATMAP_DEFAULTS.zlim,
     },
     show_notes: {
@@ -1503,13 +1654,15 @@ export const CHART_OPTIONS: ChartOptions = {
     row_cut: {
       type: ["integer", "null"],
       minimum: 1,
-      description: "Number of clusters for row-tree branch coloring.",
+      description:
+        "Number of clusters whose branches of the row tree take a color each. Unset draws one color.",
       default: HEATMAP_DEFAULTS.row_cut,
     },
     col_cut: {
       type: ["integer", "null"],
       minimum: 1,
-      description: "Number of clusters for column-tree branch coloring.",
+      description:
+        "Number of clusters whose branches of the column tree take a color each. Unset draws one color.",
       default: HEATMAP_DEFAULTS.col_cut,
     },
     show_values: {
@@ -1529,13 +1682,6 @@ export const CHART_OPTIONS: ChartOptions = {
       description: "Draw the color bar.",
       default: HEATMAP_DEFAULTS.show_colorbar,
     },
-    colorbar_orient: {
-      type: "string",
-      enum: ["vertical", "horizontal"],
-      minLength: 1,
-      description: "Color bar orientation.",
-      default: HEATMAP_DEFAULTS.colorbar_orient,
-    },
     xlab: {
       type: ["string", "null"],
       description: "Name of the columns' axis. Unset or empty draws none.",
@@ -1549,25 +1695,29 @@ export const CHART_OPTIONS: ChartOptions = {
     margin_top: {
       type: ["integer", "null"],
       minimum: 0,
-      description: "Top margin override in pixels.",
+      description:
+        "Top margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
       default: HEATMAP_DEFAULTS.margin_top,
     },
     margin_right: {
       type: ["integer", "null"],
       minimum: 0,
-      description: "Right margin override in pixels.",
+      description:
+        "Right margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
       default: HEATMAP_DEFAULTS.margin_right,
     },
     margin_bottom: {
       type: ["integer", "null"],
       minimum: 0,
-      description: "Bottom margin override in pixels.",
+      description:
+        "Bottom margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
       default: HEATMAP_DEFAULTS.margin_bottom,
     },
     margin_left: {
       type: ["integer", "null"],
       minimum: 0,
-      description: "Left margin override in pixels.",
+      description:
+        "Left margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
       default: HEATMAP_DEFAULTS.margin_left,
     },
   },
@@ -1575,7 +1725,7 @@ export const CHART_OPTIONS: ChartOptions = {
     title: {
       type: ["string", "null"],
       minLength: 1,
-      description: "Chart title.",
+      description: "Chart title. Unset draws none.",
       default: HISTOGRAM_DEFAULTS.title,
     },
     legend_position: {
@@ -1601,11 +1751,31 @@ export const CHART_OPTIONS: ChartOptions = {
       description: "Place the legend outside or inside the plotting area.",
       default: HISTOGRAM_DEFAULTS.legend_placement,
     },
+    legend_orientation: {
+      type: ["string", "null"],
+      enum: ["horizontal", "vertical", null],
+      minLength: 1,
+      description:
+        "Entries of the legend in rows (horizontal) or in a column (vertical), and the direction of a color scale's bar. Unset follows the position: vertical at the left or right, horizontal elsewhere. The keys of a scatter chart follow the position.",
+      default: HISTOGRAM_DEFAULTS.legend_orientation,
+    },
     legend_title: {
       type: ["string", "null"],
       minLength: 1,
       description: "Legend title. Unset draws no title.",
       default: HISTOGRAM_DEFAULTS.legend_title,
+    },
+    show_x_grid: {
+      type: ["boolean", "null"],
+      description:
+        "Draw the gridlines at the ticks of the x axis. Unset follows the type of the axis: drawn for numbers, and not for categories or times.",
+      default: HISTOGRAM_DEFAULTS.show_x_grid,
+    },
+    show_y_grid: {
+      type: ["boolean", "null"],
+      description:
+        "Draw the gridlines at the ticks of the y axis. Unset follows the type of the axis: drawn for numbers, and not for categories or times.",
+      default: HISTOGRAM_DEFAULTS.show_y_grid,
     },
     caption: {
       type: ["string", "null"],
@@ -1613,6 +1783,21 @@ export const CHART_OPTIONS: ChartOptions = {
       description:
         "Text drawn below the plot, at the left, wrapped to the chart's width. Unset draws no caption.",
       default: HISTOGRAM_DEFAULTS.caption,
+    },
+    xlim: {
+      type: ["array", "null"],
+      items: { type: "number" },
+      minItems: 2,
+      description:
+        "X axis limits. Unset derives them from the data. On a time axis, epoch milliseconds.",
+      default: HISTOGRAM_DEFAULTS.xlim,
+    },
+    ylim: {
+      type: ["array", "null"],
+      items: { type: "number" },
+      minItems: 2,
+      description: "Y axis limits. Unset derives them from the data.",
+      default: HISTOGRAM_DEFAULTS.ylim,
     },
     mode: {
       type: "string",
@@ -1644,7 +1829,8 @@ export const CHART_OPTIONS: ChartOptions = {
     bandwidth: {
       type: ["number", "null"],
       exclusiveMinimum: 0,
-      description: "Explicit density bandwidth in measurement units.",
+      description:
+        "Density bandwidth in measurement units. Unset derives it from the data by the selector.",
       default: HISTOGRAM_DEFAULTS.bandwidth,
     },
     kernel: {
@@ -1691,7 +1877,7 @@ export const CHART_OPTIONS: ChartOptions = {
       enum: ["Sturges", "Scott", "FD", "Freedman-Diaconis", null],
       minLength: 1,
       description:
-        "Class-count rule. Null puts the edges at multiples of a round width, 1, 2, or 5 times a power of ten, in at most 20 bins.",
+        "Class-count rule. Unset puts the edges at multiples of a round width, 1, 2, or 5 times a power of ten, in at most 20 bins.",
       default: HISTOGRAM_DEFAULTS.breaks,
     },
     bins: {
@@ -1767,37 +1953,41 @@ export const CHART_OPTIONS: ChartOptions = {
     xlab: {
       type: ["string", "null"],
       description:
-        "X axis label. Unset derives it from the data, and an empty string draws no label.",
+        "X axis label. Unset names what the axis measures, and an empty string draws no label.",
       default: HISTOGRAM_DEFAULTS.xlab,
     },
     ylab: {
       type: ["string", "null"],
       description:
-        "Y axis label. Unset derives it from the data, and an empty string draws no label.",
+        "Y axis label. Unset names what the axis measures, and an empty string draws no label.",
       default: HISTOGRAM_DEFAULTS.ylab,
     },
     margin_top: {
       type: ["integer", "null"],
       minimum: 0,
-      description: "Top margin in pixels.",
+      description:
+        "Top margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
       default: HISTOGRAM_DEFAULTS.margin_top,
     },
     margin_right: {
       type: ["integer", "null"],
       minimum: 0,
-      description: "Right margin in pixels.",
+      description:
+        "Right margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
       default: HISTOGRAM_DEFAULTS.margin_right,
     },
     margin_bottom: {
       type: ["integer", "null"],
       minimum: 0,
-      description: "Bottom margin in pixels.",
+      description:
+        "Bottom margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
       default: HISTOGRAM_DEFAULTS.margin_bottom,
     },
     margin_left: {
       type: ["integer", "null"],
       minimum: 0,
-      description: "Left margin in pixels.",
+      description:
+        "Left margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
       default: HISTOGRAM_DEFAULTS.margin_left,
     },
   },
@@ -1805,7 +1995,7 @@ export const CHART_OPTIONS: ChartOptions = {
     title: {
       type: ["string", "null"],
       minLength: 1,
-      description: "Chart title.",
+      description: "Chart title. Unset draws none.",
       default: LINE_DEFAULTS.title,
     },
     legend_position: {
@@ -1831,11 +2021,31 @@ export const CHART_OPTIONS: ChartOptions = {
       description: "Place the legend outside or inside the plotting area.",
       default: LINE_DEFAULTS.legend_placement,
     },
+    legend_orientation: {
+      type: ["string", "null"],
+      enum: ["horizontal", "vertical", null],
+      minLength: 1,
+      description:
+        "Entries of the legend in rows (horizontal) or in a column (vertical), and the direction of a color scale's bar. Unset follows the position: vertical at the left or right, horizontal elsewhere. The keys of a scatter chart follow the position.",
+      default: LINE_DEFAULTS.legend_orientation,
+    },
     legend_title: {
       type: ["string", "null"],
       minLength: 1,
       description: "Legend title. Unset draws no title.",
       default: LINE_DEFAULTS.legend_title,
+    },
+    show_x_grid: {
+      type: ["boolean", "null"],
+      description:
+        "Draw the gridlines at the ticks of the x axis. Unset follows the type of the axis: drawn for numbers, and not for categories or times.",
+      default: LINE_DEFAULTS.show_x_grid,
+    },
+    show_y_grid: {
+      type: ["boolean", "null"],
+      description:
+        "Draw the gridlines at the ticks of the y axis. Unset follows the type of the axis: drawn for numbers, and not for categories or times.",
+      default: LINE_DEFAULTS.show_y_grid,
     },
     caption: {
       type: ["string", "null"],
@@ -1864,7 +2074,7 @@ export const CHART_OPTIONS: ChartOptions = {
       additionalProperties: {},
       minProperties: 1,
       description:
-        "Arguments of the model: degree for polynomial, span for loess, k and engine (mgcv, pygam, statsmodels) for gam, the arguments of glm(), or those of the rtemis algorithm's setup function. Unset uses the model's defaults.",
+        "Arguments of the model: degree for polynomial, span for loess, k and engine (mgcv, pygam, statsmodels) for gam, those of the generalized linear model for glm, or the hyperparameters of an rtemis algorithm. Unset uses the model's defaults.",
       default: LINE_DEFAULTS.fit_params,
     },
     fit_per_group: {
@@ -1983,7 +2193,7 @@ export const CHART_OPTIONS: ChartOptions = {
       type: ["array", "null"],
       items: { type: "string", minLength: 1 },
       minItems: 1,
-      description: "Band colors, one per level of `blocks`, in level order.",
+      description: "Band colors, one per level of the blocks column, in level order.",
       default: LINE_DEFAULTS.block_color,
     },
     block_opacity: {
@@ -2002,7 +2212,7 @@ export const CHART_OPTIONS: ChartOptions = {
     equal_axes: {
       type: "boolean",
       description:
-        "Give one data unit the same size in pixels on both axes. Combined with `square`, both axes are made to span the same interval.",
+        "Give one data unit the same size in pixels on both axes. In a square plotting box, both axes span the same interval.",
       default: LINE_DEFAULTS.equal_axes,
     },
     pad: {
@@ -2030,37 +2240,41 @@ export const CHART_OPTIONS: ChartOptions = {
     xlab: {
       type: ["string", "null"],
       description:
-        "X axis label. Unset derives it from the data, and an empty string draws no label.",
+        "X axis label. Unset names what the axis measures, and an empty string draws no label.",
       default: LINE_DEFAULTS.xlab,
     },
     ylab: {
       type: ["string", "null"],
       description:
-        "Y axis label. Unset derives it from the data, and an empty string draws no label.",
+        "Y axis label. Unset names what the axis measures, and an empty string draws no label.",
       default: LINE_DEFAULTS.ylab,
     },
     margin_top: {
       type: ["integer", "null"],
       minimum: 0,
-      description: "Top margin in pixels.",
+      description:
+        "Top margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
       default: LINE_DEFAULTS.margin_top,
     },
     margin_right: {
       type: ["integer", "null"],
       minimum: 0,
-      description: "Right margin in pixels.",
+      description:
+        "Right margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
       default: LINE_DEFAULTS.margin_right,
     },
     margin_bottom: {
       type: ["integer", "null"],
       minimum: 0,
-      description: "Bottom margin in pixels.",
+      description:
+        "Bottom margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
       default: LINE_DEFAULTS.margin_bottom,
     },
     margin_left: {
       type: ["integer", "null"],
       minimum: 0,
-      description: "Left margin in pixels.",
+      description:
+        "Left margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
       default: LINE_DEFAULTS.margin_left,
     },
   },
@@ -2068,7 +2282,7 @@ export const CHART_OPTIONS: ChartOptions = {
     title: {
       type: ["string", "null"],
       minLength: 1,
-      description: "Chart title.",
+      description: "Chart title. Unset draws none.",
       default: NETWORK_DEFAULTS.title,
     },
     directed: {
@@ -2078,7 +2292,7 @@ export const CHART_OPTIONS: ChartOptions = {
     },
     threshold: {
       type: ["number", "null"],
-      description: "Drop edges weaker than this.",
+      description: "Drop edges weaker than this. Unset keeps every edge.",
       default: NETWORK_DEFAULTS.threshold,
     },
     self_loops: {
@@ -2182,7 +2396,7 @@ export const CHART_OPTIONS: ChartOptions = {
     title: {
       type: ["string", "null"],
       minLength: 1,
-      description: "Chart title.",
+      description: "Chart title. Unset draws none.",
       default: PAIRS_DEFAULTS.title,
     },
     legend_position: {
@@ -2208,11 +2422,31 @@ export const CHART_OPTIONS: ChartOptions = {
       description: "Place the legend outside or inside the plotting area.",
       default: PAIRS_DEFAULTS.legend_placement,
     },
+    legend_orientation: {
+      type: ["string", "null"],
+      enum: ["horizontal", "vertical", null],
+      minLength: 1,
+      description:
+        "Entries of the legend in rows (horizontal) or in a column (vertical), and the direction of a color scale's bar. Unset follows the position: vertical at the left or right, horizontal elsewhere. The keys of a scatter chart follow the position.",
+      default: PAIRS_DEFAULTS.legend_orientation,
+    },
     legend_title: {
       type: ["string", "null"],
       minLength: 1,
       description: "Legend title. Unset draws no title.",
       default: PAIRS_DEFAULTS.legend_title,
+    },
+    show_x_grid: {
+      type: ["boolean", "null"],
+      description:
+        "Draw the gridlines at the ticks of the x axis. Unset follows the type of the axis: drawn for numbers, and not for categories or times.",
+      default: PAIRS_DEFAULTS.show_x_grid,
+    },
+    show_y_grid: {
+      type: ["boolean", "null"],
+      description:
+        "Draw the gridlines at the ticks of the y axis. Unset follows the type of the axis: drawn for numbers, and not for categories or times.",
+      default: PAIRS_DEFAULTS.show_y_grid,
     },
     variables: {
       type: ["array", "null"],
@@ -2272,25 +2506,29 @@ export const CHART_OPTIONS: ChartOptions = {
     margin_top: {
       type: ["integer", "null"],
       minimum: 0,
-      description: "Top margin in pixels.",
+      description:
+        "Top margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
       default: PAIRS_DEFAULTS.margin_top,
     },
     margin_right: {
       type: ["integer", "null"],
       minimum: 0,
-      description: "Right margin in pixels.",
+      description:
+        "Right margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
       default: PAIRS_DEFAULTS.margin_right,
     },
     margin_bottom: {
       type: ["integer", "null"],
       minimum: 0,
-      description: "Bottom margin in pixels.",
+      description:
+        "Bottom margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
       default: PAIRS_DEFAULTS.margin_bottom,
     },
     margin_left: {
       type: ["integer", "null"],
       minimum: 0,
-      description: "Left margin in pixels.",
+      description:
+        "Left margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
       default: PAIRS_DEFAULTS.margin_left,
     },
   },
@@ -2298,7 +2536,7 @@ export const CHART_OPTIONS: ChartOptions = {
     title: {
       type: ["string", "null"],
       minLength: 1,
-      description: "Chart title.",
+      description: "Chart title. Unset draws none.",
       default: PIE_DEFAULTS.title,
     },
     legend_position: {
@@ -2324,6 +2562,14 @@ export const CHART_OPTIONS: ChartOptions = {
       description: "Place the legend outside or inside the plotting area.",
       default: PIE_DEFAULTS.legend_placement,
     },
+    legend_orientation: {
+      type: ["string", "null"],
+      enum: ["horizontal", "vertical", null],
+      minLength: 1,
+      description:
+        "Entries of the legend in rows (horizontal) or in a column (vertical), and the direction of a color scale's bar. Unset follows the position: vertical at the left or right, horizontal elsewhere. The keys of a scatter chart follow the position.",
+      default: PIE_DEFAULTS.legend_orientation,
+    },
     legend_title: {
       type: ["string", "null"],
       minLength: 1,
@@ -2346,12 +2592,14 @@ export const CHART_OPTIONS: ChartOptions = {
       type: "string",
       enum: ["name", "value", "percent", "name_value", "name_percent"],
       minLength: 1,
+      description: "What the label of a slice holds.",
       default: PIE_DEFAULTS.label_format,
     },
     percent_digits: {
       type: "integer",
       minimum: 0,
       maximum: 6,
+      description: "Decimal places of the percents.",
       default: PIE_DEFAULTS.percent_digits,
     },
     show_labels: {
@@ -2391,7 +2639,7 @@ export const CHART_OPTIONS: ChartOptions = {
     title: {
       type: ["string", "null"],
       minLength: 1,
-      description: "Chart title.",
+      description: "Chart title. Unset draws none.",
       default: PR_DEFAULTS.title,
     },
     legend_position: {
@@ -2417,11 +2665,31 @@ export const CHART_OPTIONS: ChartOptions = {
       description: "Place the legend outside or inside the plotting area.",
       default: PR_DEFAULTS.legend_placement,
     },
+    legend_orientation: {
+      type: ["string", "null"],
+      enum: ["horizontal", "vertical", null],
+      minLength: 1,
+      description:
+        "Entries of the legend in rows (horizontal) or in a column (vertical), and the direction of a color scale's bar. Unset follows the position: vertical at the left or right, horizontal elsewhere. The keys of a scatter chart follow the position.",
+      default: PR_DEFAULTS.legend_orientation,
+    },
     legend_title: {
       type: ["string", "null"],
       minLength: 1,
       description: "Legend title. Unset draws no title.",
       default: PR_DEFAULTS.legend_title,
+    },
+    show_x_grid: {
+      type: ["boolean", "null"],
+      description:
+        "Draw the gridlines at the ticks of the x axis. Unset follows the type of the axis: drawn for numbers, and not for categories or times.",
+      default: PR_DEFAULTS.show_x_grid,
+    },
+    show_y_grid: {
+      type: ["boolean", "null"],
+      description:
+        "Draw the gridlines at the ticks of the y axis. Unset follows the type of the axis: drawn for numbers, and not for categories or times.",
+      default: PR_DEFAULTS.show_y_grid,
     },
     caption: {
       type: ["string", "null"],
@@ -2545,7 +2813,7 @@ export const CHART_OPTIONS: ChartOptions = {
     title: {
       type: ["string", "null"],
       minLength: 1,
-      description: "Chart title.",
+      description: "Chart title. Unset draws none.",
       default: RADAR_DEFAULTS.title,
     },
     legend_position: {
@@ -2570,6 +2838,14 @@ export const CHART_OPTIONS: ChartOptions = {
       minLength: 1,
       description: "Place the legend outside or inside the plotting area.",
       default: RADAR_DEFAULTS.legend_placement,
+    },
+    legend_orientation: {
+      type: ["string", "null"],
+      enum: ["horizontal", "vertical", null],
+      minLength: 1,
+      description:
+        "Entries of the legend in rows (horizontal) or in a column (vertical), and the direction of a color scale's bar. Unset follows the position: vertical at the left or right, horizontal elsewhere. The keys of a scatter chart follow the position.",
+      default: RADAR_DEFAULTS.legend_orientation,
     },
     legend_title: {
       type: ["string", "null"],
@@ -2623,7 +2899,7 @@ export const CHART_OPTIONS: ChartOptions = {
     title: {
       type: ["string", "null"],
       minLength: 1,
-      description: "Chart title.",
+      description: "Chart title. Unset draws none.",
       default: ROC_DEFAULTS.title,
     },
     legend_position: {
@@ -2649,11 +2925,31 @@ export const CHART_OPTIONS: ChartOptions = {
       description: "Place the legend outside or inside the plotting area.",
       default: ROC_DEFAULTS.legend_placement,
     },
+    legend_orientation: {
+      type: ["string", "null"],
+      enum: ["horizontal", "vertical", null],
+      minLength: 1,
+      description:
+        "Entries of the legend in rows (horizontal) or in a column (vertical), and the direction of a color scale's bar. Unset follows the position: vertical at the left or right, horizontal elsewhere. The keys of a scatter chart follow the position.",
+      default: ROC_DEFAULTS.legend_orientation,
+    },
     legend_title: {
       type: ["string", "null"],
       minLength: 1,
       description: "Legend title. Unset draws no title.",
       default: ROC_DEFAULTS.legend_title,
+    },
+    show_x_grid: {
+      type: ["boolean", "null"],
+      description:
+        "Draw the gridlines at the ticks of the x axis. Unset follows the type of the axis: drawn for numbers, and not for categories or times.",
+      default: ROC_DEFAULTS.show_x_grid,
+    },
+    show_y_grid: {
+      type: ["boolean", "null"],
+      description:
+        "Draw the gridlines at the ticks of the y axis. Unset follows the type of the axis: drawn for numbers, and not for categories or times.",
+      default: ROC_DEFAULTS.show_y_grid,
     },
     caption: {
       type: ["string", "null"],
@@ -2776,7 +3072,7 @@ export const CHART_OPTIONS: ChartOptions = {
     title: {
       type: ["string", "null"],
       minLength: 1,
-      description: "Chart title.",
+      description: "Chart title. Unset draws none.",
       default: SANKEY_DEFAULTS.title,
     },
     source: {
@@ -2797,30 +3093,31 @@ export const CHART_OPTIONS: ChartOptions = {
       description: "Column holding each link's magnitude.",
       default: SANKEY_DEFAULTS.value,
     },
-    orient: {
+    orientation: {
       type: "string",
       enum: ["horizontal", "vertical"],
       minLength: 1,
       description: "Layout direction.",
-      default: SANKEY_DEFAULTS.orient,
+      default: SANKEY_DEFAULTS.orientation,
     },
     node_align: {
       type: ["string", "null"],
       enum: ["left", "right", "justify", null],
       minLength: 1,
-      description: "How nodes are aligned along the flow.",
+      description:
+        "How nodes are aligned along the flow. Unset stretches the flow over the whole extent.",
       default: SANKEY_DEFAULTS.node_align,
     },
     node_width: {
       type: ["number", "null"],
       minimum: 0,
-      description: "Node thickness in pixels.",
+      description: "Node thickness in pixels. Unset is 20.",
       default: SANKEY_DEFAULTS.node_width,
     },
     node_gap: {
       type: ["number", "null"],
       minimum: 0,
-      description: "Gap between nodes in pixels.",
+      description: "Gap between nodes in pixels. Unset is 8.",
       default: SANKEY_DEFAULTS.node_gap,
     },
     palette: {
@@ -2853,25 +3150,29 @@ export const CHART_OPTIONS: ChartOptions = {
     margin_top: {
       type: ["integer", "null"],
       minimum: 0,
-      description: "Top margin in pixels.",
+      description:
+        "Top margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
       default: SANKEY_DEFAULTS.margin_top,
     },
     margin_right: {
       type: ["integer", "null"],
       minimum: 0,
-      description: "Right margin in pixels.",
+      description:
+        "Right margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
       default: SANKEY_DEFAULTS.margin_right,
     },
     margin_bottom: {
       type: ["integer", "null"],
       minimum: 0,
-      description: "Bottom margin in pixels.",
+      description:
+        "Bottom margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
       default: SANKEY_DEFAULTS.margin_bottom,
     },
     margin_left: {
       type: ["integer", "null"],
       minimum: 0,
-      description: "Left margin in pixels.",
+      description:
+        "Left margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
       default: SANKEY_DEFAULTS.margin_left,
     },
   },
@@ -2879,7 +3180,7 @@ export const CHART_OPTIONS: ChartOptions = {
     title: {
       type: ["string", "null"],
       minLength: 1,
-      description: "Chart title.",
+      description: "Chart title. Unset draws none.",
       default: SCATTER_DEFAULTS.title,
     },
     legend_position: {
@@ -2905,11 +3206,31 @@ export const CHART_OPTIONS: ChartOptions = {
       description: "Place the legend outside or inside the plotting area.",
       default: SCATTER_DEFAULTS.legend_placement,
     },
+    legend_orientation: {
+      type: ["string", "null"],
+      enum: ["horizontal", "vertical", null],
+      minLength: 1,
+      description:
+        "Entries of the legend in rows (horizontal) or in a column (vertical), and the direction of a color scale's bar. Unset follows the position: vertical at the left or right, horizontal elsewhere. The keys of a scatter chart follow the position.",
+      default: SCATTER_DEFAULTS.legend_orientation,
+    },
     legend_title: {
       type: ["string", "null"],
       minLength: 1,
       description: "Legend title. Unset draws no title.",
       default: SCATTER_DEFAULTS.legend_title,
+    },
+    show_x_grid: {
+      type: ["boolean", "null"],
+      description:
+        "Draw the gridlines at the ticks of the x axis. Unset follows the type of the axis: drawn for numbers, and not for categories or times.",
+      default: SCATTER_DEFAULTS.show_x_grid,
+    },
+    show_y_grid: {
+      type: ["boolean", "null"],
+      description:
+        "Draw the gridlines at the ticks of the y axis. Unset follows the type of the axis: drawn for numbers, and not for categories or times.",
+      default: SCATTER_DEFAULTS.show_y_grid,
     },
     caption: {
       type: ["string", "null"],
@@ -2931,7 +3252,7 @@ export const CHART_OPTIONS: ChartOptions = {
       additionalProperties: {},
       minProperties: 1,
       description:
-        "Arguments of the model: degree for polynomial, span for loess, k and engine (mgcv, pygam, statsmodels) for gam, the arguments of glm(), or those of the rtemis algorithm's setup function. Unset uses the model's defaults.",
+        "Arguments of the model: degree for polynomial, span for loess, k and engine (mgcv, pygam, statsmodels) for gam, those of the generalized linear model for glm, or the hyperparameters of an rtemis algorithm. Unset uses the model's defaults.",
       default: SCATTER_DEFAULTS.fit_params,
     },
     fit_per_group: {
@@ -3035,20 +3356,26 @@ export const CHART_OPTIONS: ChartOptions = {
         "Enable Shift+wheel zoom, drag panning, and box-zoom controls on both axes. Square or equally scaled plots omit box zoom.",
       default: SCATTER_DEFAULTS.zoom,
     },
-    color_scale: {
+    color_scale_type: {
       type: "string",
       enum: ["sequential", "diverging"],
       minLength: 1,
       description:
         "Color scale of color: sequential from the lowest to the highest value, or diverging, centered on zero.",
-      default: SCATTER_DEFAULTS.color_scale,
+      default: SCATTER_DEFAULTS.color_scale_type,
     },
     colormap: {
       type: ["array", "null"],
       items: { type: "string", minLength: 1 },
-      minItems: 2,
-      description: "Colors of the color scale, low to high. Unset uses the theme's sign colors.",
+      minItems: 1,
+      description:
+        "Name of a color scheme (magma, inferno, plasma, viridis, cividis, rocket, mako, turbo), or two or more colors of the color scale, low to high. Unset uses the theme's sign colors.",
       default: SCATTER_DEFAULTS.colormap,
+    },
+    reverse_colormap: {
+      type: "boolean",
+      description: "Reverse the color scale, one from the theme as well.",
+      default: SCATTER_DEFAULTS.reverse_colormap,
     },
     color_title: {
       type: ["string", "null"],
@@ -3093,7 +3420,7 @@ export const CHART_OPTIONS: ChartOptions = {
     equal_axes: {
       type: "boolean",
       description:
-        "Give one data unit the same size in pixels on both axes. Combined with `square`, both axes are made to span the same interval.",
+        "Give one data unit the same size in pixels on both axes. In a square plotting box, both axes span the same interval.",
       default: SCATTER_DEFAULTS.equal_axes,
     },
     pad: {
@@ -3120,37 +3447,41 @@ export const CHART_OPTIONS: ChartOptions = {
     xlab: {
       type: ["string", "null"],
       description:
-        "X axis label. Unset derives it from the data, and an empty string draws no label.",
+        "X axis label. Unset names what the axis measures, and an empty string draws no label.",
       default: SCATTER_DEFAULTS.xlab,
     },
     ylab: {
       type: ["string", "null"],
       description:
-        "Y axis label. Unset derives it from the data, and an empty string draws no label.",
+        "Y axis label. Unset names what the axis measures, and an empty string draws no label.",
       default: SCATTER_DEFAULTS.ylab,
     },
     margin_top: {
       type: ["integer", "null"],
       minimum: 0,
-      description: "Top margin in pixels.",
+      description:
+        "Top margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
       default: SCATTER_DEFAULTS.margin_top,
     },
     margin_right: {
       type: ["integer", "null"],
       minimum: 0,
-      description: "Right margin in pixels.",
+      description:
+        "Right margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
       default: SCATTER_DEFAULTS.margin_right,
     },
     margin_bottom: {
       type: ["integer", "null"],
       minimum: 0,
-      description: "Bottom margin in pixels.",
+      description:
+        "Bottom margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
       default: SCATTER_DEFAULTS.margin_bottom,
     },
     margin_left: {
       type: ["integer", "null"],
       minimum: 0,
-      description: "Left margin in pixels.",
+      description:
+        "Left margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
       default: SCATTER_DEFAULTS.margin_left,
     },
   },
@@ -3158,15 +3489,86 @@ export const CHART_OPTIONS: ChartOptions = {
     title: {
       type: ["string", "null"],
       minLength: 1,
-      description: "Chart title.",
+      description: "Chart title. Unset draws none.",
       default: SCATTER3D_DEFAULTS.title,
     },
-    x: { type: ["string", "null"], minLength: 1, default: SCATTER3D_DEFAULTS.x },
-    y: { type: ["string", "null"], minLength: 1, default: SCATTER3D_DEFAULTS.y },
-    z: { type: ["string", "null"], minLength: 1, default: SCATTER3D_DEFAULTS.z },
-    group: { type: ["string", "null"], minLength: 1, default: SCATTER3D_DEFAULTS.group },
-    alpha: { type: "number", minimum: -80, maximum: 80, default: SCATTER3D_DEFAULTS.alpha },
-    beta: { type: "number", minimum: -180, maximum: 180, default: SCATTER3D_DEFAULTS.beta },
+    show_x_grid: {
+      type: ["boolean", "null"],
+      description:
+        "Draw the gridlines at the ticks of the x axis. Unset follows the type of the axis: drawn for numbers, and not for categories or times.",
+      default: SCATTER3D_DEFAULTS.show_x_grid,
+    },
+    show_y_grid: {
+      type: ["boolean", "null"],
+      description:
+        "Draw the gridlines at the ticks of the y axis. Unset follows the type of the axis: drawn for numbers, and not for categories or times.",
+      default: SCATTER3D_DEFAULTS.show_y_grid,
+    },
+    show_z_grid: {
+      type: ["boolean", "null"],
+      description:
+        "Draw the gridlines at the ticks of the z axis. Unset follows the type of the axis: drawn for numbers, and not for categories or times.",
+      default: SCATTER3D_DEFAULTS.show_z_grid,
+    },
+    xlim: {
+      type: ["array", "null"],
+      items: { type: "number" },
+      minItems: 2,
+      description: "X axis limits. Unset derives them from the data.",
+      default: SCATTER3D_DEFAULTS.xlim,
+    },
+    ylim: {
+      type: ["array", "null"],
+      items: { type: "number" },
+      minItems: 2,
+      description: "Y axis limits. Unset derives them from the data.",
+      default: SCATTER3D_DEFAULTS.ylim,
+    },
+    zlim: {
+      type: ["array", "null"],
+      items: { type: "number" },
+      minItems: 2,
+      description: "Z axis limits. Unset derives them from the data.",
+      default: SCATTER3D_DEFAULTS.zlim,
+    },
+    x: {
+      type: ["string", "null"],
+      minLength: 1,
+      description: "Column of x values.",
+      default: SCATTER3D_DEFAULTS.x,
+    },
+    y: {
+      type: ["string", "null"],
+      minLength: 1,
+      description: "Column of y values.",
+      default: SCATTER3D_DEFAULTS.y,
+    },
+    z: {
+      type: ["string", "null"],
+      minLength: 1,
+      description: "Column of z values.",
+      default: SCATTER3D_DEFAULTS.z,
+    },
+    group: {
+      type: ["string", "null"],
+      minLength: 1,
+      description: "Column whose values split the observations into one series per group.",
+      default: SCATTER3D_DEFAULTS.group,
+    },
+    alpha: {
+      type: "number",
+      minimum: -80,
+      maximum: 80,
+      description: "Camera elevation in degrees.",
+      default: SCATTER3D_DEFAULTS.alpha,
+    },
+    beta: {
+      type: "number",
+      minimum: -180,
+      maximum: 180,
+      description: "Camera azimuth in degrees.",
+      default: SCATTER3D_DEFAULTS.beta,
+    },
     projection: {
       type: "string",
       enum: ["perspective", "orthographic"],
@@ -3187,12 +3589,14 @@ export const CHART_OPTIONS: ChartOptions = {
       type: "number",
       minimum: 175,
       maximum: 400,
+      description: "Orthographic viewing extent for the 100-unit cube.",
       default: SCATTER3D_DEFAULTS.view_size,
     },
     point_size: {
       type: "number",
       maximum: 100,
       exclusiveMinimum: 0,
+      description: "Marker diameter in pixels.",
       default: SCATTER3D_DEFAULTS.point_size,
     },
     opacity: {
@@ -3224,13 +3628,29 @@ export const CHART_OPTIONS: ChartOptions = {
       description: "Path width in pixels.",
       default: SCATTER3D_DEFAULTS.line_width,
     },
-    xlab: { type: ["string", "null"], minLength: 1, default: SCATTER3D_DEFAULTS.xlab },
-    ylab: { type: ["string", "null"], minLength: 1, default: SCATTER3D_DEFAULTS.ylab },
-    zlab: { type: ["string", "null"], minLength: 1, default: SCATTER3D_DEFAULTS.zlab },
+    xlab: {
+      type: ["string", "null"],
+      minLength: 1,
+      description: "X axis name. Unset uses the name of the x column.",
+      default: SCATTER3D_DEFAULTS.xlab,
+    },
+    ylab: {
+      type: ["string", "null"],
+      minLength: 1,
+      description: "Y axis name. Unset uses the name of the y column.",
+      default: SCATTER3D_DEFAULTS.ylab,
+    },
+    zlab: {
+      type: ["string", "null"],
+      minLength: 1,
+      description: "Z axis name. Unset uses the name of the z column.",
+      default: SCATTER3D_DEFAULTS.zlab,
+    },
     palette: {
       type: ["array", "null"],
       items: { type: "string", minLength: 1 },
       minItems: 1,
+      description: "Group colors, overriding the theme palette. Unset uses the theme's.",
       default: SCATTER3D_DEFAULTS.palette,
     },
     fit: {
@@ -3246,7 +3666,7 @@ export const CHART_OPTIONS: ChartOptions = {
       additionalProperties: {},
       minProperties: 1,
       description:
-        "Arguments passed to the learner named in fit: to glm() or gam() (k sets each smooth's basis dimension), or to the rtemis algorithm's setup function. Unset uses the learner's defaults.",
+        "Arguments of the model: those of the generalized linear model for glm, those of the additive model for gam, where k sets each smooth's basis dimension, or the hyperparameters of an rtemis algorithm. Unset uses the model's defaults.",
       default: SCATTER3D_DEFAULTS.fit_params,
     },
     n_fit: {
@@ -3267,7 +3687,7 @@ export const CHART_OPTIONS: ChartOptions = {
     title: {
       type: ["string", "null"],
       minLength: 1,
-      description: "Chart title.",
+      description: "Chart title. Unset draws none.",
       default: SIGNIFICANCE_DEFAULTS.title,
     },
     legend_position: {
@@ -3293,11 +3713,31 @@ export const CHART_OPTIONS: ChartOptions = {
       description: "Place the legend outside or inside the plotting area.",
       default: SIGNIFICANCE_DEFAULTS.legend_placement,
     },
+    legend_orientation: {
+      type: ["string", "null"],
+      enum: ["horizontal", "vertical", null],
+      minLength: 1,
+      description:
+        "Entries of the legend in rows (horizontal) or in a column (vertical), and the direction of a color scale's bar. Unset follows the position: vertical at the left or right, horizontal elsewhere. The keys of a scatter chart follow the position.",
+      default: SIGNIFICANCE_DEFAULTS.legend_orientation,
+    },
     legend_title: {
       type: ["string", "null"],
       minLength: 1,
       description: "Legend title. Unset draws no title.",
       default: SIGNIFICANCE_DEFAULTS.legend_title,
+    },
+    show_x_grid: {
+      type: ["boolean", "null"],
+      description:
+        "Draw the gridlines at the ticks of the x axis. Unset follows the type of the axis: drawn for numbers, and not for categories or times.",
+      default: SIGNIFICANCE_DEFAULTS.show_x_grid,
+    },
+    show_y_grid: {
+      type: ["boolean", "null"],
+      description:
+        "Draw the gridlines at the ticks of the y axis. Unset follows the type of the axis: drawn for numbers, and not for categories or times.",
+      default: SIGNIFICANCE_DEFAULTS.show_y_grid,
     },
     caption: {
       type: ["string", "null"],
@@ -3445,13 +3885,15 @@ export const CHART_OPTIONS: ChartOptions = {
     xlab: {
       type: ["string", "null"],
       minLength: 1,
-      description: "X-axis label.",
+      description:
+        "X axis label. Unset names what the axis measures, and an empty string draws no label.",
       default: SIGNIFICANCE_DEFAULTS.xlab,
     },
     ylab: {
       type: ["string", "null"],
       minLength: 1,
-      description: "Y-axis label.",
+      description:
+        "Y axis label. Unset names what the axis measures, and an empty string draws no label.",
       default: SIGNIFICANCE_DEFAULTS.ylab,
     },
     xlim: {
@@ -3459,38 +3901,42 @@ export const CHART_OPTIONS: ChartOptions = {
       items: { type: "number" },
       minItems: 2,
       description:
-        "Exactly two increasing finite volcano x-axis limits. Not used by the categorical view.",
+        "X axis limits of the volcano view, two increasing numbers. Unset derives them from the data.",
       default: SIGNIFICANCE_DEFAULTS.xlim,
     },
     ylim: {
       type: ["array", "null"],
       items: { type: "number" },
       minItems: 2,
-      description: "Exactly two increasing finite y-axis limits.",
+      description: "Y axis limits, two increasing numbers. Unset derives them from the data.",
       default: SIGNIFICANCE_DEFAULTS.ylim,
     },
     margin_top: {
       type: ["integer", "null"],
       minimum: 0,
-      description: "Top plot margin in pixels.",
+      description:
+        "Top margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
       default: SIGNIFICANCE_DEFAULTS.margin_top,
     },
     margin_right: {
       type: ["integer", "null"],
       minimum: 0,
-      description: "Right plot margin in pixels.",
+      description:
+        "Right margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
       default: SIGNIFICANCE_DEFAULTS.margin_right,
     },
     margin_bottom: {
       type: ["integer", "null"],
       minimum: 0,
-      description: "Bottom plot margin in pixels.",
+      description:
+        "Bottom margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
       default: SIGNIFICANCE_DEFAULTS.margin_bottom,
     },
     margin_left: {
       type: ["integer", "null"],
       minimum: 0,
-      description: "Left plot margin in pixels.",
+      description:
+        "Left margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
       default: SIGNIFICANCE_DEFAULTS.margin_left,
     },
   },
@@ -3498,7 +3944,7 @@ export const CHART_OPTIONS: ChartOptions = {
     title: {
       type: ["string", "null"],
       minLength: 1,
-      description: "Chart title.",
+      description: "Chart title. Unset draws none.",
       default: SPECTROGRAM_DEFAULTS.title,
     },
     legend_position: {
@@ -3523,6 +3969,14 @@ export const CHART_OPTIONS: ChartOptions = {
       minLength: 1,
       description: "Place the legend outside or inside the plotting area.",
       default: SPECTROGRAM_DEFAULTS.legend_placement,
+    },
+    legend_orientation: {
+      type: ["string", "null"],
+      enum: ["horizontal", "vertical", null],
+      minLength: 1,
+      description:
+        "Entries of the legend in rows (horizontal) or in a column (vertical), and the direction of a color scale's bar. Unset follows the position: vertical at the left or right, horizontal elsewhere. The keys of a scatter chart follow the position.",
+      default: SPECTROGRAM_DEFAULTS.legend_orientation,
     },
     legend_title: {
       type: ["string", "null"],
@@ -3559,7 +4013,7 @@ export const CHART_OPTIONS: ChartOptions = {
       type: ["number", "null"],
       minimum: 0,
       exclusiveMaximum: 1,
-      description: "Fractional window overlap.",
+      description: "Fractional window overlap. Unset is half a window.",
       default: SPECTROGRAM_DEFAULTS.overlap,
     },
     power: {
@@ -3585,14 +4039,14 @@ export const CHART_OPTIONS: ChartOptions = {
       type: ["array", "null"],
       items: { type: "number" },
       minItems: 2,
-      description: "Frequency axis limits.",
+      description: "Frequencies to draw, lowest and highest, in Hz. Unset draws every one.",
       default: SPECTROGRAM_DEFAULTS.freq_range,
     },
     time_range: {
       type: ["array", "null"],
       items: { type: "number" },
       minItems: 2,
-      description: "Time axis limits.",
+      description: "Times to draw, first and last, in seconds. Unset draws every one.",
       default: SPECTROGRAM_DEFAULTS.time_range,
     },
     freq_unit: {
@@ -3616,10 +4070,10 @@ export const CHART_OPTIONS: ChartOptions = {
       description: "Continuous color scheme, or two or more hex colors defining one.",
       default: SPECTROGRAM_DEFAULTS.colormap,
     },
-    colormap_reverse: {
+    reverse_colormap: {
       type: "boolean",
       description: "Reverse the color scheme.",
-      default: SPECTROGRAM_DEFAULTS.colormap_reverse,
+      default: SPECTROGRAM_DEFAULTS.reverse_colormap,
     },
     n_colors: {
       type: "integer",
@@ -3631,7 +4085,7 @@ export const CHART_OPTIONS: ChartOptions = {
       type: ["array", "null"],
       items: { type: "number" },
       minItems: 2,
-      description: "Color-scale limits.",
+      description: "Limits of the color scale. Unset spans the values drawn.",
       default: SPECTROGRAM_DEFAULTS.zlim,
     },
     show_colorbar: {
@@ -3642,43 +4096,48 @@ export const CHART_OPTIONS: ChartOptions = {
     colorbar_title: {
       type: ["string", "null"],
       minLength: 1,
-      description: "Color bar title.",
+      description:
+        "Title of the color scale. Unset names what it measures: dB, Power, or Amplitude.",
       default: SPECTROGRAM_DEFAULTS.colorbar_title,
     },
     xlab: {
       type: ["string", "null"],
       minLength: 1,
-      description: "X axis label.",
+      description: "X axis label. Unset writes Time and its unit.",
       default: SPECTROGRAM_DEFAULTS.xlab,
     },
     ylab: {
       type: ["string", "null"],
       minLength: 1,
-      description: "Y axis label.",
+      description: "Y axis label. Unset writes Frequency and its unit.",
       default: SPECTROGRAM_DEFAULTS.ylab,
     },
     margin_top: {
       type: ["integer", "null"],
       minimum: 0,
-      description: "Top margin override in pixels.",
+      description:
+        "Top margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
       default: SPECTROGRAM_DEFAULTS.margin_top,
     },
     margin_right: {
       type: ["integer", "null"],
       minimum: 0,
-      description: "Right margin override in pixels.",
+      description:
+        "Right margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
       default: SPECTROGRAM_DEFAULTS.margin_right,
     },
     margin_bottom: {
       type: ["integer", "null"],
       minimum: 0,
-      description: "Bottom margin override in pixels.",
+      description:
+        "Bottom margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
       default: SPECTROGRAM_DEFAULTS.margin_bottom,
     },
     margin_left: {
       type: ["integer", "null"],
       minimum: 0,
-      description: "Left margin override in pixels.",
+      description:
+        "Left margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
       default: SPECTROGRAM_DEFAULTS.margin_left,
     },
   },
@@ -3686,7 +4145,7 @@ export const CHART_OPTIONS: ChartOptions = {
     title: {
       type: ["string", "null"],
       minLength: 1,
-      description: "Chart title.",
+      description: "Chart title. Unset draws none.",
       default: SUNBURST_DEFAULTS.title,
     },
     levels: {
@@ -3753,7 +4212,7 @@ export const CHART_OPTIONS: ChartOptions = {
     title: {
       type: ["string", "null"],
       minLength: 1,
-      description: "Chart title.",
+      description: "Chart title. Unset draws none.",
       default: SURVIVAL_DEFAULTS.title,
     },
     legend_position: {
@@ -3779,11 +4238,31 @@ export const CHART_OPTIONS: ChartOptions = {
       description: "Place the legend outside or inside the plotting area.",
       default: SURVIVAL_DEFAULTS.legend_placement,
     },
+    legend_orientation: {
+      type: ["string", "null"],
+      enum: ["horizontal", "vertical", null],
+      minLength: 1,
+      description:
+        "Entries of the legend in rows (horizontal) or in a column (vertical), and the direction of a color scale's bar. Unset follows the position: vertical at the left or right, horizontal elsewhere. The keys of a scatter chart follow the position.",
+      default: SURVIVAL_DEFAULTS.legend_orientation,
+    },
     legend_title: {
       type: ["string", "null"],
       minLength: 1,
       description: "Legend title. Unset draws no title.",
       default: SURVIVAL_DEFAULTS.legend_title,
+    },
+    show_x_grid: {
+      type: ["boolean", "null"],
+      description:
+        "Draw the gridlines at the ticks of the x axis. Unset follows the type of the axis: drawn for numbers, and not for categories or times.",
+      default: SURVIVAL_DEFAULTS.show_x_grid,
+    },
+    show_y_grid: {
+      type: ["boolean", "null"],
+      description:
+        "Draw the gridlines at the ticks of the y axis. Unset follows the type of the axis: drawn for numbers, and not for categories or times.",
+      default: SURVIVAL_DEFAULTS.show_y_grid,
     },
     caption: {
       type: ["string", "null"],
@@ -3791,6 +4270,34 @@ export const CHART_OPTIONS: ChartOptions = {
       description:
         "Text drawn below the plot, at the left, wrapped to the chart's width. Unset draws no caption.",
       default: SURVIVAL_DEFAULTS.caption,
+    },
+    margin_top: {
+      type: ["integer", "null"],
+      minimum: 0,
+      description:
+        "Top margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
+      default: SURVIVAL_DEFAULTS.margin_top,
+    },
+    margin_right: {
+      type: ["integer", "null"],
+      minimum: 0,
+      description:
+        "Right margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
+      default: SURVIVAL_DEFAULTS.margin_right,
+    },
+    margin_bottom: {
+      type: ["integer", "null"],
+      minimum: 0,
+      description:
+        "Bottom margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
+      default: SURVIVAL_DEFAULTS.margin_bottom,
+    },
+    margin_left: {
+      type: ["integer", "null"],
+      minimum: 0,
+      description:
+        "Left margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
+      default: SURVIVAL_DEFAULTS.margin_left,
     },
     time: {
       type: "string",
@@ -3921,7 +4428,7 @@ export const CHART_OPTIONS: ChartOptions = {
     title: {
       type: ["string", "null"],
       minLength: 1,
-      description: "Chart title.",
+      description: "Chart title. Unset draws none.",
       default: TIMESERIES_DEFAULTS.title,
     },
     legend_position: {
@@ -3947,11 +4454,74 @@ export const CHART_OPTIONS: ChartOptions = {
       description: "Place the legend outside or inside the plotting area.",
       default: TIMESERIES_DEFAULTS.legend_placement,
     },
+    legend_orientation: {
+      type: ["string", "null"],
+      enum: ["horizontal", "vertical", null],
+      minLength: 1,
+      description:
+        "Entries of the legend in rows (horizontal) or in a column (vertical), and the direction of a color scale's bar. Unset follows the position: vertical at the left or right, horizontal elsewhere. The keys of a scatter chart follow the position.",
+      default: TIMESERIES_DEFAULTS.legend_orientation,
+    },
     legend_title: {
       type: ["string", "null"],
       minLength: 1,
       description: "Legend title. Unset draws no title.",
       default: TIMESERIES_DEFAULTS.legend_title,
+    },
+    show_x_grid: {
+      type: ["boolean", "null"],
+      description:
+        "Draw the gridlines at the ticks of the x axis. Unset follows the type of the axis: drawn for numbers, and not for categories or times.",
+      default: TIMESERIES_DEFAULTS.show_x_grid,
+    },
+    show_y_grid: {
+      type: ["boolean", "null"],
+      description:
+        "Draw the gridlines at the ticks of the y axis. Unset follows the type of the axis: drawn for numbers, and not for categories or times.",
+      default: TIMESERIES_DEFAULTS.show_y_grid,
+    },
+    xlim: {
+      type: ["array", "null"],
+      items: { type: "number" },
+      minItems: 2,
+      description:
+        "X axis limits. Unset derives them from the data. On a time axis, epoch milliseconds.",
+      default: TIMESERIES_DEFAULTS.xlim,
+    },
+    ylim: {
+      type: ["array", "null"],
+      items: { type: "number" },
+      minItems: 2,
+      description: "Y axis limits. Unset derives them from the data.",
+      default: TIMESERIES_DEFAULTS.ylim,
+    },
+    margin_top: {
+      type: ["integer", "null"],
+      minimum: 0,
+      description:
+        "Top margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
+      default: TIMESERIES_DEFAULTS.margin_top,
+    },
+    margin_right: {
+      type: ["integer", "null"],
+      minimum: 0,
+      description:
+        "Right margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
+      default: TIMESERIES_DEFAULTS.margin_right,
+    },
+    margin_bottom: {
+      type: ["integer", "null"],
+      minimum: 0,
+      description:
+        "Bottom margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
+      default: TIMESERIES_DEFAULTS.margin_bottom,
+    },
+    margin_left: {
+      type: ["integer", "null"],
+      minimum: 0,
+      description:
+        "Left margin in pixels. Unset leaves room for the title, labels, and legend at that side.",
+      default: TIMESERIES_DEFAULTS.margin_left,
     },
     x: {
       type: ["string", "null"],
@@ -3976,13 +4546,13 @@ export const CHART_OPTIONS: ChartOptions = {
     xlab: {
       type: ["string", "null"],
       description:
-        "X axis label. Unset derives it from the data, and an empty string draws no label.",
+        "X axis label. Unset names what the axis measures, and an empty string draws no label.",
       default: TIMESERIES_DEFAULTS.xlab,
     },
     ylab: {
       type: ["string", "null"],
       description:
-        "Y axis label. Unset derives it from the data, and an empty string draws no label.",
+        "Y axis label. Unset names what the axis measures, and an empty string draws no label.",
       default: TIMESERIES_DEFAULTS.ylab,
     },
     palette: {
@@ -3997,46 +4567,101 @@ export const CHART_OPTIONS: ChartOptions = {
       description: "Enable an x-axis slider, Shift+wheel zoom, and drag panning.",
       default: TIMESERIES_DEFAULTS.zoom,
     },
-    x2: { type: ["string", "null"], minLength: 1, default: TIMESERIES_DEFAULTS.x2 },
-    zt: { type: ["string", "null"], minLength: 1, default: TIMESERIES_DEFAULTS.zt },
-    shade_bin: { type: ["string", "null"], minLength: 1, default: TIMESERIES_DEFAULTS.shade_bin },
-    show_zt_every: { type: "integer", minimum: 1, default: TIMESERIES_DEFAULTS.show_zt_every },
+    x2: {
+      type: ["string", "null"],
+      minLength: 1,
+      description: "Time column of the right axis's series. Unset uses x.",
+      default: TIMESERIES_DEFAULTS.x2,
+    },
+    zt: {
+      type: ["string", "null"],
+      minLength: 1,
+      description: "Column of zeitgeber labels, which replace the labels of the time axis.",
+      default: TIMESERIES_DEFAULTS.zt,
+    },
+    shade_bin: {
+      type: ["string", "null"],
+      minLength: 1,
+      description: "Column of zero/one flags. Runs of ones are shaded.",
+      default: TIMESERIES_DEFAULTS.shade_bin,
+    },
+    show_zt_every: {
+      type: "integer",
+      minimum: 1,
+      description: "Every how many times a zeitgeber label is written. Phase zero always is.",
+      default: TIMESERIES_DEFAULTS.show_zt_every,
+    },
     y2: {
       type: ["array", "null"],
       items: { type: "string", minLength: 1 },
       minItems: 1,
+      description: "Value columns on the right axis.",
       default: TIMESERIES_DEFAULTS.y2,
     },
-    y2lab: { type: ["string", "null"], minLength: 1, default: TIMESERIES_DEFAULTS.y2lab },
-    window: { type: "integer", minimum: 1, default: TIMESERIES_DEFAULTS.window },
+    y2lab: {
+      type: ["string", "null"],
+      minLength: 1,
+      description:
+        "Name of the right axis. Unset uses the name of its column where it has one alone.",
+      default: TIMESERIES_DEFAULTS.y2lab,
+    },
+    window: {
+      type: "integer",
+      minimum: 1,
+      description: "Observations per rolling window.",
+      default: TIMESERIES_DEFAULTS.window,
+    },
     roll_fn: {
       type: "string",
       enum: ["none", "mean", "median", "min", "max", "sum"],
       minLength: 1,
+      description: "Rolling summary. none draws the observations alone.",
       default: TIMESERIES_DEFAULTS.roll_fn,
     },
     align: {
       type: "string",
       enum: ["center", "left", "right"],
       minLength: 1,
+      description: "Position of a summary in its window.",
       default: TIMESERIES_DEFAULTS.align,
     },
-    min_obs: { type: ["integer", "null"], minimum: 1, default: TIMESERIES_DEFAULTS.min_obs },
-    roll_width: { type: "number", exclusiveMinimum: 0, default: TIMESERIES_DEFAULTS.roll_width },
-    roll_color: { type: ["string", "null"], minLength: 1, default: TIMESERIES_DEFAULTS.roll_color },
+    min_obs: {
+      type: ["integer", "null"],
+      minimum: 1,
+      description:
+        "Fewest values present that a window needs. Unset is a majority, and the whole window for sum.",
+      default: TIMESERIES_DEFAULTS.min_obs,
+    },
+    roll_width: {
+      type: "number",
+      exclusiveMinimum: 0,
+      description: "Rolling line width in pixels.",
+      default: TIMESERIES_DEFAULTS.roll_width,
+    },
+    roll_color: {
+      type: ["string", "null"],
+      minLength: 1,
+      description: "Rolling line color. Unset uses the series' color.",
+      default: TIMESERIES_DEFAULTS.roll_color,
+    },
     raw_opacity: {
       type: "number",
       minimum: 0,
       maximum: 1,
+      description: "Opacity of the observations.",
       default: TIMESERIES_DEFAULTS.raw_opacity,
     },
-    points: { type: "boolean", default: TIMESERIES_DEFAULTS.points },
+    points: {
+      type: "boolean",
+      description: "Draw the observations as points; false draws lines.",
+      default: TIMESERIES_DEFAULTS.points,
+    },
   },
   treemap: {
     title: {
       type: ["string", "null"],
       minLength: 1,
-      description: "Chart title.",
+      description: "Chart title. Unset draws none.",
       default: TREEMAP_DEFAULTS.title,
     },
     levels: {

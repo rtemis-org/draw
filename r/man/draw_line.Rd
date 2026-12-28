@@ -36,7 +36,10 @@ draw_line(
   filename = NULL,
   legend_position = "top",
   legend_placement = "outside",
+  legend_orientation = NULL,
   legend_title = NULL,
+  show_x_grid = NULL,
+  show_y_grid = NULL,
   fit = NULL,
   fit_params = NULL,
   fit_per_group = TRUE,
@@ -164,17 +167,31 @@ container. \code{NULL} lets htmlwidgets generate one.}
 
 \item{legend_position}{Character \{"top", "bottom", "left", "right",
 "top-left", "top-right", "bottom-left", "bottom-right"\}: Legend anchor.
-Top/bottom anchors use horizontal rows; left/right anchors use a vertical
-column. Corner anchors align within the top or bottom row.}
+Corner anchors align the legend with a side of the plotting area, above or
+below the plot.}
 
 \item{legend_placement}{Character \{"outside", "inside"\}: Relation to the
 plotting area. Outside placement reserves space for the complete legend;
 inside placement overlays the data. Neither setting adds a missing legend.}
 
+\item{legend_orientation}{Optional Character \{"horizontal", "vertical"\}:
+Entries of the legend in rows (\code{"horizontal"}) or in one column
+(\code{"vertical"}), and the direction of a color scale's bar. \code{NULL} follows
+\code{legend_position}: vertical at the left or right, horizontal elsewhere.
+A column above or below the plot takes at most a third of the chart's
+height.}
+
 \item{legend_title}{Optional Character: Title drawn with the legend or
-colorbar: above left/right legends and vertical colorbars, before the
-first row of top/bottom legends and horizontal colorbars. \code{NULL} draws no
+colorbar: above vertical legends and colorbars, before the first row of
+horizontal legends and colorbars. \code{NULL} draws no
 title. A title does not add a missing legend.}
+
+\item{show_x_grid}{Optional Logical: Draw the gridlines at the ticks of the
+x axis. \code{NULL} follows the type of the axis: drawn for numbers, and not for
+categories or times.}
+
+\item{show_y_grid}{Optional Logical: Draw the gridlines at the ticks of the
+y axis. \code{NULL} follows the type of the axis, as \code{show_x_grid} does.}
 
 \item{fit}{Optional Character: Model fitted to each line and drawn as a
 dashed curve: \code{"glm"}, \code{"polynomial"}, \code{"loess"}, \code{"gam"}, or an rtemis
