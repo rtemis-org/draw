@@ -2415,7 +2415,7 @@ export const CHART_OPTIONS: ChartOptions = {
     edge_scale: {
       type: "number",
       minimum: 0,
-      description: "Edge width multiplier.",
+      description: "Width of the edge of the largest weight, in pixels.",
       default: NETWORK_DEFAULTS.edge_scale,
     },
     node_opacity: {

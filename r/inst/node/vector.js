@@ -60,6 +60,7 @@ function graphGeometry(x) {
 function graphSVG(x) {
   const t = themeUtils.resolve(x.theme), s = x.config || {};
   const scene = graphGeometry(x);
+  // An edge's size is twice its width, as Sigma reads it.
   let content = scene.edges.map(e => {
     const a=e.source,b=e.target;
     // Sigma v4's default loop path is a cubic with a 4-radius bulge,
@@ -71,7 +72,7 @@ function graphSVG(x) {
       const control = theta => `${number(a.x+distance*Math.cos(theta))},${number(a.y-distance*Math.sin(theta))}`;
       d = `M${number(a.x)},${number(a.y)}C${control(angle-half)} ${control(angle+half)} ${number(a.x)},${number(a.y)}`;
     }
-    return `<path data-source="${esc(a.id)}" data-target="${esc(b.id)}" d="${d}" fill="none" stroke="${esc(e.color)}" stroke-width="${number(e.size)}" opacity="${e.opacity}"/>`;
+    return `<path data-source="${esc(a.id)}" data-target="${esc(b.id)}" d="${d}" fill="none" stroke="${esc(e.color)}" stroke-width="${number(e.size/2)}" opacity="${e.opacity}"/>`;
   }).join('');
   content += scene.nodes.map(n => `<circle data-node-id="${esc(n.id)}" cx="${number(n.x)}" cy="${number(n.y)}" r="${number(n.size)}" fill="${esc(n.color)}" opacity="${n.opacity}"/>`).join('');
   if (s.show_labels !== false) {

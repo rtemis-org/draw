@@ -10,10 +10,12 @@ export type {
   NetworkLibraries,
   NetworkNodeAttributes,
   NetworkReducers,
+  NetworkSettings,
 } from "./config.ts";
 export {
   buildNetworkGraph,
   NETWORK_CHART_CONFIG_MEMBERS,
   NEUTRAL_EDGE_COLOR,
   networkReducers,
+  networkSettings,
 } from "./config.ts";

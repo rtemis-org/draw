@@ -44,7 +44,8 @@
 #'   colors instead of by sign.
 #' @param show_labels Logical: Draw node labels.
 #' @param node_size Numeric `[0, Inf)`: Base node size.
-#' @param edge_scale Numeric `[0, Inf)`: Edge width multiplier.
+#' @param edge_scale Numeric `[0, Inf)`: Width of the edge of the largest weight,
+#'   in pixels.
 #' @param node_opacity,edge_opacity Numeric `[0, 1]`: Opacity of each.
 #' @param palette Optional Character: Community colors, overriding the theme
 #'   palette. `NULL` uses the theme's.
@@ -118,7 +119,7 @@ NetworkConfig <- new_class(
     edge_scale = prop_number(
       3,
       min = 0,
-      description = "Edge width multiplier."
+      description = "Width of the edge of the largest weight, in pixels."
     ),
     node_opacity = prop_number(
       0.95,

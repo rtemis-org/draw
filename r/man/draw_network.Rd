@@ -70,8 +70,9 @@ layout. The same graph, layout, and seed give the same drawing.}
 
 \item{node_size}{Numeric [0, Inf): Base node radius in screen pixels.}
 
-\item{edge_scale}{Numeric [0, Inf): Multiplier mapping normalized edge weight
-to stroke width.}
+\item{edge_scale}{Numeric [0, Inf): Width of the edge of the largest weight,
+in pixels. The others are narrower in proportion to their weights, down to
+0.5 pixels.}
 
 \item{node_opacity}{Numeric [0, 1]: Node fill opacity.}
 

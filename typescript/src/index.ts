@@ -247,12 +247,14 @@ export type {
   NetworkLibraries,
   NetworkNodeAttributes,
   NetworkReducers,
+  NetworkSettings,
 } from "./charts/network/index.ts";
 export {
   buildNetworkGraph,
   NETWORK_CHART_CONFIG_MEMBERS,
   NEUTRAL_EDGE_COLOR,
   networkReducers,
+  networkSettings,
 } from "./charts/network/index.ts";
 export type {
   CorrelationMethod,

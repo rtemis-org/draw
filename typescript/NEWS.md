@@ -24,7 +24,11 @@
 
 * `buildNetworkGraph()` draws an edge list: `nodes` of a `GraphModel` is optional, and unset, the nodes are those that the edges name, the sources before the targets. Where no node has a `value`, each node's is its weighted degree. Where no edge has a `sign` and a weight is negative, each edge takes its weight's.
 
+* `networkSettings()` gives the Sigma settings of a network, under which the sizes of `networkReducers()` are pixels.
+
 ## Corrections
+
+* The edges of a network have the width that `edge_scale` states, in pixels. The `size` of `edgeReducer()` is twice that width, since Sigma draws an edge at half its size. An SVG export of a host divides it by two.
 
 * A `margin_*` member moves its own side alone. The sides that the config leaves out keep their defaults, and a fit narrows them with the surface. They took ECharts' own margins: 15% at the left, 10% at the right, and 80 pixels at the bottom. `square` and `equal_axes` take any of the four members, where they needed all.
 

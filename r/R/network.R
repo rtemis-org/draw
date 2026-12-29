@@ -193,8 +193,9 @@ S7::method(to_list, GraphModel) <- function(x, ...) {
 #'   community detection, the force layout's starting positions, and the random
 #'   layout.
 #' @param node_size Numeric \[0, Inf): Base node radius in screen pixels.
-#' @param edge_scale Numeric \[0, Inf): Multiplier mapping normalized edge weight
-#'   to stroke width.
+#' @param edge_scale Numeric \[0, Inf): Width of the edge of the largest weight,
+#'   in pixels. The others are narrower in proportion to their weights, down to
+#'   0.5 pixels.
 #' @param node_opacity Numeric \[0, 1\]: Node fill opacity.
 #' @param edge_opacity Numeric \[0, 1\]: Edge stroke opacity.
 #' @param show_labels Logical: Whether to render node labels.
@@ -911,8 +912,9 @@ graph_option <- function(
 #'   community detection, the force layout's starting positions, and the random
 #'   layout. The same graph, layout, and seed give the same drawing.
 #' @param node_size Numeric \[0, Inf): Base node radius in screen pixels.
-#' @param edge_scale Numeric \[0, Inf): Multiplier mapping normalized edge weight
-#'   to stroke width.
+#' @param edge_scale Numeric \[0, Inf): Width of the edge of the largest weight,
+#'   in pixels. The others are narrower in proportion to their weights, down to
+#'   0.5 pixels.
 #' @param node_opacity Numeric \[0, 1\]: Node fill opacity.
 #' @param edge_opacity Numeric \[0, 1\]: Edge stroke opacity.
 #' @param show_labels Logical: Whether to render node labels.

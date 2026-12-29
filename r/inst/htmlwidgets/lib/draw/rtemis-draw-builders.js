@@ -193,6 +193,7 @@ var RtemisDraw = (() => {
     measureLegendTitle: () => measureLegendTitle,
     mergePatch: () => mergePatch,
     networkReducers: () => networkReducers,
+    networkSettings: () => networkSettings,
     networkTheme: () => networkTheme,
     normalizeLocation: () => normalizeLocation,
     pieSlices: () => pieSlices,
@@ -13976,6 +13977,16 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     if (!pa || !pb) return a;
     return hexOf([0, 1, 2].map((i) => Math.floor((pa[i] + pb[i]) / 2)));
   }
+  var EDGE_SIZE_PER_PIXEL = 2;
+  var MIN_EDGE_WIDTH = 0.5;
+  function networkSettings(config) {
+    return {
+      itemSizesReference: "screen",
+      minEdgeThickness: MIN_EDGE_WIDTH * EDGE_SIZE_PER_PIXEL,
+      renderLabels: config.show_labels ?? NETWORK_DEFAULTS.show_labels,
+      renderEdgeLabels: false
+    };
+  }
   function networkReducers(graph, config, appearance = {}, hovered = () => null) {
     const memberPalette = asArray(config.palette);
     const palette = memberPalette.length > 0 ? memberPalette : appearance.palette && appearance.palette.length > 0 ? appearance.palette : RTEMIS_PALETTE;
@@ -14035,7 +14046,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         const over = hovered();
         return {
           ...data,
-          size: Math.max(0.5, (attrs.weightNorm ?? 0.5) * edgeScale),
+          size: EDGE_SIZE_PER_PIXEL * Math.max(MIN_EDGE_WIDTH, (attrs.weightNorm ?? 0.5) * edgeScale),
           color,
           opacity: over && source !== over && target !== over ? Math.min(edgeOpacity, 0.06) : edgeOpacity
         };

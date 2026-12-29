@@ -11,6 +11,7 @@ import {
   NEUTRAL_EDGE_COLOR,
   type NetworkChartConfig,
   networkReducers,
+  networkSettings,
 } from "../src/charts/network/config.ts";
 import { RTEMIS_PALETTE, SIGN_COLORS } from "../src/theme/tokens.ts";
 
@@ -78,7 +79,8 @@ describe("buildNetworkGraph", () => {
       });
       const edges = graph.mapEdges((id, a, source, target) => {
         const r = reducers.edgeReducer(id, a);
-        return { id, source, target, size: r.size, color: r.color, opacity: r.opacity };
+        // Sigma's size is twice the width.
+        return { id, source, target, size: Number(r.size) / 2, color: r.color, opacity: r.opacity };
       });
       expect(placed(c, nodes), `${c.model} ${c.config.layout}`).toEqual(placed(c, c.nodes));
       expect(edges, `${c.model} ${c.config.layout}`).toEqual(c.edges);
@@ -206,7 +208,12 @@ describe("networkReducers", () => {
     const r = networkReducers(graph, { node_size: 10, edge_scale: 4 });
     expect(r.nodeReducer("b", {}).size).toBe(15);
     expect(r.nodeReducer("c", {}).size).toBe(5);
-    expect(r.edgeReducer("1", {}).size).toBe(2);
+    // An edge of half the largest weight is 2 pixels wide, which Sigma draws at size 4.
+    expect(r.edgeReducer("1", {}).size).toBe(4);
+    const thin = networkReducers(graph, { edge_scale: 0 });
+    expect(thin.edgeReducer("1", {}).size).toBe(networkSettings({}).minEdgeThickness);
+    expect(networkSettings({}).renderLabels).toBe(true);
+    expect(networkSettings({ show_labels: false }).renderLabels).toBe(false);
     const flat = networkReducers(graph, { node_size: 7, scale_by_degree: false });
     expect(flat.nodeReducer("b", {}).size).toBe(7);
   });

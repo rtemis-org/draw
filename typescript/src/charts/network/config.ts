@@ -390,6 +390,34 @@ function blendColors(a: string, b: string): string {
   return hexOf([0, 1, 2].map((i) => Math.floor(((pa[i] as number) + (pb[i] as number)) / 2)));
 }
 
+/** Edge size that Sigma draws one pixel wide: a node's size is its radius, and an edge's is twice its width. */
+const EDGE_SIZE_PER_PIXEL = 2;
+
+/** The least width of an edge, in pixels. */
+const MIN_EDGE_WIDTH = 0.5;
+
+/** The Sigma settings under which the sizes of {@link networkReducers} are pixels. */
+export interface NetworkSettings {
+  readonly itemSizesReference: "screen";
+  readonly minEdgeThickness: number;
+  readonly renderLabels: boolean;
+  readonly renderEdgeLabels: false;
+}
+
+/**
+ * The Sigma settings of a network, which a host passes as `settings` with its
+ * own: sizes in pixels at any scale of the layout, edges of at least 0.5
+ * pixels, node labels by `show_labels`, and no edge labels.
+ */
+export function networkSettings(config: NetworkChartConfig): NetworkSettings {
+  return {
+    itemSizesReference: "screen",
+    minEdgeThickness: MIN_EDGE_WIDTH * EDGE_SIZE_PER_PIXEL,
+    renderLabels: config.show_labels ?? NETWORK_DEFAULTS.show_labels,
+    renderEdgeLabels: false,
+  };
+}
+
 /** Sigma node and edge reducers: the display attributes of each node and edge. */
 export interface NetworkReducers {
   nodeReducer(node: string, data: object): Record<string, unknown>;
@@ -402,7 +430,8 @@ export interface NetworkReducers {
  * 0.5 plus its normalized value when `scale_by_degree` is set; its color is
  * its community's palette color or `node_color`; its label faces the
  * graph's center. An edge's width is its normalized weight times
- * `edge_scale`, at least 0.5 pixels; its color is the mean of its nodes'
+ * `edge_scale`, at least 0.5 pixels, and its `size` twice that width, as Sigma
+ * reads it; its color is the mean of its nodes'
  * colors when `blend_edges` is set, else its sign's color. While `hovered()`
  * names a node, the node shows its label on a backdrop, every node outside
  * its neighborhood keeps 30% of its color without a label, and every edge
@@ -487,7 +516,7 @@ export function networkReducers(
       const over = hovered();
       return {
         ...data,
-        size: Math.max(0.5, (attrs.weightNorm ?? 0.5) * edgeScale),
+        size: EDGE_SIZE_PER_PIXEL * Math.max(MIN_EDGE_WIDTH, (attrs.weightNorm ?? 0.5) * edgeScale),
         color,
         opacity:
           over && source !== over && target !== over ? Math.min(edgeOpacity, 0.06) : edgeOpacity,

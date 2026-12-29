@@ -57,7 +57,8 @@ colors instead of by sign.}
 
 \item{node_size}{Numeric \verb{[0, Inf)}: Base node size.}
 
-\item{edge_scale}{Numeric \verb{[0, Inf)}: Edge width multiplier.}
+\item{edge_scale}{Numeric \verb{[0, Inf)}: Width of the edge of the largest weight,
+in pixels.}
 
 \item{node_opacity, edge_opacity}{Numeric \verb{[0, 1]}: Opacity of each.}
 

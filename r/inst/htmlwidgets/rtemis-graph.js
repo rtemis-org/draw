@@ -122,13 +122,9 @@ HTMLWidgets.widget({
         // silently drops them (e.g. itemSizesReference defaulted to "positions",
         // sizing nodes in unit-circle layout coords -> giant nodes).
         settings: {
+          ...window.RtemisDraw.networkSettings(config),
           allowInvalidContainer: true,
-          renderLabels: config.show_labels !== false,
-          renderEdgeLabels: false,
           enableEdgeEvents: false,
-          // Node size N means N screen pixels regardless of layout coordinate
-          // scale (without this, unit-circle layouts render giant nodes).
-          itemSizesReference: "screen",
         },
         nodeReducer: reducers.nodeReducer,
         edgeReducer: reducers.edgeReducer,
