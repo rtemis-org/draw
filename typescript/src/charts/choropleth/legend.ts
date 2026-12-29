@@ -19,12 +19,15 @@ export interface MapLegendInput {
   /** The image in pixels: the map, with the strip that a legend beside it takes. */
   readonly width: number;
   readonly height: number;
-  /** Pixels at the top of the image that a title over the map takes. Default 0. */
+  /** Pixels at the top of the image that a title above the map takes. Default 0. */
   readonly titleHeight?: number;
   readonly isDark?: boolean;
   /** The width of a text of 12 pixels at a weight, in the font that draws it. */
   measure(text: string, weight: number): number;
-  /** Whether a box in the image covers a region of the map ({@link coversRegion}). */
+  /**
+   * Whether a box covers a region of the map below the title, from the upper
+   * left corner of that map ({@link coversRegion}).
+   */
   covers(box: PanelBox): boolean;
 }
 
@@ -120,7 +123,7 @@ export function layoutMapLegend(input: MapLegendInput): MapLegendLayout | null {
     y: isTop ? inset : height - box.height - inset,
   };
   const at = { ...box, ...(place ? placeOf(place, box, { width, height }) : corner) };
-  if (place || !input.covers(at)) {
+  if (place || !input.covers({ ...at, y: at.y - titleHeight })) {
     let y = at.y + PADDING.y;
     const items = rows.map((row, i) => {
       if (i === rows.length - 1) y += GAP;
@@ -129,7 +132,7 @@ export function layoutMapLegend(input: MapLegendInput): MapLegendLayout | null {
       return item;
     });
     const ground = { ...at, radius: 6, color: GROUND[isDark ? "dark" : "light"], opacity: 0.85 };
-    return { ground, items, top: 0, bottom: 0 };
+    return { ground, items, top: titleHeight, bottom: 0 };
   }
   const lines: { width: number; rows: typeof rows }[] = [];
   for (const row of rows) {

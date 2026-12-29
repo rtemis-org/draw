@@ -133,13 +133,15 @@ function mapSVG(x) {
   const joined=builders.joinChoropleth({...model, resolution}, regions.ids, s.aggregate);
   const drawn=builders.drawnRegions(regions, resolution, joined.values);
   const scale=builders.buildChoroplethScale(joined.values.values(), s, {scheme: t.dark ? 'dark' : 'light'}, mapDeps.chromatic);
+  // The map takes the height below a title at a side, as the widget's does.
+  const room=titleRoom(x,t);
   const legend=s.show_legend===false ? null : builders.layoutMapLegend({
     scale, name:s.value_label || model.valueLabel, position:s.legend_position, place:t.legendPlace,
-    width:x.width, height:x.height, titleHeight:titleRoom(x,t), isDark:t.dark,
+    width:x.width, height:x.height, titleHeight:room, isDark:t.dark,
     measure:(text,weight)=>textWidth(text,`${weight} 12px ${t.fontFamily}`),
-    covers:box=>builders.coversRegion(drawn,resolution,x.width,x.height,box,s),
+    covers:box=>builders.coversRegion(drawn,resolution,x.width,x.height-room,box,s),
   });
-  const {top,bottom}=legend || {top:0,bottom:0}, height=x.height-top-bottom;
+  const {top,bottom}=legend || {top:room,bottom:0}, height=x.height-top-bottom;
   const insets=builders.mapInsets(resolution,s).features;
   const camera=mapCamera({...x,height});
   const {world,cx,cy}=camera;

@@ -13795,7 +13795,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       y: isTop ? inset : height - box.height - inset
     };
     const at = { ...box, ...place ? placeOf(place, box, { width, height }) : corner };
-    if (place || !input.covers(at)) {
+    if (place || !input.covers({ ...at, y: at.y - titleHeight2 })) {
       let y = at.y + PADDING.y;
       const items2 = rows.map((row, i) => {
         if (i === rows.length - 1) y += GAP3;
@@ -13804,7 +13804,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         return item;
       });
       const ground = { ...at, radius: 6, color: GROUND[isDark ? "dark" : "light"], opacity: 0.85 };
-      return { ground, items: items2, top: 0, bottom: 0 };
+      return { ground, items: items2, top: titleHeight2, bottom: 0 };
     }
     const lines = [];
     for (const row of rows) {

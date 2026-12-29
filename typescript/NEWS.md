@@ -24,6 +24,8 @@
 
 ## Corrections
 
+* `layoutMapLegend()` gives the map the height below the title (`top`) for a legend over the map as well, and asks `covers()` for a box from the upper left corner of that map.
+
 * A heatmap with missing cells is drawn right in a chart that a host updates with `replaceMerge`, also where the new option adds or removes a dendrogram. ECharts stopped with `xAxis "1" not found` and took no further option, or colored the values by the scale of the missing cells. The series of the missing cells has the name `"rtemis-missing-cells"` in place of that `id`.
 
 * A funnel, a treemap, and a sunburst begin below their title and a legend above them, also where a host places the title lower or the theme gives it a larger type. The title ran into the chart.

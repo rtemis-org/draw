@@ -151,13 +151,14 @@ HTMLWidgets.widget({
         draw.choroplethView(resolution, container.clientWidth, container.clientHeight, s);
       if (!view) isMoved = false;
       renderLegend(s, valueLabel, scale, oc);
-      // A title at a free place takes no height from the legend and the map.
+      // The map takes the height below a title at a side; one at a free place
+      // stands over it.
       const title = theme.title(x.title);
       const place = () => {
-        placeLegend(s, oc, theme.legendPlace, title ? title.height : 0, (box) => draw.coversRegion(
-          drawn, resolution, el.clientWidth, el.clientHeight, box, s
+        const under = window.RtemisVectorTheme.showTitle(titleEl, el, title);
+        placeLegend(s, oc, theme.legendPlace, under, (box) => draw.coversRegion(
+          drawn, resolution, el.clientWidth, el.clientHeight - under, { ...box, y: box.y - under }, s
         ));
-        if (titleEl.style.display !== "none") window.RtemisVectorTheme.showTitle(titleEl, el, title);
       };
       place();
       map = new maplibregl.Map({
@@ -221,7 +222,6 @@ HTMLWidgets.widget({
 
         // Processing diagnostics belong in the console, not on the figure.
         if (joined.unmatched) console.warn("rtemis-map: unmatched locations:", joined.unmatchedKeys);
-        window.RtemisVectorTheme.showTitle(titleEl, el, title);
       });
 
       // Hover tooltip.
@@ -319,11 +319,11 @@ HTMLWidgets.widget({
       legendEl.style.display = "block";
     };
 
-    // Puts the legend at its free place, in its corner, or, where its box there covers a region, in
-    // a row above or below the map, which takes the height that remains between
-    // the row and the title.
+    // Puts the map below the title, and the legend at its free place, in its
+    // corner, or, where its box there covers a region, in a row above or below
+    // the map, which takes the height that remains.
     const placeLegend = (s, oc, free, under, covers) => {
-      container.style.inset = "0px";
+      container.style.inset = under + "px 0px 0px";
       if (legendEl.style.display === "none") return;
       if (free) {
         Object.assign(legendEl.style, {
@@ -348,7 +348,6 @@ HTMLWidgets.widget({
         display: "flex", left: "12px", right: "12px", padding: "0", backgroundColor: "transparent",
       });
       legendEl.style.setProperty("--gap", "0px");
-      container.style.top = under + "px";
       container.style[side] = inset + legendEl.offsetHeight + 4 + "px";
     };
 

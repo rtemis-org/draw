@@ -54,15 +54,11 @@ HTMLWidgets.widget({
       "position:absolute;z-index:20;pointer-events:none;display:none;";
     el.appendChild(titleEl);
 
-    // Puts the title at the side or the free place that the theme gives it. The
-    // network starts below a title at a side, lower where a narrow chart breaks
-    // it into lines. One at a free place takes no room, as in the exported SVG.
+    // Puts the title at the side or the free place that the theme gives it, and
+    // the network below the room that it takes, as in the exported SVG.
     let title = null;
     const placeTitle = () => {
-      window.RtemisVectorTheme.showTitle(titleEl, el, title);
-      surface.style.top = title && !title.place
-        ? Math.max(title.height, titleEl.offsetTop + titleEl.offsetHeight) + "px"
-        : "0";
+      surface.style.top = window.RtemisVectorTheme.showTitle(titleEl, el, title) + "px";
     };
 
     // `camera` restores the viewer's pan and zoom when re-rendering the same

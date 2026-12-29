@@ -30,7 +30,7 @@ class ResizeObserver {
 // The panel's size, which its map container takes over.
 const panel = {width: 420, height: 320};
 const element = () => ({
-  style: {setProperty() {}}, children: [], appendChild(child) {this.children.push(child);},
+  style: {setProperty() {}}, offsetTop: 0, offsetHeight: 0, children: [], appendChild(child) {this.children.push(child);},
   get clientWidth() {return panel.width;}, get clientHeight() {return panel.height;},
 });
 const context = {
@@ -104,11 +104,21 @@ assert.deepEqual(layers.map(layer => layer.source), ['regions', 'regions', 'inse
 assert.deepEqual(sources.insets.features.map(f => f.properties.label).filter(Boolean), ['Alaska\n1/2 scale', 'Hawaii']);
 widget.renderValue(payload);
 
+// A map begins below its title, of one line or of two, and fills the panel without one.
+const container = el.children[0], title = el.children[3];
+assert.equal(container.style.inset, '0px 0px 0px');
+widget.renderValue({...payload, title: 'T'});
+assert.equal(container.style.inset, '34px 0px 0px');
+Object.assign(title, {offsetTop: 6, offsetHeight: 40});
+resized();
+assert.equal(container.style.inset, '46px 0px 0px');
+Object.assign(title, {offsetTop: 0, offsetHeight: 0});
+
 // A legend over a state becomes a row, and the map ends above it.
-const container = el.children[0], legend = el.children[1];
+const legend = el.children[1];
 Object.assign(legend, {offsetLeft: 180, offsetTop: 90, offsetWidth: 108, offsetHeight: 34});
 context.RtemisDraw = {...builders, coversRegion: () => true};
 widget.renderValue({...payload, title: 'T', model: {...payload.model, rows: [{location: 'CA', value: 1}]}});
 assert.equal(legend.style.display, 'flex');
-assert.deepEqual([container.style.top, container.style.bottom], ['34px', '50px']);
+assert.deepEqual([container.style.inset, container.style.bottom], ['34px 0px 0px', '50px']);
 console.log('Map view checks passed');

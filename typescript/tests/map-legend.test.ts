@@ -37,18 +37,27 @@ describe("layoutMapLegend", () => {
     expect(layoutMapLegend({ ...base, scale: empty })).toBeNull();
   });
 
-  it("stands 12 pixels inside each corner, and under a title over the map", () => {
+  it("stands 12 pixels inside each corner, and under a title above the map", () => {
     for (const position of ["top-left", "top-right", "bottom-left", "bottom-right"] as const) {
       for (const titleHeight of [0, 30]) {
         const { ground, top, bottom } = layOut({ position, titleHeight });
         if (!ground) throw new Error("The legend has no ground.");
         const isTop = position.startsWith("top");
-        expect([top, bottom]).toEqual([0, 0]);
+        expect([top, bottom]).toEqual([titleHeight, 0]);
         expect(position.endsWith("left") ? ground.x : 400 - ground.x - ground.width).toBe(12);
         expect(isTop ? ground.y : 300 - ground.y - ground.height).toBeCloseTo(
           isTop && titleHeight ? 34 : 12,
         );
       }
+    }
+  });
+
+  it("asks for the regions under its box in the map below the title", () => {
+    const boxes: number[] = [];
+    const covers = ({ y }: { y: number }) => boxes.push(y) < 0;
+    for (const position of ["top-left", "bottom-left"] as const) {
+      const { ground } = layOut({ covers, position, titleHeight: 30 });
+      expect(boxes.at(-1)).toBe((ground?.y ?? 0) - 30);
     }
   });
 

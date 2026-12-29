@@ -66,6 +66,12 @@ const states={geo:{topojson:fs.readFileSync(path.join(root,'htmlwidgets/lib/geo/
 const small=v.mapSVG({...states,width:420,height:320}), large=v.mapSVG({...states,width:720,height:420});
 assert.match(small,/height="253\.\d+"\/><\/clipPath><\/defs><g transform="translate\(0,34\)"/);
 assert(!small.includes('rx="6"')); assert(large.includes('rx="6"'));
+// The map takes the height below its title, and all of it without a title at a side.
+const viewport=svg=>svg.match(/height="([\d.]+)"\/><\/clipPath><\/defs><g transform="translate\(0,([\d.]+)\)"/).slice(1).map(Number);
+assert.deepEqual(viewport(large),[386,34]);
+for (const x of [{title:null},{theme:{scheme:'light',bg_color:'#ffffff',fg_color:'#000000',title_coordinates:[0.5,0.5]}},{config:{show_legend:false},title:null}])
+  assert.deepEqual(viewport(v.mapSVG({...states,...x,width:720,height:420})),[420,0]);
+assert.deepEqual(viewport(v.mapSVG({...states,config:{show_legend:false},width:720,height:420})),[386,34]);
 // Hawaii stands in the export as an inset alone.
 const hawaii=config=>v.mapSVG({...states,config,width:720,height:420}).match(/<path[^>]*data-region-id="15"[^>]*>/)[0];
 const firstX=path=>Number(path.match(/ d="M(-?[\d.]+)/)[1]);

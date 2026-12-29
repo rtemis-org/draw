@@ -29,18 +29,21 @@
   }
   // Shows a title of `resolve().title()` in an absolutely positioned element, at
   // its side or its free place on the element that holds it; null hides it.
+  // Returns the pixels that it takes at the top: more where a narrow chart breaks
+  // it into lines, and none at a free place.
   function showTitle(element, holder, title) {
     element.style.display = title ? 'block' : 'none';
-    if (!title) return;
+    if (!title) return 0;
     element.textContent = title.text;
     Object.assign(element.style, {color:title.color, fontFamily:title.fontFamily,
       fontSize:title.fontSize + 'px', fontWeight:String(title.fontWeight),
       lineHeight:String(title.lineHeight), textAlign:title.align});
-    if (title.place) { placeElement(element, holder, title.place); return; }
+    if (title.place) { placeElement(element, holder, title.place); return 0; }
     Object.assign(element.style, {inset:`${title.inset}px ${title.inset}px auto`,
       width:'fit-content', maxWidth:'', margin:'0',
       marginLeft:title.align === 'left' ? '0' : 'auto',
       marginRight:title.align === 'right' ? '0' : 'auto'});
+    return Math.max(title.height, element.offsetTop + element.offsetHeight);
   }
   // Puts an absolutely positioned element at a free place on the element that
   // holds it, by the size of its text.
