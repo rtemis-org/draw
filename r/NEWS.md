@@ -24,6 +24,8 @@
 
 * **A spectrogram with `show_colorbar = FALSE` takes the width of its color scale.** A column of 54 pixels stayed empty at its right.
 
+* **`draw_graph()` draws a graph without node values by its weighted degree,** as `draw_network()` does, and takes a list of `edges` alone. Every node had half the size of `node_size`. Where no edge has a `sign` and a weight is negative, each edge takes the color of its weight's sign. In `draw_network()` with `nodes` that have a `value`, a node that only an edge names has none and the smallest size; it took its weighted degree beside the values of the others.
+
 # rtemis.draw 0.6.0
 
 ## Calls that now stop

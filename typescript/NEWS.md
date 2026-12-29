@@ -22,6 +22,8 @@
 
 * `canvasTitle()` gives the title of a chart that a host draws outside ECharts, a map or a network, in the type and at the place that the theme states, with the height it takes. `placeCanvasTitle()` gives its point in an image that the host draws.
 
+* `buildNetworkGraph()` draws an edge list: `nodes` of a `GraphModel` is optional, and unset, the nodes are those that the edges name, the sources before the targets. Where no node has a `value`, each node's is its weighted degree. Where no edge has a `sign` and a weight is negative, each edge takes its weight's.
+
 ## Corrections
 
 * A `margin_*` member moves its own side alone. The sides that the config leaves out keep their defaults, and a fit narrows them with the surface. They took ECharts' own margins: 15% at the left, 10% at the right, and 80 pixels at the bottom. `square` and `equal_axes` take any of the four members, where they needed all.

@@ -69,7 +69,7 @@
         { "source": "b", "target": "c", "weight": 0.5 },
         { "source": "c", "target": "d", "weight": 3 },
         { "source": "c", "target": "c", "weight": 1 },
-        { "source": "d", "target": "e", "weight": -2 },
+        { "source": "d", "target": "e", "weight": 2 },
         { "source": "e", "target": "zz", "weight": 1 }
       ],
       "directed": true

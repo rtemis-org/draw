@@ -13,9 +13,10 @@ GraphNode(id = character(0), label = NULL, value = NULL, group = NULL)
 renderer when absent.}
 
 \item{value}{Optional Numeric: Drives node size when \code{scale_by_degree} is
-enabled (e.g. weighted degree).}
+enabled. Where no node of a graph has one, each node's is its weighted
+degree.}
 
-\item{group}{Optional Character: Categorical key for node color.}
+\item{group}{Optional Character: Categorical key carried on the node.}
 }
 \value{
 \code{GraphNode} object.

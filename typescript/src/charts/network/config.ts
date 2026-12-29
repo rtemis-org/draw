@@ -62,7 +62,7 @@ export interface GraphNode {
   readonly id: string;
   /** Display label; unset uses the id. */
   readonly label?: string | null;
-  /** Size weight, such as the weighted degree. */
+  /** Size weight. Where no node has one, each node's is its weighted degree. */
   readonly value?: number | null;
   /** Categorical key carried on the node. */
   readonly group?: string | null;
@@ -74,13 +74,21 @@ export interface GraphEdge {
   readonly target: string;
   /** Edge magnitude, which sets its width; unset counts as 1. */
   readonly weight?: number | null;
-  /** Sign of the underlying value, such as a correlation's, which sets its color. */
+  /**
+   * Sign of the underlying value, such as a correlation's, which sets its
+   * color. Where no edge has one and a weight is negative, each edge takes its
+   * weight's.
+   */
   readonly sign?: 1 | -1 | null;
 }
 
-/** A network as the host builds it from its data. */
+/**
+ * A network as the host builds it from its data. An edge list is a model of
+ * `edges` alone.
+ */
 export interface GraphModel {
-  readonly nodes: readonly GraphNode[];
+  /** Unset, the nodes are those that the edges name: the sources, then the targets. */
+  readonly nodes?: readonly GraphNode[] | null;
   readonly edges: readonly GraphEdge[];
   readonly directed?: boolean | null;
 }
@@ -181,11 +189,46 @@ function sameWeight(a: number | null, b: number | null, largest: number): boolea
   return !(isWhole(a) && isWhole(b)) && Math.abs(a - b) <= 1e-9 * largest;
 }
 
+/** The nodes that the edges name, in order of first appearance: the sources, then the targets. */
+const namedNodes = (edges: readonly GraphEdge[]): GraphNode[] =>
+  [...new Set([...edges.map((e) => e.source), ...edges.map((e) => e.target)])].map((id) => ({
+    id,
+  }));
+
 /**
- * The Graphology graph of a network, laid out: nodes in model order with
- * their label, value, and normalized value; one edge of each node pair, in
- * model order, keyed by its index, skipping an edge whose node is missing,
- * with its absolute weight over the largest among the edges kept. Edges of one
+ * The edges with their signs: as given, or, where no edge has a sign and a
+ * weight is negative, each weight's.
+ */
+function signedEdges(edges: readonly GraphEdge[]): readonly GraphEdge[] {
+  if (edges.some((e) => e.sign) || !edges.some((e) => (weightOf(e) ?? 0) < 0)) return edges;
+  return edges.map((e) => {
+    const weight = weightOf(e);
+    return weight === null ? e : { ...e, sign: weight < 0 ? -1 : 1 };
+  });
+}
+
+/**
+ * The weighted degree of each node in an edge: the sum of the absolute weights
+ * of its edges, where an edge without a weight adds 1 and a self-loop counts
+ * once.
+ */
+function weightedDegree(edges: readonly GraphEdge[]): Map<string, number> {
+  const degree = new Map<string, number>();
+  const add = (id: string, weight: number) => degree.set(id, (degree.get(id) ?? 0) + weight);
+  for (const e of edges) {
+    add(e.source, absWeight(e));
+    if (e.target !== e.source) add(e.target, absWeight(e));
+  }
+  return degree;
+}
+
+/**
+ * The Graphology graph of a network, laid out: nodes in model order, or those
+ * that the edges name, with their label, value, and normalized value, the
+ * value being the weighted degree where no node has one; one edge of each node
+ * pair, in model order, keyed by its index, skipping an edge whose node is
+ * missing, with its absolute weight over the largest among the edges kept and
+ * its sign ({@link signedEdges}). Edges of one
  * pair are one edge where their weights ({@link sameWeight}) and signs agree,
  * and an error where they differ; a weight too small to show has no sign. An
  * infinite weight is an error;
@@ -204,24 +247,13 @@ export function buildNetworkGraph<G extends NetworkGraph>(
   const { Graph, louvain, forceAtlas2, circlepack, random } = libraries;
   const rng = seededRandom(config.seed ?? NETWORK_DEFAULTS.seed);
   const graph = new Graph({ type: model.directed ? "directed" : "undirected" });
-  const nodes = model.nodes;
-  const maxValue = nodes.reduce((m, n) => Math.max(m, n.value ?? 0), 1);
-  nodes.forEach((node, i) => {
-    const angle = (2 * Math.PI * i) / nodes.length;
-    graph.addNode(node.id, {
-      label: node.label ?? node.id,
-      x: Math.cos(angle),
-      y: Math.sin(angle),
-      value: node.value ?? 0,
-      valueNorm: (node.value ?? 0) / maxValue,
-      group: node.group ?? null,
-      community: 0,
-    });
-  });
+  const edges = signedEdges(model.edges);
+  const nodes = model.nodes ?? namedNodes(edges);
+  const ids = new Set(nodes.map((n) => n.id));
   const kept: GraphEdge[] = [];
   const pairs = new Map<string, GraphEdge>();
   let largest = 0;
-  for (const e of model.edges) {
+  for (const e of edges) {
     const weight = Math.abs(weightOf(e) ?? 0);
     if (weight === Infinity) {
       throw new Error(
@@ -230,8 +262,8 @@ export function buildNetworkGraph<G extends NetworkGraph>(
     }
     largest = Math.max(largest, weight);
   }
-  for (const e of model.edges) {
-    if (!graph.hasNode(e.source) || !graph.hasNode(e.target)) continue;
+  for (const e of edges) {
+    if (!ids.has(e.source) || !ids.has(e.target)) continue;
     const pair = JSON.stringify(
       model.directed || e.source <= e.target ? [e.source, e.target] : [e.target, e.source],
     );
@@ -252,6 +284,21 @@ export function buildNetworkGraph<G extends NetworkGraph>(
     pairs.set(pair, e);
     kept.push(e);
   }
+  const degree = nodes.some((n) => typeof n.value === "number") ? null : weightedDegree(kept);
+  const sizeWeight = (n: GraphNode) => (degree ? degree.get(n.id) : n.value) ?? 0;
+  const maxValue = nodes.reduce((m, n) => Math.max(m, sizeWeight(n)), 1);
+  nodes.forEach((node, i) => {
+    const angle = (2 * Math.PI * i) / nodes.length;
+    graph.addNode(node.id, {
+      label: node.label ?? node.id,
+      x: Math.cos(angle),
+      y: Math.sin(angle),
+      value: sizeWeight(node),
+      valueNorm: sizeWeight(node) / maxValue,
+      group: node.group ?? null,
+      community: 0,
+    });
+  });
   const maxWeight = kept.reduce((m, e) => Math.max(m, absWeight(e)), 1e-9);
   for (const e of kept) {
     const sign = e.sign ?? 0;

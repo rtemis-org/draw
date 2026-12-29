@@ -129,6 +129,40 @@ describe("buildNetworkGraph", () => {
     expect(() => build([edge, { ...edge, sign: -1 }], true)).toThrow("different weights or signs");
   });
 
+  it("builds an edge list alone: its nodes, their weighted degree, and the signs of its weights", () => {
+    const edges = [
+      { source: "c", target: "a", weight: 2 },
+      { source: "b", target: "a" },
+      { source: "a", target: "c", weight: 2 },
+      { source: "b", target: "b", weight: 4 },
+    ];
+    const graph = buildNetworkGraph({ edges }, {}, libraries);
+    // The sources, then the targets; a repeated edge and a self-loop count once.
+    expect(graph.nodes()).toEqual(["c", "b", "a"]);
+    expect(graph.mapNodes((_, a) => a.value)).toEqual([2, 5, 3]);
+    expect(graph.mapEdges((_, a) => a.sign)).toEqual([0, 0, 0]);
+    // Nodes of the host without values take the same degree; one value among
+    // them leaves the others without.
+    const nodes = [{ id: "a" }, { id: "b" }, { id: "c" }, { id: "alone" }];
+    const values = (model: GraphModel) =>
+      buildNetworkGraph(model, {}, libraries).mapNodes((_, a) => a.value);
+    expect(values({ nodes, edges })).toEqual([3, 5, 2, 0]);
+    expect(values({ nodes: [{ id: "a", value: 7 }, ...nodes.slice(1)], edges })).toEqual([
+      7, 0, 0, 0,
+    ]);
+    const signs = (list: GraphModel["edges"]) =>
+      buildNetworkGraph({ edges: list }, {}, libraries).mapEdges((_, a) => a.sign);
+    const mixed = [
+      { source: "a", target: "b", weight: -2 },
+      { source: "a", target: "c", weight: 2 },
+      { source: "a", target: "d" },
+    ];
+    expect(signs(mixed)).toEqual([-1, 1, 0]);
+    expect(signs([{ ...(mixed[0] as (typeof mixed)[0]), sign: 1 }, ...mixed.slice(1)])).toEqual([
+      1, 0, 0,
+    ]);
+  });
+
   it("gives the same positions for a seed, and others for another seed", () => {
     for (const layout of ["force", "random"] as const) {
       const place = (seed?: number) =>

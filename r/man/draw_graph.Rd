@@ -30,7 +30,8 @@ draw_graph(
 )
 }
 \arguments{
-\item{model}{\link{GraphModel} or named list: The graph to render.}
+\item{model}{\link{GraphModel} or named list: The graph to render. A list may hold
+\code{edges} alone, whose nodes are those that the edges name.}
 
 \item{layout}{Character \{"force", "circular", "circlepack", "random"\}:
 Layout algorithm. \code{"force"} is ForceAtlas2.}

@@ -25,8 +25,10 @@ SigmaOption(
 )
 }
 \arguments{
-\item{model}{\link{GraphModel} or named list: The graph to render (a list must
-contain a \code{nodes} element).}
+\item{model}{\link{GraphModel} or named list: The graph to render. A list holds
+\code{nodes}, \code{edges}, or both; with \code{edges} alone, the nodes are those that the
+edges name. Where no node has a \code{value}, each node's is its weighted
+degree.}
 
 \item{layout}{Character \{"force", "circular", "circlepack", "random"\}:
 Layout algorithm. \code{"force"} is ForceAtlas2.}

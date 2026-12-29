@@ -71,9 +71,7 @@ test_that("graph_from_matrix builds an undirected graph from the upper triangle"
   # upper triangle non-zero entries: (a,b)=1, (a,c)=2 -> 2 edges
   expect_identical(out[["edges"]][["source"]], c("a", "a"))
   expect_identical(out[["edges"]][["target"]], c("b", "c"))
-  # node value defaults to weighted degree: a connects to b(1)+c(2)=3
-  expect_identical(out[["nodes"]][["id"]], c("a", "b", "c"))
-  expect_equal(out[["nodes"]][["value"]], c(3, 1, 2))
+  expect_identical(out[["nodes"]], data.frame(id = c("a", "b", "c")))
 })
 
 test_that("graph_from_matrix encodes sign and respects threshold", {
@@ -95,12 +93,11 @@ test_that("graph_from_matrix directed reads all off-diagonal entries", {
   expect_equal(out[["edges"]][["weight"]], c(2, 1, 3))
 })
 
-test_that("a self-loop is kept on request and counts once in the degree", {
+test_that("a self-loop is kept on request", {
   m <- matrix(c(2, 1, 1, 0), nrow = 2)
   expect_equal(nrow(graph_from_matrix(m)[["edges"]]), 1L)
   out <- graph_from_matrix(m, self_loops = TRUE)
   expect_identical(out[["edges"]][["target"]], c("1", "2"))
-  expect_equal(out[["nodes"]][["value"]], c(3, 1))
 })
 
 test_that("a drawing takes the same records from tables and from objects", {
@@ -158,19 +155,37 @@ test_that("graph_from_edge_list reads named columns", {
   )
   out <- graph_from_edge_list(edges)
   expect_equal(nrow(out[["edges"]]), 3L)
-  # three distinct node ids discovered from the edges
-  expect_identical(out[["nodes"]][["id"]], c("a", "b", "c"))
-  expect_equal(out[["nodes"]][["value"]], c(3, 1.5, 2.5))
+  # The nodes are those that the edges name.
+  expect_named(out, c("edges", "directed"))
+  edges[["sign"]] <- c(1, 1, -1)
+  expect_identical(
+    graph_from_edge_list(edges)[["edges"]][["sign"]],
+    c(1, 1, -1)
+  )
 })
 
-test_that("an edge list without signs takes them from negative weights", {
-  edges <- data.frame(source = "a", target = c("b", "c"), weight = c(-0.9, 0.9))
-  expect_identical(graph_from_edge_list(edges)[["edges"]][["sign"]], c(-1, 1))
-  edges[["weight"]] <- c(0.1, 0.9)
-  expect_null(graph_from_edge_list(edges)[["edges"]][["sign"]])
-  edges[["weight"]] <- c(-0.9, 0.9)
-  edges[["sign"]] <- c(1, 1)
-  expect_identical(graph_from_edge_list(edges)[["edges"]][["sign"]], c(1, 1))
+test_that("an edge list draws its nodes by weighted degree and its edges by sign", {
+  skip_if_no_node()
+  svg <- function(widget) {
+    file <- tempfile(fileext = ".svg")
+    on.exit(unlink(file), add = TRUE)
+    save_drawing(widget, file, 400L, 300L)
+    readLines(file, warn = FALSE)
+  }
+  edges <- data.frame(
+    source = c("b", "a", "a", "a"),
+    target = c("c", "b", "b", "a"),
+    weight = c(-1, 2, 2, 4)
+  )
+  full <- list(
+    nodes = data.frame(id = c("b", "a", "c"), value = c(3, 6, 1)),
+    edges = cbind(edges[-3L, ], sign = c(-1, 1, 1)),
+    directed = FALSE
+  )
+  drawn <- svg(draw_network(edges))
+  expect_identical(drawn, svg(draw_graph(full)))
+  full[["nodes"]][["value"]] <- c(1, 6, 1)
+  expect_false(identical(drawn, svg(draw_graph(full))))
 })
 
 test_that("graph_from_edge_list falls back to positional columns", {
@@ -302,9 +317,10 @@ test_that("SigmaOption serializes a title when present", {
   expect_equal(out$title, "My Network")
 })
 
-test_that("SigmaOption accepts a plain list model but rejects a model without nodes", {
+test_that("SigmaOption accepts a plain list model but rejects one without nodes and edges", {
   expect_no_error(SigmaOption(model = list(nodes = list(), edges = list())))
-  expect_error(SigmaOption(model = list(edges = list())), "nodes")
+  expect_no_error(SigmaOption(model = list(edges = list())))
+  expect_error(SigmaOption(model = list(directed = TRUE)), "nodes")
   expect_error(SigmaOption(model = 42), "GraphModel")
 })
 
@@ -376,15 +392,6 @@ test_that("draw() still renders an EChartsOption and a bare list", {
   expect_false(is.null(wl$x$option))
 })
 
-test_that("graph_from_edge_list assigns 0 (not NA) to isolated nodes", {
-  # "iso" appears in the node table but in no edge: its weighted degree is
-  # absent from the degree vector, which must coalesce to 0 rather than NA.
-  edges <- data.frame(source = "a", target = "b", weight = 2)
-  nodes <- data.frame(id = c("a", "b", "iso"))
-  m <- graph_from_edge_list(edges, nodes = nodes)
-  expect_equal(m[["nodes"]][["value"]], c(2, 2, 0))
-})
-
 test_that("SigmaOption strips names from color scalars when serializing", {
   m <- GraphModel(
     nodes = list(GraphNode(id = "a")),
@@ -430,14 +437,13 @@ test_that("graph node tables preserve labels, values and isolated nodes", {
   )
   graph <- graph_from_edge_list(edges, nodes)[["nodes"]]
   expect_equal(graph[["id"]], c("A", "isolated", "B"))
-  expect_equal(graph[["label"]], c("Alpha", "Alone", "B"))
-  expect_equal(graph[["value"]], c(5, 0, 1))
+  expect_equal(graph[["label"]], c("Alpha", "Alone", NA))
+  expect_equal(graph[["value"]], c(5, 0, NA))
   fallback <- graph_from_edge_list(
     edges,
     data.frame(key = c("A", "isolated"))
   )[["nodes"]]
-  expect_equal(fallback[["label"]], c("A", "isolated", "B"))
-  expect_equal(fallback[["value"]], c(1, 0, 1))
+  expect_identical(fallback, data.frame(id = c("A", "isolated", "B")))
 })
 
 test_that("an infinite weight or value stops and names its place", {
@@ -461,7 +467,6 @@ test_that("an undirected matrix is read whole", {
   lower <- matrix(c(0, 1, 1, 0, 0, 1, 0, 0, 0), 3L)
   out <- graph_from_matrix(lower)
   expect_identical(out[["edges"]][["source"]], c("1", "1", "2"))
-  expect_equal(out[["nodes"]][["value"]], c(2, 2, 2))
   # Rounding beside a zero is no edge, and an absent entry is.
   lower[2L, 1L] <- 1e-17
   expect_identical(nrow(graph_from_matrix(lower)[["edges"]]), 2L)
@@ -513,15 +518,6 @@ test_that("a threshold keeps a weight equal to it but for rounding", {
   expect_identical(nrow(graph_from_matrix(m, threshold = 0.3)$edges), 1L)
 })
 
-test_that("a self-loop of an edge list counts once in the degree", {
-  edges <- data.frame(
-    source = c("a", "a"),
-    target = c("a", "b"),
-    weight = c(2, 1)
-  )
-  expect_equal(graph_from_edge_list(edges)[["nodes"]][["value"]], c(3, 1))
-})
-
 test_that("rows of one pair are one edge, or stop where they differ", {
   edges <- data.frame(
     source = c("a", "b", "b"),
@@ -530,8 +526,6 @@ test_that("rows of one pair are one edge, or stop where they differ", {
   )
   model <- graph_from_edge_list(edges)
   expect_identical(model[["edges"]][["target"]], c("b", "c"))
-  # The repeated edge counts once in the size of its nodes.
-  expect_equal(model[["nodes"]][["value"]], c(2, 3, 1))
   expect_identical(nrow(graph_from_edge_list(edges, directed = TRUE)$edges), 3L)
   edges[["weight"]] <- c(2, 3, 1)
   expect_error(

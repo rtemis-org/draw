@@ -13845,28 +13845,36 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     if (a === null || b === null || a === b) return a === b;
     return !(isWhole(a) && isWhole(b)) && Math.abs(a - b) <= 1e-9 * largest;
   }
+  var namedNodes = (edges) => [.../* @__PURE__ */ new Set([...edges.map((e) => e.source), ...edges.map((e) => e.target)])].map((id) => ({
+    id
+  }));
+  function signedEdges(edges) {
+    if (edges.some((e) => e.sign) || !edges.some((e) => (weightOf(e) ?? 0) < 0)) return edges;
+    return edges.map((e) => {
+      const weight = weightOf(e);
+      return weight === null ? e : { ...e, sign: weight < 0 ? -1 : 1 };
+    });
+  }
+  function weightedDegree(edges) {
+    const degree = /* @__PURE__ */ new Map();
+    const add = (id, weight) => degree.set(id, (degree.get(id) ?? 0) + weight);
+    for (const e of edges) {
+      add(e.source, absWeight(e));
+      if (e.target !== e.source) add(e.target, absWeight(e));
+    }
+    return degree;
+  }
   function buildNetworkGraph(model, config, libraries) {
     const { Graph, louvain, forceAtlas2, circlepack, random } = libraries;
     const rng = seededRandom(config.seed ?? NETWORK_DEFAULTS.seed);
     const graph = new Graph({ type: model.directed ? "directed" : "undirected" });
-    const nodes = model.nodes;
-    const maxValue = nodes.reduce((m, n) => Math.max(m, n.value ?? 0), 1);
-    nodes.forEach((node, i) => {
-      const angle = 2 * Math.PI * i / nodes.length;
-      graph.addNode(node.id, {
-        label: node.label ?? node.id,
-        x: Math.cos(angle),
-        y: Math.sin(angle),
-        value: node.value ?? 0,
-        valueNorm: (node.value ?? 0) / maxValue,
-        group: node.group ?? null,
-        community: 0
-      });
-    });
+    const edges = signedEdges(model.edges);
+    const nodes = model.nodes ?? namedNodes(edges);
+    const ids = new Set(nodes.map((n) => n.id));
     const kept = [];
     const pairs = /* @__PURE__ */ new Map();
     let largest = 0;
-    for (const e of model.edges) {
+    for (const e of edges) {
       const weight = Math.abs(weightOf(e) ?? 0);
       if (weight === Infinity) {
         throw new Error(
@@ -13875,8 +13883,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       }
       largest = Math.max(largest, weight);
     }
-    for (const e of model.edges) {
-      if (!graph.hasNode(e.source) || !graph.hasNode(e.target)) continue;
+    for (const e of edges) {
+      if (!ids.has(e.source) || !ids.has(e.target)) continue;
       const pair = JSON.stringify(
         model.directed || e.source <= e.target ? [e.source, e.target] : [e.target, e.source]
       );
@@ -13894,6 +13902,21 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       pairs.set(pair, e);
       kept.push(e);
     }
+    const degree = nodes.some((n) => typeof n.value === "number") ? null : weightedDegree(kept);
+    const sizeWeight = (n) => (degree ? degree.get(n.id) : n.value) ?? 0;
+    const maxValue = nodes.reduce((m, n) => Math.max(m, sizeWeight(n)), 1);
+    nodes.forEach((node, i) => {
+      const angle = 2 * Math.PI * i / nodes.length;
+      graph.addNode(node.id, {
+        label: node.label ?? node.id,
+        x: Math.cos(angle),
+        y: Math.sin(angle),
+        value: sizeWeight(node),
+        valueNorm: sizeWeight(node) / maxValue,
+        group: node.group ?? null,
+        community: 0
+      });
+    });
     const maxWeight = kept.reduce((m, e) => Math.max(m, absWeight(e)), 1e-9);
     for (const e of kept) {
       const sign = e.sign ?? 0;
@@ -13915,9 +13938,9 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const layout2 = config.layout ?? NETWORK_DEFAULTS.layout;
     if (layout2 === "circular") {
       const community = (id) => nodeAttributes(graph, id).community;
-      const ids = graph.nodes().sort((a, b) => community(a) - community(b));
-      ids.forEach((id, i) => {
-        const angle = 2 * Math.PI * i / ids.length;
+      const ids2 = graph.nodes().sort((a, b) => community(a) - community(b));
+      ids2.forEach((id, i) => {
+        const angle = 2 * Math.PI * i / ids2.length;
         graph.setNodeAttribute(id, "x", Math.cos(angle));
         graph.setNodeAttribute(id, "y", Math.sin(angle));
       });

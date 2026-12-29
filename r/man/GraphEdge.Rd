@@ -20,7 +20,8 @@ GraphEdge(
 correlation graph, the absolute value of \code{r}.}
 
 \item{sign}{Optional Numeric \{-1, 1\}: Sign of the underlying value (e.g.
-correlation): \code{1} positive, \code{-1} negative. Drives edge color when present.}
+correlation): \code{1} positive, \code{-1} negative. Drives edge color. Where no edge
+of a graph has one and a weight is negative, each edge takes its weight's.}
 }
 \value{
 \code{GraphEdge} object.

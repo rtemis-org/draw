@@ -36,7 +36,7 @@ function frame(x, content) {
 // correction and 30px stage padding. Screen-referenced sizes remain pixels.
 function graphGeometry(x) {
   const t = themeUtils.resolve(x.theme), config = x.config || {}, model = x.model || {};
-  const graph = builders.buildNetworkGraph({...model, nodes: model.nodes || [], edges: model.edges || []}, config, graphDeps);
+  const graph = builders.buildNetworkGraph({...model, edges: model.edges || []}, config, graphDeps);
   const appearance = x.theme ? builders.networkTheme(x.theme) : {label_color: t.fg, font_family: t.fontFamily, scheme: 'light'};
   const scene = builders.networkReducers(graph, config, appearance);
   const attrs = graph.mapNodes((id, a) => a);

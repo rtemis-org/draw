@@ -1,7 +1,7 @@
 // rtemis-graph htmlwidget binding.
 //
 // Sigma.js renderer for the network chart. The payload carries a graph model
-// ({ nodes, edges, directed }) and its chart/network/v1 config. @rtemis/draw
+// ({ nodes, edges, directed }, or an edge list without nodes) and its chart/network/v1 config. @rtemis/draw
 // (window.RtemisDraw) builds the laid-out Graphology graph and the node and
 // edge reducers, which rtemislive's GraphCanvas also uses; this binding owns
 // the Sigma instance, the hover tooltip, the title, and theme changes.
@@ -77,7 +77,6 @@ HTMLWidgets.widget({
 
       const model = x.model || {};
       const config = x.config || {};
-      const nodes = model.nodes || [];
       const theme = resolveTheme(x);
 
       el.style.backgroundColor = theme.bg;
@@ -86,7 +85,12 @@ HTMLWidgets.widget({
       title = theme.title(x.title);
       placeTitle();
 
-      if (nodes.length === 0) {
+      const graph = window.RtemisDraw.buildNetworkGraph(
+        { ...model, edges: model.edges || [] },
+        config,
+        window.RtemisGraph
+      );
+      if (graph.order === 0) {
         surface.innerHTML =
           '<div style="position:absolute;inset:0;display:flex;align-items:center;' +
           'justify-content:center;color:' +
@@ -96,11 +100,6 @@ HTMLWidgets.widget({
       }
       surface.innerHTML = "";
 
-      const graph = window.RtemisDraw.buildNetworkGraph(
-        { ...model, edges: model.edges || [], nodes },
-        config,
-        window.RtemisGraph
-      );
       let hovered = null;
       const reducers = window.RtemisDraw.networkReducers(
         graph,

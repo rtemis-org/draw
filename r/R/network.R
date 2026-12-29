@@ -23,8 +23,9 @@
 #' @param label Optional Character: Display label. Defaults to `id` in the
 #'   renderer when absent.
 #' @param value Optional Numeric: Drives node size when `scale_by_degree` is
-#'   enabled (e.g. weighted degree).
-#' @param group Optional Character: Categorical key for node color.
+#'   enabled. Where no node of a graph has one, each node's is its weighted
+#'   degree.
+#' @param group Optional Character: Categorical key carried on the node.
 #'
 #' @return `GraphNode` object.
 #'
@@ -58,7 +59,8 @@ S7::method(to_list, GraphNode) <- function(x, ...) {
 #' @param weight Optional Numeric: Edge magnitude; drives thickness. For a
 #'   correlation graph, the absolute value of `r`.
 #' @param sign Optional Numeric \{-1, 1\}: Sign of the underlying value (e.g.
-#'   correlation): `1` positive, `-1` negative. Drives edge color when present.
+#'   correlation): `1` positive, `-1` negative. Drives edge color. Where no edge
+#'   of a graph has one and a weight is negative, each edge takes its weight's.
 #'
 #' @return `GraphEdge` object.
 #'
@@ -181,8 +183,10 @@ S7::method(to_list, GraphModel) <- function(x, ...) {
 #' `chart/network/v1` members that `@rtemis/draw`'s `buildNetworkGraph()` and
 #' `networkReducers()` read.
 #'
-#' @param model [GraphModel] or named list: The graph to render (a list must
-#'   contain a `nodes` element).
+#' @param model [GraphModel] or named list: The graph to render. A list holds
+#'   `nodes`, `edges`, or both; with `edges` alone, the nodes are those that the
+#'   edges name. Where no node has a `value`, each node's is its weighted
+#'   degree.
 #' @param layout Character \{"force", "circular", "circlepack", "random"\}:
 #'   Layout algorithm. `"force"` is ForceAtlas2.
 #' @param seed Integer \[0, Inf): Seed of the random number generator behind
@@ -225,17 +229,21 @@ SigmaOption <- S7::new_class(
   "SigmaOption",
   properties = list(
     # model: a GraphModel, or a plain list of {nodes, edges, directed}, whose
-    # nodes and edges are lists of records or data frames.
+    # nodes and edges are lists of records or data frames; `nodes` may be
+    # absent, which leaves the nodes that the edges name.
     model = S7::new_property(
       class = S7::class_any,
       validator = function(value) {
         if (S7::S7_inherits(value, GraphModel)) {
           return(NULL)
         }
-        if (is.list(value) && !is.null(value[["nodes"]])) {
+        if (
+          is.list(value) &&
+            !(is.null(value[["nodes"]]) && is.null(value[["edges"]]))
+        ) {
           return(NULL)
         }
-        "must be a GraphModel or a list with a `nodes` element"
+        "must be a GraphModel or a list with `nodes` or `edges`"
       }
     ),
     layout = S7::new_property(
@@ -468,25 +476,13 @@ graph_from_matrix <- function(
   at <- which(keep)
   from <- col(w)[at]
   to <- row(w)[at]
-  weight <- abs(w[at])
 
-  # The weighted degree is the default node `value`, which drives node size when
-  # `scale_by_degree` is on. A self-loop counts once.
-  other <- from != to
   graph_tables(
-    nodes = data.frame(
-      id = ids,
-      label = ids,
-      value = sum_by(
-        c(weight, weight[other]),
-        c(from, to[other]),
-        n
-      )
-    ),
+    nodes = data.frame(id = ids),
     edges = data.frame(
       source = ids[from],
       target = ids[to],
-      weight = weight,
+      weight = abs(w[at]),
       sign = ifelse(w[at] > 0, 1, -1)
     ),
     directed = directed
@@ -650,20 +646,26 @@ edge_rows <- function(source, target, weight, sign, directed) {
 #'
 #' The model a drawing takes from a matrix or an edge list: `SigmaOption` writes
 #' a table to JSON as a whole, one record per row, where a [GraphModel] holds an
-#' object per node and edge.
+#' object per node and edge. `buildNetworkGraph()` of `@rtemis/draw` adds what a
+#' table leaves out: the nodes that the edges name, the weighted degree as the
+#' `value` of nodes without one, and the signs of the weights.
 #'
-#' @param nodes Data frame: `id`, and optionally `label`, `value`, and `group`.
+#' @param nodes Optional Data frame: `id`, and optionally `label`, `value`, and
+#'   `group`.
 #' @param edges Data frame: `source` and `target`, and optionally `weight` and
 #'   `sign`. A record leaves out a missing value.
 #' @param directed Logical: Whether edges are directed.
 #'
-#' @return Named list of `nodes`, `edges`, and `directed`.
+#' @return Named list of `nodes`, where given, `edges`, and `directed`.
 #'
 #' @author EDG
 #' @keywords internal
 #' @noRd
 graph_tables <- function(nodes, edges, directed) {
-  list(nodes = nodes, edges = edges, directed = directed)
+  c(
+    if (!is.null(nodes)) list(nodes = nodes),
+    list(edges = edges, directed = directed)
+  )
 } # /rtemis.draw::graph_tables
 
 
@@ -693,27 +695,6 @@ graph_json <- function(model) {
   }
   model
 } # /rtemis.draw::graph_json
-
-
-# %% sum_by ----
-#' Sum values by position
-#'
-#' @param values Numeric: The values.
-#' @param at Integer: The position each value adds to, from 1 to `n`.
-#' @param n Integer: Number of positions.
-#'
-#' @return Numeric of length `n`, 0 where no value adds.
-#'
-#' @author EDG
-#' @keywords internal
-#' @noRd
-sum_by <- function(values, at, n) {
-  as.numeric(vapply(
-    split(values, factor(at, levels = seq_len(n))),
-    sum,
-    numeric(1L)
-  ))
-} # /rtemis.draw::sum_by
 
 
 # %% check_node_ids ----
@@ -758,11 +739,11 @@ check_node_ids <- function(ids, what) {
 #'
 #' @param edges Data frame: One row per edge. Recognized columns: `source` and
 #'   `target` (required; the first two columns are used if these names are
-#'   absent), `weight` (optional), and `sign` (optional, in \{-1, 1\}; unset,
-#'   the signs of the weights where one is negative).
+#'   absent), `weight` (optional), and `sign` (optional, in \{-1, 1\}).
 #' @param nodes Optional Data frame: One row per node. Recognized columns: `id`
 #'   (or `name`; the first column if neither is present), `label`, `value`,
-#'   `group`. Nodes referenced by edges but absent here are added automatically.
+#'   `group`. Nodes referenced by edges but absent here are added
+#'   automatically, without a `value` where the table has that column.
 #' @param directed Logical: Whether edges are directed.
 #' @return Named list: The `graph_tables()` of the edge list.
 #' @keywords internal
@@ -789,13 +770,7 @@ graph_from_edge_list <- function(edges, nodes = NULL, directed = FALSE) {
   src <- chart_text(src)
   tgt <- chart_text(tgt)
   wgt <- if ("weight" %in% names(edges)) number_column(edges, "weight")
-  sgn <- if ("sign" %in% names(edges)) {
-    number_column(edges, "sign")
-  } else if (any(wgt < 0, na.rm = TRUE)) {
-    # Weights of both signs, such as correlations, carry their signs, as the
-    # entries of a matrix do.
-    ifelse(wgt < 0, -1, 1)
-  }
+  sgn <- if ("sign" %in% names(edges)) number_column(edges, "sign")
 
   for (end in list(list("source", src), list("target", tgt))) {
     empty <- which(is.na(end[[2L]]) | !nzchar(end[[2L]]))
@@ -822,29 +797,12 @@ graph_from_edge_list <- function(edges, nodes = NULL, directed = FALSE) {
     )
   }
   kept <- edge_rows(src, tgt, wgt, sgn, directed)
-  src <- src[kept]
-  tgt <- tgt[kept]
-  wgt <- wgt[kept]
-  sgn <- sgn[kept]
-  edge_table <- data.frame(source = src, target = tgt)
-  edge_table[["weight"]] <- wgt
-  edge_table[["sign"]] <- sgn
-
-  # Weighted degree per node: each edge adds its absolute weight to both of its
-  # nodes, a self-loop once to its one, and an edge without a weight adds 1.
-  edge_ids <- unique(c(src, tgt))
-  weights <- if (is.null(wgt)) rep(1, length(src)) else abs(wgt)
-  weights[is.na(weights)] <- 1
-  other <- src != tgt
-  degree <- sum_by(
-    c(weights, weights[other]),
-    match(c(src, tgt[other]), edge_ids),
-    length(edge_ids)
-  )
+  edge_table <- data.frame(source = src[kept], target = tgt[kept])
+  edge_table[["weight"]] <- wgt[kept]
+  edge_table[["sign"]] <- sgn[kept]
 
   if (is.null(nodes)) {
-    node_table <- data.frame(id = edge_ids, label = edge_ids, value = degree)
-    return(graph_tables(node_table, edge_table, directed))
+    return(graph_tables(NULL, edge_table, directed))
   }
   if (!is.data.frame(nodes)) {
     abort(
@@ -862,25 +820,15 @@ graph_from_edge_list <- function(edges, nodes = NULL, directed = FALSE) {
   node_ids <- chart_text(nodes[[id_col]])
   check_node_ids(node_ids, paste0("Column '", id_col, "' of `nodes`"))
   # The nodes that only an edge names follow those of the table.
-  added <- setdiff(edge_ids, node_ids)
-  ids <- c(node_ids, added)
-  own <- seq_along(node_ids)
-  # A node in no edge has a degree of 0.
-  value <- degree[match(ids, edge_ids)]
-  value[is.na(value)] <- 0
-  if ("value" %in% names(nodes)) {
-    value[own] <- number_column(nodes, "value")
-  }
-  label <- ids
-  if ("label" %in% names(nodes)) {
-    label[own] <- chart_text(nodes[["label"]])
-  }
-  node_table <- data.frame(id = ids, label = label, value = value)
-  if ("group" %in% names(nodes)) {
-    node_table[["group"]] <- c(
-      chart_text(nodes[["group"]]),
-      rep(NA_character_, length(added))
-    )
+  added <- setdiff(unlist(edge_table[c("source", "target")]), node_ids)
+  node_table <- data.frame(id = c(node_ids, added))
+  for (name in intersect(c("label", "value", "group"), names(nodes))) {
+    own <- if (name == "value") {
+      number_column(nodes, name)
+    } else {
+      chart_text(nodes[[name]])
+    }
+    node_table[[name]] <- c(own, rep(NA, length(added)))
   }
   graph_tables(node_table, edge_table, directed)
 } # /rtemis.draw::graph_from_edge_list
@@ -955,7 +903,8 @@ graph_option <- function(
 #' `edges`, `directed`) and produces an interactive network htmlwidget backed by
 #' Sigma.js + graphology. Most users call [draw_network()] instead.
 #'
-#' @param model [GraphModel] or named list: The graph to render.
+#' @param model [GraphModel] or named list: The graph to render. A list may hold
+#'   `edges` alone, whose nodes are those that the edges name.
 #' @param layout Character \{"force", "circular", "circlepack", "random"\}:
 #'   Layout algorithm. `"force"` is ForceAtlas2.
 #' @param seed Integer \[0, Inf): Seed of the random number generator behind
