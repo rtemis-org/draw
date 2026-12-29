@@ -13979,12 +13979,17 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
   var EDGE_SIZE_PER_PIXEL = 2;
   var MIN_EDGE_WIDTH = 0.5;
-  function networkSettings(config) {
+  var CLOSE_LABEL_NODES = 100;
+  var CLOSE_LABELS = 50;
+  var SPARSE_LABELS = 100;
+  function networkSettings(graph, config) {
     return {
       itemSizesReference: "screen",
       minEdgeThickness: MIN_EDGE_WIDTH * EDGE_SIZE_PER_PIXEL,
       renderLabels: config.show_labels ?? NETWORK_DEFAULTS.show_labels,
-      renderEdgeLabels: false
+      renderEdgeLabels: false,
+      labelGridCellSize: graph.order > CLOSE_LABEL_NODES ? SPARSE_LABELS : CLOSE_LABELS,
+      labelRenderedSizeThreshold: 0
     };
   }
   function networkReducers(graph, config, appearance = {}, hovered = () => null) {

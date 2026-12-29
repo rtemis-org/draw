@@ -122,7 +122,7 @@ HTMLWidgets.widget({
         // silently drops them (e.g. itemSizesReference defaulted to "positions",
         // sizing nodes in unit-circle layout coords -> giant nodes).
         settings: {
-          ...window.RtemisDraw.networkSettings(config),
+          ...window.RtemisDraw.networkSettings(graph, config),
           allowInvalidContainer: true,
           enableEdgeEvents: false,
         },

@@ -24,7 +24,7 @@
 
 * `buildNetworkGraph()` draws an edge list: `nodes` of a `GraphModel` is optional, and unset, the nodes are those that the edges name, the sources before the targets. Where no node has a `value`, each node's is its weighted degree. Where no edge has a `sign` and a weight is negative, each edge takes its weight's.
 
-* `networkSettings()` gives the Sigma settings of a network, under which the sizes of `networkReducers()` are pixels.
+* `networkSettings()` gives the Sigma settings of a network, under which the sizes of `networkReducers()` are pixels and a small network shows most of the labels that overlap no other.
 
 ## Corrections
 

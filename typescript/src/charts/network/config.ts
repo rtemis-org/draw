@@ -396,25 +396,43 @@ const EDGE_SIZE_PER_PIXEL = 2;
 /** The least width of an edge, in pixels. */
 const MIN_EDGE_WIDTH = 0.5;
 
+/** The most nodes of a network whose labels are drawn close together. */
+const CLOSE_LABEL_NODES = 100;
+
+/**
+ * The side in pixels of the squares in which Sigma draws one label. In squares
+ * of 50 pixels, networks of 10 to 100 nodes show most of the labels that overlap
+ * no other; in larger networks most labels would overlap.
+ */
+const CLOSE_LABELS = 50;
+const SPARSE_LABELS = 100;
+
 /** The Sigma settings under which the sizes of {@link networkReducers} are pixels. */
 export interface NetworkSettings {
   readonly itemSizesReference: "screen";
   readonly minEdgeThickness: number;
   readonly renderLabels: boolean;
   readonly renderEdgeLabels: false;
+  readonly labelGridCellSize: number;
+  readonly labelRenderedSizeThreshold: 0;
 }
 
 /**
  * The Sigma settings of a network, which a host passes as `settings` with its
  * own: sizes in pixels at any scale of the layout, edges of at least 0.5
- * pixels, node labels by `show_labels`, and no edge labels.
+ * pixels, node labels by `show_labels`, and no edge labels. Of the nodes that
+ * stand close to each other the largest has its label, in squares of 50 pixels
+ * up to 100 nodes and of 100 pixels in larger networks; a node of any size can
+ * have one, and zooming in shows more.
  */
-export function networkSettings(config: NetworkChartConfig): NetworkSettings {
+export function networkSettings(graph: NetworkGraph, config: NetworkChartConfig): NetworkSettings {
   return {
     itemSizesReference: "screen",
     minEdgeThickness: MIN_EDGE_WIDTH * EDGE_SIZE_PER_PIXEL,
     renderLabels: config.show_labels ?? NETWORK_DEFAULTS.show_labels,
     renderEdgeLabels: false,
+    labelGridCellSize: graph.order > CLOSE_LABEL_NODES ? SPARSE_LABELS : CLOSE_LABELS,
+    labelRenderedSizeThreshold: 0,
   };
 }
 
