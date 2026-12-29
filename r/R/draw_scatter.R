@@ -394,15 +394,6 @@ scatter_request <- function(
     square,
     equal_axes
   )
-  # Without a margin, every side takes the default in pixels.
-  unset <- vapply(margin, is.null, logical(1))
-  if ((isTRUE(square) || isTRUE(equal_axes)) && any(unset) && !all(unset)) {
-    abort(
-      "`square` and `equal_axes` need all four margins in pixels; set ",
-      "`margins = c(top = , right = , bottom = , left = )`.",
-      class = c("rtemis_value_error", "rtemis_input_error")
-    )
-  }
   data <- Filter(
     Negate(is.null),
     list(

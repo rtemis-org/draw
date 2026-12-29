@@ -859,11 +859,10 @@ is_time_axis <- function(x) {
 #'   double-click resets the view.
 #' @param margins Optional Named numeric vector or named list: Plot margins in
 #'   pixels for any of `"top"`, `"right"`, `"bottom"`, `"left"`, e.g.
-#'   `c(left = 80, right = 20)`. With none given, every side is 36 pixels, and
-#'   down to 8 on a chart narrower than 600 or lower than 300 pixels;
-#'   otherwise only the sides given are fixed. The grid's outer bounds hold the
-#'   axis labels and names. Unless `top` is given, the plot begins 12 pixels
-#'   below the title and a legend at the top.
+#'   `c(left = 80, right = 20)`. A side that is not given is 36 pixels, and
+#'   down to 8 on a chart narrower than 600 or lower than 300 pixels. The
+#'   grid's outer bounds hold the axis labels and names. Unless `top` is given,
+#'   the plot begins 12 pixels below the title and a legend at the top.
 #' @param width Optional Character or Numeric: Widget width.
 #' @param height Optional Character or Numeric: Widget height.
 #' @param element_id Optional Character: Explicit DOM element ID for the widget

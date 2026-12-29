@@ -253,6 +253,8 @@ describe("margin members", () => {
     const config = { x: "x", y: "y" };
     expect(buildTimeSeriesOption({ columns }, { ...config, ...margins }).grid).toMatchObject({
       left: 90,
+      right: 36,
+      top: 36,
       bottom: 80,
     });
   });

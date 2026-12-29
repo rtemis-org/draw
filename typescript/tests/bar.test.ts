@@ -96,16 +96,18 @@ describe("buildBarOption", () => {
     expect(option.grid).toMatchObject({ outerBoundsContain: "all" });
   });
 
-  it("fixes only the margins set, and reserves a slider band for zoom", () => {
+  it("keeps the default margin of a side that is not set, and reserves a slider band for zoom", () => {
     const option = buildBarOption(source, { x: "g", y: "u", margin_left: 80, zoom: true });
     expect(JSON.parse(JSON.stringify(option.grid))).toEqual({
+      top: 36,
+      right: 36,
       left: 80,
-      bottom: 80 + 7 + 30 + 8,
+      bottom: 36 + 7 + 30 + 8,
       outerBoundsMode: "same",
       outerBoundsContain: "all",
     });
     const [slider, inside] = option.dataZoom as Record<string, unknown>[];
-    expect(slider).toMatchObject({ type: "slider", id: ZOOM_SLIDER_IDS.x, bottom: 87, height: 30 });
+    expect(slider).toMatchObject({ type: "slider", id: ZOOM_SLIDER_IDS.x, bottom: 43, height: 30 });
     expect(inside).toMatchObject({ type: "inside", zoomOnMouseWheel: "shift" });
   });
 

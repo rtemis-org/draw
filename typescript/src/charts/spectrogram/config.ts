@@ -327,19 +327,14 @@ export function buildSpectrogramOption(
       return [j, i, v !== null && v !== undefined && Number.isFinite(v) ? v : null];
     }),
   );
-  const set = (side: "top" | "right" | "bottom" | "left") => config[`margin_${side}`];
-  const anyMargin = (["top", "right", "bottom", "left"] as const).some(
-    (side) => typeof set(side) === "number",
-  );
-  const margins = anyMargin
-    ? Object.fromEntries(
-        (["top", "right", "bottom", "left"] as const).flatMap((side) => {
-          const v = set(side);
-          return typeof v === "number" ? [[side, v]] : [];
-        }),
-      )
-    : { top: config.title ? 50 : 36, right: 90, bottom: 36, left: 36 };
-  const grid = withAutoTop(margins, typeof set("top") !== "number");
+  const margins = {
+    top: config.margin_top ?? (config.title ? 50 : 36),
+    // The color scale stands at the right.
+    right: config.margin_right ?? 90,
+    bottom: config.margin_bottom ?? 36,
+    left: config.margin_left ?? 36,
+  };
+  const grid = withAutoTop(margins, config.margin_top == null);
   const axis = (name: string, labels: string[], ticks: ReadonlyMap<number, string>) => ({
     type: "category",
     data: labels,

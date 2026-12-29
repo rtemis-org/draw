@@ -1188,9 +1188,10 @@ var RtemisDraw = (() => {
 
   // src/shared/layout.ts
   var DEFAULT_MARGIN = 36;
-  var DEFAULT_MARGINS = Symbol("default margins");
-  function hasDefaultMargins(grid) {
-    return DEFAULT_MARGINS in grid;
+  var SIDES = ["top", "right", "bottom", "left"];
+  var DEFAULT_SIDES = Symbol("sides with the default margin");
+  function hasDefaultMargin(grid, side) {
+    return grid[DEFAULT_SIDES]?.includes(side) ?? false;
   }
   var HEADER_GAP = 12;
   var HEADER_TOP = 6;
@@ -1221,19 +1222,16 @@ var RtemisDraw = (() => {
   function axisLabelInset(fontSize) {
     return fontSize * AXIS_LABEL_INSET_EM;
   }
-  var SIDES = ["top", "right", "bottom", "left"];
   function cartesianGrid(config, axisNames) {
-    const set = SIDES.filter((side) => typeof config[`margin_${side}`] === "number");
-    const grid = {};
-    for (const side of SIDES) {
-      const value = config[`margin_${side}`];
-      if (set.length === 0) grid[side] = DEFAULT_MARGIN;
-      else if (typeof value === "number") grid[side] = value;
-    }
-    if (set.length === 0) grid[DEFAULT_MARGINS] = true;
-    grid.outerBoundsMode = "same";
-    grid.outerBoundsContain = axisNames ? "all" : "axisLabel";
-    return withAutoTop(grid, !set.includes("top"));
+    const unset = SIDES.filter((side) => typeof config[`margin_${side}`] !== "number");
+    const margins = SIDES.map((side) => [side, config[`margin_${side}`] ?? DEFAULT_MARGIN]);
+    const grid = {
+      ...Object.fromEntries(margins),
+      [DEFAULT_SIDES]: unset,
+      outerBoundsMode: "same",
+      outerBoundsContain: axisNames ? "all" : "axisLabel"
+    };
+    return withAutoTop(grid, unset.includes("top"));
   }
   var ZOOM_SLIDER_IDS = Object.freeze({
     x: "rtemis-zoom-slider-x",
@@ -11704,17 +11702,14 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         return [j, i, v !== null && v !== void 0 && Number.isFinite(v) ? v : null];
       })
     );
-    const set = (side) => config[`margin_${side}`];
-    const anyMargin = ["top", "right", "bottom", "left"].some(
-      (side) => typeof set(side) === "number"
-    );
-    const margins = anyMargin ? Object.fromEntries(
-      ["top", "right", "bottom", "left"].flatMap((side) => {
-        const v = set(side);
-        return typeof v === "number" ? [[side, v]] : [];
-      })
-    ) : { top: config.title ? 50 : 36, right: 90, bottom: 36, left: 36 };
-    const grid = withAutoTop(margins, typeof set("top") !== "number");
+    const margins = {
+      top: config.margin_top ?? (config.title ? 50 : 36),
+      // The color scale stands at the right.
+      right: config.margin_right ?? 90,
+      bottom: config.margin_bottom ?? 36,
+      left: config.margin_left ?? 36
+    };
+    const grid = withAutoTop(margins, config.margin_top == null);
     const axis = (name, labels, ticks) => ({
       type: "category",
       data: labels,
@@ -14177,7 +14172,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const [first] = list(option.grid);
     const sliders = list(option.dataZoom).filter((zoom) => zoom.type === "slider");
     const margin = sliders.length > 0 ? DEFAULT_MARGIN : typeof first?.bottom === "number" ? first.bottom : 0;
-    const spare = first && hasDefaultMargins(first) ? Math.max(0, margin - CAPTION_MARGIN) : 0;
+    const spare = first && hasDefaultMargin(first, "bottom") ? Math.max(0, margin - CAPTION_MARGIN) : 0;
     const shift = foot - spare;
     const update = {};
     const next = { ...option };
@@ -14868,7 +14863,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     const hasKeysAbove = hasKeys(option) && members?.target !== "visualMap" && (context.placement ? context.placement.side === "top" && !context.placement.inside : isOutside && keyPlacement(members?.position, members?.placement, false).side === "top" && drawnLegends().length === 0);
     const isAbove = members ? isOutside && position.startsWith("top") && members.target !== "visualMap" : typeof authored?.top === "number";
     const hasSlider = list3(option.dataZoom).some((zoom) => zoom.type === "slider");
-    const isBelow = !hasSlider && (members ? isOutside && position.startsWith("bottom") && members.target !== "visualMap" && (hint ? hint.bottom !== void 0 : hasDefaultMargins(first)) : typeof authored?.bottom === "number" && hint?.bottom !== void 0);
+    const isBelow = !hasSlider && (members ? isOutside && position.startsWith("bottom") && members.target !== "visualMap" && (hint ? hint.bottom !== void 0 : hasDefaultMargin(first, "bottom")) : typeof authored?.bottom === "number" && hint?.bottom !== void 0);
     const centered = context.hints?.aspect || context.hints?.heatmap?.squareCells;
     const px = (value, fallback) => typeof value === "number" ? value : typeof value === "string" && value.endsWith("%") ? Number.parseFloat(value) * chart.getHeight() / 100 : fallback;
     const topOf = (grid) => context.hints?.aspect?.topPx ?? px(grid.top, DEFAULT_MARGIN);
@@ -15161,7 +15156,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   function fitMargins(chart, option) {
     const grids = [option.grid ?? []].flat();
     const [grid] = grids;
-    if (grids.length !== 1 || !(grid && hasDefaultMargins(grid))) return option;
+    if (grids.length !== 1 || !grid) return option;
     const [side, end] = [sideMargin(chart.getWidth()), endMargin(chart.getHeight())];
     const margins = {
       left: side,
@@ -15170,8 +15165,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       bottom: end
     };
     const fitted = Object.fromEntries(
-      Object.entries(margins).filter(([name]) => grid[name] === DEFAULT_MARGIN)
+      Object.entries(margins).filter(
+        ([name]) => hasDefaultMargin(grid, name) && grid[name] === DEFAULT_MARGIN
+      )
     );
+    if (Object.keys(fitted).length === 0) return option;
     const drawn = chart.getModel().getComponent("grid");
     if (drawn && Object.entries(fitted).some(([name, margin]) => drawn.get(name) !== margin)) {
       chart.setOption({ grid: fitted });
@@ -15184,14 +15182,14 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
   function narrowedAspect(aspect, option, width) {
     const [grid] = [option.grid ?? []].flat();
-    if (!(grid && hasDefaultMargins(grid))) return aspect;
-    const margin = (set) => set === DEFAULT_MARGIN || set === grid.staticKeys?.right ? sideMargin(width) : set;
+    if (!grid) return aspect;
+    const margin = (side, set) => hasDefaultMargin(grid, side) && (set === DEFAULT_MARGIN || set === grid.staticKeys?.right) ? sideMargin(width) : set;
     return {
       ...aspect,
       // The top of a grid with a height is that of its box, centered between the margins.
       topPx: typeof grid.top === "number" && grid.height == null ? grid.top : aspect.topPx,
-      leftPx: margin(aspect.leftPx),
-      rightPx: margin(aspect.rightPx)
+      leftPx: margin("left", aspect.leftPx),
+      rightPx: margin("right", aspect.rightPx)
     };
   }
 

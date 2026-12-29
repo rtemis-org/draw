@@ -86,11 +86,10 @@ overridden per-chart with the \code{color} argument.}
 
 \item{margins}{Optional Named numeric vector or named list: Plot margins in
 pixels for any of \code{"top"}, \code{"right"}, \code{"bottom"}, \code{"left"}, e.g.
-\code{c(left = 80, right = 20)}. With none given, every side is 36 pixels, and
-down to 8 on a chart narrower than 600 or lower than 300 pixels;
-otherwise only the sides given are fixed. The grid's outer bounds hold the
-axis labels and names. Unless \code{top} is given, the plot begins 12 pixels
-below the title and a legend at the top.}
+\code{c(left = 80, right = 20)}. A side that is not given is 36 pixels, and
+down to 8 on a chart narrower than 600 or lower than 300 pixels. The
+grid's outer bounds hold the axis labels and names. Unless \code{top} is given,
+the plot begins 12 pixels below the title and a legend at the top.}
 
 \item{width}{Optional Character or Numeric: Widget width.}
 

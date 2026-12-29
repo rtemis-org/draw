@@ -14,7 +14,7 @@ import {
   HEADER_GAP,
   HEADER_TOP,
   hasAutoTop,
-  hasDefaultMargins,
+  hasDefaultMargin,
   withAutoTop,
 } from "../shared/layout.ts";
 import { isBeside, legendOrientation } from "../shared/legend.ts";
@@ -271,7 +271,7 @@ export function fitHeader(chart: EChartsInstance, context: FitContext): HeaderFi
       ? isOutside &&
         position.startsWith("bottom") &&
         members.target !== "visualMap" &&
-        (hint ? hint.bottom !== undefined : hasDefaultMargins(first))
+        (hint ? hint.bottom !== undefined : hasDefaultMargin(first, "bottom"))
       : typeof authored?.bottom === "number" && hint?.bottom !== undefined);
   const centered = context.hints?.aspect || context.hints?.heatmap?.squareCells;
   const px = (value: unknown, fallback: number) =>

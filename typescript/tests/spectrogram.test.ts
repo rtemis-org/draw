@@ -34,7 +34,7 @@ const rounded = (v: unknown): unknown =>
         : v;
 const channels = (hex: string) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
 
-// The axes label the bins nearest their nice values, where R let ECharts
+// The axes label the bins nearest their round values, where R let ECharts
 // choose the labeled bins; the labels are compared in their own test. The
 // name location is the theme's.
 const withoutLabels = (axis: unknown) => {
@@ -79,8 +79,9 @@ describe("buildSpectrogramOption", () => {
       const want = comparable(c.option);
       expect(got.rest).toEqual(want.rest);
       expect(got.tooltip).toEqual(want.tooltip);
-      expect(got.grid).toEqual(want.grid);
-      // Values other than dB take one decimal more than a nice interval of
+      // A side that the config leaves out keeps the default, where R left ECharts' own.
+      expect(got.grid).toEqual({ right: 90, bottom: 36, ...want.grid });
+      // Values other than dB take one decimal more than a round interval of
       // the color scale, where R wrote three.
       // The labels sit right of the bar, where R left ECharts to place them.
       const { precision: gotPrecision, align, ...gotMap } = got.map as Record<string, unknown>;

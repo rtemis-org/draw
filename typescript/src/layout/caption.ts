@@ -4,7 +4,7 @@
  * moves up by its height.
  */
 import { CAPTION_ID, CAPTION_MARGIN } from "../shared/caption.ts";
-import { DEFAULT_MARGIN, hasDefaultMargins } from "../shared/layout.ts";
+import { DEFAULT_MARGIN, hasDefaultMargin } from "../shared/layout.ts";
 import type { EChartsInstance, EChartsModule, LooseOption, OptionRecord } from "./instance.ts";
 import { breakLines } from "./wrap.ts";
 
@@ -74,7 +74,8 @@ export function fitCaption(
   // With a slider, the grid's margin holds the default one below it.
   const margin =
     sliders.length > 0 ? DEFAULT_MARGIN : typeof first?.bottom === "number" ? first.bottom : 0;
-  const spare = first && hasDefaultMargins(first) ? Math.max(0, margin - CAPTION_MARGIN) : 0;
+  const spare =
+    first && hasDefaultMargin(first, "bottom") ? Math.max(0, margin - CAPTION_MARGIN) : 0;
   const shift = foot - spare;
   const update: Record<string, LooseOption[]> = {};
   const next: OptionRecord = { ...option };

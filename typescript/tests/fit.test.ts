@@ -11,7 +11,7 @@ import { buildTimeSeriesOption } from "../src/charts/timeseries/config.ts";
 import { FIT_EVENTS, fit as fitChart, fitState } from "../src/layout/fit.ts";
 import { COLOR_KEY_TITLE_ID, SIZE_KEY_ID } from "../src/layout/keys.ts";
 import { paintedExtent } from "../src/layout/measure.ts";
-import { HEADER_GAP } from "../src/shared/layout.ts";
+import { HEADER_GAP, sideMargin } from "../src/shared/layout.ts";
 import { registerRenderers } from "../src/shared/renderers.ts";
 
 // biome-ignore lint/suspicious/noExplicitAny: the R package's ECharts bundle carries no types.
@@ -402,8 +402,29 @@ describe.skipIf(!echarts)("a narrow chart", () => {
     const set = buildScatterOption(aged, { x: "age", y: "crp", margin_left: 36 });
     const kept = narrow(set);
     fitChart(echarts, kept, { ...context, option: set });
-    expect(kept.getOption().grid[0].left).toBe(36);
+    const [grid] = kept.getOption().grid;
+    expect([grid.left, grid.right]).toEqual([36, sideMargin(kept.getWidth())]);
     kept.dispose();
+  });
+
+  it("moves only the side whose margin is set", () => {
+    const plot = (margins: object) => {
+      const config = { x: "age", y: "crp", xlab: "Age", ylab: "CRP", ...margins };
+      const option = buildScatterOption(aged, config, { animation: false });
+      const chart = narrow(option);
+      chart.resize({ width: 700, height: 420 });
+      fitChart(echarts, chart, { type: "scatter", option, members: members("right") });
+      const { x, y, width, height } = chart
+        .getModel()
+        .getComponent("grid")
+        .coordinateSystem.getRect();
+      chart.dispose();
+      return [x, y, 700 - x - width, 420 - y - height].map(Math.round);
+    };
+    const [left = 0, top = 0, ...others] = plot({});
+    const by = 50;
+    expect(plot({ margin_left: 36 + by })).toEqual([left + by, top, ...others]);
+    expect(plot({ margin_top: 36 + by })).toEqual([left, top + by, ...others]);
   });
 
   it("narrows the default margins above and below with the surface, and starts the plot below a title", () => {

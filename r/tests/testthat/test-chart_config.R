@@ -199,9 +199,9 @@ test_that("per-side margin scalars assemble into a margins vector", {
   opt <- built_option(compile(cfg, data = mtcars))
   expect_identical(opt[["grid"]][["left"]], 60L)
   expect_identical(opt[["grid"]][["top"]], 10L)
-  # Sides not named stay unset, so the chart's own layout applies to them.
-  expect_null(opt[["grid"]][["right"]])
-  expect_null(opt[["grid"]][["bottom"]])
+  # A side that is not named keeps the default margin.
+  expect_identical(opt[["grid"]][["right"]], 36L)
+  expect_identical(opt[["grid"]][["bottom"]], 36L)
 })
 
 test_that("unset margins take the builder's default on every side", {

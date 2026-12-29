@@ -10,18 +10,22 @@ export interface MarginMembers {
   readonly margin_left?: number | null;
 }
 
-/** Margin in pixels on every side when a config sets none. */
+/** Margin in pixels on a side that a config does not set. */
 export const DEFAULT_MARGIN = 36;
 
-/**
- * Marks a grid whose config sets no margin, whose margins a fit narrows with
- * the surface ({@link sideMargin}, {@link endMargin}). ECharts and JSON leave a symbol out.
- */
-const DEFAULT_MARGINS = Symbol("default margins");
+const SIDES = ["top", "right", "bottom", "left"] as const;
+type Side = (typeof SIDES)[number];
 
-/** Whether a built option's grid has the default margins of {@link cartesianGrid}. */
-export function hasDefaultMargins(grid: object): boolean {
-  return DEFAULT_MARGINS in grid;
+/**
+ * Holds the sides of a grid that its config does not set, whose margins a fit
+ * narrows with the surface ({@link sideMargin}, {@link endMargin}). ECharts and
+ * JSON leave a symbol out.
+ */
+const DEFAULT_SIDES = Symbol("sides with the default margin");
+
+/** Whether a side of a built option's grid has the default margin of {@link cartesianGrid}. */
+export function hasDefaultMargin(grid: object, side: Side): boolean {
+  return (grid as { [DEFAULT_SIDES]?: readonly Side[] })[DEFAULT_SIDES]?.includes(side) ?? false;
 }
 
 /** Pixels between the lowest text of a chart's header and the plot, and between the plot's axis names and a legend below them. */
@@ -94,31 +98,25 @@ export function axisLabelInset(fontSize: number): number {
   return fontSize * AXIS_LABEL_INSET_EM;
 }
 
-const SIDES = ["top", "right", "bottom", "left"] as const;
-type Side = (typeof SIDES)[number];
-
 /**
- * The grid of a cartesian chart. With no margin member set, every side takes
- * {@link DEFAULT_MARGIN}; otherwise only the sides set are fixed. The grid's
- * outer bounds hold the axis labels, and the axis names when an axis has one.
- * {@link DEFAULT_MARGINS} marks a grid without a margin member, and
- * {@link withAutoTop} one without `margin_top`.
+ * The grid of a cartesian chart. A side whose margin member is not set takes
+ * {@link DEFAULT_MARGIN}, and {@link DEFAULT_SIDES} holds it. The grid's outer
+ * bounds hold the axis labels, and the axis names when an axis has one.
+ * {@link withAutoTop} marks a grid without `margin_top`.
  */
 export function cartesianGrid(
   config: MarginMembers,
   axisNames: boolean,
 ): Record<string | symbol, unknown> {
-  const set = SIDES.filter((side) => typeof config[`margin_${side}`] === "number");
-  const grid: Record<string | symbol, unknown> = {};
-  for (const side of SIDES) {
-    const value = config[`margin_${side}`];
-    if (set.length === 0) grid[side] = DEFAULT_MARGIN;
-    else if (typeof value === "number") grid[side] = value;
-  }
-  if (set.length === 0) grid[DEFAULT_MARGINS] = true;
-  grid.outerBoundsMode = "same";
-  grid.outerBoundsContain = axisNames ? "all" : "axisLabel";
-  return withAutoTop(grid, !set.includes("top"));
+  const unset = SIDES.filter((side) => typeof config[`margin_${side}`] !== "number");
+  const margins = SIDES.map((side) => [side, config[`margin_${side}`] ?? DEFAULT_MARGIN]);
+  const grid: Record<string | symbol, unknown> = {
+    ...Object.fromEntries(margins),
+    [DEFAULT_SIDES]: unset,
+    outerBoundsMode: "same",
+    outerBoundsContain: axisNames ? "all" : "axisLabel",
+  };
+  return withAutoTop(grid, unset.includes("top"));
 }
 
 /**

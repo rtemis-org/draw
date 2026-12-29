@@ -20,6 +20,8 @@
 
 * **A map takes the height below its title.** In a wide panel, the title stood over the northern regions.
 
+* **A margin moves its own side alone.** With `margins = c(top = 60)` or `margin_top = 60L`, the other sides keep their defaults: 36 pixels, and 90 at the right of a spectrogram. They changed to 15% at the left, 10% at the right, and 80 pixels at the bottom. `square` and `equal_axes` take any of the four margins, where `draw_scatter()` asked for all of them.
+
 # rtemis.draw 0.6.0
 
 ## Calls that now stop

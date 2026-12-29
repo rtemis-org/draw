@@ -24,6 +24,8 @@
 
 ## Corrections
 
+* A `margin_*` member moves its own side alone. The sides that the config leaves out keep their defaults, and a fit narrows them with the surface. They took ECharts' own margins: 15% at the left, 10% at the right, and 80 pixels at the bottom. `square` and `equal_axes` take any of the four members, where they needed all.
+
 * `layoutMapLegend()` gives the map the height below the title (`top`) for a legend over the map as well, and asks `covers()` for a box from the upper left corner of that map.
 
 * A heatmap with missing cells is drawn right in a chart that a host updates with `replaceMerge`, also where the new option adds or removes a dendrogram. ECharts stopped with `xAxis "1" not found` and took no further option, or colored the values by the scale of the missing cells. The series of the missing cells has the name `"rtemis-missing-cells"` in place of that `id`.
