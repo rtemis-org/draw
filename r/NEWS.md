@@ -16,6 +16,8 @@
 
 * **A treemap begins below its title in large type.** The title ran into the tiles from a `title_font_size` of about 30.
 
+* **The title of a map and of a network takes `title_font_size`, `title_font_weight`, and `title_color` of the theme**, in the widget and in an exported file. By default it has the size and the weight of the other charts' titles, 17 pixels and bold, where it had 14 pixels and a weight of 600.
+
 # rtemis.draw 0.6.0
 
 ## Calls that now stop

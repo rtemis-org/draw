@@ -18,22 +18,19 @@ function textWidth(text, font) {
   return echarts.format.getTextRect(String(text), font).width;
 }
 // Pixels at the top that the title takes; one at a free place takes none.
-const titleRoom = (x, t) => x.title && !t.titlePlace ? 30 : 0;
-// The left edge or the anchor point of the title, its baseline, and its anchor.
-function titleAt(x, t) {
-  if (t.titlePlace && x.title) {
-    // As the widgets set it: 14px in a line of 1.4 times its size.
-    const width = textWidth(x.title, `600 14px ${t.fontFamily}`);
-    const at = builders.anchorOf(t.titlePlace, {width, height: 19.6}, x);
-    return [number(at.x), number(at.y + 14.7), at.anchor];
-  }
-  return {left: [8, 24, 'start'], center: [x.width / 2, 24, 'middle'],
-    right: [x.width - 8, 24, 'end']}[t.titlePosition];
+const titleRoom = (x, t) => t.title(x.title)?.height ?? 0;
+// The title where `placeCanvasTitle()` of @rtemis/draw places it on the page.
+function titleSVG(x, t) {
+  const title = t.title(x.title);
+  if (!title) return '';
+  const {color, fontFamily, fontSize, fontWeight} = title;
+  const at = builders.placeCanvasTitle(title, x,
+    () => textWidth(title.text, `${fontWeight} ${fontSize}px ${fontFamily}`));
+  return `<text x="${number(at.x)}" y="${number(at.y)}" text-anchor="${at.anchor}" font-size="${fontSize}" font-weight="${fontWeight}" fill="${esc(color)}">${esc(title.text)}</text>`;
 }
 function frame(x, content) {
   const t = themeUtils.resolve(x.theme);
-  const [titleX, titleY, anchor] = titleAt(x, t);
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${x.width}" height="${x.height}" viewBox="0 0 ${x.width} ${x.height}"><rect width="100%" height="100%" fill="${esc(t.bg)}"/><g font-family="${esc(t.fontFamily)}" font-size="12" fill="${esc(t.fg)}">${content}${x.title ? `<text x="${titleX}" y="${titleY}" text-anchor="${anchor}" font-size="14" font-weight="600">${esc(x.title)}</text>` : ''}</g></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${x.width}" height="${x.height}" viewBox="0 0 ${x.width} ${x.height}"><rect width="100%" height="100%" fill="${esc(t.bg)}"/><g font-family="${esc(t.fontFamily)}" font-size="12" fill="${esc(t.fg)}">${content}${titleSVG(x, t)}</g></svg>`;
 }
 // Reuse Sigma v4's normalization and camera matrix, including its graph aspect
 // correction and 30px stage padding. Screen-referenced sizes remain pixels.

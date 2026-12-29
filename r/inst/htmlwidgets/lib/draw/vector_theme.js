@@ -15,14 +15,32 @@
   function escape(value) {
     return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
   }
-  // The background, text color, font stack, and scheme of a theme document, and the
-  // position and the place of its title and the place of its legend; without one (`theme = NA` in R), neutral defaults.
+  // The background, text color, font stack, and scheme of a theme document, the
+  // place of its legend, and `title()`, the title of a text in it, as
+  // @rtemis/draw's `canvasTitle()` gives it, or null without a text. Without a
+  // document (`theme = NA` in R), neutral defaults.
   function resolve(doc) {
-    if (!doc) return {bg:'#ffffff', dark:false, fg:'#1a1a1a', fontFamily:'sans-serif', titlePosition:'left', titlePlace:null, legendPlace:null};
-    const t = globalThis.RtemisDraw.choroplethTheme(doc);
+    const t = doc ? globalThis.RtemisDraw.choroplethTheme(doc)
+      : {background:'#ffffff', scheme:'light', foreground:'#1a1a1a', font_family:'sans-serif'};
+    const tokens = {base_font_size:14, fg_color:t.foreground, font_family:t.font_family, ...doc};
     return {bg:t.background, dark:t.scheme === 'dark', fg:t.foreground, fontFamily:t.font_family,
-      titlePosition:doc.title_position || 'left', titlePlace:doc.title_coordinates || null,
-      legendPlace:doc.legend_coordinates || null};
+      title:text => globalThis.RtemisDraw.canvasTitle(text, tokens),
+      legendPlace:doc?.legend_coordinates || null};
+  }
+  // Shows a title of `resolve().title()` in an absolutely positioned element, at
+  // its side or its free place on the element that holds it; null hides it.
+  function showTitle(element, holder, title) {
+    element.style.display = title ? 'block' : 'none';
+    if (!title) return;
+    element.textContent = title.text;
+    Object.assign(element.style, {color:title.color, fontFamily:title.fontFamily,
+      fontSize:title.fontSize + 'px', fontWeight:String(title.fontWeight),
+      lineHeight:String(title.lineHeight), textAlign:title.align});
+    if (title.place) { placeElement(element, holder, title.place); return; }
+    Object.assign(element.style, {inset:`${title.inset}px ${title.inset}px auto`,
+      width:'fit-content', maxWidth:'', margin:'0',
+      marginLeft:title.align === 'left' ? '0' : 'auto',
+      marginRight:title.align === 'right' ? '0' : 'auto'});
   }
   // Puts an absolutely positioned element at a free place on the element that
   // holds it, by the size of its text.
@@ -35,5 +53,5 @@
     element.style.left = at.x + 'px';
     element.style.top = at.y + 'px';
   }
-  return {isDark, escape, resolve, placeElement};
+  return {isDark, escape, resolve, showTitle, placeElement};
 });

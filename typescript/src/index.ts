@@ -407,6 +407,8 @@ export type { Place } from "./layout/place.ts";
 export { anchorOf, placeOf } from "./layout/place.ts";
 export type { ColorScaleFitContext } from "./layout/scales.ts";
 export { centerColorScales, layoutColorScale } from "./layout/scales.ts";
+export type { CanvasTitle } from "./shared/canvas-title.ts";
+export { canvasTitle, placeCanvasTitle } from "./shared/canvas-title.ts";
 export type { CaptionMember } from "./shared/caption.ts";
 export { colorRamp, dark3, divergingRamp, hcl } from "./shared/color.ts";
 export type { ColormapName } from "./shared/colormaps.ts";

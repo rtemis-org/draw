@@ -110,5 +110,5 @@ Object.assign(legend, {offsetLeft: 180, offsetTop: 90, offsetWidth: 108, offsetH
 context.RtemisDraw = {...builders, coversRegion: () => true};
 widget.renderValue({...payload, title: 'T', model: {...payload.model, rows: [{location: 'CA', value: 1}]}});
 assert.equal(legend.style.display, 'flex');
-assert.deepEqual([container.style.top, container.style.bottom], ['30px', '50px']);
+assert.deepEqual([container.style.top, container.style.bottom], ['34px', '50px']);
 console.log('Map view checks passed');

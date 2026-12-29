@@ -20,6 +20,8 @@
 
 * `square` takes an axis of categories or times. `lineAspect()` stopped without a numeric x axis; `equal_axes` still needs one.
 
+* `canvasTitle()` gives the title of a chart that a host draws outside ECharts, a map or a network, in the type and at the place that the theme states, with the height it takes. `placeCanvasTitle()` gives its point in an image that the host draws.
+
 ## Corrections
 
 * A heatmap with missing cells is drawn right in a chart that a host updates with `replaceMerge`, also where the new option adds or removes a dendrogram. ECharts stopped with `xAxis "1" not found` and took no further option, or colored the values by the scale of the missing cells. The series of the missing cells has the name `"rtemis-missing-cells"` in place of that `id`.

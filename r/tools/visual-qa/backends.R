@@ -293,8 +293,9 @@ tryCatch(
         }
       }
     }
-    # A network starts below its title, of one line or of several, and under a
-    # title at a free place it takes the whole widget.
+    # A network starts below its title, of one line (34 pixels at the default
+    # size) or of several, and under a title at a free place it takes the whole
+    # widget.
     title <- "Correlations of the bill, the flippers, and the mass of the penguins"
     places <- list(side = NULL, free = c(0.5, 0.9))
     for (name in names(places)) {
@@ -323,7 +324,7 @@ tryCatch(
         stopifnot(
           box[["left"]] >= 0,
           box[["right"]] <= width,
-          abs(top - if (name == "side") max(30, box[["bottom"]]) else 0) < 1,
+          abs(top - if (name == "side") max(34, box[["bottom"]]) else 0) < 1,
           name == "free" || width > 390L || box[["bottom"]] > 40
         )
         key <- paste("title", name, width, sep = "-")

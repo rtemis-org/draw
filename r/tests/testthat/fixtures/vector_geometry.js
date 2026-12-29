@@ -26,11 +26,16 @@ for (const layout of ['force','circular','circlepack','random']) {
 const spread = x => { const y=v.graphGeometry(x).nodes.map(n=>n.y); return [Math.min(...y),Math.max(...y)]; };
 const page = {model,config:{layout:'circular'},width:800,height:600};
 const [bareTop,bareBottom] = spread(page), [top,bottom] = spread({...page,title:'T'});
-assert(Math.abs(bareTop-30)<1e-3 && Math.abs(top-60)<1e-3);
+assert(Math.abs(bareTop-30)<1e-3 && Math.abs(top-64)<1e-3);
 assert(Math.abs(bottom-bareBottom)<1e-3);
 const free = {...page,title:'T',theme:{title_coordinates:[0,1],palette:['#123456']}};
-assert.deepEqual(theme.resolve(free.theme).titlePlace,[0,1]);
+assert.deepEqual(theme.resolve(free.theme).title('T').place,[0,1]);
 assert.deepEqual(spread(free),[bareTop,bareBottom]);
+// The title takes its type from the theme, and the network starts lower under a larger one.
+const large_title = {...page,title:'A & B',theme:{palette:['#123456'],title_font_size:40,title_font_weight:400,title_color:'#d62728',title_position:'right'}};
+assert.match(v.graphSVG(large_title), /<text x="792" y="50" text-anchor="end" font-size="40" font-weight="400" fill="#d62728">A &amp; B<\/text>/);
+assert.match(v.graphSVG({...page,title:'T'}), /<text x="8" y="25.85" text-anchor="start" font-size="17" font-weight="700" fill="#1a1a1a">T<\/text>/);
+assert(Math.abs(spread(large_title)[0]-96)<1e-3);
 const loop = v.graphSVG({model:{nodes:[{id:'A'}],edges:[{source:'A',target:'A'}]},config:{},width:800,height:600});
 assert.match(loop, /d="M[^"]+C/);
 for (const [raw,res,id] of [['CA','state','06'],['California','state','06'],[1001,'county','01001'],['US','country','USA']]) assert.equal(builders.normalizeLocation(raw,res),id);
@@ -59,7 +64,7 @@ assert(narrow.world<v.mapCamera({width:800,height:600,model:{resolution:'state'}
 const states={geo:{topojson:fs.readFileSync(path.join(root,'htmlwidgets/lib/geo/us-10m.topo.json'),'utf8')},title:'T',
   model:{resolution:'state',rows:[{location:'CA',value:1},{location:'TX',value:2}],valueLabel:'Rate'},config:{}};
 const small=v.mapSVG({...states,width:420,height:320}), large=v.mapSVG({...states,width:720,height:420});
-assert.match(small,/height="257\.\d+"\/><\/clipPath><\/defs><g transform="translate\(0,30\)"/);
+assert.match(small,/height="253\.\d+"\/><\/clipPath><\/defs><g transform="translate\(0,34\)"/);
 assert(!small.includes('rx="6"')); assert(large.includes('rx="6"'));
 // Hawaii stands in the export as an inset alone.
 const hawaii=config=>v.mapSVG({...states,config,width:720,height:420}).match(/<path[^>]*data-region-id="15"[^>]*>/)[0];

@@ -74,7 +74,7 @@ HTMLWidgets.widget({
     tooltipEl.style.pointerEvents = "none";
     const titleEl = makeOverlay();
     // The overlay blurs the map under it, so it is as wide as its text.
-    titleEl.style.cssText += "left:8px;right:8px;width:fit-content;top:10px;font-size:14px;font-weight:600;padding:0;pointer-events:none;";
+    titleEl.style.cssText += "padding:0;pointer-events:none;";
 
     const overlayColors = (theme) => ({
       bg: theme.dark ? "rgba(40,40,40,0.85)" : "rgba(255,255,255,0.85)",
@@ -152,12 +152,12 @@ HTMLWidgets.widget({
       if (!view) isMoved = false;
       renderLegend(s, valueLabel, scale, oc);
       // A title at a free place takes no height from the legend and the map.
-      const above = theme.titlePlace ? null : x.title;
+      const title = theme.title(x.title);
       const place = () => {
-        placeLegend(s, oc, theme.legendPlace, above, (box) => draw.coversRegion(
+        placeLegend(s, oc, theme.legendPlace, title ? title.height : 0, (box) => draw.coversRegion(
           drawn, resolution, el.clientWidth, el.clientHeight, box, s
         ));
-        placeTitle(theme);
+        if (titleEl.style.display !== "none") window.RtemisVectorTheme.showTitle(titleEl, el, title);
       };
       place();
       map = new maplibregl.Map({
@@ -221,12 +221,7 @@ HTMLWidgets.widget({
 
         // Processing diagnostics belong in the console, not on the figure.
         if (joined.unmatched) console.warn("rtemis-map: unmatched locations:", joined.unmatchedKeys);
-        if (x.title) {
-          titleEl.textContent = x.title;
-          titleEl.style.color = theme.fg;
-          titleEl.style.display = "block";
-          placeTitle(theme);
-        }
+        window.RtemisVectorTheme.showTitle(titleEl, el, title);
       });
 
       // Hover tooltip.
@@ -324,25 +319,10 @@ HTMLWidgets.widget({
       legendEl.style.display = "block";
     };
 
-    // Puts the title at the side or the free place that the theme gives it.
-    const placeTitle = (theme) => {
-      if (titleEl.style.display === "none") return;
-      if (theme.titlePlace) {
-        titleEl.style.textAlign = theme.titlePosition;
-        window.RtemisVectorTheme.placeElement(titleEl, el, theme.titlePlace);
-        return;
-      }
-      Object.assign(titleEl.style, {
-        inset: "10px 8px auto", width: "fit-content", textAlign: theme.titlePosition,
-        marginLeft: theme.titlePosition === "left" ? "0" : "auto",
-        marginRight: theme.titlePosition === "right" ? "0" : "auto",
-      });
-    };
-
     // Puts the legend at its free place, in its corner, or, where its box there covers a region, in
     // a row above or below the map, which takes the height that remains between
     // the row and the title.
-    const placeLegend = (s, oc, free, title, covers) => {
+    const placeLegend = (s, oc, free, under, covers) => {
       container.style.inset = "0px";
       if (legendEl.style.display === "none") return;
       if (free) {
@@ -354,8 +334,7 @@ HTMLWidgets.widget({
         return;
       }
       const [side, end] = (s.legend_position || "bottom-right").split("-");
-      const under = title ? 30 : 0;
-      const inset = side === "top" && title ? under + 4 : 12;
+      const inset = side === "top" && under ? under + 4 : 12;
       Object.assign(legendEl.style, {
         display: "block", width: "auto", inset: "auto", [side]: inset + "px", [end]: "12px",
         padding: "6px 10px", backgroundColor: oc.bg,

@@ -121,6 +121,7 @@ var RtemisDraw = (() => {
     builders: () => builders,
     calcLimits: () => calcLimits,
     calcLimitsFromZero: () => calcLimitsFromZero,
+    canvasTitle: () => canvasTitle,
     centerColorScales: () => centerColorScales,
     choroplethColor: () => choroplethColor,
     choroplethFillExpression: () => choroplethFillExpression,
@@ -195,6 +196,7 @@ var RtemisDraw = (() => {
     networkTheme: () => networkTheme,
     normalizeLocation: () => normalizeLocation,
     pieSlices: () => pieSlices,
+    placeCanvasTitle: () => placeCanvasTitle,
     placeColorScale: () => placeColorScale,
     placeOf: () => placeOf,
     placeZoomSlider: () => placeZoomSlider,
@@ -15655,6 +15657,42 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
   function fitState(chart) {
     return hasUnfittedSteps(chart) ? `${keyState(chart)} steps` : keyState(chart);
+  }
+
+  // src/shared/canvas-title.ts
+  var INSET2 = 8;
+  var LINE_HEIGHT = 1.4;
+  var BASELINE2 = 1.05;
+  var GAP4 = 2;
+  function canvasTitle(text, tokens) {
+    if (!text) return null;
+    const fontSize = themeFontSizes(tokens).title;
+    const place = tokens.title_coordinates ?? null;
+    return {
+      text,
+      color: tokens.title_color ?? tokens.fg_color,
+      fontFamily: fontStack(tokens.font_family),
+      fontSize,
+      fontWeight: tokens.title_font_weight ?? 700,
+      lineHeight: LINE_HEIGHT,
+      align: tokens.title_position ?? "left",
+      inset: INSET2,
+      place,
+      height: place ? 0 : INSET2 + Math.ceil(LINE_HEIGHT * fontSize) + GAP4
+    };
+  }
+  function placeCanvasTitle(title, { width, height }, measure) {
+    const { align, fontSize, inset, place } = title;
+    const baseline = BASELINE2 * fontSize;
+    if (place) {
+      const line = { width: measure(title), height: LINE_HEIGHT * fontSize };
+      const { x, y: y2, anchor } = anchorOf(place, line, { width, height });
+      return { x, y: y2 + baseline, anchor };
+    }
+    const y = inset + baseline;
+    if (align === "center") return { x: width / 2, y, anchor: "middle" };
+    if (align === "right") return { x: width - inset, y, anchor: "end" };
+    return { x: inset, y, anchor: "start" };
   }
 
   // src/shared/layers.ts

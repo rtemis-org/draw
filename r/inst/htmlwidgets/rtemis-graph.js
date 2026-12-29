@@ -51,27 +51,18 @@ HTMLWidgets.widget({
 
     const titleEl = document.createElement("div");
     titleEl.style.cssText =
-      "position:absolute;left:8px;right:8px;top:10px;z-index:20;pointer-events:none;" +
-      "font-weight:600;font-size:14px;display:none;";
+      "position:absolute;z-index:20;pointer-events:none;display:none;";
     el.appendChild(titleEl);
 
     // Puts the title at the side or the free place that the theme gives it. The
-    // network starts below a title at a side: 30px from the top, or lower where
-    // the title is taller, as in a narrow chart that breaks it into lines. One
-    // at a free place takes no room, as in the exported SVG.
-    let titleTheme = null;
+    // network starts below a title at a side, lower where a narrow chart breaks
+    // it into lines. One at a free place takes no room, as in the exported SVG.
+    let title = null;
     const placeTitle = () => {
-      surface.style.top = "0";
-      if (titleEl.style.display === "none") return;
-      if (titleTheme.titlePlace) {
-        titleEl.style.textAlign = titleTheme.titlePosition;
-        window.RtemisVectorTheme.placeElement(titleEl, el, titleTheme.titlePlace);
-        return;
-      }
-      Object.assign(titleEl.style, {
-        inset: "10px 8px auto", width: "auto", lineHeight: "", textAlign: titleTheme.titlePosition,
-      });
-      surface.style.top = Math.max(30, titleEl.offsetTop + titleEl.offsetHeight) + "px";
+      window.RtemisVectorTheme.showTitle(titleEl, el, title);
+      surface.style.top = title && !title.place
+        ? Math.max(title.height, titleEl.offsetTop + titleEl.offsetHeight) + "px"
+        : "0";
     };
 
     // `camera` restores the viewer's pan and zoom when re-rendering the same
@@ -96,15 +87,7 @@ HTMLWidgets.widget({
       el.style.backgroundColor = theme.bg;
       el.style.fontFamily = theme.fontFamily;
 
-      // Title
-      if (x.title) {
-        titleEl.textContent = x.title;
-        titleEl.style.color = theme.fg;
-        titleEl.style.display = "block";
-        titleTheme = theme;
-      } else {
-        titleEl.style.display = "none";
-      }
+      title = theme.title(x.title);
       placeTitle();
 
       if (nodes.length === 0) {
