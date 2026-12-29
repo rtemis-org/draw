@@ -11512,6 +11512,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
 
   // src/charts/spectrogram/config.ts
   var SPECTROGRAM_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(SPECTROGRAM_DEFAULTS);
+  var KEY_MARGINS = Object.freeze({ right: 90, authored: DEFAULT_MARGIN });
   function spectrogramColors(colormap, n, reverse, limits, appearance = {}) {
     let colors;
     const name = typeof colormap === "string" ? colormap : colormap.length === 1 ? colormap[0] : null;
@@ -11702,12 +11703,14 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         return [j, i, v !== null && v !== void 0 && Number.isFinite(v) ? v : null];
       })
     );
+    const showBar = config.show_colorbar ?? SPECTROGRAM_DEFAULTS.show_colorbar;
+    const hasKeyColumn = showBar && config.margin_right == null;
     const margins = {
       top: config.margin_top ?? (config.title ? 50 : 36),
-      // The color scale stands at the right.
-      right: config.margin_right ?? 90,
+      right: config.margin_right ?? (showBar ? KEY_MARGINS.right : DEFAULT_MARGIN),
       bottom: config.margin_bottom ?? 36,
-      left: config.margin_left ?? 36
+      left: config.margin_left ?? 36,
+      ...hasKeyColumn ? { staticKeys: KEY_MARGINS } : {}
     };
     const grid = withAutoTop(margins, config.margin_top == null);
     const axis = (name, labels, ticks) => ({
@@ -11743,7 +11746,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
         max: limits[1],
         precision: valueDigits,
         calculable: true,
-        show: config.show_colorbar ?? SPECTROGRAM_DEFAULTS.show_colorbar,
+        show: showBar,
         orient: "vertical",
         // The labels sit right of the bar (`align` names the bar's side), away
         // from the cells.
@@ -15270,7 +15273,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       if (t.width && t.height && t.y < height / 2) header = Math.max(header, t.y + t.height + gap);
     });
     const firstTop = Math.min(...grids.map((g) => px(g.top, height)));
-    const spare = side === "right" && reserved2 > 0 ? RIGHT_MARGIN : 0;
+    const isReserved = reserved2 > 0 || grids.some((g) => g.staticKeys);
+    const spare = side === "right" && isReserved ? RIGHT_MARGIN : 0;
     const extra = inside ? 0 : side === "top" ? Math.max(0, header + box.height + gap - firstTop) : (beside ? box.width : box.height) + gap - spare;
     const adjusted = { ...hints, rightPx: (hints.rightPx ?? Number.NaN) - reserved2 };
     for (const g of grids) {

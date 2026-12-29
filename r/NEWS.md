@@ -22,6 +22,8 @@
 
 * **A margin moves its own side alone.** With `margins = c(top = 60)` or `margin_top = 60L`, the other sides keep their defaults: 36 pixels, and 90 at the right of a spectrogram. They changed to 15% at the left, 10% at the right, and 80 pixels at the bottom. `square` and `equal_axes` take any of the four margins, where `draw_scatter()` asked for all of them.
 
+* **A spectrogram with `show_colorbar = FALSE` takes the width of its color scale.** A column of 54 pixels stayed empty at its right.
+
 # rtemis.draw 0.6.0
 
 ## Calls that now stop

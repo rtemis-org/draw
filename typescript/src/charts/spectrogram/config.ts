@@ -4,7 +4,7 @@ import { type CaptionMember, titleAndCaption } from "../../shared/caption.ts";
 import { colorRamp, divergingRamp } from "../../shared/color.ts";
 import { schemeColors } from "../../shared/colormaps.ts";
 import { ddSci, escapeHtml, tickLabel } from "../../shared/format.ts";
-import { type MarginMembers, withAutoTop } from "../../shared/layout.ts";
+import { DEFAULT_MARGIN, type MarginMembers, withAutoTop } from "../../shared/layout.ts";
 import type { LegendMembers } from "../../shared/legend.ts";
 import { memberLimits, niceAxis } from "../../shared/limits.ts";
 import { progressive } from "../../shared/progressive.ts";
@@ -59,6 +59,9 @@ export interface SpectrogramChartConfig extends CaptionMember, MarginMembers, Le
 
 /** Every member of {@link SpectrogramChartConfig}, checked against `chart/spectrogram/v1`. */
 export const SPECTROGRAM_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(SPECTROGRAM_DEFAULTS);
+
+/** The right margin that holds the color scale, and the one that a fit reserves its measured room from. */
+const KEY_MARGINS = Object.freeze({ right: 90, authored: DEFAULT_MARGIN });
 
 /**
  * A spectrogram's values: `values[i][j]` at `frequency[i]` (Hz) and `time[j]`
@@ -327,12 +330,14 @@ export function buildSpectrogramOption(
       return [j, i, v !== null && v !== undefined && Number.isFinite(v) ? v : null];
     }),
   );
+  const showBar = config.show_colorbar ?? SPECTROGRAM_DEFAULTS.show_colorbar;
+  const hasKeyColumn = showBar && config.margin_right == null;
   const margins = {
     top: config.margin_top ?? (config.title ? 50 : 36),
-    // The color scale stands at the right.
-    right: config.margin_right ?? 90,
+    right: config.margin_right ?? (showBar ? KEY_MARGINS.right : DEFAULT_MARGIN),
     bottom: config.margin_bottom ?? 36,
     left: config.margin_left ?? 36,
+    ...(hasKeyColumn ? { staticKeys: KEY_MARGINS } : {}),
   };
   const grid = withAutoTop(margins, config.margin_top == null);
   const axis = (name: string, labels: string[], ticks: ReadonlyMap<number, string>) => ({
@@ -368,7 +373,7 @@ export function buildSpectrogramOption(
       max: limits[1],
       precision: valueDigits,
       calculable: true,
-      show: config.show_colorbar ?? SPECTROGRAM_DEFAULTS.show_colorbar,
+      show: showBar,
       orient: "vertical",
       // The labels sit right of the bar (`align` names the bar's side), away
       // from the cells.

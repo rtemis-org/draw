@@ -346,11 +346,7 @@ method(compile, SpectrogramConfig) <- function(
 
 
 # %% render_meta.SpectrogramConfig ----
-# The widget places the color scale as the legend, and reserves 54 pixels for
-# it at the right when the right margin is not set.
+# The widget places the color scale as the legend.
 method(render_meta, SpectrogramConfig) <- function(config, option) {
-  list(
-    legendTarget = "visualMap",
-    legendReserveRight = if (is.null(config@margin_right)) 54 else 0
-  )
+  list(legendTarget = "visualMap")
 }

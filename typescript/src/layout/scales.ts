@@ -146,7 +146,8 @@ export function layoutColorScale(
   });
   const firstTop = Math.min(...grids.map((g) => px(g.top, height)));
   // The padding of a scale at the right stands in for the builder's margin there.
-  const spare = side === "right" && reserved > 0 ? RIGHT_MARGIN : 0;
+  const isReserved = reserved > 0 || grids.some((g) => g.staticKeys);
+  const spare = side === "right" && isReserved ? RIGHT_MARGIN : 0;
   const extra = inside
     ? 0
     : side === "top"

@@ -134,7 +134,8 @@ or \code{"Frequency (kHz)"} depending on \code{freq_unit}.}
 
 \item{margins}{Optional Named numeric vector or list: Plot margins in
 pixels. Valid names: \code{"top"}, \code{"right"}, \code{"bottom"}, \code{"left"}. Unset
-margins are 36 pixels, 90 at the right, and 50 at the top with a title.}
+margins are 36 pixels, 90 at the right with a color scale, and 50 at the
+top with a title.}
 
 \item{width}{Optional Numeric or Character: Widget width.}
 

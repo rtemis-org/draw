@@ -66,13 +66,26 @@ function comparable(option: Record<string, unknown>) {
   return {
     rest: rounded(rest),
     tooltip: { trigger: (tooltip as Record<string, unknown>).trigger },
-    grid: Object.fromEntries(Object.entries(grid ?? {}).map(([k, v]) => [k, Number(v)])),
+    grid: Object.fromEntries(
+      ["left", "right", "top", "bottom"].flatMap((k) =>
+        grid?.[k] == null ? [] : [[k, Number(grid[k])]],
+      ),
+    ),
     map: rounded(map),
     colors: (inRange as { color: string[] }).color.map((c) => c.toUpperCase()),
   };
 }
 
 describe("buildSpectrogramOption", () => {
+  it("holds a column at the right for a color scale that is drawn", () => {
+    const { data, config } = parity.cases[0] as (typeof parity.cases)[number];
+    const right = (own: object) =>
+      (buildSpectrogramOption(data, { ...config, ...own }).grid as { right: number }).right;
+    expect(right({})).toBe(90);
+    expect(right({ show_colorbar: false })).toBe(36);
+    expect(right({ margin_right: 12 })).toBe(12);
+  });
+
   for (const c of parity.cases) {
     it(`reproduces rtemis.draw's option: ${c.name}`, () => {
       const got = comparable(buildSpectrogramOption(c.data, c.config));
@@ -80,7 +93,8 @@ describe("buildSpectrogramOption", () => {
       expect(got.rest).toEqual(want.rest);
       expect(got.tooltip).toEqual(want.tooltip);
       // A side that the config leaves out keeps the default, where R left ECharts' own.
-      expect(got.grid).toEqual({ right: 90, bottom: 36, ...want.grid });
+      const right = c.config.show_colorbar === false ? 36 : 90;
+      expect(got.grid).toEqual({ right, bottom: 36, ...want.grid });
       // Values other than dB take one decimal more than a round interval of
       // the color scale, where R wrote three.
       // The labels sit right of the bar, where R left ECharts to place them.

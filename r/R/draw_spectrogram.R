@@ -560,7 +560,8 @@ spectrogram_request <- function(
 #'   [draw()].
 #' @param margins Optional Named numeric vector or list: Plot margins in
 #'   pixels. Valid names: `"top"`, `"right"`, `"bottom"`, `"left"`. Unset
-#'   margins are 36 pixels, 90 at the right, and 50 at the top with a title.
+#'   margins are 36 pixels, 90 at the right with a color scale, and 50 at the
+#'   top with a title.
 #' @param width Optional Numeric or Character: Widget width.
 #' @param height Optional Numeric or Character: Widget height.
 #' @param element_id Optional Character: Explicit DOM element ID for the widget
