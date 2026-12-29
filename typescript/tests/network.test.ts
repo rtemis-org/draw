@@ -160,6 +160,8 @@ describe("buildNetworkGraph", () => {
       { source: "a", target: "d" },
     ];
     expect(signs(mixed)).toEqual([-1, 1, 0]);
+    // A degree adds absolute weights: those of b and c are equal.
+    expect(values({ edges: mixed })).toEqual([5, 2, 2, 1]);
     expect(signs([{ ...(mixed[0] as (typeof mixed)[0]), sign: 1 }, ...mixed.slice(1)])).toEqual([
       1, 0, 0,
     ]);
