@@ -1088,16 +1088,12 @@ test_that("draw_histogram respects breaks parameter", {
 
 # -- margins -------------------------------------------------------------------
 
-test_that("draw_* default grid is outerBoundsMode = 'same' with no side bounds", {
+test_that("draw_* default grid is outerBoundsMode = 'same'", {
   w <- draw_line(x = 1:3, y = 1:3)
   expect_equal(node_option(w)$grid$outerBoundsMode, "same")
-  # expect_null(node_option(w)$grid$left)
-  # expect_null(node_option(w)$grid$right)
-  # expect_null(node_option(w)$grid$top)
-  # expect_null(node_option(w)$grid$bottom)
 })
 
-test_that("draw_line applies margins and keeps outerBoundsMode = 'same'", {
+test_that("draw_line applies margins and keeps the default of the other sides", {
   w <- draw_line(
     x = 1:3,
     y = 1:3,
@@ -1105,8 +1101,8 @@ test_that("draw_line applies margins and keeps outerBoundsMode = 'same'", {
   )
   expect_equal(node_option(w)$grid$left, 80)
   expect_equal(node_option(w)$grid$right, 20)
-  expect_null(node_option(w)$grid$top)
-  expect_null(node_option(w)$grid$bottom)
+  expect_equal(node_option(w)$grid$top, 36)
+  expect_equal(node_option(w)$grid$bottom, 36)
   expect_equal(node_option(w)$grid$outerBoundsMode, "same")
 })
 
@@ -1463,18 +1459,19 @@ test_that("neither flag means no aspect at all", {
   expect_null(built_option(draw_scatter(x = 1:3, y = 1:3), what = "aspect"))
 })
 
-test_that("a margin the browser cannot know is refused", {
-  # ECharts would choose the unset sides itself, and the container height
-  # cannot be solved without knowing them.
-  expect_error(
-    draw_scatter(
-      x = c(0, 1),
-      y = c(0, 1),
-      square = TRUE,
-      margins = c(left = 80)
-    ),
-    class = "rtemis_value_error"
+test_that("a square plot takes one margin and the default of the other sides", {
+  skip_if_no_node()
+  w <- draw_scatter(
+    x = c(0, 1),
+    y = c(0, 1),
+    square = TRUE,
+    margins = c(left = 80)
   )
+  aspect <- built_option(w, what = "aspect")
+  expect_equal(aspect[["leftPx"]], 80)
+  expect_equal(aspect[["topPx"]], 36)
+  expect_equal(aspect[["rightPx"]], 36)
+  expect_equal(aspect[["botPx"]], 36)
 })
 
 test_that("draw_line takes the same two arguments", {
