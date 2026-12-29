@@ -42,6 +42,8 @@
 
 * The zoom slider moves to the other axis with a bar chart or a boxplot that a host turns with `replaceMerge`. It stayed on the first axis, since the sliders of both axes had one id.
 
+* The title of a color scale stands half a line above the scale's first label. It touched the label at the end of a vertical bar.
+
 * The confidence band of a fit ends at its bounds. A thin streak ran from its first point down to the x axis where the points of the curve are closer than a pixel. A band is open where a bound is missing, and was filled down to the axis there.
 
 * The title of an A3 diagram stands at one place in every fit. It moved by up to 6 pixels between the first fit and the next one, since the borders of the residues were measured before they had their scale, or while the residues moved.

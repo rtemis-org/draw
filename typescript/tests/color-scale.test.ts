@@ -4,7 +4,10 @@ import { describe, expect, it } from "vitest";
 import { buildHeatmapOption } from "../src/charts/heatmap/config.ts";
 import { buildScatterOption } from "../src/charts/scatter/config.ts";
 import { buildSpectrogramOption } from "../src/charts/spectrogram/config.ts";
-import { fitKeys, KEY_GAP, placeColorScale } from "../src/layout/keys.ts";
+import { fit as fitChart } from "../src/layout/fit.ts";
+import { fitKeys, KEY_GAP, KEY_TITLE_GAP, placeColorScale } from "../src/layout/keys.ts";
+import { LEGEND_TITLE_ID } from "../src/layout/legend.ts";
+import { componentBox, graphicBox } from "../src/layout/place.ts";
 import { registerRenderers } from "../src/shared/renderers.ts";
 
 // biome-ignore lint/suspicious/noExplicitAny: the R package's ECharts bundle carries no types.
@@ -122,6 +125,37 @@ describe("placeColorScale", () => {
     expect(bar).toBeCloseTo(graphic.left, 0);
     expect(chart.getOption().visualMap[0].text).toEqual(["", ""]);
     chart.dispose();
+  });
+
+  it.skipIf(!echarts)("leaves half a line between a title and the label of the bar's end", () => {
+    const values = [
+      [1, 2],
+      [3, 4],
+    ];
+    const option = { ...buildHeatmapOption({ values }, {}), animation: false };
+    for (const position of ["right", "left", "top-right"]) {
+      const chart = echarts.init(null, null, {
+        renderer: "svg",
+        ssr: true,
+        width: 700,
+        height: 420,
+      });
+      chart.setOption(option);
+      const members = {
+        position,
+        orientation: "vertical",
+        title: "decibels",
+        target: "visualMap",
+      };
+      fitChart(echarts, chart, { type: "heatmap", option, members });
+      const title = graphicBox(chart, LEGEND_TITLE_ID);
+      const scale = componentBox(chart, chart.getModel().getComponent("visualMap"));
+      if (!title || !scale) throw new Error("No title or no scale is drawn.");
+      const gap = scale.y - (title.y + title.height);
+      expect(gap).toBeGreaterThanOrEqual(KEY_TITLE_GAP - 1);
+      expect(gap).toBeLessThan(KEY_TITLE_GAP + 8);
+      chart.dispose();
+    }
   });
 
   it.skipIf(!echarts)(`leaves ${KEY_GAP} px between a scatter chart's plot and its scale`, () => {

@@ -10,7 +10,7 @@
 import { fitHeatmap, type HeatmapHints, RIGHT_MARGIN } from "../charts/heatmap/config.ts";
 import { isBeside, legendOrientation } from "../shared/legend.ts";
 import type { EChartsInstance, EChartsModule, LooseOption, OptionRecord } from "./instance.ts";
-import { KEY_GAP } from "./keys.ts";
+import { KEY_GAP, KEY_TITLE_GAP } from "./keys.ts";
 import { drawLegendTitle, LEGEND_SHARE, LEGEND_TITLE_ID, measureLegendTitle } from "./legend.ts";
 import { componentBox, drawAt, graphicBox, type Place, titlePlace, unionOf } from "./place.ts";
 
@@ -132,7 +132,8 @@ export function layoutColorScale(
     );
   }
   const indent = inline && title ? title.width + 10 : 0;
-  const lead = title && !inline ? title.height + 2 : 0;
+  // The title ends half a line above the label of the bar's end.
+  const lead = title && !inline ? title.height + KEY_TITLE_GAP : 0;
   const box = {
     width: Math.max(native.width + indent, lead && title ? title.width + 2 * title.padLeft : 0),
     height: Math.max(native.height + lead, title ? title.height : 0),

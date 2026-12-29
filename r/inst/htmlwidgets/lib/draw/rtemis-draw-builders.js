@@ -15294,7 +15294,7 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       );
     }
     const indent = inline && title ? title.width + 10 : 0;
-    const lead = title && !inline ? title.height + 2 : 0;
+    const lead = title && !inline ? title.height + KEY_TITLE_GAP : 0;
     const box = {
       width: Math.max(native.width + indent, lead && title ? title.width + 2 * title.padLeft : 0),
       height: Math.max(native.height + lead, title ? title.height : 0)
