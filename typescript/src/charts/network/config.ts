@@ -3,6 +3,7 @@ import { membersOf } from "../../options/members.ts";
 import { channelsOf } from "../../shared/color.ts";
 import { asArray, type ColumnNames, isWhole } from "../../shared/source.ts";
 import { RTEMIS_PALETTE, SIGN_COLORS } from "../../theme/tokens.ts";
+import { isLabelDrawn, labelFont } from "./labels.ts";
 
 /** A network layout: ForceAtlas2, a ring ordered by community, nested community circles, or random. */
 export type NetworkLayout = "force" | "circular" | "circlepack" | "random";
@@ -128,6 +129,8 @@ export interface NetworkGraph {
   hasNode(node: string): boolean;
   hasEdge(source: string, target: string): boolean;
   nodes(): string[];
+  /** The number of edges of a node. */
+  degree(node: string): number;
   getNodeAttributes(node: string): object;
   getEdgeAttributes(edge: string): object;
   setNodeAttribute(node: string, name: "x" | "y", value: number): unknown;
@@ -396,43 +399,26 @@ const EDGE_SIZE_PER_PIXEL = 2;
 /** The least width of an edge, in pixels. */
 const MIN_EDGE_WIDTH = 0.5;
 
-/** The most nodes of a network whose labels are drawn close together. */
-const CLOSE_LABEL_NODES = 100;
-
-/**
- * The side in pixels of the squares in which Sigma draws one label. In squares
- * of 50 pixels, networks of 10 to 100 nodes show most of the labels that overlap
- * no other; in larger networks most labels would overlap.
- */
-const CLOSE_LABELS = 50;
-const SPARSE_LABELS = 100;
-
 /** The Sigma settings under which the sizes of {@link networkReducers} are pixels. */
 export interface NetworkSettings {
   readonly itemSizesReference: "screen";
   readonly minEdgeThickness: number;
   readonly renderLabels: boolean;
   readonly renderEdgeLabels: false;
-  readonly labelGridCellSize: number;
-  readonly labelRenderedSizeThreshold: 0;
 }
 
 /**
  * The Sigma settings of a network, which a host passes as `settings` with its
  * own: sizes in pixels at any scale of the layout, edges of at least 0.5
- * pixels, node labels by `show_labels`, and no edge labels. Of the nodes that
- * stand close to each other the largest has its label, in squares of 50 pixels
- * up to 100 nodes and of 100 pixels in larger networks; a node of any size can
- * have one, and zooming in shows more.
+ * pixels, node labels by `show_labels`, and no edge labels.
+ * `attachNetworkLabels()` hides the labels that overlap others.
  */
-export function networkSettings(graph: NetworkGraph, config: NetworkChartConfig): NetworkSettings {
+export function networkSettings(config: NetworkChartConfig): NetworkSettings {
   return {
     itemSizesReference: "screen",
     minEdgeThickness: MIN_EDGE_WIDTH * EDGE_SIZE_PER_PIXEL,
     renderLabels: config.show_labels ?? NETWORK_DEFAULTS.show_labels,
     renderEdgeLabels: false,
-    labelGridCellSize: graph.order > CLOSE_LABEL_NODES ? SPARSE_LABELS : CLOSE_LABELS,
-    labelRenderedSizeThreshold: 0,
   };
 }
 
@@ -447,13 +433,13 @@ export interface NetworkReducers {
  * SVG export also calls. A node's radius is `node_size`, scaled by
  * 0.5 plus its normalized value when `scale_by_degree` is set; its color is
  * its community's palette color or `node_color`; its label faces the
- * graph's center. An edge's width is its normalized weight times
- * `edge_scale`, at least 0.5 pixels, and its `size` twice that width, as Sigma
- * reads it; its color is the mean of its nodes'
- * colors when `blend_edges` is set, else its sign's color. While `hovered()`
- * names a node, the node shows its label on a backdrop, every node outside
- * its neighborhood keeps 30% of its color without a label, and every edge
- * not touching it fades.
+ * graph's center and is drawn where `attachNetworkLabels()` keeps it. An
+ * edge's width is its normalized weight times `edge_scale`, at least 0.5
+ * pixels, and its `size` twice that width, as Sigma reads it; its color is the
+ * mean of its nodes' colors when `blend_edges` is set, else its sign's color.
+ * While `hovered()` names a node, the node shows its label on a backdrop,
+ * every node outside its neighborhood keeps 30% of its color without a label,
+ * and every edge not touching it fades.
  */
 export function networkReducers(
   graph: NetworkGraph,
@@ -494,6 +480,8 @@ export function networkReducers(
   return {
     nodeReducer(node, data) {
       const attrs = nodeAttributes(graph, node);
+      const over = hovered();
+      const isDrawn = isLabelDrawn(graph, node);
       const out: Record<string, unknown> = {
         ...data,
         size: byDegree ? Math.max(1, nodeSize * (0.5 + (attrs.valueNorm || 0))) : nodeSize,
@@ -501,10 +489,11 @@ export function networkReducers(
         opacity: nodeOpacity,
         labelPosition: attrs.x > centerX ? "left" : "right",
         labelColor,
-        ...(appearance.font_family ? { labelFont: appearance.font_family } : {}),
+        ...(appearance.font_family ? { labelFont: labelFont(graph, appearance.font_family) } : {}),
         backdropVisibility: "hidden",
       };
-      const over = hovered();
+      const isShown = over === node || (data as { highlighted?: boolean }).highlighted === true;
+      if (isDrawn !== null) out.labelVisibility = isShown || isDrawn ? "visible" : "hidden";
       if (over === node) {
         out.backdropVisibility = "visible";
         out.backdropColor = dark ? "#505050" : "#cbcbcb";

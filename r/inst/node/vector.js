@@ -55,7 +55,7 @@ function graphGeometry(x) {
   });
   const byId = new Map(nodes.map(n => [n.id,n]));
   const edges = graph.mapEdges((id,a,source,target) => ({id, ...scene.edgeReducer(id,a), source:byId.get(source),target:byId.get(target)}));
-  return {nodes, edges};
+  return {graph, nodes, byId, edges};
 }
 function graphSVG(x) {
   const t = themeUtils.resolve(x.theme), s = x.config || {};
@@ -76,18 +76,19 @@ function graphSVG(x) {
   }).join('');
   content += scene.nodes.map(n => `<circle data-node-id="${esc(n.id)}" cx="${number(n.x)}" cy="${number(n.y)}" r="${number(n.size)}" fill="${esc(n.color)}" opacity="${n.opacity}"/>`).join('');
   if (s.show_labels !== false) {
-    // Prefer labels for larger nodes; prevent collisions and keep text inside
-    // the exported page. Browser label culling is camera dependent.
-    const occupied=[];
-    for (const n of [...scene.nodes].sort((a,b)=>b.size-a.size)) {
-      const label=String(n.label), w=textWidth(label,`12px ${t.fontFamily}`);
-      const preferred = n.labelPosition === "left" ? n.x-n.size-3-w : n.x+n.size+3;
-      const left=Math.max(4, Math.min(x.width-w-4,preferred));
-      const top=Math.max(titleRoom(x,t), Math.min(x.height-14,n.y-6));
-      const box={left,top,right:left+w,bottom:top+14};
-      if (occupied.some(b=>box.left<b.right&&box.right>b.left&&box.top<b.bottom&&box.bottom>b.top)) continue;
-      occupied.push(box);
-      content += `<text x="${number(left)}" y="${number(top+11)}">${esc(label)}</text>`;
+    // The rule of the widget chooses among the labels, each kept inside the page.
+    const boxOf = id => {
+      const n = scene.byId.get(id);
+      if (!n.label) return null;
+      const width = textWidth(n.label, `12px ${t.fontFamily}`);
+      const preferred = n.labelPosition === "left" ? n.x-n.size-3-width : n.x+n.size+3;
+      return {
+        x: Math.max(4, Math.min(x.width-width-4, preferred)),
+        y: 1 + Math.max(titleRoom(x, t), Math.min(x.height-14, n.y-6)), width, height: 12};
+    };
+    for (const id of builders.networkLabels(scene.graph, boxOf)) {
+      const box = boxOf(id);
+      content += `<text x="${number(box.x)}" y="${number(box.y+10)}">${esc(scene.byId.get(id).label)}</text>`;
     }
   }
   if (!scene.nodes.length) content += `<text x="${x.width/2}" y="${x.height/2}" text-anchor="middle" opacity="0.6">No nodes to display.</text>`;

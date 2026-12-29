@@ -86,6 +86,7 @@ var RtemisDraw = (() => {
     applyRepelLabels: () => applyRepelLabels,
     aspectHints: () => aspectHints,
     attachLabelLayouts: () => attachLabelLayouts,
+    attachNetworkLabels: () => attachNetworkLabels,
     autoAlpha: () => autoAlpha,
     axisLabelInset: () => axisLabelInset,
     axisTooltip: () => axisTooltip,
@@ -192,6 +193,7 @@ var RtemisDraw = (() => {
     measureLayout: () => measureLayout,
     measureLegendTitle: () => measureLegendTitle,
     mergePatch: () => mergePatch,
+    networkLabels: () => networkLabels,
     networkReducers: () => networkReducers,
     networkSettings: () => networkSettings,
     networkTheme: () => networkTheme,
@@ -13831,6 +13833,156 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     };
   }
 
+  // src/charts/network/labels.ts
+  var ROW = 16;
+  var APART = { x: 4, y: 2 };
+  var meet = (a, b) => a.x < b.x + b.width + APART.x && b.x < a.x + a.width + APART.x && a.y < b.y + b.height + APART.y && b.y < a.y + a.height + APART.y;
+  function networkLabels(graph, boxOf, isFirst = () => false) {
+    const kept = /* @__PURE__ */ new Set();
+    const rows = /* @__PURE__ */ new Map();
+    const nodes = graph.nodes().map((node) => ({ node, first: isFirst(node), degree: graph.degree(node) })).sort((a, b) => Number(b.first) - Number(a.first) || b.degree - a.degree);
+    for (const { node, first } of nodes) {
+      const box = boxOf(node);
+      if (!box) continue;
+      const near = [];
+      const end = box.y + box.height + APART.y;
+      for (let i = Math.floor(box.y / ROW); i * ROW < end; i++) {
+        let row = rows.get(i);
+        if (!row) {
+          row = [];
+          rows.set(i, row);
+        }
+        near.push(row);
+      }
+      if (!first && near.some((row) => row.some((other) => meet(box, other)))) continue;
+      for (const row of near) row.push(box);
+      kept.add(node);
+    }
+    return kept;
+  }
+  var DRAWN = /* @__PURE__ */ new WeakMap();
+  var isLabelDrawn = (graph, node) => DRAWN.get(graph)?.kept.has(node) ?? null;
+  var labelFont = (graph, family) => family + ", sans-serif".repeat(DRAWN.get(graph)?.lateFonts ?? 0);
+  var LABEL = { size: 14, gap: 5, family: "sans-serif" };
+  function attachNetworkLabels(renderer) {
+    const graph = renderer.getGraph();
+    const page = renderer.getContainer().ownerDocument;
+    const view = page.defaultView;
+    const pen = page.createElement("canvas").getContext("2d");
+    pen.fontKerning = "none";
+    const drawn = { kept: /* @__PURE__ */ new Set(), lateFonts: 0 };
+    const widths = /* @__PURE__ */ new Map();
+    let chosenFor = "";
+    let isStale = true;
+    let isDragged = false;
+    let frame = null;
+    const measure = (font, text) => {
+      pen.font = font;
+      return pen.measureText(text).width;
+    };
+    const widthOf = (font, text) => {
+      let known = widths.get(font);
+      if (!known) {
+        known = /* @__PURE__ */ new Map();
+        widths.set(font, known);
+      }
+      let width = known.get(text);
+      if (width === void 0) {
+        width = measure(font, text);
+        known.set(text, width);
+      }
+      return width;
+    };
+    const place = (node) => renderer.getNodeDisplayData(node);
+    const boxOf = (node) => {
+      const { label } = graph.getNodeAttributes(node);
+      const at = place(node);
+      if (!label || !at || at.visibility === "hidden") return null;
+      const height = at.labelSize ?? LABEL.size;
+      const width = widthOf(`${height}px ${at.labelFont ?? LABEL.family}`, label);
+      const { x, y } = renderer.framedGraphToViewport(at);
+      const gap = renderer.scaleSize(at.size) + LABEL.gap;
+      return {
+        x: at.labelPosition === "left" ? x - gap - width : x + gap,
+        y: y - height / 2,
+        width,
+        height
+      };
+    };
+    const isFirst = (node) => {
+      const at = place(node);
+      return at?.highlighted === true || at?.backdropVisibility === "visible";
+    };
+    const viewed = () => {
+      const { ratio: ratio2, angle } = renderer.getCamera().getState();
+      const { width, height } = renderer.getDimensions();
+      return [ratio2, angle, width, height].join();
+    };
+    const choose = () => {
+      if (!renderer.getSetting("renderLabels")) return;
+      chosenFor = viewed();
+      isStale = false;
+      const isNew = !DRAWN.has(graph);
+      const before = drawn.kept;
+      drawn.kept = networkLabels(graph, boxOf, isFirst);
+      DRAWN.set(graph, drawn);
+      const nodes = graph.nodes().filter((node) => isNew || before.has(node) !== drawn.kept.has(node));
+      if (nodes.length > 0) {
+        renderer.refresh({ partialGraph: { nodes }, skipIndexation: true });
+      }
+    };
+    const chooseNext = () => {
+      if (frame !== null) return;
+      const seen = viewed();
+      frame = view.requestAnimationFrame(() => {
+        frame = null;
+        if (isDragged) return;
+        if (renderer.getCamera().isAnimated() || viewed() !== seen) chooseNext();
+        else choose();
+      });
+    };
+    const onProcess = () => {
+      isStale = true;
+    };
+    const onRender = () => {
+      if (renderer.getSetting("renderLabels") && (isStale || viewed() !== chosenFor)) chooseNext();
+    };
+    const onDragStart = () => {
+      isDragged = true;
+    };
+    const onDragEnd = () => {
+      isDragged = false;
+      onRender();
+    };
+    const onFonts = () => {
+      const isLate = [...widths].some(
+        ([font, known]) => [...known].some(([text, width]) => measure(font, text) !== width)
+      );
+      if (!isLate) return;
+      widths.clear();
+      drawn.lateFonts++;
+      renderer.refresh();
+    };
+    const listeners = [
+      ["afterProcess", onProcess],
+      ["afterRender", onRender],
+      ["nodeDragStart", onDragStart],
+      ["nodeDragEnd", onDragEnd],
+      ["kill", detach]
+    ];
+    function detach() {
+      if (frame !== null) view.cancelAnimationFrame(frame);
+      frame = null;
+      for (const [event, listener] of listeners) renderer.off(event, listener);
+      page.fonts?.removeEventListener("loadingdone", onFonts);
+      if (DRAWN.get(graph) === drawn) DRAWN.delete(graph);
+    }
+    for (const [event, listener] of listeners) renderer.on(event, listener);
+    page.fonts?.addEventListener("loadingdone", onFonts);
+    choose();
+    return detach;
+  }
+
   // src/charts/network/config.ts
   var NETWORK_CHART_CONFIG_MEMBERS = /* @__PURE__ */ membersOf(NETWORK_DEFAULTS);
   function seededRandom(start) {
@@ -13979,17 +14131,12 @@ ${rate(r.balancedAccuracy)}`, summary2) }
   }
   var EDGE_SIZE_PER_PIXEL = 2;
   var MIN_EDGE_WIDTH = 0.5;
-  var CLOSE_LABEL_NODES = 100;
-  var CLOSE_LABELS = 50;
-  var SPARSE_LABELS = 100;
-  function networkSettings(graph, config) {
+  function networkSettings(config) {
     return {
       itemSizesReference: "screen",
       minEdgeThickness: MIN_EDGE_WIDTH * EDGE_SIZE_PER_PIXEL,
       renderLabels: config.show_labels ?? NETWORK_DEFAULTS.show_labels,
-      renderEdgeLabels: false,
-      labelGridCellSize: graph.order > CLOSE_LABEL_NODES ? SPARSE_LABELS : CLOSE_LABELS,
-      labelRenderedSizeThreshold: 0
+      renderEdgeLabels: false
     };
   }
   function networkReducers(graph, config, appearance = {}, hovered = () => null) {
@@ -14018,6 +14165,8 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     return {
       nodeReducer(node, data) {
         const attrs = nodeAttributes(graph, node);
+        const over = hovered();
+        const isDrawn = isLabelDrawn(graph, node);
         const out = {
           ...data,
           size: byDegree ? Math.max(1, nodeSize * (0.5 + (attrs.valueNorm || 0))) : nodeSize,
@@ -14025,10 +14174,11 @@ ${rate(r.balancedAccuracy)}`, summary2) }
           opacity: nodeOpacity,
           labelPosition: attrs.x > centerX ? "left" : "right",
           labelColor,
-          ...appearance.font_family ? { labelFont: appearance.font_family } : {},
+          ...appearance.font_family ? { labelFont: labelFont(graph, appearance.font_family) } : {},
           backdropVisibility: "hidden"
         };
-        const over = hovered();
+        const isShown = over === node || data.highlighted === true;
+        if (isDrawn !== null) out.labelVisibility = isShown || isDrawn ? "visible" : "hidden";
         if (over === node) {
           out.backdropVisibility = "visible";
           out.backdropColor = dark ? "#505050" : "#cbcbcb";

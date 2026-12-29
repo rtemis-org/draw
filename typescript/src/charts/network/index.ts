@@ -19,3 +19,5 @@ export {
   networkReducers,
   networkSettings,
 } from "./config.ts";
+export type { NetworkRenderer, NetworkRendererEvent } from "./labels.ts";
+export { attachNetworkLabels, networkLabels } from "./labels.ts";

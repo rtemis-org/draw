@@ -247,12 +247,16 @@ export type {
   NetworkLibraries,
   NetworkNodeAttributes,
   NetworkReducers,
+  NetworkRenderer,
+  NetworkRendererEvent,
   NetworkSettings,
 } from "./charts/network/index.ts";
 export {
+  attachNetworkLabels,
   buildNetworkGraph,
   NETWORK_CHART_CONFIG_MEMBERS,
   NEUTRAL_EDGE_COLOR,
+  networkLabels,
   networkReducers,
   networkSettings,
 } from "./charts/network/index.ts";

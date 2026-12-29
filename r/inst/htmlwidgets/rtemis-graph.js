@@ -122,7 +122,7 @@ HTMLWidgets.widget({
         // silently drops them (e.g. itemSizesReference defaulted to "positions",
         // sizing nodes in unit-circle layout coords -> giant nodes).
         settings: {
-          ...window.RtemisDraw.networkSettings(graph, config),
+          ...window.RtemisDraw.networkSettings(config),
           allowInvalidContainer: true,
           enableEdgeEvents: false,
         },
@@ -130,6 +130,7 @@ HTMLWidgets.widget({
         edgeReducer: reducers.edgeReducer,
       });
       if (camera) sigma.getCamera().setState(camera);
+      window.RtemisDraw.attachNetworkLabels(sigma);
 
       // Hover: dim the rest, show a themed tooltip with node name + details.
       sigma.on("enterNode", ({ node }) => {

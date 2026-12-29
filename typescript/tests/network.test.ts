@@ -213,23 +213,11 @@ describe("networkReducers", () => {
     // An edge of half the largest weight is 2 pixels wide, which Sigma draws at size 4.
     expect(r.edgeReducer("1", {}).size).toBe(4);
     const thin = networkReducers(graph, { edge_scale: 0 });
-    expect(thin.edgeReducer("1", {}).size).toBe(networkSettings(graph, {}).minEdgeThickness);
-    expect(networkSettings(graph, {}).renderLabels).toBe(true);
-    expect(networkSettings(graph, { show_labels: false }).renderLabels).toBe(false);
+    expect(thin.edgeReducer("1", {}).size).toBe(networkSettings({}).minEdgeThickness);
+    expect(networkSettings({}).renderLabels).toBe(true);
+    expect(networkSettings({ show_labels: false }).renderLabels).toBe(false);
     const flat = networkReducers(graph, { node_size: 7, scale_by_degree: false });
     expect(flat.nodeReducer("b", {}).size).toBe(7);
-  });
-
-  it("labels the nodes of any size, closer together in a network of at most 100", () => {
-    const ring = (order: number) => {
-      const edges = Array.from({ length: order }, (_, i) => ({
-        source: `n${i}`,
-        target: `n${(i + 1) % order}`,
-      }));
-      return networkSettings(buildNetworkGraph({ edges }, { layout: "circular" }, libraries), {});
-    };
-    expect(ring(100)).toMatchObject({ labelGridCellSize: 50, labelRenderedSizeThreshold: 0 });
-    expect(ring(101).labelGridCellSize).toBe(100);
   });
 
   it("labels nodes in the scheme's color and font", () => {

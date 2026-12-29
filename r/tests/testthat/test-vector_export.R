@@ -81,3 +81,32 @@ test_that("the theme places the title of an exported network", {
   expect_match(title_of("center"), 'x="300".*text-anchor="middle"')
   expect_match(title_of("right"), 'x="592".*text-anchor="end"')
 })
+
+test_that("the labels of an exported network keep apart, those of the hubs first", {
+  skip_if_no_node()
+  path <- tempfile(fileext = ".svg")
+  on.exit(unlink(path), add = TRUE)
+  # Every fifth node has edges to the four after it.
+  leaf <- setdiff(1:60, seq(1, 60, 5))
+  hub <- 5 * ((leaf - 1) %/% 5) + 1
+  draw_network(
+    data.frame(source = paste0("N", hub), target = paste0("N", leaf)),
+    layout = "random",
+    filename = path,
+    width = 300,
+    height = 300
+  )
+  svg <- paste(readLines(path, warn = FALSE), collapse = "\n")
+  text <- regmatches(svg, gregexpr("<text x=[^>]*>N[0-9]+<", svg))[[1L]]
+  read <- function(pattern) as.numeric(sub(pattern, "\\1", text))
+  x <- read('.*x="([0-9.]+)".*')
+  y <- read('.*y="([0-9.]+)".*')
+  id <- read(".*>N([0-9]+)<")
+  expect_lt(length(text), 60L)
+  near <- abs(outer(y, y, "-")) < 14 & abs(outer(x, x, "-")) < 12
+  expect_identical(which(near & upper.tri(near)), integer())
+  # The labels are written in the order in which they are chosen.
+  is_hub <- id %in% hub
+  expect_true(any(is_hub))
+  expect_false(is.unsorted(!is_hub))
+})

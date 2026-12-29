@@ -26,7 +26,7 @@
 
 * **`draw_graph()` draws a graph without node values by its weighted degree,** as `draw_network()` does, and takes a list of `edges` alone. Every node had half the size of `node_size`. Where no edge has a `sign` and a weight is negative, each edge takes the color of its weight's sign. In `draw_network()` with `nodes` that have a `value`, a node that only an edge names has none and the smallest size; it took its weighted degree beside the values of the others.
 
-* **A small network shows more of its labels.** The widget left out a label where two nodes stood within about 100 pixels, also with free space around it, and the labels of the smallest nodes. Up to 100 nodes, the distance is about 50 pixels.
+* **The labels of a network no longer overlap, and more of them show.** A label that would overlap another is hidden, those of the nodes with the most connections stay first, and zooming in shows more. The label of the node under the pointer always shows. The widget drew one label in each square of 100 pixels: labels overlapped in a dense network, and some were missing beside free space in a small one. An exported SVG file chooses its labels by the same rule, where it kept those of the largest nodes.
 
 * **The title of a color scale stands half a line above the scale's first label.** With `legend_title`, the title touched the label at the end of a vertical bar.
 

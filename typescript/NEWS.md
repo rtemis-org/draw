@@ -24,7 +24,9 @@
 
 * `buildNetworkGraph()` draws an edge list: `nodes` of a `GraphModel` is optional, and unset, the nodes are those that the edges name, the sources before the targets. Where no node has a `value`, each node's is its weighted degree. Where no edge has a `sign` and a weight is negative, each edge takes its weight's.
 
-* `networkSettings()` gives the Sigma settings of a network, under which the sizes of `networkReducers()` are pixels and a small network shows most of the labels that overlap no other.
+* `networkSettings()` gives the Sigma settings of a network, under which the sizes of `networkReducers()` are pixels.
+
+* `attachNetworkLabels(sigma)` keeps the labels of a network apart in a Sigma renderer, and returns a function that ends it: a label that would overlap another is hidden, those of the nodes with the most connections stay first, and zooming in shows more. `networkLabels()` is the choice alone, for a host that draws the labels itself. Before, Sigma drew one label in each square of 100 pixels, where labels still overlapped and others were missing beside free space.
 
 ## Corrections
 
