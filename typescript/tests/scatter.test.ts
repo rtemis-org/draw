@@ -100,7 +100,9 @@ describe("buildScatterOption", () => {
       [6, 5],
       [1, 0],
     ]);
-    expect(band?.areaStyle).toEqual({ color: series[0]?.itemStyle?.color, opacity: 0.3 });
+    // The area closes along the bound where the polygon ends.
+    const color = series[0]?.itemStyle?.color;
+    expect(band?.areaStyle).toEqual({ color, opacity: 0.3, origin: 0 });
     expect(line?.lineStyle).toEqual({ color: series[0]?.itemStyle?.color });
   });
 

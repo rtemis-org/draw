@@ -167,10 +167,24 @@ export function valuesWithFits(
   return points;
 }
 
+/** A row of an interval: its position, its lower bound, and its upper bound. */
+type BandRow = readonly [x: number, lower: number, upper: number];
+
+/** The interval of a curve, split where a bound is missing. */
+function bandsOf({ x, lower, upper }: FitCurve): BandRow[][] {
+  const bands: BandRow[][] = [[]];
+  x.forEach((at, i) => {
+    const row = [at, lower?.[i], upper?.[i]];
+    if (row.every(Number.isFinite)) bands.at(-1)?.push(row as unknown as BandRow);
+    else bands.push([]);
+  });
+  return bands.filter((band) => band.length > 1);
+}
+
 /**
  * The series of the fitted curves: per curve, its interval as a filled
- * polygon (upper bound left to right, lower bound right to left) beneath, and
- * its line. A curve takes the color and the legend name of the series it
+ * polygon (upper bound left to right, lower bound right to left) beneath, one
+ * for each stretch without a missing bound, and its line. A curve takes the color and the legend name of the series it
  * belongs to, so one legend entry shows and hides the points, the line, and
  * the interval together; a pooled curve takes `fitLabel(null)` and a neutral
  * color. `lineType` distinguishes the fit from the lines of a line chart.
@@ -206,9 +220,10 @@ export function fitSeries(
     if (owned && fitRenames(config)) names.set(target, name);
     const color = owned ? target.color : POOLED_FIT_COLOR;
     const named = name === null ? {} : { name };
-    if ((config.se ?? SCATTER_DEFAULTS.se) && curve.lower && curve.upper) {
-      const upper = curve.x.map((x, i) => [x, curve.upper?.[i] ?? null]);
-      const lower = curve.x.map((x, i) => [x, curve.lower?.[i] ?? null]).reverse();
+    const bands = (config.se ?? SCATTER_DEFAULTS.se) ? bandsOf(curve) : [];
+    for (const band of bands) {
+      const upper = band.map(([x, , high]) => [x, high]);
+      const lower = band.map(([x, low]) => [x, low]).reverse();
       series.push({
         type: "line",
         symbol: "circle",
@@ -216,7 +231,14 @@ export function fitSeries(
         data: [...upper, ...lower],
         showSymbol: false,
         lineStyle: { opacity: 0 },
-        areaStyle: { color, opacity: config.fit_alpha ?? SCATTER_DEFAULTS.fit_alpha },
+        areaStyle: {
+          color,
+          opacity: config.fit_alpha ?? SCATTER_DEFAULTS.fit_alpha,
+          // ECharts closes an area along its origin, and a line that begins less
+          // than a pixel from the next point leaves a streak on the way there.
+          // At the lower bound where the polygon ends, that way has no length.
+          origin: band[0]?.[1],
+        },
         // The legend key of a series sharing the fit's name takes this color.
         itemStyle: { color },
         silent: true,

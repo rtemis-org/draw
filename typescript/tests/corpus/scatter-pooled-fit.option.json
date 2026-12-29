@@ -1625,7 +1625,8 @@
       },
       "areaStyle": {
         "color": "#808080",
-        "opacity": 0.25
+        "opacity": 0.25,
+        "origin": 17.6697729903234
       },
       "itemStyle": {
         "color": "#808080"

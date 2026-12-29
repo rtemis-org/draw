@@ -8212,6 +8212,15 @@ ${rate(r.balancedAccuracy)}`, summary2) }
     }
     return points;
   }
+  function bandsOf({ x, lower, upper }) {
+    const bands = [[]];
+    x.forEach((at, i) => {
+      const row = [at, lower?.[i], upper?.[i]];
+      if (row.every(Number.isFinite)) bands.at(-1)?.push(row);
+      else bands.push([]);
+    });
+    return bands.filter((band) => band.length > 1);
+  }
   function fitSeries(curves, targets, config, lineType = "solid") {
     const pooled = !(config.fit_per_group ?? SCATTER_DEFAULTS.fit_per_group);
     const names = /* @__PURE__ */ new Map();
@@ -8234,9 +8243,10 @@ ${rate(r.balancedAccuracy)}`, summary2) }
       if (owned && fitRenames(config)) names.set(target, name);
       const color = owned ? target.color : POOLED_FIT_COLOR;
       const named = name === null ? {} : { name };
-      if ((config.se ?? SCATTER_DEFAULTS.se) && curve.lower && curve.upper) {
-        const upper = curve.x.map((x, i) => [x, curve.upper?.[i] ?? null]);
-        const lower = curve.x.map((x, i) => [x, curve.lower?.[i] ?? null]).reverse();
+      const bands = config.se ?? SCATTER_DEFAULTS.se ? bandsOf(curve) : [];
+      for (const band of bands) {
+        const upper = band.map(([x, , high]) => [x, high]);
+        const lower = band.map(([x, low]) => [x, low]).reverse();
         series.push({
           type: "line",
           symbol: "circle",
@@ -8244,7 +8254,14 @@ ${rate(r.balancedAccuracy)}`, summary2) }
           data: [...upper, ...lower],
           showSymbol: false,
           lineStyle: { opacity: 0 },
-          areaStyle: { color, opacity: config.fit_alpha ?? SCATTER_DEFAULTS.fit_alpha },
+          areaStyle: {
+            color,
+            opacity: config.fit_alpha ?? SCATTER_DEFAULTS.fit_alpha,
+            // ECharts closes an area along its origin, and a line that begins less
+            // than a pixel from the next point leaves a streak on the way there.
+            // At the lower bound where the polygon ends, that way has no length.
+            origin: band[0]?.[1]
+          },
           // The legend key of a series sharing the fit's name takes this color.
           itemStyle: { color },
           silent: true,

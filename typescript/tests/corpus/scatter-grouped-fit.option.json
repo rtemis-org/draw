@@ -1624,7 +1624,8 @@
       },
       "areaStyle": {
         "color": "#6CA3A0",
-        "opacity": 0.25
+        "opacity": 0.25,
+        "origin": 16.6638375354563
       },
       "itemStyle": {
         "color": "#6CA3A0"
@@ -1900,7 +1901,8 @@
       },
       "areaStyle": {
         "color": "#F08904",
-        "opacity": 0.25
+        "opacity": 0.25,
+        "origin": 16.1237314561369
       },
       "itemStyle": {
         "color": "#F08904"
@@ -2176,7 +2178,8 @@
       },
       "areaStyle": {
         "color": "#BE2E5F",
-        "opacity": 0.25
+        "opacity": 0.25,
+        "origin": 13.312834429239
       },
       "itemStyle": {
         "color": "#BE2E5F"

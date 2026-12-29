@@ -12,6 +12,8 @@
 
 * **An argument of a fit outside its bounds stops with an error that names it:** `degree` below 1, `span` of 0 or less, or `k` below 3, which `mgcv` raised to 3 with a warning.
 
+* **The confidence band of a fit ends at its bounds.** A thin streak ran from the first point of the band down to the x axis in `draw_scatter()` and `draw_line()` where the points of the curve are closer than a pixel.
+
 * **A treemap begins below its title in large type.** The title ran into the tiles from a `title_font_size` of about 30.
 
 # rtemis.draw 0.6.0
